@@ -506,7 +506,12 @@ class SocketHub {
           connection.pendingJoin = message;
           connection.isLobby = false;
           connection.handshakeTimeout?.cancel();
-          _engine.access.request(connection.id, playerName);
+          _engine.access.request(
+            connection.id,
+            playerName,
+            teamName: teamName ?? game.teams[teamId]?.name,
+            newTeam: teamName != null,
+          );
           connection.send(const AdmissionPendingMessage());
           return;
         }

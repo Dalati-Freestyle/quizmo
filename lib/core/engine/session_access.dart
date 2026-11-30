@@ -9,9 +9,22 @@ import '../models/json.dart';
 enum AdmissionDecision { waiting, approved, rejected }
 
 final class Admission {
-  const Admission(this.name, this.decision);
+  const Admission(
+    this.name,
+    this.decision, {
+    this.teamName,
+    this.newTeam = false,
+  });
   final String name;
   final AdmissionDecision decision;
+
+  /// The team the player asked for, or the name of the team they want to
+  /// create ([newTeam]); `null` for solo.
+  final String? teamName;
+  final bool newTeam;
+
+  Admission decided(AdmissionDecision decision) =>
+      Admission(name, decision, teamName: teamName, newTeam: newTeam);
 }
 
 final class SessionAccessState {
@@ -120,18 +133,33 @@ final class SessionAccess extends Cubit<SessionAccessState> {
     );
   }
 
-  void request(String id, String name) => _requests({
+  void request(
+    String id,
+    String name, {
+    String? teamName,
+    bool newTeam = false,
+  }) => _requests({
     ...state.requests,
-    id: Admission(name, AdmissionDecision.waiting),
+    id: Admission(
+      name,
+      AdmissionDecision.waiting,
+      teamName: teamName,
+      newTeam: newTeam,
+    ),
   });
+
+  /// Ids of the requests that still wait for a decision, oldest first.
+  List<String> get waitingIds => [
+    for (final entry in state.requests.entries)
+      if (entry.value.decision == AdmissionDecision.waiting) entry.key,
+  ];
 
   void decide(String id, {required bool approve}) {
     final request = state.requests[id];
     if (request == null) return;
     _requests({
       ...state.requests,
-      id: Admission(
-        request.name,
+      id: request.decided(
         approve ? AdmissionDecision.approved : AdmissionDecision.rejected,
       ),
     });

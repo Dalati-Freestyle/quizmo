@@ -273,6 +273,12 @@ the release pipeline does this automatically.
   off) only to connected members of the same team while that team may answer, and `PlayerAnswers.drafts` with each
   snapshot. Never put drafts into `GameState`, the server log or anything other teams or TVs receive.
 
+### Join requests
+* With "Neue Teilnehmer bestätigen" every waiting request pops up for the host in `AdmissionRequestDialog`, opened by
+  `AdmissionRequestHost` (inside `JeopardyPickConfirmation`, so dashboard and preview share it) whether or not the
+  session access section is visible. Several requests share one dialog ("Alle zulassen"); a closed dialog leaves a
+  floating counter. Decisions still go through `SessionAccess.decide`; `Admission` carries the requested team.
+
 ### Grading by the host
 * Answers the host judges (manual free text, verbal rounds) are graded together in `GradingDialog`. `GradingHost` opens it
   once per round when the answers are closed (`RoundStatus.locked`), shared by dashboard and preview. The choices stay in

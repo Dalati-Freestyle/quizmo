@@ -1674,5 +1674,13 @@
   "„{0}“ löschen": "Delete “{0}”",
   "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.": "The team's points or chips and jokers are lost. Played questions stay in the protocol.",
   "Mitglieder ({0}) wechseln zu": "Members ({0}) move to",
-  "Spieler umbenennen": "Rename player"
+  "Spieler umbenennen": "Rename player",
+  "Neues Team: {0}": "New team: {0}",
+  "Team: {0}": "Team: {0}",
+  "Beitrittsanfragen": "Join requests",
+  "Neue Beitrittsanfrage": "New join request",
+  "{0} Beitrittsanfragen": "{0} join requests",
+  "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.": "The lobby is locked. Unlock it to admit players.",
+  "Zulassen": "Admit",
+  "Alle zulassen": "Admit all"
 }

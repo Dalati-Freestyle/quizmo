@@ -25,6 +25,7 @@ import 'dashboard_panels.dart';
 import 'layout/dashboard_layout.dart';
 import 'session_report_panel.dart';
 import 'team_admin.dart';
+import 'admission_request_host.dart';
 import 'grading_dialog.dart';
 import 'tv_preview_panel.dart';
 
@@ -445,7 +446,10 @@ class JeopardyPickConfirmation extends StatelessWidget {
           }
         },
         // The grading pop-up never overlaps a pick: a pick needs an idle round.
-        child: GradingHost(engine: engine, child: child),
+        child: AdmissionRequestHost(
+          access: engine.access,
+          child: GradingHost(engine: engine, child: child),
+        ),
       );
 }
 

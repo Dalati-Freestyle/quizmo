@@ -72,6 +72,7 @@ const englishMessages = <String, String>{
       "Every team answered. Answers close in {0} s.",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Everyone gave the same answer — nobody scores.",
+  "Alle zulassen": "Admit all",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.":
       "All {0} players confirmed their device; {1} TV view(s) show the test.",
   "Alle {0} Spieler sind verbunden.": "All {0} players are connected.",
@@ -182,6 +183,7 @@ const englishMessages = <String, String>{
   "Bei einer falschen Antwort verliert dein Team den Einsatz.":
       "A wrong answer loses your team's wager.",
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "With manual grading, this tolerance only affects the recommendation. The host decides.",
+  "Beitrittsanfragen": "Join requests",
   "Bericht kopieren": "Copy report",
   "Bericht kopiert.": "Report copied.",
   "Beschriftung (optional)": "Caption (optional)",
@@ -477,6 +479,8 @@ const englishMessages = <String, String>{
       "The correction would result in negative chips.",
   "Die Layout-Bibliothek konnte nicht gespeichert werden.":
       "The layout library could not be saved.",
+  "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.":
+      "The lobby is locked. Unlock it to admit players.",
   "Die Lösung ({0})": "The solution ({0})",
   "Die Ortssuche antwortet nicht. Prüfe die Internetverbindung.":
       "The place search does not answer. Check the internet connection.",
@@ -1071,8 +1075,10 @@ const englishMessages = <String, String>{
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Names must contain 1 to 60 characters. Choose an existing team or create one.",
   "Netzwerk: {0}": "Network: {0}",
   "Neu starten": "Restart",
+  "Neue Beitrittsanfrage": "New join request",
   "Neuer Teamname": "New team name",
   "Neuer Tipp!": "New hint!",
+  "Neues Team: {0}": "New team: {0}",
   "New join code (6 to 64 characters)": "New join code (6 to 64 characters)",
   "New participants need host approval.":
       "New participants need host approval.",
@@ -1563,6 +1569,7 @@ const englishMessages = <String, String>{
   "Team „{0}“ hat eine neue Farbe.": "Team “{0}” has a new colour.",
   "Team „{0}“ heißt jetzt „{1}“.": "Team “{0}” is now called “{1}”.",
   "Team „{0}“ in „{1}“ zusammengelegt.": "Team “{0}” merged into “{1}”.",
+  "Team: {0}": "Team: {0}",
   "Teamantwort": "Team answer",
   "Teameinsatz bestätigen": "Confirm team stake",
   "Teameinsatz ändern": "Change team wager",
@@ -1891,6 +1898,7 @@ const englishMessages = <String, String>{
       "Undo the later judgment first.",
   "Zugreihenfolge": "Turn order",
   "Zugreihenfolge festlegen": "Set turn order",
+  "Zulassen": "Admit",
   "Zuordnen": "Match",
   "Zuordnung": "Matching",
   "Zuordnung senden": "Send matches",
@@ -1960,6 +1968,7 @@ const englishMessages = <String, String>{
   "zählt": "counts",
   "{0} / {1} Antworten": "{0} / {1} answers",
   "{0} / {1} Teams": "{0} / {1} teams",
+  "{0} Beitrittsanfragen": "{0} join requests",
   "{0} Chips": "{0} chips",
   "{0} Chips · Einsatz: {1}": "{0} chips · Stake: {1}",
   "{0} Fragen wurden noch nicht gespielt.":
@@ -2133,6 +2142,7 @@ const germanMessages = <String, String>{
       "Alle Teams haben geantwortet. Antworten schließen in {0} s.",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Alle haben gleich geantwortet – niemand punktet.",
+  "Alle zulassen": "Alle zulassen",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.": "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.",
   "Alle {0} Spieler sind verbunden.": "Alle {0} Spieler sind verbunden.",
   "Allen Bereichen dieselbe Farbe": "Allen Bereichen dieselbe Farbe",
@@ -2240,6 +2250,7 @@ const germanMessages = <String, String>{
   "Bei einer falschen Antwort verliert dein Team den Einsatz.":
       "Bei einer falschen Antwort verliert dein Team den Einsatz.",
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.",
+  "Beitrittsanfragen": "Beitrittsanfragen",
   "Bericht kopieren": "Bericht kopieren",
   "Bericht kopiert.": "Bericht kopiert.",
   "Beschriftung (optional)": "Beschriftung (optional)",
@@ -2532,6 +2543,8 @@ const germanMessages = <String, String>{
       "Die Korrektur würde negative Chips erzeugen.",
   "Die Layout-Bibliothek konnte nicht gespeichert werden.":
       "Die Layout-Bibliothek konnte nicht gespeichert werden.",
+  "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.":
+      "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.",
   "Die Lösung ({0})": "Die Lösung ({0})",
   "Die Ortssuche antwortet nicht. Prüfe die Internetverbindung.":
       "Die Ortssuche antwortet nicht. Prüfe die Internetverbindung.",
@@ -3132,8 +3145,10 @@ const germanMessages = <String, String>{
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Namen müssen 1 bis 60 Zeichen lang sein. Wähle ein bestehendes Team oder erstelle eines.",
   "Netzwerk: {0}": "Netzwerk: {0}",
   "Neu starten": "Neu starten",
+  "Neue Beitrittsanfrage": "Neue Beitrittsanfrage",
   "Neuer Teamname": "Neuer Teamname",
   "Neuer Tipp!": "Neuer Tipp!",
+  "Neues Team: {0}": "Neues Team: {0}",
   "New join code (6 to 64 characters)":
       "Neuer Beitrittscode (6 bis 64 Zeichen)",
   "New participants need host approval.":
@@ -3626,6 +3641,7 @@ const germanMessages = <String, String>{
   "Team „{0}“ hat eine neue Farbe.": "Team „{0}“ hat eine neue Farbe.",
   "Team „{0}“ heißt jetzt „{1}“.": "Team „{0}“ heißt jetzt „{1}“.",
   "Team „{0}“ in „{1}“ zusammengelegt.": "Team „{0}“ in „{1}“ zusammengelegt.",
+  "Team: {0}": "Team: {0}",
   "Teamantwort": "Teamantwort",
   "Teameinsatz bestätigen": "Teameinsatz bestätigen",
   "Teameinsatz ändern": "Teameinsatz ändern",
@@ -3953,6 +3969,7 @@ const germanMessages = <String, String>{
       "Zuerst die spätere Bewertung zurücknehmen.",
   "Zugreihenfolge": "Zugreihenfolge",
   "Zugreihenfolge festlegen": "Zugreihenfolge festlegen",
+  "Zulassen": "Zulassen",
   "Zuordnen": "Zuordnen",
   "Zuordnung": "Zuordnung",
   "Zuordnung senden": "Zuordnung senden",
@@ -4022,6 +4039,7 @@ const germanMessages = <String, String>{
   "zählt": "zählt",
   "{0} / {1} Antworten": "{0} / {1} Antworten",
   "{0} / {1} Teams": "{0} / {1} Teams",
+  "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
   "{0} Chips": "{0} Chips",
   "{0} Chips · Einsatz: {1}": "{0} Chips · Einsatz: {1}",
   "{0} Fragen wurden noch nicht gespielt.":

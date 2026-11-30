@@ -1674,5 +1674,13 @@
   "„{0}“ löschen": "„{0}“ löschen",
   "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.": "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.",
   "Mitglieder ({0}) wechseln zu": "Mitglieder ({0}) wechseln zu",
-  "Spieler umbenennen": "Spieler umbenennen"
+  "Spieler umbenennen": "Spieler umbenennen",
+  "Neues Team: {0}": "Neues Team: {0}",
+  "Team: {0}": "Team: {0}",
+  "Beitrittsanfragen": "Beitrittsanfragen",
+  "Neue Beitrittsanfrage": "Neue Beitrittsanfrage",
+  "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
+  "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.": "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.",
+  "Zulassen": "Zulassen",
+  "Alle zulassen": "Alle zulassen"
 }
