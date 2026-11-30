@@ -33,6 +33,7 @@ final class PokerState extends Equatable {
     this.stakeVisibility = StakeVisibility.hostOnly,
     this.stakesRevealed = false,
     this.placedTeamIds = const {},
+    this.roundStartChips = const {},
   });
 
   factory PokerState.start(
@@ -81,8 +82,15 @@ final class PokerState extends Equatable {
       placedTeamIds: json['placedTeamIds'] == null
           ? const {}
           : json.readStringList('placedTeamIds').toSet(),
+      roundStartChips: json['roundStartChips'] == null
+          ? const {}
+          : json.readIntMap('roundStartChips'),
     );
   }
+
+  /// Chips every team owned when the question on stage started, to show the
+  /// net change of a resolved question (#82). Public: nothing was bet yet.
+  final Map<String, int> roundStartChips;
 
   /// Host setting (#81): who sees the stakes of other teams.
   final StakeVisibility stakeVisibility;
@@ -212,6 +220,7 @@ final class PokerState extends Equatable {
     StakeVisibility? stakeVisibility,
     bool? stakesRevealed,
     Set<String>? placedTeamIds,
+    Map<String, int>? roundStartChips,
   }) => PokerState(
     startingChips: startingChips,
     minStake: minStake,
@@ -227,6 +236,7 @@ final class PokerState extends Equatable {
     stakeVisibility: stakeVisibility ?? this.stakeVisibility,
     stakesRevealed: stakesRevealed ?? this.stakesRevealed,
     placedTeamIds: placedTeamIds ?? this.placedTeamIds,
+    roundStartChips: roundStartChips ?? this.roundStartChips,
   );
 
   /// Chips [teamId] can bet: its balance plus the stake it already reserved.
@@ -272,6 +282,7 @@ final class PokerState extends Equatable {
     'stakeVisibility': stakeVisibility.name,
     if (stakesRevealed) 'stakesRevealed': true,
     if (placedTeamIds.isNotEmpty) 'placedTeamIds': placedTeamIds.toList(),
+    if (roundStartChips.isNotEmpty) 'roundStartChips': roundStartChips,
   };
 
   @override
@@ -289,6 +300,7 @@ final class PokerState extends Equatable {
     stakeVisibility,
     stakesRevealed,
     placedTeamIds,
+    roundStartChips,
     stakesBeforeReveal,
   ];
 }

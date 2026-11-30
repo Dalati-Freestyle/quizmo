@@ -241,6 +241,9 @@ the release pipeline does this automatically.
   `PokerState.hasPlaced`, never `wagers.containsKey`, for "has bet". Each player connection (and each preview player,
   `PreviewSession.guestSnapshotsFor`) gets `GameState.personalizedFor` its team; TVs get the public view. Resolved
   questions make their stakes public.
+* Standings (player `ScoreboardView`, host, TV `TvStanding.stake`) show each team's stake from `TeamStake.of` (sealed:
+  pending, hidden, sitting out, practice, amount, result with the net change from `PokerState.roundStartChips`), always
+  from the snapshot at hand, so hidden stakes stay hidden. Rankings still follow the chips only.
 * All question kinds use the same team chip accounting. A team is settled exactly once per question, with its valid answer (see *Team answers*); buzzer teams are settled individually. Reset restores starting chips. Players and TV use redacted snapshots, and unrevealed poker answers must not be broadcast.
 
 ### Team answers

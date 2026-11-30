@@ -1750,6 +1750,10 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         game.copyWith(
           poker: game.poker?.copyWith(
             wagers: const {},
+            roundStartChips: {
+              for (final id in game.poker!.chips.keys)
+                id: game.poker!.ownedBy(id),
+            },
             settledTeamIds: const {},
             betting: true,
             stakesRevealed: false,
@@ -3149,6 +3153,10 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         game.copyWith(
           poker: game.poker?.copyWith(
             wagers: const {},
+            roundStartChips: {
+              for (final id in game.poker!.chips.keys)
+                id: game.poker!.ownedBy(id),
+            },
             settledTeamIds: const {},
             betting: true,
             stakesRevealed: false,

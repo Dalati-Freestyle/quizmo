@@ -22,6 +22,7 @@
 library;
 
 import '../common/media_preload_view.dart';
+import '../common/scoreboard_view.dart' show stakeLabel;
 import '../common/media_timeline.dart';
 import '../common/media_volume.dart';
 import '../common/reveal_media.dart';
@@ -2759,6 +2760,7 @@ class _StandingRow extends StatelessWidget {
                     ),
                   ),
                   if ([
+                        ?stakeLabel(context.tr, entry.stake),
                         ?eliminatedAtLabel(context.tr, entry.eliminatedAt),
                         ?entry.subtitle,
                       ]

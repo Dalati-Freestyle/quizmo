@@ -1689,5 +1689,11 @@
   "Alle, sofort": "Alle, sofort",
   "Einsätze aufdecken": "Einsätze aufdecken",
   "Einsätze aufgedeckt.": "Einsätze aufgedeckt.",
-  "{0} greift {1} an: Zwangseinsatz.": "{0} greift {1} an: Zwangseinsatz."
+  "{0} greift {1} an: Zwangseinsatz.": "{0} greift {1} an: Zwangseinsatz.",
+  "setzt noch": "setzt noch",
+  "Einsatz gesetzt": "Einsatz gesetzt",
+  "setzt aus": "setzt aus",
+  "nur Übung": "nur Übung",
+  "Einsatz {0}": "Einsatz {0}",
+  "Einsatz {0} · {1}": "Einsatz {0} · {1}"
 }
