@@ -200,6 +200,8 @@ the release pipeline does this automatically.
 
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.
+* **Buzzer Reachability:** While a buzzer question is open, the player page pins the buzzer in `BuzzerDock` outside the
+  scrolling question (below it in portrait, beside it in landscape, `buzzerDocked`); never put it back into the scrolling flow.
 * **Bundle Size:** Keep web player assets lightweight. Defer-load host or admin tools so web players joining via QR/Discord load instantly.
 
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.

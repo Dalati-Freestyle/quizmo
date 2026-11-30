@@ -22,8 +22,13 @@ class BuzzerQuestionView extends StatelessWidget {
     required this.clockOffsetMicros,
     required this.roundTripMicros,
     this.enabled = true,
+    this.showButton = true,
     super.key,
   });
+
+  /// Whether the buzzer stands above the prompt. `false` when the player page
+  /// pins it in a [BuzzerPad] outside the scrolling content (#58).
+  final bool showButton;
 
   /// The question on stage, redacted until the reveal.
   final BuzzerQuestion question;
@@ -50,44 +55,27 @@ class BuzzerQuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final id = playerId;
-    final isLockedOut = id != null && round.lockedOutPlayerIds.contains(id);
-    final hasFloor = id != null && round.activePlayerId == id;
-    final rank = id == null ? -1 : round.rankOf(id);
-
-    final mode = switch (round.status) {
-      _ when !enabled => BuzzerMode.locked,
-      _ when hasFloor => BuzzerMode.won,
-      RoundStatus.acceptingAnswers when isLockedOut => BuzzerMode.locked,
-      RoundStatus.acceptingAnswers when hasBuzzed => BuzzerMode.submitted,
-      RoundStatus.acceptingAnswers => BuzzerMode.ready,
-      _ => BuzzerMode.locked,
-    };
-
-    final hint = switch (mode) {
-      BuzzerMode.won => context.tr("You have the floor — answer out loud!"),
-      BuzzerMode.submitted =>
-        rank >= 0
-            ? context.tr("Queued at position {0}", [rank + 1])
-            : context.tr("Sent…"),
-      BuzzerMode.locked when isLockedOut => context.tr("Locked out this round"),
-      BuzzerMode.locked => context.tr("Buzzer closed"),
-      BuzzerMode.ready => null,
-    };
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: BuzzerButton(mode: mode, hint: hint, onPressed: onBuzz),
+        if (showButton) ...[
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: BuzzerPad(
+                  round: round,
+                  playerId: playerId,
+                  hasBuzzed: hasBuzzed,
+                  onBuzz: onBuzz,
+                  enabled: enabled,
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 24),
+          const SizedBox(height: 24),
+        ],
         QuizMarkdown(
           question.prompt,
           textAlign: TextAlign.center,
@@ -115,6 +103,92 @@ class BuzzerQuestionView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The buzzer itself with its state line (queue position, locked, ...), in
+/// whatever square it is given.
+class BuzzerPad extends StatelessWidget {
+  const BuzzerPad({
+    required this.round,
+    required this.playerId,
+    required this.hasBuzzed,
+    required this.onBuzz,
+    this.enabled = true,
+    super.key,
+  });
+
+  final RoundState round;
+  final String? playerId;
+  final bool hasBuzzed;
+
+  /// Invoked synchronously on pointer down.
+  final VoidCallback onBuzz;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = playerId;
+    final isLockedOut = id != null && round.lockedOutPlayerIds.contains(id);
+    final hasFloor = id != null && round.activePlayerId == id;
+    final rank = id == null ? -1 : round.rankOf(id);
+
+    final mode = switch (round.status) {
+      _ when !enabled => BuzzerMode.locked,
+      _ when hasFloor => BuzzerMode.won,
+      RoundStatus.acceptingAnswers when isLockedOut => BuzzerMode.locked,
+      RoundStatus.acceptingAnswers when hasBuzzed => BuzzerMode.submitted,
+      RoundStatus.acceptingAnswers => BuzzerMode.ready,
+      _ => BuzzerMode.locked,
+    };
+
+    final hint = switch (mode) {
+      BuzzerMode.won => context.tr("You have the floor — answer out loud!"),
+      BuzzerMode.submitted =>
+        rank >= 0
+            ? context.tr("Queued at position {0}", [rank + 1])
+            : context.tr("Sent…"),
+      BuzzerMode.locked when isLockedOut => context.tr("Locked out this round"),
+      BuzzerMode.locked => context.tr("Buzzer closed"),
+      BuzzerMode.ready => null,
+    };
+    return BuzzerButton(mode: mode, hint: hint, onPressed: onBuzz);
+  }
+}
+
+/// The buzzer pinned to the thumb zone of the player page (#58): below the
+/// scrolling question in portrait, beside it in landscape. It takes the
+/// largest square that leaves the question room, at least [minSize].
+class BuzzerDock extends StatelessWidget {
+  const BuzzerDock({required this.pad, required this.edge, super.key});
+
+  final Widget pad;
+
+  /// Edge of the square buzzer, from [edgeFor].
+  final double edge;
+
+  /// Smallest edge of the buzzer, still easy to hit with a thumb.
+  static const minSize = 120.0;
+
+  /// Largest edge, as before the dock.
+  static const maxSize = 260.0;
+
+  /// The edge of the buzzer on a stage of [size]: 40 % of its height (of its
+  /// width when [side]), between [minSize] and [maxSize], never larger than
+  /// the stage itself.
+  static double edgeFor(Size size, {required bool side}) {
+    final share = (side ? size.width : size.height) * 0.4;
+    final limit = side ? size.height : size.width;
+    return share.clamp(minSize, maxSize).clamp(0.0, limit).toDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(8),
+    child: Center(
+      key: const ValueKey('buzzer-dock'),
+      child: SizedBox.square(dimension: edge, child: pad),
+    ),
+  );
 }
 
 class _LatencyBadge extends StatelessWidget {

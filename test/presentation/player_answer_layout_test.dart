@@ -5,6 +5,7 @@ import 'package:quizmo/presentation/common/revealed_solution.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
 import 'package:quizmo/presentation/app.dart';
+import 'package:quizmo/presentation/common/buzzer_button.dart';
 import 'package:quizmo/presentation/player/player_page.dart';
 import 'package:quizmo/presentation/player/player_session_cubit.dart';
 import 'package:quizmo/presentation/player/questions/new_question_views.dart';
@@ -106,6 +107,49 @@ void main() {
         }
       });
     }
+  }
+
+  for (final size in [const Size(320, 640), const Size(740, 360)]) {
+    testWidgets('the buzzer stays on screen above long content at $size', (
+      tester,
+    ) async {
+      await _pumpPhone(tester, const PlayerPage());
+      tester.view.physicalSize = size;
+      final cubit = tester
+          .element(find.byType(Scaffold))
+          .read<PlayerSessionCubit>();
+      final question = BuzzerQuestion(
+        id: 'buzzer',
+        prompt: List.filled(40, _leftLabel).join(' '),
+        media: [CodeAttachment(code: List.filled(80, 'x = 1').join('\n'))],
+      );
+      PlayerSessionState stateWith(RoundStatus status) => PlayerSessionState(
+        status: QuizClientStatus.connected,
+        playerId: 'p',
+        game: GameState(
+          players: const {'p': Player(id: 'p', name: 'Spieler')},
+          round: RoundState(question: question, status: status),
+        ),
+      );
+      cubit.emit(stateWith(RoundStatus.acceptingAnswers));
+      await tester.pumpAndSettle();
+      final buzzer = find.byType(BuzzerButton);
+      expect(buzzer, findsOneWidget);
+      expect(find.byKey(const ValueKey('buzzer-dock')), findsOneWidget);
+      // Fully on screen, without scrolling, and big enough for a thumb.
+      final rect = tester.getRect(buzzer);
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(size.height));
+      expect(rect.right, lessThanOrEqualTo(size.width));
+      expect(rect.shortestSide, greaterThanOrEqualTo(120));
+      expect(buzzer.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // After the reveal the dock gives its room back to the content.
+      cubit.emit(stateWith(RoundStatus.revealed));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('buzzer-dock')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('matching keeps long labels clear of the field and menu rows', (

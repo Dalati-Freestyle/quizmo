@@ -442,42 +442,46 @@ class _GameBoard extends StatelessWidget {
             null;
 
     final stage = LayoutBuilder(
-      builder: (context, constraints) => Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: constraints.maxHeight < 160 ? 0 : 20,
-        ),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: _hasVisualMedia(game) ? 900 : 560,
-            ),
-            // The countdown floats above the question: on a phone the answers
-            // often need scrolling, and the clock must stay in sight.
-            child: Stack(
-              children: [
-                SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      top: timed ? RoundCountdown.floatingHeight : 0,
-                    ),
-                    child: _QuestionStage(state: state),
-                  ),
-                ),
-                if (game != null)
-                  PositionedDirectional(
-                    top: 0,
-                    end: 0,
-                    child: RoundCountdown(
-                      game: game,
-                      floating: true,
-                      hostNowMicros: context
-                          .read<PlayerSessionCubit>()
-                          .hostNowMicros,
+      builder: (context, constraints) => _withBuzzerDock(
+        context,
+        constraints,
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: constraints.maxHeight < 160 ? 0 : 20,
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: _hasVisualMedia(game) ? 900 : 560,
+              ),
+              // The countdown floats above the question: on a phone the answers
+              // often need scrolling, and the clock must stay in sight.
+              child: Stack(
+                children: [
+                  SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: timed ? RoundCountdown.floatingHeight : 0,
+                      ),
+                      child: _QuestionStage(state: state),
                     ),
                   ),
-              ],
+                  if (game != null)
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: RoundCountdown(
+                        game: game,
+                        floating: true,
+                        hostNowMicros: context
+                            .read<PlayerSessionCubit>()
+                            .hostNowMicros,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -542,6 +546,60 @@ class _GameBoard extends StatelessWidget {
       ],
     );
   }
+}
+
+extension on _GameBoard {
+  /// Pins the buzzer of an open buzzer question outside the scrolling
+  /// [content] (#58): below it in portrait, beside it in landscape, so it is
+  /// always on screen whatever the text and media above it need.
+  Widget _withBuzzerDock(
+    BuildContext context,
+    BoxConstraints constraints,
+    Widget content,
+  ) {
+    final game = state.game;
+    if (game == null || !buzzerDocked(state)) return content;
+    final side = constraints.maxWidth > constraints.maxHeight * 1.2;
+    final dock = BuzzerDock(
+      edge: BuzzerDock.edgeFor(constraints.biggest, side: side),
+      pad: BuzzerPad(
+        round: game.round,
+        playerId: state.playerId,
+        hasBuzzed: state.hasBuzzed,
+        onBuzz: context.read<PlayerSessionCubit>().buzz,
+        enabled:
+            state.isConnected &&
+            state.mayAnswerQuestion &&
+            (game.poker == null || state.mayAnswerPoker),
+      ),
+    );
+    return Flex(
+      direction: side ? Axis.horizontal : Axis.vertical,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: content),
+        dock,
+      ],
+    );
+  }
+}
+
+/// Whether the buzzer of the question on stage sits in the [BuzzerDock]
+/// instead of the scrolling question: while a buzzer question is open on
+/// stage, not during a slide, poker betting or after the reveal.
+bool buzzerDocked(PlayerSessionState state) {
+  final game = state.game;
+  final question = state.question;
+  if (game == null || question is! BuzzerQuestion) return false;
+  if (state.roundStatus == RoundStatus.revealed) return false;
+  if (game.showFinalReview || game.showsSlide) return false;
+  if (game.poker case final poker? when poker.betting || poker.questionHidden) {
+    return false;
+  }
+  if (game.resultsHidden && game.completedQuestionIds.contains(question.id)) {
+    return false;
+  }
+  return true;
 }
 
 /// Everything a joined player sees: submission status, the device test of
@@ -925,6 +983,7 @@ class _QuestionStage extends StatelessWidget {
         ),
       ),
       BuzzerQuestion() => BuzzerQuestionView(
+        showButton: !buzzerDocked(state),
         enabled: state.isConnected && state.mayAnswerQuestion,
         question: question,
         round: state.game?.round ?? RoundState.idle,
