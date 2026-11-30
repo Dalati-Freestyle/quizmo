@@ -325,8 +325,8 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
       unawaited(_player?.close());
       _player = PlayerSessionCubit.local(
         playerId: id,
-        initialGame: _session.guestGame,
-        snapshots: _session.guestSnapshots,
+        initialGame: _session.guestGameFor(id),
+        snapshots: _session.guestSnapshotsFor(id),
         send: _session.send,
         now: () => _session.clock.nowMicros,
         answers: () => _session.answersOf(id),

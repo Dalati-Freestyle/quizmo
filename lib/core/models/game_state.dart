@@ -675,7 +675,7 @@ final class GameState extends Equatable {
           ? totalQuestionCount
           : questionBank.length,
       jeopardy: jeopardy?.redacted(),
-      poker: resultsHidden ? poker?.copyWith(eliminations: const {}) : poker,
+      poker: pokerForGuests(),
       scores: resultsHidden ? const ScoreState() : scores,
       roundHistory: showFinalReview
           ? [
@@ -715,6 +715,31 @@ final class GameState extends Equatable {
         buzzerAnswerCorrect: resultsHidden ? false : round.buzzerAnswerCorrect,
       ),
     );
+  }
+
+  /// The poker state a guest of [viewerTeamId] may receive (`null`: TV and
+  /// everybody else): stakes of other teams stay hidden as long as
+  /// [PokerState.stakeVisibility] says so (#81).
+  PokerState? pokerForGuests([String? viewerTeamId]) =>
+      (resultsHidden ? poker?.copyWith(eliminations: const {}) : poker)
+          ?.forGuests(
+            viewerTeamId: viewerTeamId,
+            // A team that aimed a joker at another one learns the stake it
+            // forced on it (#81).
+            alsoVisible: {
+              if (viewerTeamId != null)
+                for (final play in jokers?.plays ?? const <JokerPlay>[])
+                  if (play.teamId == viewerTeamId) ?play.targetTeamId,
+            },
+            resolved: round.status == RoundStatus.revealed && !resultsHidden,
+          );
+
+  /// [guest] (a public guest snapshot of this state) with the poker view of
+  /// [playerId]'s team, which sees its own stake.
+  GameState personalizedFor(GameState guest, String? playerId) {
+    final teamId = players[playerId]?.teamId;
+    if (poker == null || teamId == null) return guest;
+    return guest.copyWith(poker: pokerForGuests(teamId));
   }
 
   /// Returns a copy with the given fields replaced.

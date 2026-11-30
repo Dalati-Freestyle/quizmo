@@ -89,8 +89,8 @@ void main() {
         await session.flush();
         final player = PlayerSessionCubit.local(
           playerId: id,
-          initialGame: session.guestGame,
-          snapshots: session.guestSnapshots,
+          initialGame: session.guestGameFor(id),
+          snapshots: session.guestSnapshotsFor(id),
           send: session.send,
           now: () => session.clock.nowMicros,
           answers: () => playerAnswersOf(session.engine.state.game, id),

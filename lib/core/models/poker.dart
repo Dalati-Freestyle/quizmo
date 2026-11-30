@@ -2,6 +2,21 @@ import 'package:equatable/equatable.dart';
 
 import 'json.dart';
 
+/// Who sees the stakes of other teams while they are placed (#81).
+enum StakeVisibility {
+  /// Only the host, until he reveals them or the question is resolved.
+  hostOnly,
+
+  /// Everybody, as soon as the host closes the betting.
+  afterClose,
+
+  /// Everybody, right away.
+  always;
+
+  static StakeVisibility fromName(String? name) =>
+      values.firstWhere((value) => value.name == name, orElse: () => hostOnly);
+}
+
 final class PokerState extends Equatable {
   const PokerState({
     required this.startingChips,
@@ -15,6 +30,9 @@ final class PokerState extends Equatable {
     this.questionHidden = false,
     this.category,
     this.stakesBeforeReveal = false,
+    this.stakeVisibility = StakeVisibility.hostOnly,
+    this.stakesRevealed = false,
+    this.placedTeamIds = const {},
   });
 
   factory PokerState.start(
@@ -56,6 +74,67 @@ final class PokerState extends Equatable {
       questionHidden: json.readBool('questionHidden'),
       category: json.readStringOrNull('category'),
       stakesBeforeReveal: json.readBool('stakesBeforeReveal', orElse: false),
+      stakeVisibility: StakeVisibility.fromName(
+        json.readStringOrNull('stakeVisibility'),
+      ),
+      stakesRevealed: json.readBool('stakesRevealed', orElse: false),
+      placedTeamIds: json['placedTeamIds'] == null
+          ? const {}
+          : json.readStringList('placedTeamIds').toSet(),
+    );
+  }
+
+  /// Host setting (#81): who sees the stakes of other teams.
+  final StakeVisibility stakeVisibility;
+
+  /// The host revealed the stakes of the question on stage to everybody.
+  final bool stakesRevealed;
+
+  /// Teams that placed a stake whose amount this copy does not show
+  /// (guest copies only, see [forGuests]).
+  final Set<String> placedTeamIds;
+
+  /// Whether [teamId] placed a stake for the question on stage (0 counts).
+  bool hasPlaced(String teamId) =>
+      wagers.containsKey(teamId) || placedTeamIds.contains(teamId);
+
+  /// Whether every guest may see every stake now. Once a question is
+  /// resolved its stakes follow from the results anyway.
+  bool stakesPublic({required bool resolved}) =>
+      resolved ||
+      stakesRevealed ||
+      stakeVisibility == StakeVisibility.always ||
+      (stakeVisibility == StakeVisibility.afterClose && !betting);
+
+  /// The copy a guest of [viewerTeamId] (`null`: TV, solo, public view) may
+  /// receive (#81): while stakes are hidden, other teams show neither their
+  /// stake nor a balance it could be derived from (their available chips:
+  /// balance plus reserved stake), only that they placed one.
+  ///
+  /// [alsoVisible] are teams whose stake the viewer may see as well (the
+  /// target of a joker the viewer aimed at it).
+  PokerState forGuests({
+    String? viewerTeamId,
+    Set<String> alsoVisible = const {},
+    required bool resolved,
+  }) {
+    if (stakesPublic(resolved: resolved)) return this;
+    bool hidden(String id) =>
+        id != viewerTeamId &&
+        !alsoVisible.contains(id) &&
+        !settledTeamIds.contains(id);
+    return copyWith(
+      chips: {
+        for (final entry in chips.entries)
+          entry.key: hidden(entry.key)
+              ? entry.value + (wagers[entry.key] ?? 0)
+              : entry.value,
+      },
+      wagers: {
+        for (final entry in wagers.entries)
+          if (!hidden(entry.key)) entry.key: entry.value,
+      },
+      placedTeamIds: {...placedTeamIds, ...wagers.keys},
     );
   }
 
@@ -130,6 +209,9 @@ final class PokerState extends Equatable {
     bool? questionHidden,
     Object? category = _unset,
     bool? stakesBeforeReveal,
+    StakeVisibility? stakeVisibility,
+    bool? stakesRevealed,
+    Set<String>? placedTeamIds,
   }) => PokerState(
     startingChips: startingChips,
     minStake: minStake,
@@ -142,6 +224,9 @@ final class PokerState extends Equatable {
     questionHidden: questionHidden ?? this.questionHidden,
     category: identical(category, _unset) ? this.category : category as String?,
     stakesBeforeReveal: stakesBeforeReveal ?? this.stakesBeforeReveal,
+    stakeVisibility: stakeVisibility ?? this.stakeVisibility,
+    stakesRevealed: stakesRevealed ?? this.stakesRevealed,
+    placedTeamIds: placedTeamIds ?? this.placedTeamIds,
   );
 
   /// Chips [teamId] can bet: its balance plus the stake it already reserved.
@@ -155,7 +240,7 @@ final class PokerState extends Equatable {
       for (final id in teamIds)
         if (availableFor(id) > 0) id,
     ];
-    return bettors.isNotEmpty && bettors.every(wagers.containsKey);
+    return bettors.isNotEmpty && bettors.every(hasPlaced);
   }
 
   /// The lowest stake a team with [available] chips may place.
@@ -184,6 +269,9 @@ final class PokerState extends Equatable {
     if (questionHidden) 'questionHidden': true,
     if (category != null) 'category': category,
     if (stakesBeforeReveal) 'stakesBeforeReveal': true,
+    'stakeVisibility': stakeVisibility.name,
+    if (stakesRevealed) 'stakesRevealed': true,
+    if (placedTeamIds.isNotEmpty) 'placedTeamIds': placedTeamIds.toList(),
   };
 
   @override
@@ -198,6 +286,9 @@ final class PokerState extends Equatable {
     betting,
     questionHidden,
     category,
+    stakeVisibility,
+    stakesRevealed,
+    placedTeamIds,
     stakesBeforeReveal,
   ];
 }

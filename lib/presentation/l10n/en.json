@@ -1682,5 +1682,12 @@
   "{0} Beitrittsanfragen": "{0} join requests",
   "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.": "The lobby is locked. Unlock it to admit players.",
   "Zulassen": "Admit",
-  "Alle zulassen": "Admit all"
+  "Alle zulassen": "Admit all",
+  "Einsätze sichtbar für": "Stakes visible to",
+  "Nur Spielleiter (bis zum Aufdecken)": "Host only (until revealed)",
+  "Alle, sobald die Einsätze geschlossen sind": "Everybody once betting is closed",
+  "Alle, sofort": "Everybody, right away",
+  "Einsätze aufdecken": "Reveal stakes",
+  "Einsätze aufgedeckt.": "Stakes revealed.",
+  "{0} greift {1} an: Zwangseinsatz.": "{0} attacks {1}: forced stake."
 }

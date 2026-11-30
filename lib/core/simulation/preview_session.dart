@@ -123,6 +123,14 @@ final class PreviewSession {
   Stream<GameState> get guestSnapshots =>
       engine.stream.map((state) => _redact(state.game));
 
+  /// What the device of [playerId] receives: the guest snapshot with the
+  /// own team's stake, exactly like a real player connection (#81).
+  GameState guestGameFor(String playerId) =>
+      engine.state.game.personalizedFor(guestGame, playerId);
+  Stream<GameState> guestSnapshotsFor(String playerId) => engine.stream.map(
+    (state) => state.game.personalizedFor(_redact(state.game), playerId),
+  );
+
   String addParticipant({
     required String name,
     BotSettings? bot,

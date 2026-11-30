@@ -965,7 +965,11 @@ class SocketHub {
     final game = _engine.publishedGame;
     final id = connection.playerId;
     return GameSnapshotMessage(
-      redacted ?? guestSnapshotOf(game, title: serverName),
+      // The own team sees its stake, nobody else's (#81).
+      game.personalizedFor(
+        redacted ?? guestSnapshotOf(game, title: serverName),
+        id,
+      ),
       ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
       answers: id == null ? null : _answersOf(game, id),
       // Only keys of media guests may see right now.

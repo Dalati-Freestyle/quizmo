@@ -234,6 +234,13 @@ the release pipeline does this automatically.
   It is set after a settled question (`_reveal`) or a chip correction between questions, never by an all-in, and is
   restored when the correction that brought the team back is undone. Every ranking (host, players, TV, protocol,
   report) comes from `rankTeams` / `rankPlayers` in `lib/core/models/standings.dart`; never sort teams elsewhere.
+* Stakes of other teams are hidden from guests (#81): `PokerState.stakeVisibility` (`hostOnly` default, `afterClose`,
+  `always`; host setting `SetStakeVisibilityEvent`, not part of the quiz) and `stakesRevealed` (`RevealStakesEvent`,
+  per question) decide. Redaction happens on the server: `GameState.pokerForGuests` / `PokerState.forGuests` drop
+  foreign `wagers`, show foreign `chips` as available chips (balance + reserved stake) and list `placedTeamIds`; use
+  `PokerState.hasPlaced`, never `wagers.containsKey`, for "has bet". Each player connection (and each preview player,
+  `PreviewSession.guestSnapshotsFor`) gets `GameState.personalizedFor` its team; TVs get the public view. Resolved
+  questions make their stakes public.
 * All question kinds use the same team chip accounting. A team is settled exactly once per question, with its valid answer (see *Team answers*); buzzer teams are settled individually. Reset restores starting chips. Players and TV use redacted snapshots, and unrevealed poker answers must not be broadcast.
 
 ### Team answers

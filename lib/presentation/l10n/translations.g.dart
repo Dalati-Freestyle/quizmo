@@ -76,6 +76,9 @@ const englishMessages = <String, String>{
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.":
       "All {0} players confirmed their device; {1} TV view(s) show the test.",
   "Alle {0} Spieler sind verbunden.": "All {0} players are connected.",
+  "Alle, sobald die Einsätze geschlossen sind":
+      "Everybody once betting is closed",
+  "Alle, sofort": "Everybody, right away",
   "Allen Bereichen dieselbe Farbe": "Same colour for all sections",
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.",
   "Allow media files of any size": "Allow media files of any size",
@@ -594,12 +597,15 @@ const englishMessages = <String, String>{
       "Betting phase running. The answers follow afterwards.",
   "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
       "Betting phase: close betting in the poker chips panel.",
+  "Einsätze aufdecken": "Reveal stakes",
+  "Einsätze aufgedeckt.": "Stakes revealed.",
   "Einsätze geschlossen. Antworten sind jetzt offen.":
       "Betting closed. Answers are now open.",
   "Einsätze pro Team": "Uses per team",
   "Einsätze schließen & Antworten öffnen": "Close betting & open answers",
   "Einsätze schließen & Frage aufdecken":
       "Close the betting & reveal the question",
+  "Einsätze sichtbar für": "Stakes visible to",
   "Elemente brauchen eindeutige IDs und Beschriftungen.":
       "Items need unique IDs and labels.",
   "Elemente in korrekter Reihenfolge – eines pro Zeile":
@@ -1140,6 +1146,7 @@ const englishMessages = <String, String>{
   "Nothing logged yet.": "Nothing logged yet.",
   "Nothing to judge right now.": "Nothing to judge right now.",
   "Notizen und Lösungsmedien": "Notes and solution media",
+  "Nur Spielleiter (bis zum Aufdecken)": "Host only (until revealed)",
   "Nur Toleranz (richtig/falsch)": "Tolerance only (right/wrong)",
   "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
   "Nur die seltenste Antwort": "Only the rarest answer",
@@ -1999,6 +2006,7 @@ const englishMessages = <String, String>{
   "{0} getrennt.": "{0} disconnected.",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
       "{0} attacks {1}: forced stake of {2} chips.",
+  "{0} greift {1} an: Zwangseinsatz.": "{0} attacks {1}: forced stake.",
   "{0} has the floor.": "{0} has the floor.",
   "{0} hat die Teamantwort geändert.": "{0} changed the team answer.",
   "{0} hat falsch geantwortet ({1}). Buzzer freigeben oder Runde beenden.":
@@ -2145,6 +2153,9 @@ const germanMessages = <String, String>{
   "Alle zulassen": "Alle zulassen",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.": "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.",
   "Alle {0} Spieler sind verbunden.": "Alle {0} Spieler sind verbunden.",
+  "Alle, sobald die Einsätze geschlossen sind":
+      "Alle, sobald die Einsätze geschlossen sind",
+  "Alle, sofort": "Alle, sofort",
   "Allen Bereichen dieselbe Farbe": "Allen Bereichen dieselbe Farbe",
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Erlaube den Zugriff auf das lokale Netzwerk in den Systemeinstellungen und aktualisiere die Suche. Alternativ kannst du einen QR-Code, Link oder eine Host-Adresse verwenden.",
   "Allow media files of any size": "Mediendateien beliebiger Größe erlauben",
@@ -2662,6 +2673,8 @@ const germanMessages = <String, String>{
       "Einsatzphase läuft. Die Antworten folgen danach.",
   "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
       "Einsatzphase: Einsätze im Pokerchips-Panel schließen.",
+  "Einsätze aufdecken": "Einsätze aufdecken",
+  "Einsätze aufgedeckt.": "Einsätze aufgedeckt.",
   "Einsätze geschlossen. Antworten sind jetzt offen.":
       "Einsätze geschlossen. Antworten sind jetzt offen.",
   "Einsätze pro Team": "Einsätze pro Team",
@@ -2669,6 +2682,7 @@ const germanMessages = <String, String>{
       "Einsätze schließen & Antworten öffnen",
   "Einsätze schließen & Frage aufdecken":
       "Einsätze schließen & Frage aufdecken",
+  "Einsätze sichtbar für": "Einsätze sichtbar für",
   "Elemente brauchen eindeutige IDs und Beschriftungen.":
       "Elemente brauchen eindeutige IDs und Beschriftungen.",
   "Elemente in korrekter Reihenfolge – eines pro Zeile":
@@ -3211,6 +3225,7 @@ const germanMessages = <String, String>{
   "Nothing logged yet.": "Noch keine Einträge.",
   "Nothing to judge right now.": "Momentan gibt es nichts zu bewerten.",
   "Notizen und Lösungsmedien": "Notizen und Lösungsmedien",
+  "Nur Spielleiter (bis zum Aufdecken)": "Nur Spielleiter (bis zum Aufdecken)",
   "Nur Toleranz (richtig/falsch)": "Nur Toleranz (richtig/falsch)",
   "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
   "Nur die seltenste Antwort": "Nur die seltenste Antwort",
@@ -4071,6 +4086,7 @@ const germanMessages = <String, String>{
   "{0} getrennt.": "{0} getrennt.",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
       "{0} greift {1} an: Zwangseinsatz {2} Chips.",
+  "{0} greift {1} an: Zwangseinsatz.": "{0} greift {1} an: Zwangseinsatz.",
   "{0} has the floor.": "{0} ist am Zug.",
   "{0} hat die Teamantwort geändert.": "{0} hat die Teamantwort geändert.",
   "{0} hat falsch geantwortet ({1}). Buzzer freigeben oder Runde beenden.":

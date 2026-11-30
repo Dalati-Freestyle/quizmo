@@ -229,6 +229,27 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         ),
       );
     });
+    on<SetStakeVisibilityEvent>((event, emit) {
+      final poker = state.game.poker;
+      if (poker == null || poker.stakeVisibility == event.visibility) return;
+      emit(
+        _publish(
+          state.game.copyWith(
+            poker: poker.copyWith(stakeVisibility: event.visibility),
+          ),
+        ),
+      );
+    });
+    on<RevealStakesEvent>((event, emit) {
+      final poker = state.game.poker;
+      if (poker == null || poker.stakesRevealed) return;
+      emit(
+        _publish(
+          state.game.copyWith(poker: poker.copyWith(stakesRevealed: true)),
+          notice: 'Einsätze aufgedeckt.',
+        ),
+      );
+    });
     on<AdminRenameTeamEvent>(_onAdminRenameTeam);
     on<RecolorTeamEvent>(_onRecolorTeam);
     on<CreateTeamEvent>(_onCreateTeam);
@@ -1731,6 +1752,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
             wagers: const {},
             settledTeamIds: const {},
             betting: true,
+            stakesRevealed: false,
             questionHidden: phase.hidden,
             category: phase.hidden ? question.category : null,
             stakesBeforeReveal: phase.stakesFirst,
@@ -3129,6 +3151,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
             wagers: const {},
             settledTeamIds: const {},
             betting: true,
+            stakesRevealed: false,
             questionHidden: phase.hidden,
             category: phase.hidden ? question.category : null,
             stakesBeforeReveal: phase.stakesFirst,

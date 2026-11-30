@@ -184,6 +184,47 @@ Map<DashboardSection, Widget> buildGameSections(
                     : context.tr("Antwortphase"),
               ]),
             ),
+            // Who sees the stakes of the other teams (#81).
+            DropdownButtonFormField<StakeVisibility>(
+              key: const ValueKey('stake-visibility'),
+              initialValue: poker.stakeVisibility,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: context.tr("Einsätze sichtbar für"),
+              ),
+              items: [
+                for (final visibility in StakeVisibility.values)
+                  DropdownMenuItem(
+                    value: visibility,
+                    child: Text(
+                      context.tr(switch (visibility) {
+                        StakeVisibility.hostOnly =>
+                          "Nur Spielleiter (bis zum Aufdecken)",
+                        StakeVisibility.afterClose =>
+                          "Alle, sobald die Einsätze geschlossen sind",
+                        StakeVisibility.always => "Alle, sofort",
+                      }),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) engine.add(SetStakeVisibilityEvent(value));
+              },
+            ),
+            if (game.round.question != null &&
+                game.round.status != RoundStatus.revealed &&
+                !poker.stakesPublic(resolved: false) &&
+                poker.wagers.isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('reveal-stakes'),
+                  onPressed: () => engine.add(const RevealStakesEvent()),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: Text(context.tr("Einsätze aufdecken")),
+                ),
+              ),
             if (poker.minStake > 0 || poker.maxStake != null)
               Text(
                 context.tr("Einsatz pro Frage: {0}–{1} Chips", [

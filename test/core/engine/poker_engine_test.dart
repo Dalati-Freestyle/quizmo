@@ -121,7 +121,10 @@ void main() {
       final snapshot = GameState.fromJson(
         engine.state.game.redactedForPlayers().toJson(),
       );
-      expect(snapshot.poker, engine.state.game.poker);
+      // Stakes are hidden from guests by default (#81).
+      expect(snapshot.poker, engine.state.game.pokerForGuests());
+      expect(snapshot.poker!.wagers, isEmpty);
+      expect(snapshot.poker!.chips, {'a': 100, 'b': 100});
       expect(snapshot.round.answers, isEmpty);
       expect(
         (snapshot.round.question as TrueFalseQuestion).correctAnswer,

@@ -1682,5 +1682,12 @@
   "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
   "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.": "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.",
   "Zulassen": "Zulassen",
-  "Alle zulassen": "Alle zulassen"
+  "Alle zulassen": "Alle zulassen",
+  "Einsätze sichtbar für": "Einsätze sichtbar für",
+  "Nur Spielleiter (bis zum Aufdecken)": "Nur Spielleiter (bis zum Aufdecken)",
+  "Alle, sobald die Einsätze geschlossen sind": "Alle, sobald die Einsätze geschlossen sind",
+  "Alle, sofort": "Alle, sofort",
+  "Einsätze aufdecken": "Einsätze aufdecken",
+  "Einsätze aufgedeckt.": "Einsätze aufgedeckt.",
+  "{0} greift {1} an: Zwangseinsatz.": "{0} greift {1} an: Zwangseinsatz."
 }

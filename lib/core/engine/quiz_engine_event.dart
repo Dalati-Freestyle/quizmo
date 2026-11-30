@@ -363,6 +363,25 @@ final class RenamePlayerEvent extends QuizEngineEvent {
   List<Object?> get props => [playerId, name];
 }
 
+/// Host setting (#81): who sees the stakes of other teams.
+final class SetStakeVisibilityEvent extends QuizEngineEvent {
+  const SetStakeVisibilityEvent(this.visibility);
+
+  final StakeVisibility visibility;
+
+  @override
+  List<Object?> get props => [visibility];
+}
+
+/// The host shows the stakes of the question on stage to everybody (#81),
+/// e.g. for the show on the TV.
+final class RevealStakesEvent extends QuizEngineEvent {
+  const RevealStakesEvent();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// Reason stored by the "no reason" button of the point change dialog.
 const kNoReasonGiven = '🤷';
 
