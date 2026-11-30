@@ -1695,5 +1695,19 @@
   "setzt aus": "sits out",
   "nur Übung": "practice only",
   "Einsatz {0}": "stake {0}",
-  "Einsatz {0} · {1}": "stake {0} · {1}"
+  "Einsatz {0} · {1}": "stake {0} · {1}",
+  "Aus": "Off",
+  "Leicht": "Light",
+  "Normal": "Normal",
+  "Stark": "Strong",
+  "Vibration": "Vibration",
+  "Vibrationsstärke": "Vibration strength",
+  "Testen": "Test",
+  "Vibriert, wenn du antworten, buzzern oder setzen sollst.": "Vibrates when you should answer, buzz or bet.",
+  "Auf iOS nicht verfügbar": "Not available on iOS",
+  "Auf diesem Gerät nicht verfügbar": "Not available on this device",
+  "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.": "The browser blocked the vibration. Tap the page once and keep it in the foreground.",
+  "Vibration auf diesem Gerät nicht verfügbar.": "Vibration is not available on this device.",
+  "Vibration ist ausgeschaltet.": "Vibration is switched off.",
+  "Vibriert dein Gerät?": "Does your device vibrate?"
 }

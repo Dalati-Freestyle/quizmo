@@ -4,6 +4,7 @@
          to the debug/profile manifests, so a release build would fail to bind
          without it. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Reading the Wi-Fi state lets the host tell the user when Wi-Fi is off
          and the announced LAN address would be unreachable. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>

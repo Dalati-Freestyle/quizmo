@@ -1,12 +1,15 @@
 /// The player shell: join form and live game view in one route.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
+import '../settings/vibration_settings.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -1677,8 +1680,21 @@ class DeviceCheckBanner extends StatelessWidget {
             const SizedBox(height: 8),
             Listener(
               key: const ValueKey('device-check-tap'),
-              onPointerDown: (_) =>
-                  context.read<PlayerSessionCubit>().confirmDeviceCheck(),
+              onPointerDown: (_) {
+                context.read<PlayerSessionCubit>().confirmDeviceCheck();
+                // The tap also unlocks and tests the vibration (#84).
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final tr = context.tr;
+                unawaited(
+                  VibrationSettings.instance.signal().then((result) {
+                    if (vibrationProblem(result) case final problem?) {
+                      messenger?.showSnackBar(
+                        SnackBar(content: Text(tr(problem))),
+                      );
+                    }
+                  }),
+                );
+              },
               child: FilledButton.icon(
                 onPressed: () {},
                 icon: const Icon(Icons.touch_app),

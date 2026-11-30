@@ -166,6 +166,13 @@ views MUST be checked in both, and the views are shared structurally:
    `OutdatedWebClientBanner` and the tech check fails ("Web-Player"); rebuild the bundle with
    `dart run tool/bundle_web_client.dart` before testing a host on real devices.
 
+### Vibration
+* "Du bist dran" vibrates with the per-device `VibrationSettings` strength (`VibrationStrength`: Aus/Leicht/Normal/Stark,
+  pure data patterns) through `vibrateDevice` (`common/device_vibration.dart`, conditional export): `navigator.vibrate`
+  in browsers (its `false` is reported as blocked), the vibrator service on Android (`quizmo/system` channel, `VIBRATE`
+  permission). Never go back to `HapticFeedback.vibrate`, which is a 50 ms tick. Failures are shown, never swallowed
+  silently; on iOS the setting stays visible but disabled. The device check tap also tests (and unlocks) vibration.
+
 ### TV instructions
 * `tvInstruction` (`presentation/common/tv_instruction.dart`) tells the room what to do in the current phase, with one
   sentence per question kind in an exhaustive switch (a new kind must add its own). It is built from the guest

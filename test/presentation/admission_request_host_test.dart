@@ -77,9 +77,8 @@ void main() {
   });
 
   test('dashboard and preview both get the pop-up (shared host wrapper)', () {
-    final sections = File(
-      'lib/presentation/quizmaster/game_sections.dart',
-    ).readAsStringSync();
+    final sections = File('lib/presentation/quizmaster/game_sections.dart')
+        .readAsStringSync();
     expect(sections, contains('AdmissionRequestHost('));
   });
 }

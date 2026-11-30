@@ -11,7 +11,10 @@ void main() {
   });
 
   test('keeps emoji sequences and accents, trims stacked marks', () {
-    expect(cleanDisplayName('👩\u200D👩\u200D👧 Familie'), '👩\u200D👩\u200D👧 Familie');
+    expect(
+      cleanDisplayName('👩\u200D👩\u200D👧 Familie'),
+      '👩\u200D👩\u200D👧 Familie',
+    );
     expect(cleanDisplayName('Café Ünal'), 'Café Ünal');
     final zalgo = 'Z${'\u0301\u0300\u0302\u0303\u0304' * 4}';
     expect(cleanDisplayName(zalgo).runes.length, 3);

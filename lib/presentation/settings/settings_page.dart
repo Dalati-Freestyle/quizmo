@@ -8,6 +8,7 @@ import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
 import 'media_preload_settings.dart';
 import 'media_upload_settings.dart';
+import 'vibration_settings.dart';
 import '../quizmaster/layout/dashboard_layout_settings_page.dart'
     deferred as admin_layout;
 import '../quizmaster/wifi/guest_wifi_settings_page.dart'
@@ -156,6 +157,13 @@ class _SettingsPageState extends State<SettingsPage> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const MediaPreloadSwitch(),
+            const Divider(height: 48),
+            Text(
+              context.tr('Vibration'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const VibrationStrengthTile(),
           ],
           if (widget.hostSettings) ...[
             const Divider(height: 48),

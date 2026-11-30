@@ -234,7 +234,7 @@ void main() {
     'uses browser/system language, switches live and preserves player form',
     (tester) async {
       mockLanDiscoveryUnavailable();
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.binding.setSurfaceSize(const Size(1200, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       tester.platformDispatcher.localesTestValue = [const Locale('de', 'DE')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);

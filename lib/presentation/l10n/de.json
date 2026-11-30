@@ -1695,5 +1695,19 @@
   "setzt aus": "setzt aus",
   "nur Übung": "nur Übung",
   "Einsatz {0}": "Einsatz {0}",
-  "Einsatz {0} · {1}": "Einsatz {0} · {1}"
+  "Einsatz {0} · {1}": "Einsatz {0} · {1}",
+  "Aus": "Aus",
+  "Leicht": "Leicht",
+  "Normal": "Normal",
+  "Stark": "Stark",
+  "Vibration": "Vibration",
+  "Vibrationsstärke": "Vibrationsstärke",
+  "Testen": "Testen",
+  "Vibriert, wenn du antworten, buzzern oder setzen sollst.": "Vibriert, wenn du antworten, buzzern oder setzen sollst.",
+  "Auf iOS nicht verfügbar": "Auf iOS nicht verfügbar",
+  "Auf diesem Gerät nicht verfügbar": "Auf diesem Gerät nicht verfügbar",
+  "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.": "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.",
+  "Vibration auf diesem Gerät nicht verfügbar.": "Vibration auf diesem Gerät nicht verfügbar.",
+  "Vibration ist ausgeschaltet.": "Vibration ist ausgeschaltet.",
+  "Vibriert dein Gerät?": "Vibriert dein Gerät?"
 }
