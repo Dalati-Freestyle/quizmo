@@ -1569,7 +1569,7 @@
   "Pflichtfeld bei „Nur Toleranz“.": "Pflichtfeld bei „Nur Toleranz“.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.": "Für „Nur Toleranz“ Unter- und Obergrenze angeben.",
   "The scoring mode \"tolerance only\" needs schemaVersion 17.": "Der Wertungsmodus „Nur Toleranz“ benötigt schemaVersion 17.",
-  "Als {0} eingeben, z. B. {1}.": "Als {0} eingeben, z. B. {1}.",
+  "Als {0} oder in Sekunden eingeben, z. B. {1}.": "Als {0} oder in Sekunden eingeben, z. B. {1}.",
   "Zahl eingeben, z. B. {0}.": "Zahl eingeben, z. B. {0}.",
   "Schätzt die Zeit und gebt sie als {0} ein.": "Schätzt die Zeit und gebt sie als {0} ein.",
   "Schätz die Zeit und gib sie als {0} ein.": "Schätz die Zeit und gib sie als {0} ein.",
@@ -1626,5 +1626,6 @@
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.",
   "Kategorie-Folie: {0}": "Kategorie-Folie: {0}",
   "Jede Kategorie kann nur eine Kategorie-Folie haben.": "Jede Kategorie kann nur eine Kategorie-Folie haben.",
-  "Category slides need schemaVersion 19.": "Kategorie-Folien brauchen schemaVersion 19."
+  "Category slides need schemaVersion 19.": "Kategorie-Folien brauchen schemaVersion 19.",
+  "= {0}": "= {0}"
 }

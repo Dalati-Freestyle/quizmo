@@ -90,11 +90,17 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
 
   double? _parse(String text) => valueFormat.parse(text);
 
+  /// `= 38:43` under a time field holding plain seconds such as `2323`.
+  String? _readBack(String text) => switch (valueFormat.readBack(text)) {
+    final time? => context.tr('= {0}', [time]),
+    null => null,
+  };
+
   String? _optionalNumber(String? text) =>
       (text ?? '').trim().isEmpty || _parse(text!) != null
       ? null
       : valueFormat.isTime
-      ? context.tr('Als {0} eingeben, z. B. {1}.', [
+      ? context.tr('Als {0} oder in Sekunden eingeben, z. B. {1}.', [
           valueFormat.pattern,
           valueFormat.example,
         ])
@@ -283,6 +289,9 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                   MultipleChoiceQuestion() ||
                   BuzzerQuestion() => 'Lösung',
                 },
+                helperText: widget.question is EstimationQuestion
+                    ? _readBack(content)
+                    : null,
               ),
               validator: widget.question is EstimationQuestion
                   ? _optionalNumber
@@ -459,9 +468,10 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                     labelText: context.tr(
                       "Abweichung für 0 Punkte bei Zielwert 0",
                     ),
+                    helperText: _readBack(scale),
                   ),
                   onChanged: (v) {
-                    scale = v;
+                    setState(() => scale = v);
                     changed();
                   },
                 ),
@@ -491,10 +501,11 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                     initialValue: minAccepted,
                     decoration: InputDecoration(
                       labelText: context.tr('Untergrenze'),
+                      helperText: _readBack(minAccepted),
                     ),
                     validator: _boundary,
                     onChanged: (v) {
-                      minAccepted = v;
+                      setState(() => minAccepted = v);
                       changed();
                     },
                   ),
@@ -506,10 +517,11 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                     initialValue: maxAccepted,
                     decoration: InputDecoration(
                       labelText: context.tr('Obergrenze'),
+                      helperText: _readBack(maxAccepted),
                     ),
                     validator: _boundary,
                     onChanged: (v) {
-                      maxAccepted = v;
+                      setState(() => maxAccepted = v);
                       changed();
                     },
                   ),

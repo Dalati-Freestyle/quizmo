@@ -2,6 +2,7 @@
 const englishMessages = <String, String>{
   "+{0} more": "+{0} more",
   "0 = Aussetzen erlaubt": "0 = sitting out allowed",
+  "= {0}": "= {0}",
   "A Daily Double in category \"{0}\" needs a question.":
       "A Daily Double in category \"{0}\" needs a question.",
   "A WEP key has 5, 10, 13 or 26 characters.":
@@ -79,7 +80,8 @@ const englishMessages = <String, String>{
   "Allow spectators": "Allow spectators",
   "Als PDF herunterladen": "Download as PDF",
   "Als nicht erforderlich markieren": "Mark as not required",
-  "Als {0} eingeben, z. B. {1}.": "Enter as {0}, e.g. {1}.",
+  "Als {0} oder in Sekunden eingeben, z. B. {1}.":
+      "Enter as {0} or in seconds, e.g. {1}.",
   "Am Quizende": "At the end of the quiz",
   "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.": "At the end: Solutions, verdicts and scores stay hidden from players and TVs until the quiz is over. The host can still see them.",
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "The easiest way is to customise the view right in the admin view (“Customise view”). Here you see the same grid with every section. Required sections cannot be hidden, but they can be minimised. The layout applies to this device; export and import transfer it.",
@@ -1999,6 +2001,7 @@ const englishMessages = <String, String>{
 const germanMessages = <String, String>{
   "+{0} more": "+{0} weitere",
   "0 = Aussetzen erlaubt": "0 = Aussetzen erlaubt",
+  "= {0}": "= {0}",
   "A Daily Double in category \"{0}\" needs a question.":
       "Ein Daily Double in Kategorie „{0}“ benötigt eine Frage.",
   "A WEP key has 5, 10, 13 or 26 characters.":
@@ -2077,7 +2080,8 @@ const germanMessages = <String, String>{
   "Allow spectators": "Zuschauer zulassen",
   "Als PDF herunterladen": "Als PDF herunterladen",
   "Als nicht erforderlich markieren": "Als nicht erforderlich markieren",
-  "Als {0} eingeben, z. B. {1}.": "Als {0} eingeben, z. B. {1}.",
+  "Als {0} oder in Sekunden eingeben, z. B. {1}.":
+      "Als {0} oder in Sekunden eingeben, z. B. {1}.",
   "Am Quizende": "Am Quizende",
   "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.": "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.",
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.",

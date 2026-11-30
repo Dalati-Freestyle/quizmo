@@ -156,11 +156,17 @@ void main() {
     );
     await tester.enterText(target, '33:75');
     await tester.pump();
-    expect(find.text('Als mm:ss eingeben, z. B. 33:58.'), findsOneWidget);
+    expect(find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'), findsOneWidget);
     expect(fields['correctValue'], isNull);
     await tester.enterText(target, '34:10');
     await tester.pump();
     expect(fields['correctValue'], 2050);
+    expect(formKey.currentState!.validate(), isTrue);
+    // Plain seconds are accepted and read back as a time.
+    await tester.enterText(target, '2323');
+    await tester.pump();
+    expect(find.text('= 38:43'), findsOneWidget);
+    expect(fields['correctValue'], 2323);
     expect(formKey.currentState!.validate(), isTrue);
   });
 }
