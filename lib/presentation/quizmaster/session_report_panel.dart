@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/data/game_protocol_builder.dart';
 import '../../core/data/session_report.dart';
 import '../../core/models/game_state.dart';
 import '../common/adaptive_layout.dart';
 import '../l10n/app_localizations.dart';
 import '../common/elimination_label.dart';
+import '../common/score_progress_chart.dart';
 
 class SessionReportPanel extends StatefulWidget {
   const SessionReportPanel({
@@ -127,6 +129,10 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
             ),
           ),
         ),
+      // The same chart as on the player final page and the TV (#77).
+      ScoreProgressChart(
+        protocol: buildGameProtocol(widget.game, title: widget.quizName),
+      ),
       ExpansionTile(
         title: Text(context.tr('Score progression')),
         children: [

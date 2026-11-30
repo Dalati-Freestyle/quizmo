@@ -1709,5 +1709,9 @@
   "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.": "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.",
   "Vibration auf diesem Gerät nicht verfügbar.": "Vibration auf diesem Gerät nicht verfügbar.",
   "Vibration ist ausgeschaltet.": "Vibration ist ausgeschaltet.",
-  "Vibriert dein Gerät?": "Vibriert dein Gerät?"
+  "Vibriert dein Gerät?": "Vibriert dein Gerät?",
+  "Verlauf der {0}": "Verlauf der {0}",
+  "Verlauf der {0} pro Frage": "Verlauf der {0} pro Frage",
+  "Fragen {0} bis {1}": "Fragen {0} bis {1}",
+  "Frage {0}: {1}": "Frage {0}: {1}"
 }

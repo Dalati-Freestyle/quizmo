@@ -14,6 +14,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/models/game_protocol.dart';
+import '../../core/models/score_chart.dart';
+import 'protocol_chart_pdf.dart';
 import '../common/protocol_labels.dart';
 import 'emoji_rasterizer.dart';
 import '../common/elimination_label.dart';
@@ -42,6 +44,7 @@ Future<Uint8List> buildProtocolPdf(
   required pw.Font bold,
   Uint8List? Function(String emoji)? emoji,
   pw.Font? emojiFont,
+  (int, int)? chartRange,
 }) {
   final fallback = [?emojiFont];
   final theme = pw.ThemeData.withFont(
@@ -189,6 +192,22 @@ Future<Uint8List> buildProtocolPdf(
           },
           right: const {2},
         ),
+        if (protocol.progress.isNotEmpty &&
+            ScoreChartWindow.phaseCount(protocol.progress) > 1) ...[
+          heading(tr('Verlauf der {0}', [unit])),
+          protocolChart(
+            switch (chartRange) {
+              (final start, final end) => ScoreChartWindow(
+                protocol.progress,
+                start: start,
+                end: end,
+              ).clamped(),
+              null => ScoreChartWindow.all(protocol.progress),
+            },
+            tr: tr,
+            style: base,
+          ),
+        ],
         heading(tr('Fragen')),
         if (protocol.questions.isEmpty)
           text(tr('Es wurden keine Fragen gespielt.')),
@@ -301,7 +320,11 @@ Future<Uint8List> buildProtocolPdf(
 /// Builds the PDF with the bundled fonts and offers it as a download.
 ///
 /// Returns `false` when the user cancelled the save dialog.
-Future<bool> downloadProtocolPdf(GameProtocol protocol, Translate tr) async {
+Future<bool> downloadProtocolPdf(
+  GameProtocol protocol,
+  Translate tr, {
+  (int, int)? chartRange,
+}) async {
   final regular = pw.Font.ttf(
     await rootBundle.load('assets/fonts/protocol/Roboto-Regular.ttf'),
   );
@@ -318,6 +341,7 @@ Future<bool> downloadProtocolPdf(GameProtocol protocol, Translate tr) async {
     bold: bold,
     emoji: rasterizeEmoji,
     emojiFont: emojiFont,
+    chartRange: chartRange,
   );
   final saved = await FilePicker.saveFile(
     dialogTitle: tr('Protokoll als PDF speichern'),

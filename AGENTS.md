@@ -396,6 +396,12 @@ the release pipeline does this automatically.
 * The points are the question's own `ScoringRule` multiplied by the share. Answers are compared per player, also in team mode.
 * `GameState.snowflake` carries the rule; every `RoundState` of the session is stamped with it, and `RoundState.accuracyFor` / `snowflakeGroups` derive shares from the submitted answers. Guest snapshots withhold all answers until the reveal (`hiddenAnswerCount` keeps the count), so nobody can copy the minority. Views show `SnowflakeResultView` instead of a solution.
 
+### Progress chart
+* `GameProtocol.progress` (`ProgressSeries`, built in `game_protocol_builder.dart` from `SessionReport.progress`, final
+  value incl. corrections) feeds `ScoreProgressChart` on the player final page, the host report (dashboard and
+  preview), the TV end stage (alternating with the solution overview, no slider) and `protocolChart` in the PDF (range
+  chosen on the final page). Window, gaps, axis and tooltip values are pure Dart (`core/models/score_chart.dart`).
+
 ### Admin view sections
 * `DashboardSection.required` marks sections the game cannot run without. The recovery status is optional and hidden by default: saving runs in `SessionRecovery` regardless of the section. `DashboardSectionGrid.forceVisible` still shows it first while a recovered game waits to be resumed or saving fails; never make resuming depend on a hidden section.
 * `DashboardLayout.defaultOrder` (not the enum order) is the default position. It keeps the scoreboard and the corrections side by side in a running game; sections that only exist at times follow them. `dashboard_layout_test.dart` guards this.

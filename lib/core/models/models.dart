@@ -30,6 +30,7 @@ export 'quiz_format.dart';
 export 'report_round.dart';
 export 'roster_change.dart';
 export 'round.dart';
+export 'score_chart.dart';
 export 'score.dart';
 export 'snowflake.dart';
 export 'standings.dart';

@@ -1709,5 +1709,9 @@
   "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.": "The browser blocked the vibration. Tap the page once and keep it in the foreground.",
   "Vibration auf diesem Gerät nicht verfügbar.": "Vibration is not available on this device.",
   "Vibration ist ausgeschaltet.": "Vibration is switched off.",
-  "Vibriert dein Gerät?": "Does your device vibrate?"
+  "Vibriert dein Gerät?": "Does your device vibrate?",
+  "Verlauf der {0}": "Progress of the {0}",
+  "Verlauf der {0} pro Frage": "Progress of the {0} per question",
+  "Fragen {0} bis {1}": "Questions {0} to {1}",
+  "Frage {0}: {1}": "Question {0}: {1}"
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:quizmo/core/models/game_protocol.dart';
+import 'package:quizmo/core/models/score_chart.dart';
 import 'package:quizmo/presentation/player/protocol_pdf.dart';
 
 const _protocol = GameProtocol(
@@ -145,4 +146,58 @@ void main() {
   test('file names are safe', () {
     expect(protocolFileName(_protocol), 'Quizabend-Größe-protokoll.pdf');
   });
+
+  test(
+    'the PDF contains the progress chart in the chosen range (#77)',
+    () async {
+      const progress = GameProtocol(
+        title: 'Quiz',
+        generatedAtMicros: 0,
+        format: ProtocolFormat.poker,
+        teamMode: true,
+        standings: [],
+        questions: [],
+        corrections: [],
+        progress: [
+          ProgressSeries(
+            id: 'a',
+            name: 'A',
+            isTeam: true,
+            values: [50, 60, 900],
+          ),
+          ProgressSeries(
+            id: 'b',
+            name: 'B',
+            isTeam: true,
+            values: [50, null, 40],
+          ),
+        ],
+      );
+      final plain = await buildProtocolPdf(
+        const GameProtocol(
+          title: 'Quiz',
+          generatedAtMicros: 0,
+          format: ProtocolFormat.poker,
+          teamMode: true,
+          standings: [],
+          questions: [],
+          corrections: [],
+        ),
+        tr: _tr,
+        regular: regular,
+        bold: bold,
+      );
+      for (final range in [null, (0, 1)]) {
+        final bytes = await buildProtocolPdf(
+          progress,
+          tr: _tr,
+          regular: regular,
+          bold: bold,
+          chartRange: range,
+        );
+        expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+        expect(bytes.length, greaterThan(plain.length));
+      }
+    },
+  );
 }

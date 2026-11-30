@@ -8,7 +8,9 @@ import '../models/game_protocol.dart';
 import '../models/game_state.dart';
 import '../models/manual_correction.dart';
 import '../models/question.dart';
+import '../models/score_chart.dart';
 import '../models/standings.dart';
+import '../models/team_color.dart';
 import 'session_report.dart';
 
 /// Reason the engine stores on score events booked by manual corrections.
@@ -183,7 +185,63 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
     questions: questions,
     corrections: corrections,
     rosterChanges: game.rosterLog,
+    progress: _progress(game, report, teamMode: teamMode),
   );
+}
+
+/// The series of the progress chart (#77): the score after every played
+/// question, manual corrections included, per team (or player in solo
+/// games). Phases a team did not take part in stay `null`.
+List<ProgressSeries> _progress(
+  GameState game,
+  SessionReport report, {
+  required bool teamMode,
+}) {
+  final phases = game.reportRounds.length + 1;
+  final rows = report.progress.where((row) => row.isTeam == teamMode);
+  final ids = <String>[];
+  final names = <String, String>{};
+  final values = <String, List<int?>>{};
+  for (final row in rows) {
+    if (!values.containsKey(row.id)) ids.add(row.id);
+    names[row.id] = row.name;
+    final list = values.putIfAbsent(row.id, () => List.filled(phases, null));
+    if (row.phase < phases) list[row.phase] = row.score;
+  }
+  // The final standings include corrections after the last question.
+  for (final id in ids) {
+    final finalScore = teamMode
+        ? game.teamScores[id]
+        : (game.players.containsKey(id) ? game.scores.scoreOf(id) : null);
+    final list = values[id]!;
+    if (finalScore != null && list.last != null) list[phases - 1] = finalScore;
+  }
+  // Ranked like the standings, the rest after them.
+  final order = [
+    if (teamMode)
+      for (final (team, _) in rankTeams(game)) team.id
+    else
+      for (final (player, _) in rankPlayers(game)) player.id,
+  ];
+  ids.sort((a, b) {
+    final ia = order.indexOf(a);
+    final ib = order.indexOf(b);
+    return (ia < 0 ? 1 << 20 : ia).compareTo(ib < 0 ? 1 << 20 : ib);
+  });
+  return [
+    for (final (index, id) in ids.indexed)
+      ProgressSeries(
+        id: id,
+        name: names[id]!,
+        isTeam: teamMode,
+        values: values[id]!,
+        colorValue: teamMode
+            ? game.teams[id]?.colorValue ?? TeamColor.forIndex(index).argb
+            : game.teams[game.players[id]?.teamId]?.colorValue ??
+                  TeamColor.forIndex(index).argb,
+        eliminatedAt: teamMode ? game.poker?.eliminations[id] : null,
+      ),
+  ];
 }
 
 /// Returns the snapshot that players and TV screens receive.

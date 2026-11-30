@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../common/browser_exit_guard.dart';
 import '../common/protocol_view.dart';
+import '../common/score_progress_chart.dart';
 import '../l10n/app_localizations.dart';
 import 'protocol_pdf.dart' deferred as protocol_pdf;
 
@@ -37,6 +38,9 @@ class PlayerFinalPage extends StatefulWidget {
 class _PlayerFinalPageState extends State<PlayerFinalPage> {
   bool _downloading = false;
 
+  /// The range of the chart, used for the PDF as well (#77).
+  (int, int)? _chartRange;
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +62,11 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
         context.tr(key, args);
     try {
       await protocol_pdf.loadLibrary();
-      final saved = await protocol_pdf.downloadProtocolPdf(_protocol, tr);
+      final saved = await protocol_pdf.downloadProtocolPdf(
+        _protocol,
+        tr,
+        chartRange: _chartRange,
+      );
       if (saved) {
         messenger.showSnackBar(
           SnackBar(content: Text(tr('Protokoll gespeichert.'))),
@@ -152,6 +160,11 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
               ),
               const SizedBox(height: 8),
               FinalStandingsList(protocol: protocol, highlightId: own?.id),
+              const SizedBox(height: 16),
+              ScoreProgressChart(
+                protocol: protocol,
+                onRangeChanged: (range) => _chartRange = range,
+              ),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 12,
