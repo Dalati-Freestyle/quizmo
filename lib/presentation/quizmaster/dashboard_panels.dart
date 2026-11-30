@@ -23,6 +23,7 @@ import '../common/jeopardy_board_view.dart';
 import 'host_server_cubit.dart';
 import 'round_info_cards.dart';
 import 'grading_dialog.dart';
+import 'team_admin.dart';
 import '../common/media_playback.dart';
 import '../common/quiz_markdown.dart';
 
@@ -396,9 +397,13 @@ class PlayersPanel extends StatelessWidget {
     this.onMerge,
     this.onSetOrder,
     this.onSetTeamPolicy,
+    this.teamAdmin,
     this.connectionsAvailable = true,
     super.key,
   });
+
+  /// Team and player administration (#79); hidden when `null`.
+  final TeamAdminActions? teamAdmin;
 
   /// Current session snapshot.
   final GameState game;
@@ -466,6 +471,10 @@ class PlayersPanel extends StatelessWidget {
               value: game.allowTeamCreation,
               onChanged: (value) => setPolicy(allowTeamCreation: value),
             ),
+            const Divider(),
+          ],
+          if (teamAdmin case final admin?) ...[
+            TeamAdminList(game: game, actions: admin),
             const Divider(),
           ],
           if (players.isEmpty)
@@ -547,8 +556,18 @@ class PlayersPanel extends StatelessWidget {
                         ),
                         PopupMenuButton<String>(
                           tooltip: context.tr("Spieler verwalten"),
-                          onSelected: (action) {
-                            if (action == 'kick') {
+                          onSelected: (action) async {
+                            if (action == 'rename') {
+                              final name = await showDisplayNameDialog(
+                                context,
+                                title: context.tr("Spieler umbenennen"),
+                                label: context.tr("Name"),
+                                initial: player.name,
+                              );
+                              if (name != null) {
+                                teamAdmin?.onRenamePlayer(player.id, name);
+                              }
+                            } else if (action == 'kick') {
                               onKick?.call(player.id);
                             } else if (action == 'ban') {
                               onBan?.call(player.id);
@@ -557,6 +576,11 @@ class PlayersPanel extends StatelessWidget {
                             }
                           },
                           itemBuilder: (_) => [
+                            if (teamAdmin != null)
+                              PopupMenuItem(
+                                value: 'rename',
+                                child: Text(context.tr("Umbenennen")),
+                              ),
                             if (onKick != null)
                               PopupMenuItem(
                                 value: 'kick',

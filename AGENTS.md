@@ -257,6 +257,11 @@ the release pipeline does this automatically.
   renames (off, answers open, at most every `teamRenameInterval`); the server answers with its error code.
 * Every rename, new, removed or merged team is logged in `GameState.rosterLog` (host-only, `RosterChange`); the final
   protocol lists it under "Teams und Namen" and report and protocol use the final names everywhere.
+* The host manages teams and players in the shared players panel (`TeamAdminList`, `team_admin.dart`):
+  `CreateTeamEvent`, `AdminRenameTeamEvent`, `RecolorTeamEvent`, `RenamePlayerEvent` at any time, `RemoveTeamEvent` and
+  `MergeTeamsEvent` only between questions (no pick or poker betting waiting). `QuizEngineBloc._withoutTeam` is the one
+  place that drops a team: members move, points/chips go with the team (merged or dropped, `ScoreState.withoutTeam`),
+  poker eliminations, Jeopardy turn and joker uses (a merge keeps the higher use) stay consistent and recoverable.
 
 ### Drafts
 * Input that is not sent yet (`AnswerDraft`) is reported by the players (`DraftMessage`, at most every 300 ms) and kept

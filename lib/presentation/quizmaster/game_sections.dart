@@ -24,6 +24,7 @@ import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
 import 'layout/dashboard_layout.dart';
 import 'session_report_panel.dart';
+import 'team_admin.dart';
 import 'grading_dialog.dart';
 import 'tv_preview_panel.dart';
 
@@ -339,6 +340,29 @@ Map<DashboardSection, Widget> buildGameSections(
       ),
       onAssignTeam: (playerId, teamId) =>
           engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
+      teamAdmin: TeamAdminActions(
+        canRestructure:
+            engineState.canStartRound &&
+            game.jeopardy?.pendingPickQuestionId == null &&
+            game.jeopardy?.pendingDailyDoubleId == null &&
+            !(game.poker?.betting ?? false),
+        onCreateTeam: (name) => engine.add(CreateTeamEvent(name)),
+        onRenameTeam: (teamId, name) =>
+            engine.add(AdminRenameTeamEvent(teamId: teamId, name: name)),
+        onRecolorTeam: (teamId, color) =>
+            engine.add(RecolorTeamEvent(teamId: teamId, color: color)),
+        onRemoveTeam: (teamId, moveTo) =>
+            engine.add(RemoveTeamEvent(teamId, moveToTeamId: moveTo)),
+        onMergeTeams: (source, target, add) => engine.add(
+          MergeTeamsEvent(
+            sourceTeamId: source,
+            targetTeamId: target,
+            addScores: add,
+          ),
+        ),
+        onRenamePlayer: (playerId, name) =>
+            engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
+      ),
       onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
         SetTeamPolicyEvent(
           allowTeamRename: allowTeamRename,

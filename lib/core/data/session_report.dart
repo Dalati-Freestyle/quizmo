@@ -207,7 +207,7 @@ final class SessionReport {
             player: game.players[player.id]?.name ?? player.name,
             teamId: teamMode ? player.teamId : null,
             team: teamMode
-                ? game.teams[player.teamId]?.name ??
+                ? game.finalTeamName(player.teamId) ??
                       record.teamNames[player.teamId]
                 : null,
             answer: input == null ? null : reportAnswerLabel(input, question),
@@ -246,7 +246,7 @@ final class SessionReport {
               phase: phase,
               questionId: question.id,
               id: team.key,
-              name: game.teams[team.key]?.name ?? team.value,
+              name: game.finalTeamName(team.key) ?? team.value,
               isTeam: true,
               score: poker
                   ? record.chips[team.key] ?? 0

@@ -169,7 +169,10 @@ void main() {
     );
     await pump(const {'a': Team(id: 'a', name: 'A')});
     expect(find.text('Team erstellen und beitreten'), findsNothing);
-    expect(find.byKey(const ValueKey('team-creation-disabled')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('team-creation-disabled')),
+      findsOneWidget,
+    );
     await pump(const {});
     expect(
       find.text(
@@ -196,7 +199,7 @@ void main() {
       ),
     );
     final field = find.widgetWithText(TextField, 'Neuer Teamname');
-    await tester.enterText(field, '﷽');
+    await tester.enterText(field, '\uFDFD');
     await tester.pump();
     expect(
       find.text('Der Name enthält Zeichen, die zu breit dargestellt werden.'),

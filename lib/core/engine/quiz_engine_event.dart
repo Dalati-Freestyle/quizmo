@@ -283,6 +283,86 @@ final class SetTeamPolicyEvent extends QuizEngineEvent {
   List<Object?> get props => [allowTeamRename, allowTeamCreation];
 }
 
+/// The host renames a team (#79); unlike [RenameTeamEvent] never blocked by
+/// the team policy.
+final class AdminRenameTeamEvent extends QuizEngineEvent {
+  const AdminRenameTeamEvent({required this.teamId, required this.name});
+
+  final String teamId;
+  final String name;
+
+  @override
+  List<Object?> get props => [teamId, name];
+}
+
+/// The host gives a team another palette colour (#79).
+final class RecolorTeamEvent extends QuizEngineEvent {
+  const RecolorTeamEvent({required this.teamId, required this.color});
+
+  final String teamId;
+  final TeamColor color;
+
+  @override
+  List<Object?> get props => [teamId, color];
+}
+
+/// The host creates an empty team (#79). Pokerchips teams get the starting
+/// chips.
+final class CreateTeamEvent extends QuizEngineEvent {
+  const CreateTeamEvent(this.name, {this.teamId});
+
+  final String name;
+
+  /// Id of the new team; generated when `null`.
+  final String? teamId;
+
+  @override
+  List<Object?> get props => [name, teamId];
+}
+
+/// The host deletes a team between questions (#79). Its members move to
+/// [moveToTeamId] or play solo (not in Pokerchips, where everybody needs a
+/// team). Points, chips and jokers of the team are gone; played questions
+/// stay in the protocol.
+final class RemoveTeamEvent extends QuizEngineEvent {
+  const RemoveTeamEvent(this.teamId, {this.moveToTeamId});
+
+  final String teamId;
+  final String? moveToTeamId;
+
+  @override
+  List<Object?> get props => [teamId, moveToTeamId];
+}
+
+/// The host merges team [sourceTeamId] into [targetTeamId] between questions
+/// (#79): all members move to the target. With [addScores] the target gets
+/// the points (or chips) of both, otherwise it keeps its own.
+final class MergeTeamsEvent extends QuizEngineEvent {
+  const MergeTeamsEvent({
+    required this.sourceTeamId,
+    required this.targetTeamId,
+    this.addScores = true,
+  });
+
+  final String sourceTeamId;
+  final String targetTeamId;
+  final bool addScores;
+
+  @override
+  List<Object?> get props => [sourceTeamId, targetTeamId, addScores];
+}
+
+/// The host renames a player (#79), with the same name rules as joining.
+final class RenamePlayerEvent extends QuizEngineEvent {
+  const RenamePlayerEvent({required this.playerId, required this.name});
+
+  final String playerId;
+  final String name;
+
+  @override
+  List<Object?> get props => [playerId, name];
+}
+
 /// Reason stored by the "no reason" button of the point change dialog.
 const kNoReasonGiven = '🤷';
 

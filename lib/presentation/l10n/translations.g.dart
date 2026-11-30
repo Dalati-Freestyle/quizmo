@@ -65,6 +65,7 @@ const englishMessages = <String, String>{
   "Alle Fragen und Lösungen im Überblick.":
       "An overview of all questions and solutions.",
   "Alle Medien geladen ({0})": "All media loaded ({0})",
+  "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.": "All members move to the chosen team, “{0}” disappears. Played questions stay in the protocol.",
   "Alle Spieler / teilnehmenden Teams haben geantwortet.":
       "All players / participating teams have answered.",
   "Alle Teams haben geantwortet. Antworten schließen in {0} s.":
@@ -266,6 +267,7 @@ const englishMessages = <String, String>{
   "Category {0}": "Category {0}",
   "Category {0} needs a name.": "Category {0} needs a name.",
   "Chips": "chips",
+  "Chips addieren ({0} + {1})": "Add the chips ({0} + {1})",
   "Chips korrigieren": "Adjust chips",
   "Chipänderung": "Chip change",
   "Chipänderung: {0}": "Chip adjustment: {0}",
@@ -671,6 +673,7 @@ const englishMessages = <String, String>{
   "Falsch": "False",
   "Farbe von {0}": "Colour of {0}",
   "Farbe wählen": "Choose colour",
+  "Farbe ändern": "Change colour",
   "Fast buzzer": "Fast buzzer",
   "Fehler": "Error",
   "Fehler ab (ms)": "Error above (ms)",
@@ -817,6 +820,7 @@ const englishMessages = <String, String>{
   "Importiertes Layout": "Imported layout",
   "Importing quiz files is unavailable on this platform.":
       "Importing quiz files is unavailable on this platform.",
+  "In Team": "Into team",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.":
       "This mode has no correct solution: the rarest answer scores.",
   "Incomplete or unknown recovery fields.":
@@ -1028,10 +1032,12 @@ const englishMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.",
   "Missing required field \"{0}\".": "Missing required field \"{0}\".",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "With a category the slide is shown before every question of that category when the host switches on “category slide before every question”.",
+  "Mit anderem Team zusammenlegen": "Merge with another team",
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Join with a smartphone on the same Wi-Fi through the QR code. If that fails: choose another address, check the firewall and the Wi-Fi's client isolation.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Join with a smartphone through the invitation link.",
   "Mit {0} zusammenführen (+{1} Punkte)": "Merge with {0} (+{1} points)",
+  "Mitglieder ({0}) wechseln zu": "Members ({0}) move to",
   "Mitte {0}, Zoom {1}": "Centre {0}, zoom {1}",
   "Mode switched to {0}.": "Mode switched to {0}.",
   "Modus: Internet-Raum über das Relay.":
@@ -1129,6 +1135,7 @@ const englishMessages = <String, String>{
   "Nothing to judge right now.": "Nothing to judge right now.",
   "Notizen und Lösungsmedien": "Notes and solution media",
   "Nur Toleranz (richtig/falsch)": "Tolerance only (right/wrong)",
+  "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
   "Nur die seltenste Antwort": "Only the rarest answer",
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
   "Nur für den Host · {0} Einträge": "Host only · {0} entries",
@@ -1246,7 +1253,9 @@ const englishMessages = <String, String>{
   "Punkte": "Points",
   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).":
       "Points = maximum points × max(0, 1 − relative deviation).",
+  "Punkte addieren ({0} + {1})": "Add the points ({0} + {1})",
   "Punkte aus der Zeile": "Points come from the row",
+  "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.": "The team's points or chips and jokers are lost. Played questions stay in the protocol.",
   "Punkte falsch": "Points when wrong",
   "Punkte korrigieren": "Adjust points",
   "Punkte nach Entfernung": "Points by distance",
@@ -1476,6 +1485,7 @@ const englishMessages = <String, String>{
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.":
       "Players can join. Question selection opens only after the quiz starts.",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Players say their answer out loud; you judge every participant, even without a typed answer. Buzzer questions are unchanged.",
+  "Spieler umbenennen": "Rename player",
   "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.": "Players and the TV then see the final page. Only resetting the game undoes this.",
   "Spieler verwalten": "Manage players",
   "Spieler über den QR-Code oder Link beitreten lassen.":
@@ -1535,6 +1545,7 @@ const englishMessages = <String, String>{
   "Team \"{0}\" needs a name.": "Team \"{0}\" needs a name.",
   "Team (individual buzzers)": "Team (individual buzzers)",
   "Team (shared buzzer)": "Team (shared buzzer)",
+  "Team anlegen": "Create team",
   "Team auswählen": "Choose a team",
   "Team erstellen und beitreten": "Create team and join",
   "Team hat geantwortet": "Team answered",
@@ -1545,6 +1556,7 @@ const englishMessages = <String, String>{
   "Team scoring (shared buzzer)": "Team scoring (shared buzzer)",
   "Team umbenennen": "Rename team",
   "Team umbenennen: {0}": "Rename team: {0}",
+  "Team verwalten": "Manage team",
   "Team wählen": "Choose a team",
   "Team „{0}“ angelegt.": "Team “{0}” created.",
   "Team „{0}“ gelöscht.": "Team “{0}” deleted.",
@@ -1561,10 +1573,13 @@ const englishMessages = <String, String>{
   "Teamnamen eingeben": "Enter a team name",
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
+  "Teams ({0})": "Teams ({0})",
   "Teams dürfen ihren Namen nicht mehr ändern.":
       "Teams may no longer change their name.",
   "Teams dürfen ihren Namen ändern": "Teams may change their name",
   "Teams dürfen ihren Namen ändern.": "Teams may change their name.",
+  "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.":
+      "Teams can only be deleted or merged between questions.",
   "Teams und Namen": "Teams and names",
   "Technikcheck": "Tech check",
   "Technikcheck-Grenzwerte": "Tech check thresholds",
@@ -1880,6 +1895,7 @@ const englishMessages = <String, String>{
   "Zuordnung": "Matching",
   "Zuordnung senden": "Send matches",
   "Zurücknehmen": "Take back",
+  "Zusammenlegen": "Merge",
   "Zwangseinsatz": "Forced stake",
   "Zwischen 2 und 50 Elemente angeben.": "Provide between 2 and 50 items.",
   "Zwischenfolie": "Interstitial slide",
@@ -1944,6 +1960,7 @@ const englishMessages = <String, String>{
   "zählt": "counts",
   "{0} / {1} Antworten": "{0} / {1} answers",
   "{0} / {1} Teams": "{0} / {1} teams",
+  "{0} Chips": "{0} chips",
   "{0} Chips · Einsatz: {1}": "{0} chips · Stake: {1}",
   "{0} Fragen wurden noch nicht gespielt.":
       "{0} questions have not been played yet.",
@@ -2036,6 +2053,8 @@ const englishMessages = <String, String>{
   "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.":
       "\"No points from\" must be larger than \"full points up to\".",
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "Run “dart run tool/bundle_web_client.dart”, then restart or rebuild the host.",
+  "„{0}“ löschen": "Delete “{0}”",
+  "„{0}“ zusammenlegen": "Merge “{0}”",
   "… und {0} weitere": "… and {0} more",
   "−{0} Punkte": "−{0} points",
 };
@@ -2107,6 +2126,7 @@ const germanMessages = <String, String>{
   "Alle Fragen und Lösungen im Überblick.":
       "Alle Fragen und Lösungen im Überblick.",
   "Alle Medien geladen ({0})": "Alle Medien geladen ({0})",
+  "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.": "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.",
   "Alle Spieler / teilnehmenden Teams haben geantwortet.":
       "Alle Spieler / teilnehmenden Teams haben geantwortet.",
   "Alle Teams haben geantwortet. Antworten schließen in {0} s.":
@@ -2303,6 +2323,7 @@ const germanMessages = <String, String>{
   "Category {0}": "Kategorie {0}",
   "Category {0} needs a name.": "Kategorie {0} benötigt einen Namen.",
   "Chips": "Chips",
+  "Chips addieren ({0} + {1})": "Chips addieren ({0} + {1})",
   "Chips korrigieren": "Chips korrigieren",
   "Chipänderung": "Chipänderung",
   "Chipänderung: {0}": "Chipänderung: {0}",
@@ -2715,6 +2736,7 @@ const germanMessages = <String, String>{
   "Falsch": "Falsch",
   "Farbe von {0}": "Farbe von {0}",
   "Farbe wählen": "Farbe wählen",
+  "Farbe ändern": "Farbe ändern",
   "Fast buzzer": "Schneller Buzzer",
   "Fehler": "Fehler",
   "Fehler ab (ms)": "Fehler ab (ms)",
@@ -2863,6 +2885,7 @@ const germanMessages = <String, String>{
   "Importiertes Layout": "Importiertes Layout",
   "Importing quiz files is unavailable on this platform.":
       "Auf dieser Plattform können keine Quizdateien importiert werden.",
+  "In Team": "In Team",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.": "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.",
   "Incomplete or unknown recovery fields.":
       "Unvollständige oder unbekannte Spielstandfelder.",
@@ -3069,11 +3092,13 @@ const germanMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Private Zugangsdaten fehlen? Als neuer Teilnehmer beitreten, die Prüf-ID auf dessen Bildschirm vergleichen und dann die ursprüngliche Identität ausdrücklich zuordnen.",
   "Missing required field \"{0}\".": "Pflichtfeld „{0}“ fehlt.",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.",
+  "Mit anderem Team zusammenlegen": "Mit anderem Team zusammenlegen",
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Mit einem Smartphone über den Einladungslink beitreten.",
   "Mit {0} zusammenführen (+{1} Punkte)":
       "Mit {0} zusammenführen (+{1} Punkte)",
+  "Mitglieder ({0}) wechseln zu": "Mitglieder ({0}) wechseln zu",
   "Mitte {0}, Zoom {1}": "Mitte {0}, Zoom {1}",
   "Mode switched to {0}.": "Modus auf {0} geändert.",
   "Modus: Internet-Raum über das Relay.":
@@ -3172,6 +3197,7 @@ const germanMessages = <String, String>{
   "Nothing to judge right now.": "Momentan gibt es nichts zu bewerten.",
   "Notizen und Lösungsmedien": "Notizen und Lösungsmedien",
   "Nur Toleranz (richtig/falsch)": "Nur Toleranz (richtig/falsch)",
+  "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
   "Nur die seltenste Antwort": "Nur die seltenste Antwort",
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
   "Nur für den Host · {0} Einträge": "Nur für den Host · {0} Einträge",
@@ -3290,7 +3316,9 @@ const germanMessages = <String, String>{
   "Punkte": "Punkte",
   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).":
       "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).",
+  "Punkte addieren ({0} + {1})": "Punkte addieren ({0} + {1})",
   "Punkte aus der Zeile": "Punkte aus der Zeile",
+  "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.": "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.",
   "Punkte falsch": "Punkte falsch",
   "Punkte korrigieren": "Punkte korrigieren",
   "Punkte nach Entfernung": "Punkte nach Entfernung",
@@ -3519,6 +3547,7 @@ const germanMessages = <String, String>{
   "Spieler kicken": "Spieler entfernen",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.": "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.",
+  "Spieler umbenennen": "Spieler umbenennen",
   "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.": "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.",
   "Spieler verwalten": "Spieler verwalten",
   "Spieler über den QR-Code oder Link beitreten lassen.":
@@ -3579,6 +3608,7 @@ const germanMessages = <String, String>{
   "Team \"{0}\" needs a name.": "Team „{0}“ benötigt einen Namen.",
   "Team (individual buzzers)": "Team (einzelne Buzzer)",
   "Team (shared buzzer)": "Team (gemeinsamer Buzzer)",
+  "Team anlegen": "Team anlegen",
   "Team auswählen": "Team auswählen",
   "Team erstellen und beitreten": "Team erstellen und beitreten",
   "Team hat geantwortet": "Team hat geantwortet",
@@ -3589,6 +3619,7 @@ const germanMessages = <String, String>{
   "Team scoring (shared buzzer)": "Teamwertung (gemeinsamer Buzzer)",
   "Team umbenennen": "Team umbenennen",
   "Team umbenennen: {0}": "Team umbenennen: {0}",
+  "Team verwalten": "Team verwalten",
   "Team wählen": "Team wählen",
   "Team „{0}“ angelegt.": "Team „{0}“ angelegt.",
   "Team „{0}“ gelöscht.": "Team „{0}“ gelöscht.",
@@ -3605,10 +3636,13 @@ const germanMessages = <String, String>{
   "Teamnamen eingeben": "Teamnamen eingeben",
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
+  "Teams ({0})": "Teams ({0})",
   "Teams dürfen ihren Namen nicht mehr ändern.":
       "Teams dürfen ihren Namen nicht mehr ändern.",
   "Teams dürfen ihren Namen ändern": "Teams dürfen ihren Namen ändern",
   "Teams dürfen ihren Namen ändern.": "Teams dürfen ihren Namen ändern.",
+  "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.":
+      "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.",
   "Teams und Namen": "Teams und Namen",
   "Technikcheck": "Technikcheck",
   "Technikcheck-Grenzwerte": "Technikcheck-Grenzwerte",
@@ -3923,6 +3957,7 @@ const germanMessages = <String, String>{
   "Zuordnung": "Zuordnung",
   "Zuordnung senden": "Zuordnung senden",
   "Zurücknehmen": "Zurücknehmen",
+  "Zusammenlegen": "Zusammenlegen",
   "Zwangseinsatz": "Zwangseinsatz",
   "Zwischen 2 und 50 Elemente angeben.": "Zwischen 2 und 50 Elemente angeben.",
   "Zwischenfolie": "Zwischenfolie",
@@ -3987,6 +4022,7 @@ const germanMessages = <String, String>{
   "zählt": "zählt",
   "{0} / {1} Antworten": "{0} / {1} Antworten",
   "{0} / {1} Teams": "{0} / {1} Teams",
+  "{0} Chips": "{0} Chips",
   "{0} Chips · Einsatz: {1}": "{0} Chips · Einsatz: {1}",
   "{0} Fragen wurden noch nicht gespielt.":
       "{0} Fragen wurden noch nicht gespielt.",
@@ -4079,6 +4115,8 @@ const germanMessages = <String, String>{
   "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.":
       "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.",
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.",
+  "„{0}“ löschen": "„{0}“ löschen",
+  "„{0}“ zusammenlegen": "„{0}“ zusammenlegen",
   "… und {0} weitere": "… und {0} weitere",
   "−{0} Punkte": "−{0} Punkte",
 };

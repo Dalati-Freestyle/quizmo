@@ -3,17 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('removes controls, direction marks and invisible characters', () {
-    expect(cleanDisplayName('  Die‮ Füchse​ '), 'Die Füchse');
+    expect(cleanDisplayName('  Die\u202E Füchse\u200B '), 'Die Füchse');
     expect(cleanDisplayName('A\tB\n\nC'), 'A B C');
-    expect(cleanDisplayName('Team 　 Rot'), 'Team Rot');
-    expect(cleanDisplayName('ㅤ​⁦'), '');
-    expect(cleanDisplayName('soft­hyphen'), 'softhyphen');
+    expect(cleanDisplayName('Team\u00A0\u3000 Rot'), 'Team Rot');
+    expect(cleanDisplayName('\u3164\u200B\u2066'), '');
+    expect(cleanDisplayName('soft\u00ADhyphen'), 'softhyphen');
   });
 
   test('keeps emoji sequences and accents, trims stacked marks', () {
-    expect(cleanDisplayName('👩‍👩‍👧 Familie'), '👩‍👩‍👧 Familie');
+    expect(cleanDisplayName('👩\u200D👩\u200D👧 Familie'), '👩\u200D👩\u200D👧 Familie');
     expect(cleanDisplayName('Café Ünal'), 'Café Ünal');
-    final zalgo = 'Z${'́̀̂̃̄' * 4}';
+    final zalgo = 'Z${'\u0301\u0300\u0302\u0303\u0304' * 4}';
     expect(cleanDisplayName(zalgo).runes.length, 3);
   });
 
@@ -26,7 +26,7 @@ void main() {
   });
 
   test('rejects extremely wide characters', () {
-    expect(displayNameProblem('﷽'), DisplayNameProblem.tooWide);
+    expect(displayNameProblem('\uFDFD'), DisplayNameProblem.tooWide);
     expect(
       displayNameProblem('\u{12031}\u{12031}'),
       DisplayNameProblem.tooWide,

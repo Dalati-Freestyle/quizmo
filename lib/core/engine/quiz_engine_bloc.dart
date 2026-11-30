@@ -229,6 +229,12 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         ),
       );
     });
+    on<AdminRenameTeamEvent>(_onAdminRenameTeam);
+    on<RecolorTeamEvent>(_onRecolorTeam);
+    on<CreateTeamEvent>(_onCreateTeam);
+    on<RemoveTeamEvent>(_onRemoveTeam);
+    on<MergeTeamsEvent>(_onMergeTeams);
+    on<RenamePlayerEvent>(_onRenamePlayer);
     on<CorrectScoreEvent>(_onCorrectScore);
     on<UndoCorrectionEvent>(_onUndoCorrection);
     on<RevealRoundEvent>(_onRevealRound);
@@ -1192,6 +1198,340 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
           ],
         ),
         notice: 'Team „${team.name}“ heißt jetzt „$name“.',
+      ),
+    );
+  }
+
+  // ------------------------------------------------------ roster (#79) ---
+
+  GameState _logRoster(GameState game, RosterChange change) =>
+      game.copyWith(rosterLog: [...game.rosterLog, change]);
+
+  void _onAdminRenameTeam(
+    AdminRenameTeamEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final game = state.game;
+    final team = game.teams[event.teamId];
+    final name = cleanDisplayName(event.name);
+    if (team == null || displayNameProblem(name) != null || name == team.name) {
+      return;
+    }
+    emit(
+      _publish(
+        _logRoster(
+          game.copyWith(
+            teams: {
+              ...game.teams,
+              team.id: Team(
+                id: team.id,
+                name: name,
+                colorValue: team.colorValue,
+              ),
+            },
+          ),
+          RosterChange(
+            kind: RosterChangeKind.teamRenamed,
+            atHostMicros: _now(),
+            subjectId: team.id,
+            before: team.name,
+            after: name,
+            byHost: true,
+          ),
+        ),
+        notice: 'Team „${team.name}“ heißt jetzt „$name“.',
+      ),
+    );
+  }
+
+  void _onRecolorTeam(RecolorTeamEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final team = game.teams[event.teamId];
+    if (team == null || team.colorValue == event.color.argb) return;
+    emit(
+      _publish(
+        _logRoster(
+          game.copyWith(
+            teams: {
+              ...game.teams,
+              team.id: Team(
+                id: team.id,
+                name: team.name,
+                colorValue: event.color.argb,
+              ),
+            },
+          ),
+          RosterChange(
+            kind: RosterChangeKind.teamRecolored,
+            atHostMicros: _now(),
+            subjectId: team.id,
+            before: TeamColor.nearest(team.colorValue).name,
+            after: team.name,
+            byHost: true,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onCreateTeam(CreateTeamEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final name = cleanDisplayName(event.name);
+    final id = event.teamId ?? newId('team');
+    if (displayNameProblem(name) != null || game.teams.containsKey(id)) {
+      return;
+    }
+    final used = {for (final team in game.teams.values) team.colorValue};
+    final color = TeamColor.values.firstWhere(
+      (color) => !used.contains(color.argb),
+      orElse: () => TeamColor.forIndex(game.teams.length),
+    );
+    final team = Team(id: id, name: name, colorValue: color.argb);
+    emit(
+      _publish(
+        _logRoster(
+          game.copyWith(
+            teams: {...game.teams, id: team},
+            poker: game.poker?.copyWith(
+              chips: {...game.poker!.chips, id: game.poker!.startingChips},
+            ),
+            jeopardy: game.jeopardy?.currentTeamId == null
+                ? game.jeopardy?.copyWith(currentTeamId: id)
+                : game.jeopardy,
+          ),
+          RosterChange(
+            kind: RosterChangeKind.teamCreated,
+            atHostMicros: _now(),
+            subjectId: id,
+            after: name,
+            byHost: true,
+          ),
+        ),
+        notice: 'Team „${team.name}“ angelegt.',
+      ),
+    );
+  }
+
+  /// Whether teams may be removed or merged now: only between questions,
+  /// never while a board pick or a poker betting phase waits.
+  bool get _mayRestructureTeams {
+    final game = state.game;
+    return state.canStartRound &&
+        game.jeopardy?.pendingPickQuestionId == null &&
+        game.jeopardy?.pendingDailyDoubleId == null &&
+        !(game.poker?.betting ?? false);
+  }
+
+  /// [game] without team [teamId]: its members move to [moveTo] (or play
+  /// solo), and every reference to the team in format and joker state is
+  /// dropped or handed to [moveTo] as [merge] says.
+  GameState _withoutTeam(
+    GameState game,
+    String teamId, {
+    String? moveTo,
+    required bool merge,
+  }) {
+    var scores = game.scores;
+    // Members' points stay with the team they were earned for (team mode),
+    // so that they move or vanish together with it.
+    if (game.mode is TeamMode && game.poker == null) {
+      for (final player in game.players.values) {
+        if (player.teamId != teamId) continue;
+        scores = scores.handOverToTeam(
+          playerId: player.id,
+          teamId: teamId,
+          atHostMicros: _now(),
+        );
+      }
+    }
+    scores = scores.withoutTeam(teamId, into: merge ? moveTo : null);
+    final poker = game.poker;
+    final jeopardy = game.jeopardy;
+    final jokers = game.jokers;
+    final current = jeopardy?.currentTeamId;
+    final remainingIds = game.teams.keys.where((id) => id != teamId).toList();
+    return game.copyWith(
+      teams: {...game.teams}..remove(teamId),
+      players: {
+        for (final player in game.players.values)
+          player.id: player.teamId == teamId
+              ? player.copyWith(teamId: moveTo)
+              : player,
+      },
+      scores: scores,
+      poker: poker == null
+          ? null
+          : () {
+              final chips = {...poker.chips};
+              final moved = chips.remove(teamId) ?? 0;
+              if (merge && moveTo != null) {
+                chips[moveTo] = (chips[moveTo] ?? 0) + moved;
+              }
+              final eliminations = {...poker.eliminations}..remove(teamId);
+              // A team that is back in the game is no longer out.
+              if (moveTo != null && (chips[moveTo] ?? 0) > 0) {
+                eliminations.remove(moveTo);
+              }
+              return poker.copyWith(
+                chips: chips,
+                wagers: {...poker.wagers}..remove(teamId),
+                settledTeamIds: {...poker.settledTeamIds}..remove(teamId),
+                eliminations: eliminations,
+              );
+            }(),
+      jeopardy: jeopardy?.copyWith(
+        turnOrder: [
+          for (final id in jeopardy.turnOrder)
+            if (id != teamId) id,
+        ],
+        currentTeamId: current != teamId
+            ? current
+            : moveTo ?? remainingIds.firstOrNull,
+      ),
+      jokers: jokers == null
+          ? null
+          : JokerState(
+              jokers: jokers.jokers,
+              // Only plays of the revealed question can be left; they are
+              // settled and only shown, so those of the team go with it.
+              plays: [
+                for (final play in jokers.plays)
+                  if (!play.teamIds.contains(teamId)) play,
+              ],
+              used: _mergedJokerUses(jokers, teamId, merge ? moveTo : null),
+            ),
+    );
+  }
+
+  /// Joker uses without [teamId]; a merge [into] another team keeps the
+  /// higher count of each joker, so the merged team never gains a use.
+  Map<String, Map<String, int>> _mergedJokerUses(
+    JokerState jokers,
+    String teamId,
+    String? into,
+  ) {
+    final used = {...jokers.used}..remove(teamId);
+    if (into == null) return used;
+    final merged = <String, int>{};
+    for (final joker in jokers.jokers) {
+      final mine = jokers.used[into]?[joker.id] ?? 0;
+      final theirs = jokers.used[teamId]?[joker.id] ?? 0;
+      final count = mine > theirs ? mine : theirs;
+      if (count > 0) merged[joker.id] = count;
+    }
+    if (merged.isEmpty) {
+      used.remove(into);
+    } else {
+      used[into] = merged;
+    }
+    return used;
+  }
+
+  void _onRemoveTeam(RemoveTeamEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final team = game.teams[event.teamId];
+    final target = event.moveToTeamId;
+    if (team == null ||
+        target == team.id ||
+        (target != null && !game.teams.containsKey(target))) {
+      return;
+    }
+    final hasMembers = game.players.values.any((p) => p.teamId == team.id);
+    if (game.poker != null && hasMembers && target == null) return;
+    if (!_mayRestructureTeams) {
+      emit(
+        state.copyWith(
+          notice: 'Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.',
+        ),
+      );
+      return;
+    }
+    emit(
+      _publish(
+        _logRoster(
+          _withoutTeam(game, team.id, moveTo: target, merge: false),
+          RosterChange(
+            kind: RosterChangeKind.teamRemoved,
+            atHostMicros: _now(),
+            subjectId: team.id,
+            before: team.name,
+            after: game.teams[target]?.name,
+            targetId: target,
+            byHost: true,
+          ),
+        ),
+        notice: 'Team „${team.name}“ gelöscht.',
+      ),
+    );
+  }
+
+  void _onMergeTeams(MergeTeamsEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final source = game.teams[event.sourceTeamId];
+    final target = game.teams[event.targetTeamId];
+    if (source == null || target == null || source.id == target.id) return;
+    if (!_mayRestructureTeams) {
+      emit(
+        state.copyWith(
+          notice: 'Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.',
+        ),
+      );
+      return;
+    }
+    // Without adding, the target keeps exactly its own points: the members of
+    // the source hand their points to the source, which then vanishes.
+    emit(
+      _publish(
+        _logRoster(
+          _withoutTeam(
+            game,
+            source.id,
+            moveTo: target.id,
+            merge: event.addScores,
+          ),
+          RosterChange(
+            kind: RosterChangeKind.teamsMerged,
+            atHostMicros: _now(),
+            subjectId: source.id,
+            before: source.name,
+            after: target.name,
+            targetId: target.id,
+            byHost: true,
+          ),
+        ),
+        notice: 'Team „${source.name}“ in „${target.name}“ zusammengelegt.',
+      ),
+    );
+  }
+
+  void _onRenamePlayer(RenamePlayerEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final player = game.players[event.playerId];
+    final name = cleanDisplayName(event.name);
+    if (player == null ||
+        displayNameProblem(name) != null ||
+        name == player.name) {
+      return;
+    }
+    emit(
+      _publish(
+        _logRoster(
+          game.copyWith(
+            players: {
+              ...game.players,
+              player.id: player.copyWith(name: name),
+            },
+          ),
+          RosterChange(
+            kind: RosterChangeKind.playerRenamed,
+            atHostMicros: _now(),
+            subjectId: player.id,
+            before: player.name,
+            after: name,
+            byHost: true,
+          ),
+        ),
+        notice: 'Spieler „${player.name}“ heißt jetzt „$name“.',
       ),
     );
   }

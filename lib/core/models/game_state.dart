@@ -330,6 +330,25 @@ final class GameState extends Equatable {
   /// first. Host-only; the final protocol lists it.
   final List<RosterChange> rosterLog;
 
+  /// The final name of team [id]: its current name, or the last one it had
+  /// before it was removed or merged away (`rosterLog`).
+  String? finalTeamName(String? id) {
+    if (id == null) return null;
+    if (teams[id] case final team?) return team.name;
+    for (final change in rosterLog.reversed) {
+      if (change.subjectId != id) continue;
+      return switch (change.kind) {
+        RosterChangeKind.teamRemoved ||
+        RosterChangeKind.teamsMerged => change.before,
+        RosterChangeKind.teamRenamed ||
+        RosterChangeKind.teamCreated => change.after,
+        RosterChangeKind.playerRenamed ||
+        RosterChangeKind.teamRecolored => null,
+      };
+    }
+    return null;
+  }
+
   /// Least time between two renames of a team by its members.
   static const teamRenameInterval = Duration(seconds: 30);
 
