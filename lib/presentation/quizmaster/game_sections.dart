@@ -339,6 +339,12 @@ Map<DashboardSection, Widget> buildGameSections(
       ),
       onAssignTeam: (playerId, teamId) =>
           engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
+      onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
+        SetTeamPolicyEvent(
+          allowTeamRename: allowTeamRename,
+          allowTeamCreation: allowTeamCreation,
+        ),
+      ),
     ),
   };
 }

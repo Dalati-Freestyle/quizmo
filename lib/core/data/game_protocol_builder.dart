@@ -182,6 +182,7 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
     standings: standings,
     questions: questions,
     corrections: corrections,
+    rosterChanges: game.rosterLog,
   );
 }
 

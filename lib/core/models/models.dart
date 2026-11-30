@@ -6,6 +6,7 @@ library;
 
 export 'answer.dart';
 export 'answer_draft.dart';
+export 'display_name.dart';
 export 'display_order.dart';
 export 'estimation_format.dart';
 export 'game_protocol.dart';
@@ -27,6 +28,7 @@ export 'question_hint.dart';
 export 'quiz.dart';
 export 'quiz_format.dart';
 export 'report_round.dart';
+export 'roster_change.dart';
 export 'round.dart';
 export 'score.dart';
 export 'snowflake.dart';

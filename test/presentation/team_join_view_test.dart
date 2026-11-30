@@ -147,4 +147,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(renamed, 'New name');
   });
+
+  testWidgets('without team creation only existing teams are offered (#78)', (
+    tester,
+  ) async {
+    Future<void> pump(Map<String, Team> teams) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TeamJoinView(
+            lobby: LobbySnapshotMessage(
+              teams: teams,
+              requiresTeam: true,
+              allowTeamCreation: false,
+            ),
+            onJoin: (_, _) {},
+            onCreate: (_, _) => fail('Team creation is off'),
+            onBack: () {},
+          ),
+        ),
+      ),
+    );
+    await pump(const {'a': Team(id: 'a', name: 'A')});
+    expect(find.text('Team erstellen und beitreten'), findsNothing);
+    expect(find.byKey(const ValueKey('team-creation-disabled')), findsOneWidget);
+    await pump(const {});
+    expect(
+      find.text(
+        'Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a new team name is checked like on the server (#78)', (
+    tester,
+  ) async {
+    String? created;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TeamJoinView(
+            lobby: const LobbySnapshotMessage(teams: {}),
+            onJoin: (_, _) {},
+            onCreate: (name, _) => created = name,
+            onBack: () {},
+          ),
+        ),
+      ),
+    );
+    final field = find.widgetWithText(TextField, 'Neuer Teamname');
+    await tester.enterText(field, '﷽');
+    await tester.pump();
+    expect(
+      find.text('Der Name enthält Zeichen, die zu breit dargestellt werden.'),
+      findsOneWidget,
+    );
+    await tester.enterText(field, '  Die   Füchse ');
+    await tester.pump();
+    await tester.tap(find.text('Team erstellen und beitreten'));
+    expect(created, 'Die Füchse');
+  });
 }

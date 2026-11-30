@@ -5,6 +5,7 @@ import '../models/answer.dart';
 import '../models/game_state.dart';
 import '../models/markdown_text.dart';
 import '../models/question.dart';
+import '../models/roster_change.dart';
 import '../models/standings.dart';
 
 enum ReportAnswerStatus {
@@ -118,6 +119,7 @@ final class SessionReport {
     required this.summaries,
     required this.progress,
     required this.corrections,
+    this.rosterChanges = const [],
   });
 
   factory SessionReport.fromGame(GameState game, {required String title}) {
@@ -200,9 +202,14 @@ final class SessionReport {
             questionId: question.id,
             question: markdownToPlain(question.prompt),
             playerId: player.id,
-            player: player.name,
+            // Final names, so that a renamed team or player reads the same
+            // in every row; the renames are listed separately (#78).
+            player: game.players[player.id]?.name ?? player.name,
             teamId: teamMode ? player.teamId : null,
-            team: teamMode ? record.teamNames[player.teamId] : null,
+            team: teamMode
+                ? game.teams[player.teamId]?.name ??
+                      record.teamNames[player.teamId]
+                : null,
             answer: input == null ? null : reportAnswerLabel(input, question),
             status: status,
             accuracy: accuracy,
@@ -225,7 +232,7 @@ final class SessionReport {
               phase: phase,
               questionId: question.id,
               id: entry.key,
-              name: entry.value.name,
+              name: game.players[entry.key]?.name ?? entry.value.name,
               isTeam: false,
               score: record.playerScores[entry.key] ?? 0,
             ),
@@ -239,7 +246,7 @@ final class SessionReport {
               phase: phase,
               questionId: question.id,
               id: team.key,
-              name: team.value,
+              name: game.teams[team.key]?.name ?? team.value,
               isTeam: true,
               score: poker
                   ? record.chips[team.key] ?? 0
@@ -355,6 +362,23 @@ final class SessionReport {
                   ].fold<int>(0, (a, b) => a + b),
           }),
       ]),
+      rosterChanges: List.unmodifiable([
+        for (final change in game.rosterLog)
+          Map<String, Object?>.unmodifiable({
+            'entity_type': change.kind == RosterChangeKind.playerRenamed
+                ? 'player'
+                : 'team',
+            'entity_id': change.subjectId,
+            'name':
+                game.teams[change.subjectId]?.name ??
+                game.players[change.subjectId]?.name ??
+                change.after,
+            'team_id': change.targetId,
+            'status': change.kind.name,
+            'value_before': change.before,
+            'value_after': change.after,
+          }),
+      ]),
     );
   }
 
@@ -366,6 +390,9 @@ final class SessionReport {
   final List<ReportSummary> summaries;
   final List<ReportProgress> progress;
   final List<Map<String, Object?>> corrections;
+
+  /// Renames, new, removed and merged teams (`GameState.rosterLog`).
+  final List<Map<String, Object?>> rosterChanges;
 
   static const columns = [
     'report_version',
@@ -523,6 +550,9 @@ final class SessionReport {
     }
     for (final entry in corrections) {
       add({'row_type': 'correction', ...entry});
+    }
+    for (final entry in rosterChanges) {
+      add({'row_type': 'roster', ...entry});
     }
     return '\uFEFF${lines.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n';
   }

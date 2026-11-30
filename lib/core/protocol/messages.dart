@@ -323,6 +323,7 @@ sealed class ServerMessage extends Equatable {
       codeRequired: json['codeRequired'] == true,
       locked: json['locked'] == true,
       requireApproval: json['requireApproval'] == true,
+      allowTeamCreation: json['allowTeamCreation'] != false,
     ),
     'admissionPending' => const AdmissionPendingMessage(),
     JoinAcceptedMessage._type => JoinAcceptedMessage.fromJson(json),
@@ -659,12 +660,16 @@ final class LobbySnapshotMessage extends ServerMessage {
     this.codeRequired = false,
     this.locked = false,
     this.requireApproval = false,
+    this.allowTeamCreation = true,
   });
   final Map<String, Team> teams;
   final bool requiresTeam;
   final bool codeRequired;
   final bool locked;
   final bool requireApproval;
+
+  /// Whether a joining player may create a team (`GameState.allowTeamCreation`).
+  final bool allowTeamCreation;
   @override
   JsonMap toJson() => {
     'type': 'lobbySnapshot',
@@ -673,6 +678,7 @@ final class LobbySnapshotMessage extends ServerMessage {
     'codeRequired': codeRequired,
     'locked': locked,
     'requireApproval': requireApproval,
+    'allowTeamCreation': allowTeamCreation,
   };
   @override
   List<Object?> get props => [
@@ -681,6 +687,7 @@ final class LobbySnapshotMessage extends ServerMessage {
     codeRequired,
     locked,
     requireApproval,
+    allowTeamCreation,
   ];
 }
 

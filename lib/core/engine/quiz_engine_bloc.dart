@@ -208,6 +208,27 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         ),
       );
     });
+    on<SetTeamPolicyEvent>((event, emit) {
+      final game = state.game;
+      final rename = event.allowTeamRename ?? game.allowTeamRename;
+      final creation = event.allowTeamCreation ?? game.allowTeamCreation;
+      if (rename == game.allowTeamRename &&
+          creation == game.allowTeamCreation) {
+        return;
+      }
+      emit(
+        _publish(
+          game.copyWith(allowTeamRename: rename, allowTeamCreation: creation),
+          notice: rename != game.allowTeamRename
+              ? (rename
+                    ? 'Teams dürfen ihren Namen ändern.'
+                    : 'Teams dürfen ihren Namen nicht mehr ändern.')
+              : (creation
+                    ? 'Spieler dürfen neue Teams erstellen.'
+                    : 'Spieler dürfen keine neuen Teams mehr erstellen.'),
+        ),
+      );
+    });
     on<CorrectScoreEvent>(_onCorrectScore);
     on<UndoCorrectionEvent>(_onUndoCorrection);
     on<RevealRoundEvent>(_onRevealRound);
@@ -1139,12 +1160,17 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     final game = state.game;
     final player = game.players[event.playerId];
     final team = game.teams[player?.teamId];
-    final name = event.name.trim();
+    final name = cleanDisplayName(event.name);
     if (player == null ||
         !player.isConnected ||
         team == null ||
-        name.isEmpty ||
-        name.length > 60) {
+        displayNameProblem(name) != null ||
+        name == team.name) {
+      return;
+    }
+    final now = hostNowMicros;
+    if (game.teamRenameBlock(team.id, now) case final block?) {
+      emit(state.copyWith(notice: block.message));
       return;
     }
     emit(
@@ -1154,7 +1180,18 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
             ...game.teams,
             team.id: Team(id: team.id, name: name, colorValue: team.colorValue),
           },
+          rosterLog: [
+            ...game.rosterLog,
+            RosterChange(
+              kind: RosterChangeKind.teamRenamed,
+              atHostMicros: now,
+              subjectId: team.id,
+              before: team.name,
+              after: name,
+            ),
+          ],
         ),
+        notice: 'Team „${team.name}“ heißt jetzt „$name“.',
       ),
     );
   }

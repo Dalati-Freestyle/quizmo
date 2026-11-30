@@ -238,6 +238,25 @@ Future<Uint8List> buildProtocolPdf(
             right: const {3},
           ),
         ],
+        if (protocol.rosterChanges.isNotEmpty) ...[
+          heading(tr('Teams und Namen')),
+          table(
+            [tr('Zeit'), tr('Änderung'), tr('Von')],
+            [
+              for (final change in protocol.rosterChanges)
+                [
+                  protocolTime(change.atHostMicros),
+                  rosterChangeLine(change, tr),
+                  rosterChangeAuthor(change, tr),
+                ],
+            ],
+            widths: const {
+              0: pw.FixedColumnWidth(48),
+              1: pw.FlexColumnWidth(5),
+              2: pw.FlexColumnWidth(2),
+            },
+          ),
+        ],
         heading(tr('Korrekturverlauf')),
         if (protocol.corrections.isEmpty)
           text(tr('Noch keine manuellen Korrekturen.'))

@@ -140,11 +140,51 @@ void main() {
       member.renameTeam('Night Owls');
       await Future.wait([renamedLobby, renamedPlayer, renamedTv])
           .timeout(const Duration(seconds: 5));
+      // A second rename right away is refused (#78).
+      final tooSoon = creator.errors.first;
       creator.renameTeam('Ada Owls');
-      await waitFor((state) => state.game.teams[team.id]?.name == 'Ada Owls');
-      expect(engine.state.game.teams[team.id]?.id, team.id);
+      expect((await tooSoon).code, 'renameTooSoon');
+      expect(engine.state.game.teams[team.id]?.name, 'Night Owls');
+      expect(engine.state.game.rosterLog, hasLength(1));
     },
   );
+
+  test('the host can forbid renaming teams and creating teams (#78)', () async {
+    final ada = await joinAs('Ada', teamId: sampleTeams.keys.first);
+    engine.add(const SetTeamPolicyEvent(allowTeamRename: false));
+    await waitFor((state) => !state.game.allowTeamRename);
+    final disabled = ada.errors.first;
+    ada.renameTeam('Renamed');
+    expect((await disabled).code, 'renameDisabled');
+    expect(engine.state.game.teams, sampleTeams);
+
+    engine.add(const SetTeamPolicyEvent(allowTeamCreation: false));
+    await waitFor((state) => !state.game.allowTeamCreation);
+    final lobby = QuizClient(baseUri: baseUri);
+    clients.add(lobby);
+    await lobby.browseLobby();
+    final snapshot = await lobby.lobbies.firstWhere((_) => true);
+    expect(snapshot.allowTeamCreation, isFalse);
+    await expectLater(
+      lobby.connect(name: 'Linus', newTeamName: 'Owls', handshakeProbes: 1),
+      throwsStateError,
+    );
+    expect(engine.state.game.teams, sampleTeams);
+  });
+
+  test('names are cleaned and checked by visible length (#78)', () async {
+    final ada = QuizClient(baseUri: baseUri);
+    clients.add(ada);
+    await ada.connect(name: '  Ada\u202E\u200B  ', handshakeProbes: 1);
+    await waitFor((state) => state.game.players[ada.playerId]?.name == 'Ada');
+    final client = QuizClient(baseUri: baseUri);
+    clients.add(client);
+    await client.browseLobby();
+    await expectLater(
+      client.connect(name: '\uFDFD', handshakeProbes: 1),
+      throwsStateError,
+    );
+  });
 
   test(
     'invalid team selection can be corrected without reconnecting',

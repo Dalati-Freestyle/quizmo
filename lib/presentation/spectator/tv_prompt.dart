@@ -41,7 +41,10 @@ class TvPrompt extends StatelessWidget {
           // The largest size whose wrapped text fits into the reserved space.
           while (size > minFontSize) {
             final painter = TextPainter(
-              text: TextSpan(text: plain, style: base.copyWith(fontSize: size)),
+              text: TextSpan(
+                text: plain,
+                style: base.copyWith(fontSize: size),
+              ),
               textDirection: direction,
               textScaler: scaler,
             )..layout(maxWidth: width);

@@ -271,6 +271,18 @@ final class SetCategorySlidesEvent extends QuizEngineEvent {
   List<Object?> get props => [enabled];
 }
 
+/// Host setting (#78): whether teams may rename themselves and whether
+/// players may create teams when they join. `null` keeps a value.
+final class SetTeamPolicyEvent extends QuizEngineEvent {
+  const SetTeamPolicyEvent({this.allowTeamRename, this.allowTeamCreation});
+
+  final bool? allowTeamRename;
+  final bool? allowTeamCreation;
+
+  @override
+  List<Object?> get props => [allowTeamRename, allowTeamCreation];
+}
+
 /// Reason stored by the "no reason" button of the point change dialog.
 const kNoReasonGiven = '🤷';
 

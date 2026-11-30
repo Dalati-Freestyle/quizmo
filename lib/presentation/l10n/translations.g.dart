@@ -271,6 +271,8 @@ const englishMessages = <String, String>{
   "Chipänderung: {0}": "Chip adjustment: {0}",
   "Choose an available team or create a new one.":
       "Choose an available team or create a new one.",
+  "Choose an existing team or create one.":
+      "Choose an existing team or create one.",
   "Choose an option as the correct answer.":
       "Choose an option as the correct answer.",
   "Clock not synced yet": "Clock not synced yet",
@@ -410,6 +412,11 @@ const englishMessages = <String, String>{
       "The credit joker only works during betting.",
   "Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.":
       "The minimum stake must be between 0 and the starting chips.",
+  "Der Name darf höchstens 40 Zeichen haben.":
+      "The name may have at most 40 characters.",
+  "Der Name darf nicht leer sein.": "The name must not be empty.",
+  "Der Name enthält Zeichen, die zu breit dargestellt werden.":
+      "The name contains characters that are displayed too wide.",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "The point deduction of a hint must be between 0 and 1000000.",
   "Der Quizmaster muss dich einem Team zuweisen.":
@@ -417,6 +424,12 @@ const englishMessages = <String, String>{
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.":
       "The server is not running yet. The QR code appears once it is started.",
   "Der Spielleiter bewertet die Antworten.": "The host is grading the answers.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.":
+      "The host has switched off creating new teams.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.":
+      "The host has switched off creating new teams. Choose an existing team.",
+  "Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.":
+      "The host has switched off renaming teams.",
   "Der Spielleiter hat dich aus der Sitzung entfernt.":
       "The host removed you from the session.",
   "Der Teilnehmer": "The participant",
@@ -631,8 +644,12 @@ const englishMessages = <String, String>{
   "Erreichbarkeit für Gäste": "Reachability for guests",
   "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.": "There is no correct solution: points go to whoever gives the answer the fewest players chose. Graded: the share drops with every step of more common answers, and the most common answer earns nothing. If everyone gives the same answer, nobody scores. Only multiple choice, true/false, ordering and matching are possible.",
   "Es gibt noch keine Teams.": "There are no teams yet.",
+  "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.":
+      "There are no teams yet. The host has to create teams first.",
   "Es wurden keine Fragen gespielt.": "No questions were played.",
   "Estimation": "Estimation",
+  "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.":
+      "Your team was renamed just now. Please wait a moment.",
   "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.": "Your team was attacked by {0}: forced stake of {1} chips. The stake can no longer be changed.",
   "Euer Team zwingt ein anderes Team, genau {0} Chips zu setzen (hat es weniger, geht es all-in). Antwortet es richtig, gibt es die übliche Auszahlung; antwortet es falsch, verliert es das {1}-Fache des Einsatzes. Der Angriff kostet euer Team {2} Chips. Nur in der Einsatzphase spielbar.": "Your team forces another team to bet exactly {0} chips (all-in if it has fewer). If that team answers correctly, it gets the usual payout; if it answers wrong, it loses {1} times the stake. The attack costs your team {2} chips. Can only be played while betting.",
   "Example quizzes recreated.": "Example quizzes recreated.",
@@ -781,6 +798,8 @@ const englishMessages = <String, String>{
   "Höchste Laufzeit {0} ms (gut bis {1} ms, Grenze {2} ms); {3} Gerät(e) ohne Messwert.": "Highest round trip {0} ms (good up to {1} ms, limit {2} ms); {3} device(s) without a sample.",
   "Höchsteinsatz": "Maximum stake",
   "Höchsteinsatz pro Frage": "Maximum stake per question",
+  "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.":
+      "At most every 30 seconds and not while answers are open.",
   "Höchstens vorladen": "Preload at most",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Identity reassignment could not be saved. Ask the host to retry before continuing.",
   "If the LAN address times out, try:": "If the LAN address times out, try:",
@@ -1449,6 +1468,10 @@ const englishMessages = <String, String>{
   "Speichern": "Save",
   "Spiel beitreten": "Join game",
   "Spieler": "Player",
+  "Spieler dürfen keine neuen Teams mehr erstellen.":
+      "Players may no longer create new teams.",
+  "Spieler dürfen neue Teams erstellen": "Players may create new teams",
+  "Spieler dürfen neue Teams erstellen.": "Players may create new teams.",
   "Spieler kicken": "Kick player",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.":
       "Players can join. Question selection opens only after the quiz starts.",
@@ -1457,9 +1480,11 @@ const englishMessages = <String, String>{
   "Spieler verwalten": "Manage players",
   "Spieler über den QR-Code oder Link beitreten lassen.":
       "Let players join through the QR code or link.",
+  "Spieler „{0}“ heißt jetzt „{1}“.": "Player “{0}” is now called “{1}”.",
   "Spieler-Reihenfolge": "Player order",
   "Spieler-Reihenfolge festlegen": "Set player order",
   "Spieler-Verbindungen": "Player connections",
+  "Spielleiter": "Host",
   "Spielleitung": "Hosting",
   "Spielleitung beendet die Runde": "Host ends the round",
   "Spielprotokoll": "Game protocol",
@@ -1521,6 +1546,11 @@ const englishMessages = <String, String>{
   "Team umbenennen": "Rename team",
   "Team umbenennen: {0}": "Rename team: {0}",
   "Team wählen": "Choose a team",
+  "Team „{0}“ angelegt.": "Team “{0}” created.",
+  "Team „{0}“ gelöscht.": "Team “{0}” deleted.",
+  "Team „{0}“ hat eine neue Farbe.": "Team “{0}” has a new colour.",
+  "Team „{0}“ heißt jetzt „{1}“.": "Team “{0}” is now called “{1}”.",
+  "Team „{0}“ in „{1}“ zusammengelegt.": "Team “{0}” merged into “{1}”.",
   "Teamantwort": "Team answer",
   "Teameinsatz bestätigen": "Confirm team stake",
   "Teameinsatz ändern": "Change team wager",
@@ -1531,6 +1561,11 @@ const englishMessages = <String, String>{
   "Teamnamen eingeben": "Enter a team name",
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
+  "Teams dürfen ihren Namen nicht mehr ändern.":
+      "Teams may no longer change their name.",
+  "Teams dürfen ihren Namen ändern": "Teams may change their name",
+  "Teams dürfen ihren Namen ändern.": "Teams may change their name.",
+  "Teams und Namen": "Teams and names",
   "Technikcheck": "Tech check",
   "Technikcheck-Grenzwerte": "Tech check thresholds",
   "Technikcheck: Dieser TV ist verbunden.": "Tech check: this TV is connected.",
@@ -1642,6 +1677,7 @@ const englishMessages = <String, String>{
       "Too many code attempts. Wait one minute and reconnect.",
   "Tritt einem bestehenden Team bei oder erstelle dein eigenes.":
       "Join an existing team or create your own.",
+  "Tritt einem bestehenden Team bei.": "Join an existing team.",
   "Trotzdem Buzzer freigeben": "Reopen buzzer anyway",
   "True / False": "True / False",
   "True / false": "True / False",
@@ -1701,6 +1737,7 @@ const englishMessages = <String, String>{
   "Volle Punkte bis (km)": "Full points up to (km)",
   "Vollständige eindeutige Zuordnung angeben.":
       "Provide a complete, unique matching.",
+  "Von": "By",
   "Von der Spielleitung pausiert": "Paused by the host",
   "Vor Frage {0}: {1}": "Before question {0}: {1}",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.": "Every question is preceded by the slide of its category; the teams bet before the question is revealed.",
@@ -1790,6 +1827,8 @@ const englishMessages = <String, String>{
   "Wählt die Antwort, die sonst niemand wählt.":
       "Pick the answer nobody else picks.",
   "Wählt eine Antwort.": "Pick one answer.",
+  "Während Antworten offen sind, kann das Team nicht umbenannt werden.":
+      "The team cannot be renamed while answers are open.",
   "You have the floor — answer out loud!":
       "You have the floor — answer out loud!",
   "You were removed from this session.": "You were removed from this session.",
@@ -2269,6 +2308,8 @@ const germanMessages = <String, String>{
   "Chipänderung: {0}": "Chipänderung: {0}",
   "Choose an available team or create a new one.":
       "Wähle ein verfügbares Team oder erstelle ein neues.",
+  "Choose an existing team or create one.":
+      "Wähle ein bestehendes Team oder erstelle eines.",
   "Choose an option as the correct answer.":
       "Wähle eine Antwortmöglichkeit als richtige Antwort.",
   "Clock not synced yet": "Zeit noch nicht synchronisiert",
@@ -2408,6 +2449,11 @@ const germanMessages = <String, String>{
       "Der Kredit-Joker geht nur während der Einsatzphase.",
   "Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.":
       "Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.",
+  "Der Name darf höchstens 40 Zeichen haben.":
+      "Der Name darf höchstens 40 Zeichen haben.",
+  "Der Name darf nicht leer sein.": "Der Name darf nicht leer sein.",
+  "Der Name enthält Zeichen, die zu breit dargestellt werden.":
+      "Der Name enthält Zeichen, die zu breit dargestellt werden.",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
   "Der Quizmaster muss dich einem Team zuweisen.":
@@ -2415,6 +2461,11 @@ const germanMessages = <String, String>{
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.": "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.",
   "Der Spielleiter bewertet die Antworten.":
       "Der Spielleiter bewertet die Antworten.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.":
+      "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.": "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.",
+  "Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.":
+      "Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.",
   "Der Spielleiter hat dich aus der Sitzung entfernt.":
       "Der Spielleiter hat dich aus der Sitzung entfernt.",
   "Der Teilnehmer": "Der Teilnehmer",
@@ -2637,8 +2688,12 @@ const germanMessages = <String, String>{
   "Erreichbarkeit für Gäste": "Erreichbarkeit für Gäste",
   "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.": "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
   "Es gibt noch keine Teams.": "Es gibt noch keine Teams.",
+  "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.":
+      "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.",
   "Es wurden keine Fragen gespielt.": "Es wurden keine Fragen gespielt.",
   "Estimation": "Schätzfrage",
+  "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.":
+      "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.",
   "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.": "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.",
   "Euer Team zwingt ein anderes Team, genau {0} Chips zu setzen (hat es weniger, geht es all-in). Antwortet es richtig, gibt es die übliche Auszahlung; antwortet es falsch, verliert es das {1}-Fache des Einsatzes. Der Angriff kostet euer Team {2} Chips. Nur in der Einsatzphase spielbar.": "Euer Team zwingt ein anderes Team, genau {0} Chips zu setzen (hat es weniger, geht es all-in). Antwortet es richtig, gibt es die übliche Auszahlung; antwortet es falsch, verliert es das {1}-Fache des Einsatzes. Der Angriff kostet euer Team {2} Chips. Nur in der Einsatzphase spielbar.",
   "Example quizzes recreated.": "Beispielquizzes wurden neu erstellt.",
@@ -2788,6 +2843,8 @@ const germanMessages = <String, String>{
   "Höchste Laufzeit {0} ms (gut bis {1} ms, Grenze {2} ms); {3} Gerät(e) ohne Messwert.": "Höchste Laufzeit {0} ms (gut bis {1} ms, Grenze {2} ms); {3} Gerät(e) ohne Messwert.",
   "Höchsteinsatz": "Höchsteinsatz",
   "Höchsteinsatz pro Frage": "Höchsteinsatz pro Frage",
+  "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.":
+      "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.",
   "Höchstens vorladen": "Höchstens vorladen",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Die neue Zuordnung konnte nicht gesichert werden. Bitte den Host vor dem Fortsetzen um einen erneuten Versuch.",
   "If the LAN address times out, try:":
@@ -3454,6 +3511,11 @@ const germanMessages = <String, String>{
   "Speichern": "Speichern",
   "Spiel beitreten": "Spiel beitreten",
   "Spieler": "Spieler",
+  "Spieler dürfen keine neuen Teams mehr erstellen.":
+      "Spieler dürfen keine neuen Teams mehr erstellen.",
+  "Spieler dürfen neue Teams erstellen": "Spieler dürfen neue Teams erstellen",
+  "Spieler dürfen neue Teams erstellen.":
+      "Spieler dürfen neue Teams erstellen.",
   "Spieler kicken": "Spieler entfernen",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.": "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.",
@@ -3461,9 +3523,11 @@ const germanMessages = <String, String>{
   "Spieler verwalten": "Spieler verwalten",
   "Spieler über den QR-Code oder Link beitreten lassen.":
       "Spieler über den QR-Code oder Link beitreten lassen.",
+  "Spieler „{0}“ heißt jetzt „{1}“.": "Spieler „{0}“ heißt jetzt „{1}“.",
   "Spieler-Reihenfolge": "Spieler-Reihenfolge",
   "Spieler-Reihenfolge festlegen": "Spieler-Reihenfolge festlegen",
   "Spieler-Verbindungen": "Spieler-Verbindungen",
+  "Spielleiter": "Spielleiter",
   "Spielleitung": "Spielleitung",
   "Spielleitung beendet die Runde": "Spielleitung beendet die Runde",
   "Spielprotokoll": "Spielprotokoll",
@@ -3526,6 +3590,11 @@ const germanMessages = <String, String>{
   "Team umbenennen": "Team umbenennen",
   "Team umbenennen: {0}": "Team umbenennen: {0}",
   "Team wählen": "Team wählen",
+  "Team „{0}“ angelegt.": "Team „{0}“ angelegt.",
+  "Team „{0}“ gelöscht.": "Team „{0}“ gelöscht.",
+  "Team „{0}“ hat eine neue Farbe.": "Team „{0}“ hat eine neue Farbe.",
+  "Team „{0}“ heißt jetzt „{1}“.": "Team „{0}“ heißt jetzt „{1}“.",
+  "Team „{0}“ in „{1}“ zusammengelegt.": "Team „{0}“ in „{1}“ zusammengelegt.",
   "Teamantwort": "Teamantwort",
   "Teameinsatz bestätigen": "Teameinsatz bestätigen",
   "Teameinsatz ändern": "Teameinsatz ändern",
@@ -3536,6 +3605,11 @@ const germanMessages = <String, String>{
   "Teamnamen eingeben": "Teamnamen eingeben",
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
+  "Teams dürfen ihren Namen nicht mehr ändern.":
+      "Teams dürfen ihren Namen nicht mehr ändern.",
+  "Teams dürfen ihren Namen ändern": "Teams dürfen ihren Namen ändern",
+  "Teams dürfen ihren Namen ändern.": "Teams dürfen ihren Namen ändern.",
+  "Teams und Namen": "Teams und Namen",
   "Technikcheck": "Technikcheck",
   "Technikcheck-Grenzwerte": "Technikcheck-Grenzwerte",
   "Technikcheck: Dieser TV ist verbunden.":
@@ -3642,6 +3716,7 @@ const germanMessages = <String, String>{
       "Zu viele Codeversuche. Bitte eine Minute warten und erneut verbinden.",
   "Tritt einem bestehenden Team bei oder erstelle dein eigenes.":
       "Tritt einem bestehenden Team bei oder erstelle dein eigenes.",
+  "Tritt einem bestehenden Team bei.": "Tritt einem bestehenden Team bei.",
   "Trotzdem Buzzer freigeben": "Trotzdem Buzzer freigeben",
   "True / False": "Wahr / Falsch",
   "True / false": "Wahr / Falsch",
@@ -3705,6 +3780,7 @@ const germanMessages = <String, String>{
   "Volle Punkte bis (km)": "Volle Punkte bis (km)",
   "Vollständige eindeutige Zuordnung angeben.":
       "Vollständige eindeutige Zuordnung angeben.",
+  "Von": "Von",
   "Von der Spielleitung pausiert": "Von der Spielleitung pausiert",
   "Vor Frage {0}: {1}": "Vor Frage {0}: {1}",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.": "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.",
@@ -3796,6 +3872,8 @@ const germanMessages = <String, String>{
   "Wählt die Antwort, die sonst niemand wählt.":
       "Wählt die Antwort, die sonst niemand wählt.",
   "Wählt eine Antwort.": "Wählt eine Antwort.",
+  "Während Antworten offen sind, kann das Team nicht umbenannt werden.":
+      "Während Antworten offen sind, kann das Team nicht umbenannt werden.",
   "You have the floor — answer out loud!": "Du bist dran – antworte laut!",
   "You were removed from this session.": "Du wurdest aus der Sitzung entfernt.",
   "You were removed. Joining again requires a new admission.": "Du wurdest entfernt. Für einen erneuten Beitritt ist eine neue Zulassung erforderlich.",

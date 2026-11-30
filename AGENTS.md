@@ -248,6 +248,16 @@ the release pipeline does this automatically.
   travels as `PlayerAnswers` per connection (`GameSnapshotMessage.answers`), in the preview through
   `PlayerSessionCubit.local(answers:)`.
 
+### Names and team policy
+* Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure
+  Dart): controls, direction marks and invisible characters are removed, white space collapsed, at most 40 visible
+  characters (grapheme clusters), extremely wide characters (e.g. U+FDFD) rejected. Server and engine use the same check.
+* `GameState.allowTeamRename` / `allowTeamCreation` (host settings, `SetTeamPolicyEvent`, default on, shown in the shared
+  players panel) decide what players may do; the host may always. `GameState.teamRenameBlock` is the only rule for player
+  renames (off, answers open, at most every `teamRenameInterval`); the server answers with its error code.
+* Every rename, new, removed or merged team is logged in `GameState.rosterLog` (host-only, `RosterChange`); the final
+  protocol lists it under "Teams und Namen" and report and protocol use the final names everywhere.
+
 ### Drafts
 * Input that is not sent yet (`AnswerDraft`) is reported by the players (`DraftMessage`, at most every 300 ms) and kept
   by the engine outside `GameState`, only the last one per player. When the answers close (expiry, end or reveal by the

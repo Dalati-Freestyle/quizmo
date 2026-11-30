@@ -133,7 +133,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             actions: [
               const SettingsButton(hostSettings: false),
               if (state.game?.teams[state.me?.teamId] case final team?
-                  when state.isConnected)
+                  when state.isConnected && state.game!.allowTeamRename)
                 IconButton(
                   tooltip: context.tr("Team umbenennen: {0}", [team.name]),
                   icon: const Icon(Icons.drive_file_rename_outline),
@@ -303,7 +303,7 @@ class _JoinFormState extends State<_JoinForm> {
     final uri = Uri.parse(_hostController.text.trim());
     await context.read<PlayerSessionCubit>().connect(
       baseUri: uri,
-      name: _nameController.text.trim(),
+      name: cleanDisplayName(_nameController.text),
       lobbyOnly: true,
     );
   }
@@ -378,9 +378,13 @@ class _JoinFormState extends State<_JoinForm> {
                     labelText: context.tr("Your name"),
                     prefixIcon: Icon(Icons.badge_outlined),
                   ),
+                  maxLength: maxDisplayNameLength,
                   validator: (value) => (value?.trim().isEmpty ?? true)
                       ? context.tr("Pick a name")
-                      : null,
+                      : switch (displayNameProblem(cleanDisplayName(value!))) {
+                          final problem? => context.tr(problem.message),
+                          null => null,
+                        },
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),

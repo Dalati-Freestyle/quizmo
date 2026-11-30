@@ -1756,53 +1756,47 @@ class _QuestionStage extends StatelessWidget {
                   // Boards fill their space and are shrunk as a whole when
                   // little is left; text lists only shrink as far as needed.
                   child: switch (current) {
-                      // A revealed snowflake round has no right option to mark;
-                      // it shows the answers by rarity like every other kind.
-                      MultipleChoiceQuestion()
-                          when !(isRevealed && round.snowflake != null) =>
-                        _ShrinkToFit(
-                          minHeight: hasMedia
-                              ? 520
-                              : _ShrinkToFit.defaultMinHeight,
-                          child: _ChoiceBoard(
-                            question: current,
-                            game: game,
-                            columns: hasMedia ? 1 : 2,
-                            chosenColor: Color(
-                              picker?.colorValue ?? 0xff1565c0,
-                            ),
-                          ),
-                        ),
-                      LocationQuestion() when isRevealed => _ShrinkToFit(
+                    // A revealed snowflake round has no right option to mark;
+                    // it shows the answers by rarity like every other kind.
+                    MultipleChoiceQuestion()
+                        when !(isRevealed && round.snowflake != null) =>
+                      _ShrinkToFit(
                         minHeight: hasMedia
                             ? 520
                             : _ShrinkToFit.defaultMinHeight,
-                        child: LocationResultView(
-                          game: game,
-                          question: current,
-                          large: true,
-                        ),
-                      ),
-                      MultipleChoiceQuestion() ||
-                      ShortAnswerQuestion() ||
-                      OrderingQuestion() ||
-                      MatchingQuestion() ||
-                      EstimationQuestion() ||
-                      LocationQuestion() ||
-                      TrueFalseQuestion() => _FitDown(
-                        child: QuestionResultView(
+                        child: _ChoiceBoard(
                           question: current,
                           game: game,
-                          tv: true,
+                          columns: hasMedia ? 1 : 2,
+                          chosenColor: Color(picker?.colorValue ?? 0xff1565c0),
                         ),
                       ),
-                      BuzzerQuestion() => _ShrinkToFit(
-                        minHeight: hasMedia
-                            ? 520
-                            : _ShrinkToFit.defaultMinHeight,
-                        child: _BuzzerBoard(question: current, game: game),
+                    LocationQuestion() when isRevealed => _ShrinkToFit(
+                      minHeight: hasMedia ? 520 : _ShrinkToFit.defaultMinHeight,
+                      child: LocationResultView(
+                        game: game,
+                        question: current,
+                        large: true,
                       ),
-                    },
+                    ),
+                    MultipleChoiceQuestion() ||
+                    ShortAnswerQuestion() ||
+                    OrderingQuestion() ||
+                    MatchingQuestion() ||
+                    EstimationQuestion() ||
+                    LocationQuestion() ||
+                    TrueFalseQuestion() => _FitDown(
+                      child: QuestionResultView(
+                        question: current,
+                        game: game,
+                        tv: true,
+                      ),
+                    ),
+                    BuzzerQuestion() => _ShrinkToFit(
+                      minHeight: hasMedia ? 520 : _ShrinkToFit.defaultMinHeight,
+                      child: _BuzzerBoard(question: current, game: game),
+                    ),
+                  },
                 ),
               if (!isRevealed)
                 if (round.shownHints.lastWithMedia case final hint?) ...[

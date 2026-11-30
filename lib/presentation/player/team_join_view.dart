@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 
+import '../../core/models/display_name.dart';
 import '../../core/protocol/messages.dart';
 
 class TeamJoinView extends StatefulWidget {
@@ -38,6 +39,9 @@ class _TeamJoinViewState extends State<TeamJoinView> {
     super.dispose();
   }
 
+  bool get _validName =>
+      displayNameProblem(cleanDisplayName(_name.text)) == null;
+
   @override
   Widget build(BuildContext context) {
     final lobby = widget.lobby;
@@ -57,9 +61,11 @@ class _TeamJoinViewState extends State<TeamJoinView> {
               ),
               const SizedBox(height: 8),
               Text(
-                context.tr(
-                  "Tritt einem bestehenden Team bei oder erstelle dein eigenes.",
-                ),
+                lobby.allowTeamCreation
+                    ? context.tr(
+                        "Tritt einem bestehenden Team bei oder erstelle dein eigenes.",
+                      )
+                    : context.tr("Tritt einem bestehenden Team bei."),
               ),
               const SizedBox(height: 24),
               if (lobby.locked)
@@ -82,7 +88,13 @@ class _TeamJoinViewState extends State<TeamJoinView> {
                   ),
                 ),
               if (lobby.teams.isEmpty)
-                Text(context.tr("Es gibt noch keine Teams.")),
+                Text(
+                  lobby.allowTeamCreation
+                      ? context.tr("Es gibt noch keine Teams.")
+                      : context.tr(
+                          "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.",
+                        ),
+                ),
               DropdownButtonFormField<String>(
                 key: ValueKey(selected),
                 initialValue: selected,
@@ -120,27 +132,44 @@ class _TeamJoinViewState extends State<TeamJoinView> {
                 child: Text(context.tr("Spiel beitreten")),
               ),
               const SizedBox(height: 24),
-              TextField(
-                controller: _name,
-                enabled: !widget.busy,
-                maxLength: 60,
-                decoration: InputDecoration(
-                  labelText: context.tr("Neuer Teamname"),
+              if (!lobby.allowTeamCreation)
+                Text(
+                  key: const ValueKey('team-creation-disabled'),
+                  context.tr(
+                    "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.",
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else ...[
+                TextField(
+                  controller: _name,
+                  enabled: !widget.busy,
+                  maxLength: maxDisplayNameLength,
+                  decoration: InputDecoration(
+                    labelText: context.tr("Neuer Teamname"),
+                    errorText: name.isEmpty
+                        ? null
+                        : switch (displayNameProblem(cleanDisplayName(name))) {
+                            final problem? => context.tr(problem.message),
+                            null => null,
+                          },
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) {
+                    if (!widget.busy && !lobby.locked && _validName) {
+                      widget.onCreate(cleanDisplayName(name), _code.text);
+                    }
+                  },
                 ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) {
-                  if (!widget.busy && !lobby.locked && name.isNotEmpty) {
-                    widget.onCreate(name, _code.text);
-                  }
-                },
-              ),
-              OutlinedButton.icon(
-                onPressed: widget.busy || lobby.locked || name.isEmpty
-                    ? null
-                    : () => widget.onCreate(name, _code.text),
-                icon: const Icon(Icons.group_add_outlined),
-                label: Text(context.tr("Team erstellen und beitreten")),
-              ),
+                OutlinedButton.icon(
+                  onPressed: widget.busy || lobby.locked || !_validName
+                      ? null
+                      : () =>
+                            widget.onCreate(cleanDisplayName(name), _code.text),
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: Text(context.tr("Team erstellen und beitreten")),
+                ),
+              ],
               if (widget.busy) ...[
                 const SizedBox(height: 16),
                 const Center(child: CircularProgressIndicator()),
@@ -198,11 +227,14 @@ class _TeamNameDialogState extends State<_TeamNameDialog> {
       child: TextFormField(
         controller: controller,
         autofocus: true,
-        maxLength: 60,
+        maxLength: maxDisplayNameLength,
         decoration: InputDecoration(labelText: context.tr("Teamname")),
         validator: (value) => value == null || value.trim().isEmpty
             ? context.tr("Teamnamen eingeben")
-            : null,
+            : switch (displayNameProblem(cleanDisplayName(value))) {
+                final problem? => context.tr(problem.message),
+                null => null,
+              },
       ),
     ),
     actions: [
@@ -213,7 +245,7 @@ class _TeamNameDialogState extends State<_TeamNameDialog> {
       FilledButton(
         onPressed: () {
           if (form.currentState!.validate()) {
-            Navigator.pop(context, controller.text.trim());
+            Navigator.pop(context, cleanDisplayName(controller.text));
           }
         },
         child: Text(context.tr("Speichern")),

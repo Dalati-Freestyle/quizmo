@@ -210,6 +210,20 @@ class ProtocolView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(tr('Noch keine manuellen Korrekturen.')),
           ),
+        if (protocol.rosterChanges.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Text(tr('Teams und Namen'), style: theme.textTheme.titleLarge),
+          for (final change in protocol.rosterChanges)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(rosterChangeLine(change, tr)),
+              subtitle: Text(
+                '${protocolTime(change.atHostMicros)} · '
+                '${rosterChangeAuthor(change, tr)}',
+              ),
+            ),
+        ],
         for (final entry in protocol.corrections)
           ListTile(
             contentPadding: EdgeInsets.zero,

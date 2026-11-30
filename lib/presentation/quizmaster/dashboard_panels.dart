@@ -395,12 +395,17 @@ class PlayersPanel extends StatelessWidget {
     this.onBan,
     this.onMerge,
     this.onSetOrder,
+    this.onSetTeamPolicy,
     this.connectionsAvailable = true,
     super.key,
   });
 
   /// Current session snapshot.
   final GameState game;
+
+  /// Switches what players may do with teams (#78); hidden when `null`.
+  final void Function({bool? allowTeamRename, bool? allowTeamCreation})?
+  onSetTeamPolicy;
 
   /// Moves a player into a team, or clears the assignment with `null`.
   final void Function(String playerId, String? teamId) onAssignTeam;
@@ -436,12 +441,40 @@ class PlayersPanel extends StatelessWidget {
         connectionsAvailable ? game.connectedPlayers.length : 0,
       ]),
       icon: Icons.groups_outlined,
-      child: players.isEmpty
-          ? EmptyHint(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onSetTeamPolicy case final setPolicy?) ...[
+            SwitchListTile(
+              key: const ValueKey('allow-team-rename'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr("Teams dürfen ihren Namen ändern")),
+              subtitle: Text(
+                context.tr(
+                  "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.",
+                ),
+              ),
+              value: game.allowTeamRename,
+              onChanged: (value) => setPolicy(allowTeamRename: value),
+            ),
+            SwitchListTile(
+              key: const ValueKey('allow-team-creation'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr("Spieler dürfen neue Teams erstellen")),
+              value: game.allowTeamCreation,
+              onChanged: (value) => setPolicy(allowTeamCreation: value),
+            ),
+            const Divider(),
+          ],
+          if (players.isEmpty)
+            EmptyHint(
               context.tr("Waiting for clients. Share the LAN address above."),
               icon: Icons.hourglass_empty,
             )
-          : Column(
+          else
+            Column(
               children: [
                 for (final player in players)
                   Padding(
@@ -557,6 +590,8 @@ class PlayersPanel extends StatelessWidget {
                   ),
               ],
             ),
+        ],
+      ),
     );
   }
 }

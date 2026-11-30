@@ -67,6 +67,16 @@ class _SessionNotificationsState extends State<SessionNotifications> {
           );
         }
       }
+      // A renamed team is announced to its members and the host (#78).
+      final myTeam = game.players[widget.playerId]?.teamId;
+      for (final team in game.teams.values) {
+        final before = previous.teams[team.id]?.name;
+        if (before == null || before == team.name) continue;
+        if (widget.playerId != null && team.id != myTeam) continue;
+        messages.add(
+          context.tr('Team „{0}“ heißt jetzt „{1}“.', [before, team.name]),
+        );
+      }
       if (game.allAnswersRevision > previous.allAnswersRevision) {
         messages.add(
           context.tr("Alle Spieler / teilnehmenden Teams haben geantwortet."),
