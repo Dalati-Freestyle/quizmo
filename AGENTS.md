@@ -170,8 +170,10 @@ views MUST be checked in both, and the views are shared structurally:
 * `tvInstruction` (`presentation/common/tv_instruction.dart`) tells the room what to do in the current phase, with one
   sentence per question kind in an exhaustive switch (a new kind must add its own). It is built from the guest
   snapshot only, never mentions the solution (or how many answers are right) and replaces the former "team answers" /
-  "verbal" pills; the TV keeps its slot even when it is empty. Ordering items and matching terms are mixed on the TV
-  (`mixed`, a seed per question) so they never look like the solution.
+  "verbal" pills; the TV keeps its slot even when it is empty. Ordering items and matching terms are mixed on every device
+  (`OrderingQuestion.displayItems`, `MatchingQuestion.displayLeftItems` / `displayRightItems` from
+  `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order),
+  so players, TV, host and preview show the same order and it never looks like the solution.
 
 ### Changing the TV (Spectator) Screen
 `http://<host>:8080/tv` is a read-only big-screen view (smart TV browser,
@@ -184,6 +186,7 @@ the release pipeline does this automatically.
 2. The TV only ever renders the redacted snapshot; never add host-only data to it.
 3. `lib/presentation/spectator/` renders on a fixed 1920×1080 canvas (`TvScreen`) scaled with `FittedBox`.
    Keep text ≥ 22 px, show at most 8 leaderboard rows and switch exhaustively over the sealed `Question` hierarchy.
+   The question text goes through `TvPrompt`: a long prompt gets a smaller type size, it is never cut off.
 4. `SpectatorSessionCubit` must keep reconnecting forever (the TV runs unattended) and keep the last snapshot.
 5. `main()` decides via `isTvLaunchUri(Uri.base)` *before* `runApp`, because Flutter Web rewrites the address bar.
 6. Guest Wi-Fi (`GuestWifi`, `GuestWifiCubit`) is host-owned and reaches TVs only as `GuestWifiMessage` from the
@@ -237,7 +240,8 @@ the release pipeline does this automatically.
   holds at most that one answer per team, earlier ones are in `replacedAnswers` (host only); `_withValidTeamAnswers` in
   the engine restores this after every change (also team changes and removals). A judged answer is final.
 * When every team answered, `RoundState.answerDeadlineMicros` starts a countdown (`answerCountdown`) before the answers
-  close; replacing restarts it.
+  close; replacing restarts it. This holds for every question kind, also with a soft time limit: host graded rounds
+  then go to grading, all others are revealed. Who must answer is `GameState.expectedAnswerers` (one entry per team).
 * Guest snapshots withhold all answers in every format until the reveal. What one player may see (own and team answers)
   travels as `PlayerAnswers` per connection (`GameSnapshotMessage.answers`), in the preview through
   `PlayerSessionCubit.local(answers:)`.
@@ -268,7 +272,7 @@ the release pipeline does this automatically.
 * Players play jokers with `UseJokerMessage` → `UseJokerEvent`; the host may play or take back
   (`RevokeJokerEvent`) on behalf of a team. A cancelled question returns its jokers and their price.
 * Poker jokers (played while betting): `CreditJoker` ("Kredit", a miss only costs `maxLoss`) and
-  `ForcedStakeJoker` ("50/50 Chance": forces `stake` on another team, locked; a miss costs `lossFactor` × the
+  `ForcedStakeJoker` ("Zwangseinsatz": forces `stake` on another team, locked; a miss costs `lossFactor` × the
   stake; the attacker pays `cost`). Settlement goes through `pokerSettlement` in `scoring_rules.dart`.
 * Category phase: with a joker that has `beforeReveal`, every poker question starts with
   `PokerState.questionHidden` (guest snapshots carry no question, only `PokerState.category`). Order:
@@ -307,6 +311,7 @@ the release pipeline does this automatically.
   `MediaPlayback.onTv` / `onDevice`; the commands also serve slides, and the pause ends with the next question or slide.
 * After the reveal only the solution media are on screen when there are some (`visibleQuestionMedia` in
   `common/reveal_media.dart`); the hidden side is removed, so question and solution audio never play together.
+  Media of shown hints belong to the question side (players hide them after the reveal, the TV drops hints).
   `RevealMediaToggle` switches back: on the host it sends `ShowRevealMediaEvent` and the TV follows
   `RoundState.showsQuestionMedia`, players switch locally (`LocalRevealMedia`). Every new question starts again.
 * Audio, MP4 and YouTube share one control row: `MediaTimeline` (times only, never a title) and on the TV
@@ -319,7 +324,8 @@ the release pipeline does this automatically.
 * `QuestionMediaView` shows media as large as the space allows. In scrolling pages: full width, at most `maxMediaHeight`
   (default 60 % of the screen); with `fill` (TV) media share the bounded space of the parent, without scrolling.
   On the TV pictures (with zoom), MP4 videos and maps have a corner button that shows them on almost the whole screen
-  (`_Enlargeable`, moved with a `GlobalKey` so a video keeps running); never replace it by a dialog with a new player. Every picture, video and map gets a bounded box whose height is reserved from `MediaAsset.aspectRatio`
+  (`_Enlargeable`, moved with a `GlobalKey` so a video keeps running); never replace it by a dialog with a new player.
+  Enlarged pictures can be zoomed and moved (`InteractiveViewer`, buttons, + / − / 0); the zoom resets on closing. Every picture, video and map gets a bounded box whose height is reserved from `MediaAsset.aspectRatio`
   (read from the bytes, sent with references in `forWire`, never stored in quiz files) while it loads.
 * On the TV media are always the first child of the row in `_QuestionStage`, so a video keeps running when the layout
   changes; answers stand next to them and scale down instead of scrolling.
@@ -331,6 +337,17 @@ the release pipeline does this automatically.
 * `GameState.slides` is host-only (stripped like the question bank); `GameState.activeSlide` is public
   (`forWire`) and its media are served like question media. `ShowSlideEvent` works only between questions,
   starting a question hides the slide. TV and player render `InfoSlideView` while `GameState.showsSlide`.
+* Category slides (schema 19): `InfoSlide.category` ties a slide to the questions of that category (`sameCategory`,
+  one slide per category, `categorySlideOf`). Categories are picked in the editor with `CategoryField` (existing ones
+  from `Quiz.categories`, or a new one); `Quiz.hasPartialCategorySlides` drives the warning in editor and host.
+  The host setting `GameState.categorySlides` ("Kategorie-Folie vor jeder Frage", `SetCategorySlidesEvent`, not part
+  of the quiz) makes `StartRoundEvent` show the category slide first and start the question on the next start; a
+  question without slide starts as before. In Pokerchips it starts the category phase instead with
+  `PokerState.stakesBeforeReveal`: teams bet on the category (`PokerState.acceptsStakes`, wagers addressed by
+  `roundStartedAt`), and closing the betting (`OpenPokerAnswersEvent`) reveals the question. Jeopardy boards ignore it.
+  During a category phase `activeSlide` is the category slide, `showsSlide` is false, and guests may not fetch the
+  hidden question's media (`visibleGuestMedia`). Every category phase (also the one of `beforeReveal` jokers) shows
+  the text and media of the category slide: `PokerCategoryView` on players, `TvCategoryStage` on the TV.
 
 ### Biggest Snowflake format
 * `SnowflakeFormat` (quiz schema 10) stores **no solutions**: the rarest answer of a round wins. `scoring` is `winnerOnly` (only the rarest answer scores) or `graded` (the share falls linearly with every step of more common answers; the most common one earns nothing). The shares come from `snowflakeShares` in `scoring_rules.dart`: equally rare answers share a step, and when at least two participants answer and all agree nobody scores.

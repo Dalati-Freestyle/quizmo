@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -51,18 +49,18 @@ class QuestionResultView extends StatelessWidget {
               '${revealed && solutionOptionIds.contains(option.id) ? '✓ ' : '• '}${option.label}',
               style: const TextStyle(fontSize: 24),
             ),
-        if (question case OrderingQuestion(:final items))
-          for (final item in tv ? mixed(items, question.id) : items)
+        if (question case final OrderingQuestion ordering)
+          for (final item in ordering.displayItems)
             Text('• ${item.label}', style: const TextStyle(fontSize: 24)),
-        if (question case MatchingQuestion(:final leftItems, :final rightItems))
+        if (question case final MatchingQuestion matching)
           if (tv)
             Row(
               key: const ValueKey('tv-matching-lists'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final (side, items) in [
-                  ('a', leftItems),
-                  ('b', rightItems),
+                  ('a', matching.displayLeftItems),
+                  ('b', matching.displayRightItems),
                 ]) ...[
                   if (side == 'b') const SizedBox(width: 32),
                   Expanded(
@@ -78,10 +76,7 @@ class QuestionResultView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final item in mixed(
-                              items,
-                              '${question.id}/$side',
-                            ))
+                            for (final item in items)
                               Text(
                                 '• ${item.label}',
                                 style: const TextStyle(fontSize: 24),
@@ -95,9 +90,9 @@ class QuestionResultView extends StatelessWidget {
               ],
             )
           else
-            for (var i = 0; i < leftItems.length; i++)
+            for (final (i, left) in matching.displayLeftItems.indexed)
               Text(
-                '${leftItems[i].label}    |    ${i < rightItems.length ? rightItems[i].label : ''}',
+                '${left.label}    |    ${i < matching.rightItems.length ? matching.displayRightItems[i].label : ''}',
                 style: const TextStyle(fontSize: 24),
               ),
         if ((host || revealed) && game.round.snowflake != null) ...[
@@ -133,10 +128,7 @@ class QuestionResultView extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         Text(
-          context.tr("{0} / {1} Antworten", [
-            game.round.answerCount,
-            game.connectedPlayers.length,
-          ]),
+          answerProgressText(context, game),
           style: const TextStyle(fontSize: 22),
         ),
       ],
@@ -144,13 +136,32 @@ class QuestionResultView extends StatelessWidget {
   }
 }
 
-/// [items] in an order that only depends on [seed], on every platform.
-List<AnswerOption> mixed(List<AnswerOption> items, String seed) {
-  var hash = 17;
-  for (final unit in seed.codeUnits) {
-    hash = (hash * 31 + unit) & 0x7fffffff;
-  }
-  return [...items]..shuffle(Random(hash));
+/// "3 / 5 Antworten", or "3 / 3 Teams" when every team counts as one
+/// answer; [sentence] gives "3 von 3 Teams haben geantwortet".
+String answerProgressText(
+  BuildContext context,
+  GameState game, {
+  bool sentence = false,
+}) {
+  final (:answered, :expected, :teams) = game.answerProgress;
+  return context.tr(
+    switch ((sentence, teams)) {
+      (false, false) => "{0} / {1} Antworten",
+      (false, true) => "{0} / {1} Teams",
+      (true, false) => "{0} of {1} answered",
+      (true, true) => "{0} von {1} Teams haben geantwortet",
+    },
+    [answered, expected],
+  );
+}
+
+/// "C · Indonesien" for the option [optionId] of [question]: letter and
+/// text, as on the TV; never the internal ID while the option exists.
+String choiceLabel(MultipleChoiceQuestion question, String optionId) {
+  final index = question.options.indexWhere((o) => o.id == optionId);
+  return index < 0
+      ? optionId
+      : '${String.fromCharCode(0x41 + index)} · ${question.options[index].label}';
 }
 
 String answerLabel(
@@ -198,9 +209,14 @@ String answerLabel(
               )
               .join(', ')
         : pairs.toString(),
-  MultipleChoiceAnswer(:final selectedOptionIds) => selectedOptionIds.join(
-    ', ',
-  ),
+  MultipleChoiceAnswer(:final selectedOptionIds) =>
+    selectedOptionIds
+        .map(
+          (id) => question is MultipleChoiceQuestion
+              ? choiceLabel(question, id)
+              : id,
+        )
+        .join(', '),
   BuzzerPress() => context?.tr("Buzzer") ?? 'Buzzer',
   VerbalAnswer() =>
     context?.tr("Mündlich beantwortet") ?? 'Mündlich beantwortet',

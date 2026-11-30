@@ -92,6 +92,8 @@ Map<DashboardSection, Widget> buildGameSections(
         onShowRevealMedia: engine.add,
         onSetVerbalAnswers: (enabled) =>
             engine.add(SetVerbalAnswersEvent(enabled)),
+        onSetCategorySlides: (enabled) =>
+            engine.add(SetCategorySlidesEvent(enabled)),
         onReveal: () => engine.add(const RevealRoundEvent()),
         onLock: () => engine.add(const LockBuzzerEvent()),
         onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
@@ -195,7 +197,22 @@ Map<DashboardSection, Widget> buildGameSections(
                   poker.wagers[team.id] ?? "–",
                 ]),
               ),
-            if (poker.betting && poker.questionHidden) ...[
+            if (poker.betting &&
+                poker.questionHidden &&
+                poker.stakesBeforeReveal) ...[
+              Text(
+                context.tr(
+                  "Phase 1 · Kategorie „{0}“: Die Teams setzen auf die Kategorie, die Frage ist noch verdeckt.",
+                  [poker.category ?? "–"],
+                ),
+              ),
+              if (poker.allStakesIn(game.teams.keys)) const AllStakesInNotice(),
+              FilledButton(
+                key: const ValueKey('close-stakes-reveal'),
+                onPressed: () => engine.add(const OpenPokerAnswersEvent()),
+                child: Text(context.tr("Einsätze schließen & Frage aufdecken")),
+              ),
+            ] else if (poker.betting && poker.questionHidden) ...[
               Text(
                 context.tr(
                   "Phase 1 · Kategorie „{0}“: Spieler und TV sehen nur die Kategorie. Angriffs-Joker jetzt, danach die Frage aufdecken.",
@@ -206,13 +223,15 @@ Map<DashboardSection, Widget> buildGameSections(
                 onPressed: () => engine.add(const RevealPokerQuestionEvent()),
                 child: Text(context.tr("Frage aufdecken")),
               ),
-            ] else if (poker.betting)
+            ] else if (poker.betting) ...[
+              if (poker.allStakesIn(game.teams.keys)) const AllStakesInNotice(),
               FilledButton(
                 onPressed: () => engine.add(const OpenPokerAnswersEvent()),
                 child: Text(
                   context.tr("Einsätze schließen & Antworten öffnen"),
                 ),
               ),
+            ],
             if (game.jokers case final jokers?) ...[
               const Divider(),
               for (final team in game.teams.values)
@@ -505,4 +524,41 @@ class _BlockedTvNotice extends StatelessWidget {
           )
         : const SizedBox.shrink(),
   );
+}
+
+/// Tells the host that every team that can bet placed its stake, so the
+/// betting can be closed.
+class AllStakesInNotice extends StatelessWidget {
+  const AllStakesInNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('all-stakes-in'),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle, color: scheme.onPrimaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              context.tr(
+                "Alle Einsätze sind da. Du kannst die Einsätze jetzt schließen.",
+              ),
+              style: TextStyle(
+                color: scheme.onPrimaryContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
