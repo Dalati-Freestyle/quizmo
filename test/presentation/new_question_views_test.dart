@@ -155,12 +155,18 @@ void main() {
     expect(field.decoration!.hintText, 'mm:ss');
     await tester.enterText(find.byType(TextField), '33:75');
     await tester.pump();
-    expect(find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'), findsOneWidget);
+    expect(
+      find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Schätzung senden'));
     expect(answer, isNull);
     await tester.enterText(find.byType(TextField), '34:10');
     await tester.pump();
-    expect(find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'), findsNothing);
+    expect(
+      find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'),
+      findsNothing,
+    );
     await tester.tap(find.text('Schätzung senden'));
     expect(answer, 2050);
     // A plain number counts as seconds and shows its time.

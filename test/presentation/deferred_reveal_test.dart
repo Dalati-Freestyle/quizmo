@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/common/revealed_solution.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
@@ -198,7 +199,13 @@ void main() {
       await tester.pump(const Duration(seconds: 12));
       await tester.pumpAndSettle();
       expect(find.text('Quiz-Auflösung · 2 / 2'), findsOneWidget);
-      expect(find.text('Lösung: Berlin'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RevealedSolution),
+          matching: find.text('Berlin'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Automatischen Wechsel pausieren'));
       await tester.pump(const Duration(seconds: 12));
       expect(find.text('Quiz-Auflösung · 2 / 2'), findsOneWidget);

@@ -1627,5 +1627,7 @@
   "Kategorie-Folie: {0}": "Kategorie-Folie: {0}",
   "Jede Kategorie kann nur eine Kategorie-Folie haben.": "Jede Kategorie kann nur eine Kategorie-Folie haben.",
   "Category slides need schemaVersion 19.": "Kategorie-Folien brauchen schemaVersion 19.",
-  "= {0}": "= {0}"
+  "= {0}": "= {0}",
+  "Antworten": "Antworten",
+  "Offen": "Offen"
 }

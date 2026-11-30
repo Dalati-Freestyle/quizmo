@@ -156,7 +156,10 @@ void main() {
     );
     await tester.enterText(target, '33:75');
     await tester.pump();
-    expect(find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'), findsOneWidget);
+    expect(
+      find.text('Als mm:ss oder in Sekunden eingeben, z. B. 33:58.'),
+      findsOneWidget,
+    );
     expect(fields['correctValue'], isNull);
     await tester.enterText(target, '34:10');
     await tester.pump();

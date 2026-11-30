@@ -38,6 +38,7 @@ import 'questions/new_question_views.dart';
 import 'your_turn.dart';
 import '../common/question_media_view.dart';
 import '../common/question_result_view.dart';
+import '../common/revealed_solution.dart';
 import '../common/snowflake_result_view.dart';
 import '../common/quiz_review_view.dart';
 import '../common/round_countdown.dart';
@@ -1044,12 +1045,10 @@ class _QuestionStage extends StatelessWidget {
                   LocationResultView(game: state.game!, question: location)
                 else if (question is! MultipleChoiceQuestion &&
                     question is! BuzzerQuestion)
-                  Text(
-                    context.tr("Lösung: {0}", [
-                      question is TrueFalseQuestion
-                          ? context.tr(question.solutionLabel)
-                          : question.solutionLabel,
-                    ]),
+                  RevealedSolution(
+                    label: question is TrueFalseQuestion
+                        ? context.tr(question.solutionLabel)
+                        : question.solutionLabel,
                   ),
                 if (visible.solution)
                   QuestionMediaView(
@@ -1495,7 +1494,11 @@ class _PokerWagerViewState extends State<PokerWagerView> {
             question.prompt,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          QuestionResultView(question: question, game: state.game!),
+          QuestionResultView(
+            question: question,
+            game: state.game!,
+            highlightPlayerId: state.playerId,
+          ),
           if (question.media.isNotEmpty)
             QuestionMediaView(
               media: question.media,

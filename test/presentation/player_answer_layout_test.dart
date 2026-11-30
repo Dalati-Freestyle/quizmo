@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/common/revealed_solution.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
 import 'package:quizmo/presentation/app.dart';
@@ -182,9 +183,7 @@ void main() {
     final promptRect = tester.getRect(find.text(question.prompt));
     final fieldRect = tester.getRect(find.byType(TextField));
     final buttonRect = tester.getRect(find.byType(FilledButton));
-    final solutionRect = tester.getRect(
-      find.text('Lösung: ${question.solutionLabel}'),
-    );
+    final solutionRect = tester.getRect(find.byType(RevealedSolution));
     expect(promptRect.top - buttonRect.bottom, greaterThanOrEqualTo(16));
     expect(buttonRect.top - fieldRect.bottom, greaterThanOrEqualTo(12));
     expect(solutionRect.top - buttonRect.bottom, greaterThanOrEqualTo(16));

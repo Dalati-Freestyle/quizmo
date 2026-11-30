@@ -114,6 +114,7 @@ const englishMessages = <String, String>{
   "Antwort wird gesendet…": "Sending answer…",
   "Antwort, die keine eindeutige Zahl ist: {0}":
       "Answer that is no clear number: {0}",
+  "Antworten": "Answers",
   "Antworten bewerten": "Judge the answers",
   "Antworten der Spieler": "Players' answers",
   "Antworten einloggen": "Lock in answers",
@@ -1120,6 +1121,7 @@ const englishMessages = <String, String>{
   "OPEN": "OPEN",
   "Obergrenze": "Upper limit",
   "Ocker": "Ochre",
+  "Offen": "Open",
   "Ohne Begründung anwenden": "Apply without reason",
   "Ohne Begründung zurücknehmen": "Undo without reason",
   "Ohne Bezug zu einer Frage": "Not tied to a question",
@@ -2114,6 +2116,7 @@ const germanMessages = <String, String>{
   "Antwort wird gesendet…": "Antwort wird gesendet…",
   "Antwort, die keine eindeutige Zahl ist: {0}":
       "Antwort, die keine eindeutige Zahl ist: {0}",
+  "Antworten": "Antworten",
   "Antworten bewerten": "Antworten bewerten",
   "Antworten der Spieler": "Antworten der Spieler",
   "Antworten einloggen": "Antworten einloggen",
@@ -3123,6 +3126,7 @@ const germanMessages = <String, String>{
   "OPEN": "OFFEN",
   "Obergrenze": "Obergrenze",
   "Ocker": "Ocker",
+  "Offen": "Offen",
   "Ohne Begründung anwenden": "Ohne Begründung anwenden",
   "Ohne Begründung zurücknehmen": "Ohne Begründung zurücknehmen",
   "Ohne Bezug zu einer Frage": "Ohne Bezug zu einer Frage",
