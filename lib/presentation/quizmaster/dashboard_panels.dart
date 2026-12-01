@@ -490,15 +490,16 @@ class PlayersPanel extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: connectionsAvailable && player.isConnected
-                                ? Colors.green
-                                : theme.colorScheme.outline,
-                          ),
+                        // Icon and colour, so the state never depends on
+                        // colour alone (#12); the text below repeats it.
+                        Icon(
+                          connectionsAvailable && player.isConnected
+                              ? Icons.wifi
+                              : Icons.wifi_off,
+                          size: 16,
+                          color: connectionsAvailable && player.isConnected
+                              ? Colors.green
+                              : theme.colorScheme.outline,
                         ),
                         const SizedBox(width: 10),
                         Expanded(

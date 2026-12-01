@@ -614,6 +614,23 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Keyboard and screen reader alternative to dragging.
+                    IconButton(
+                      key: ValueKey('question-up-${question.id}'),
+                      tooltip: context.tr("Nach oben"),
+                      onPressed: index == 0
+                          ? null
+                          : () => widget.onReorder(index, index - 1),
+                      icon: const Icon(Icons.arrow_upward),
+                    ),
+                    IconButton(
+                      key: ValueKey('question-down-${question.id}'),
+                      tooltip: context.tr("Nach unten"),
+                      onPressed: index == widget.questions.length - 1
+                          ? null
+                          : () => widget.onReorder(index, index + 1),
+                      icon: const Icon(Icons.arrow_downward),
+                    ),
                     ReorderableDragStartListener(
                       index: index,
                       child: const MouseRegion(

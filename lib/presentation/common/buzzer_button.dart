@@ -62,6 +62,26 @@ class BuzzerButton extends StatefulWidget {
 
 class _BuzzerButtonState extends State<BuzzerButton> {
   bool _isDown = false;
+  bool _focused = false;
+
+  /// Space or Enter on a focused buzzer, and the activation of a screen
+  /// reader (#12): the same press as a touch, without the pointer.
+  void _press() {
+    if (widget.mode != BuzzerMode.ready) return;
+    widget.onPressed();
+    unawaited(HapticFeedback.heavyImpact());
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey == LogicalKeyboardKey.space ||
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+      _press();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   void _handlePointerDown(PointerDownEvent event) {
     if (widget.mode != BuzzerMode.ready) return;
@@ -102,61 +122,71 @@ class _BuzzerButtonState extends State<BuzzerButton> {
       button: true,
       enabled: widget.mode == BuzzerMode.ready,
       label: context.tr(widget.label),
-      child: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: _handlePointerDown,
-        onPointerUp: _release,
-        onPointerCancel: _release,
-        child: AnimatedScale(
-          scale: _isDown ? 0.94 : 1,
-          duration: const Duration(milliseconds: 80),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            constraints: const BoxConstraints(minHeight: 180),
-            decoration: BoxDecoration(
-              color: background,
-              shape: BoxShape.circle,
-              boxShadow: widget.mode == BuzzerMode.ready && !_isDown
-                  ? [
-                      BoxShadow(
-                        color: background.withValues(alpha: 0.45),
-                        blurRadius: 28,
-                        spreadRadius: 2,
+      value: widget.hint,
+      onTap: widget.mode == BuzzerMode.ready ? _press : null,
+      child: Focus(
+        onKeyEvent: _onKey,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _handlePointerDown,
+          onPointerUp: _release,
+          onPointerCancel: _release,
+          child: AnimatedScale(
+            scale: _isDown ? 0.94 : 1,
+            duration: const Duration(milliseconds: 80),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              constraints: const BoxConstraints(minHeight: 180),
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+                // A visible focus ring for keyboard users.
+                border: _focused
+                    ? Border.all(color: scheme.primary, width: 6)
+                    : null,
+                boxShadow: widget.mode == BuzzerMode.ready && !_isDown
+                    ? [
+                        BoxShadow(
+                          color: background.withValues(alpha: 0.45),
+                          blurRadius: 28,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 40, color: foreground),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.tr(widget.label),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
                       ),
-                    ]
-                  : null,
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 40, color: foreground),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr(widget.label),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: foreground,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
                     ),
-                  ),
-                  if (widget.hint case final hint?) ...[
-                    const SizedBox(height: 4),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
-                        hint,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: foreground.withValues(alpha: 0.85),
-                          fontSize: 12,
+                    if (widget.hint case final hint?) ...[
+                      const SizedBox(height: 4),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          hint,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground.withValues(alpha: 0.85),
+                            fontSize: 12,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

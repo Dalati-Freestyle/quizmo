@@ -2051,8 +2051,10 @@ const englishMessages = <String, String>{
       "{0} missed ({1}). Buzzer is open again.",
   "{0} missed ({1}). The other teams may steal.":
       "{0} missed ({1}). The other teams may steal.",
+  "{0} nach hinten": "Move {0} back",
   "{0} nach oben": "Move {0} up",
   "{0} nach unten": "Move {0} down",
+  "{0} nach vorne": "Move {0} forward",
   "{0} of {1} answered": "{0} of {1} answered",
   "{0} picks next.": "{0} picks next.",
   "{0} picks the next question": "{0} picks the next question",
@@ -4157,8 +4159,10 @@ const germanMessages = <String, String>{
       "{0} hat falsch geantwortet ({1}). Der Buzzer ist wieder offen.",
   "{0} missed ({1}). The other teams may steal.":
       "{0} hat falsch geantwortet ({1}). Die anderen Teams dürfen abstauben.",
+  "{0} nach hinten": "{0} nach hinten",
   "{0} nach oben": "{0} nach oben",
   "{0} nach unten": "{0} nach unten",
+  "{0} nach vorne": "{0} nach vorne",
   "{0} of {1} answered": "{0} von {1} haben geantwortet",
   "{0} picks next.": "{0} wählt als Nächstes.",
   "{0} picks the next question": "{0} wählt die nächste Frage",

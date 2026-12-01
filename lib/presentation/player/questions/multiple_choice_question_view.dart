@@ -235,41 +235,52 @@ class _OptionTile extends StatelessWidget {
       ),
     };
 
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      value: switch ((isCorrect, isSelected)) {
+        (true, _) => context.tr('Richtig'),
+        (false, true) => context.tr('Falsch'),
+        _ => null,
+      },
+      child: Material(
+        color: background,
         borderRadius: BorderRadius.circular(14),
-        onTap: enabled ? onTap : null,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: border, width: isSelected ? 2 : 1),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  option.label,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: enabled ? onTap : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: border, width: isSelected ? 2 : 1),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    option.label,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              if (note case final note?) ...[
-                const SizedBox(width: 12),
-                const Icon(Icons.groups, size: 20),
-                const SizedBox(width: 4),
-                Flexible(child: Text(note)),
+                if (note case final note?) ...[
+                  const SizedBox(width: 12),
+                  const Icon(Icons.groups, size: 20),
+                  const SizedBox(width: 4),
+                  Flexible(child: Text(note)),
+                ],
+                if (isCorrect == true || isSelected) const SizedBox(width: 12),
+                if (isCorrect == true)
+                  const Icon(Icons.check_circle, size: 20)
+                else if (isSelected && isCorrect == false)
+                  const Icon(Icons.cancel, size: 20)
+                else if (isSelected)
+                  const Icon(Icons.radio_button_checked, size: 20),
               ],
-              if (isCorrect == true || isSelected) const SizedBox(width: 12),
-              if (isCorrect == true)
-                const Icon(Icons.check_circle, size: 20)
-              else if (isSelected)
-                const Icon(Icons.radio_button_checked, size: 20),
-            ],
+            ),
           ),
         ),
       ),

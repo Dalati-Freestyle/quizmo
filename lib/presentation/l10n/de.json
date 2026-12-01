@@ -1713,5 +1713,7 @@
   "Verlauf der {0}": "Verlauf der {0}",
   "Verlauf der {0} pro Frage": "Verlauf der {0} pro Frage",
   "Fragen {0} bis {1}": "Fragen {0} bis {1}",
-  "Frage {0}: {1}": "Frage {0}: {1}"
+  "Frage {0}: {1}": "Frage {0}: {1}",
+  "{0} nach vorne": "{0} nach vorne",
+  "{0} nach hinten": "{0} nach hinten"
 }

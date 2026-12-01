@@ -1713,5 +1713,7 @@
   "Verlauf der {0}": "Progress of the {0}",
   "Verlauf der {0} pro Frage": "Progress of the {0} per question",
   "Fragen {0} bis {1}": "Questions {0} to {1}",
-  "Frage {0}: {1}": "Question {0}: {1}"
+  "Frage {0}: {1}": "Question {0}: {1}",
+  "{0} nach vorne": "Move {0} forward",
+  "{0} nach hinten": "Move {0} back"
 }
