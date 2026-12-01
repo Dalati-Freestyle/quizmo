@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -12,6 +13,8 @@ import '../../../core/sync/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../editor/question_editor.dart';
 import '../editor/quiz_file_transfer.dart';
+import '../editor/quiz_library_repository.dart';
+import '../../../core/data/quiz_repository.dart';
 import 'question_pool_store.dart';
 
 /// Opens the pool to pick questions for a quiz; returns the chosen entries
@@ -92,6 +95,9 @@ class QuestionPoolPage extends StatefulWidget {
   static QuestionPoolRepository Function() defaultRepository =
       createQuestionPoolRepository;
 
+  /// The quiz library random quizzes are saved to (replaced in tests).
+  static QuizRepository Function() quizRepository = createQuizRepository;
+
   @override
   State<QuestionPoolPage> createState() => _QuestionPoolPageState();
 }
@@ -104,6 +110,117 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
   final Set<String> _selected = {};
   bool _loading = true;
   String? _error;
+  bool _onlyUnused = false;
+
+  /// Hands the chosen entries to the quiz editor and counts their use.
+  Future<void> _take() async {
+    final chosen = [
+      for (final entry in _pool.entries)
+        if (_selected.contains(entry.id)) entry,
+    ];
+    await _change(_pool.markUsed(_selected));
+    if (mounted) Navigator.pop(context, chosen);
+  }
+
+  /// Draws a random quiz from the pool and saves it in the library (#4).
+  Future<void> _randomQuiz() async {
+    final tr = context.tr;
+    final messenger = ScaffoldMessenger.of(context);
+    final plan = await showDialog<(String, RandomQuizPlan)>(
+      context: context,
+      builder: (_) => _RandomQuizDialog(
+        tags: _pool.tags,
+        filter: _filter,
+        onlyUnused: _onlyUnused,
+        available: _pool.search(_filter).length,
+      ),
+    );
+    if (plan == null || !mounted) return;
+    final (name, request) = plan;
+    final selection = _pool.draw(request, Random());
+    if (selection.shortfalls.isNotEmpty) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(tr('Der Pool reicht nicht ganz')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final shortfall in selection.shortfalls)
+                Text(
+                  shortfall.tag == null
+                      ? tr('Insgesamt: {0} gewünscht, {1} passende Fragen.', [
+                          shortfall.wanted,
+                          shortfall.available,
+                        ])
+                      : tr('„{0}“: {1} gewünscht, {2} passende Fragen.', [
+                          shortfall.tag,
+                          shortfall.wanted,
+                          shortfall.available,
+                        ]),
+                ),
+              const SizedBox(height: 8),
+              Text(tr('Fragen werden nicht wiederholt.')),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(tr('Abbrechen')),
+            ),
+            FilledButton(
+              key: const ValueKey('random-anyway'),
+              onPressed: selection.entries.isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, true),
+              child: Text(
+                tr('Mit {0} Fragen erstellen', [selection.entries.length]),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+    final now = DateTime.now().toUtc();
+    final quiz = Quiz(
+      id: newId('quiz'),
+      name: name,
+      description: tr('Zufallsquiz aus dem Fragenpool'),
+      category: tr('Fragenpool'),
+      createdAt: now,
+      updatedAt: now,
+      questions: QuestionPool.copiesForQuiz(
+        selection.entries,
+        const {},
+        createId: () => newId('question'),
+      ),
+    );
+    try {
+      quiz.validate();
+      await QuestionPoolPage.quizRepository().save(quiz);
+    } on QuizValidationException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(error.messages.map(tr).join(' '))),
+      );
+      return;
+    } on QuizRepositoryException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
+      return;
+    }
+    await _change(_pool.markUsed(selection.entries.map((e) => e.id)));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          tr('Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.', [
+            name,
+            quiz.questions.length,
+          ]),
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -294,7 +411,10 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final results = _pool.search(_filter);
+    final results = [
+      for (final entry in _pool.search(_filter))
+        if (!_onlyUnused || entry.timesUsed == 0) entry,
+    ];
     final kinds = {
       for (final template in kQuestionTemplates)
         template.create('kind').kindLabel,
@@ -308,6 +428,12 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
         ),
         actions: [
           if (!widget.picking) ...[
+            IconButton(
+              key: const ValueKey('pool-random-quiz'),
+              tooltip: context.tr('Zufallsquiz erstellen'),
+              onPressed: _loading || _pool.entries.isEmpty ? null : _randomQuiz,
+              icon: const Icon(Icons.casino_outlined),
+            ),
             IconButton(
               tooltip: context.tr('Fragenpool importieren'),
               onPressed: _loading ? null : _import,
@@ -324,12 +450,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
       floatingActionButton: widget.picking
           ? FloatingActionButton.extended(
               key: const ValueKey('pool-take'),
-              onPressed: _selected.isEmpty
-                  ? null
-                  : () => Navigator.pop(context, [
-                      for (final entry in _pool.entries)
-                        if (_selected.contains(entry.id)) entry,
-                    ]),
+              onPressed: _selected.isEmpty ? null : _take,
               icon: const Icon(Icons.playlist_add),
               label: Text(context.tr('{0} übernehmen', [_selected.length])),
             )
@@ -393,6 +514,13 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                           ),
                         ),
                       ),
+                    FilterChip(
+                      key: const ValueKey('pool-only-unused'),
+                      avatar: const Icon(Icons.fiber_new_outlined, size: 16),
+                      label: Text(context.tr('Nur unbenutzte')),
+                      selected: _onlyUnused,
+                      onSelected: (on) => setState(() => _onlyUnused = on),
+                    ),
                     for (final tag in _pool.tags)
                       FilterChip(
                         key: ValueKey('pool-tag-$tag'),
@@ -476,6 +604,7 @@ class _EntryTile extends StatelessWidget {
         context.tr(difficulty.labelKey),
       if (entry.tags.isNotEmpty) entry.tags.join(', '),
       ?entry.source,
+      if (entry.timesUsed > 0) context.tr('{0}× verwendet', [entry.timesUsed]),
     ].join(' · ');
     final title = Text(
       question.prompt.isEmpty
@@ -607,6 +736,139 @@ class _MetaDialogState extends State<_MetaDialog> {
         onPressed: () =>
             Navigator.pop(context, _PoolMeta(_parsed, _difficulty)),
         child: Text(context.tr('Speichern')),
+      ),
+    ],
+  );
+}
+
+class _RandomQuizDialog extends StatefulWidget {
+  const _RandomQuizDialog({
+    required this.tags,
+    required this.filter,
+    required this.onlyUnused,
+    required this.available,
+  });
+
+  final List<String> tags;
+  final PoolFilter filter;
+  final bool onlyUnused;
+  final int available;
+
+  @override
+  State<_RandomQuizDialog> createState() => _RandomQuizDialogState();
+}
+
+class _RandomQuizDialogState extends State<_RandomQuizDialog> {
+  final _name = TextEditingController();
+  final _count = TextEditingController(text: '10');
+  late final _perTag = {
+    for (final tag in widget.tags) tag: TextEditingController(),
+  };
+  late bool _onlyUnused = widget.onlyUnused;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _count.dispose();
+    for (final controller in _perTag.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_name.text.isEmpty) _name.text = context.tr('Zufallsquiz');
+  }
+
+  int? get _total => int.tryParse(_count.text.trim());
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.tr('Zufallsquiz erstellen')),
+    content: SizedBox(
+      width: 420,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('random-name'),
+              controller: _name,
+              decoration: InputDecoration(labelText: context.tr('Name')),
+            ),
+            TextField(
+              key: const ValueKey('random-count'),
+              controller: _count,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: context.tr('Anzahl Fragen'),
+                helperText: widget.filter.isEmpty
+                    ? null
+                    : context.tr(
+                        'Es gelten die Suche und Filter der Poolansicht ({0} Fragen).',
+                        [widget.available],
+                      ),
+                helperMaxLines: 2,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_perTag.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                context.tr('Themenverteilung (optional, Fragen pro Tag)'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              for (final MapEntry(key: tag, value: controller)
+                  in _perTag.entries)
+                TextField(
+                  key: ValueKey('random-tag-$tag'),
+                  controller: controller,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: tag),
+                ),
+            ],
+            CheckboxListTile(
+              key: const ValueKey('random-only-unused'),
+              contentPadding: EdgeInsets.zero,
+              value: _onlyUnused,
+              onChanged: (value) =>
+                  setState(() => _onlyUnused = value ?? false),
+              title: Text(
+                context.tr('Nur Fragen, die noch in keinem Quiz waren'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.tr('Abbrechen')),
+      ),
+      FilledButton(
+        key: const ValueKey('random-create'),
+        onPressed: (_total ?? 0) > 0 && _name.text.trim().isNotEmpty
+            ? () => Navigator.pop(context, (
+                _name.text.trim(),
+                RandomQuizPlan(
+                  count: _total!,
+                  filter: widget.filter,
+                  onlyUnused: _onlyUnused,
+                  perTag: {
+                    for (final MapEntry(key: tag, value: controller)
+                        in _perTag.entries)
+                      if (int.tryParse(controller.text.trim()) case final n?
+                          when n > 0)
+                        tag: n,
+                  },
+                ),
+              ))
+            : null,
+        child: Text(context.tr('Erstellen')),
       ),
     ],
   );

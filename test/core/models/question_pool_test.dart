@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -180,5 +181,94 @@ void main() {
       () => QuestionPool.decode('{"schemaVersion":19}'),
       throwsA(isA<QuestionPoolException>()),
     );
+  });
+
+  group('random quiz', () {
+    QuestionPool pool() {
+      var next = 0;
+      String id() => 'pool-${next++}';
+      QuestionPool add(
+        QuestionPool pool,
+        String tag,
+        int n, {
+        bool solution = true,
+      }) => pool.addAll(
+        [
+          for (var i = 0; i < n; i++)
+            solution
+                ? TrueFalseQuestion(
+                    id: 'q',
+                    prompt: '$tag $i',
+                    correctAnswer: true,
+                  )
+                : MultipleChoiceQuestion(
+                    id: 'q',
+                    prompt: '$tag $i',
+                    options: const [
+                      AnswerOption(id: 'a', label: 'A'),
+                      AnswerOption(id: 'b', label: 'B'),
+                    ],
+                  ),
+        ],
+        createId: id,
+        now: _now,
+        tags: [tag],
+      );
+      return add(
+        add(add(const QuestionPool(), 'Geo', 4), 'Musik', 2),
+        'Ohne',
+        3,
+        solution: false,
+      );
+    }
+
+    test('draws the topic distribution and fills up, never twice', () {
+      final selection = pool().draw(
+        const RandomQuizPlan(count: 5, perTag: {'geo': 2, 'Musik': 2}),
+        Random(1),
+      );
+      expect(selection.shortfalls, isEmpty);
+      expect(selection.entries, hasLength(5));
+      expect(selection.entries.map((e) => e.id).toSet(), hasLength(5));
+      expect(
+        selection.entries.where((e) => e.tags.contains('Musik')),
+        hasLength(2),
+      );
+      // Questions without solution do not fit a standard quiz.
+      expect(selection.entries.where((e) => e.tags.contains('Ohne')), isEmpty);
+    });
+
+    test('a too small pool is reported instead of repeating', () {
+      final selection = pool().draw(
+        const RandomQuizPlan(count: 10, perTag: {'Musik': 3}),
+        Random(2),
+      );
+      expect(selection.entries, hasLength(6));
+      expect(selection.shortfalls, [
+        const RandomShortfall(tag: 'Musik', wanted: 3, available: 2),
+        const RandomShortfall(wanted: 10, available: 6),
+      ]);
+    });
+
+    test('used questions can be left out', () {
+      final used = pool().markUsed(['pool-0', 'pool-1']);
+      expect(used['pool-0']!.timesUsed, 1);
+      expect(QuestionPool.decode(used.encode()), used);
+      final selection = used.draw(
+        const RandomQuizPlan(count: 6, onlyUnused: true),
+        Random(3),
+      );
+      expect(selection.entries.map((e) => e.id), isNot(contains('pool-0')));
+      expect(selection.entries, hasLength(4));
+      expect(selection.shortfalls.single.available, 4);
+    });
+
+    test('filters apply to the draw', () {
+      final selection = pool().draw(
+        const RandomQuizPlan(count: 3, filter: PoolFilter(tags: {'Geo'})),
+        Random(4),
+      );
+      expect(selection.entries.every((e) => e.tags.contains('Geo')), isTrue);
+    });
   });
 }

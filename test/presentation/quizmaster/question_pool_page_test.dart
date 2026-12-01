@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/question_pool_repository.dart';
+import 'package:quizmo/core/data/quiz_repository.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/quizmaster/pool/question_pool_page.dart';
 
@@ -117,5 +118,42 @@ void main() {
   test('a broken store is reported, not replaced', () async {
     store.contents = '{not json';
     expect(repository.load(), throwsA(isA<QuestionPoolException>()));
+  });
+
+  testWidgets('a random quiz goes to the library and counts as used', (
+    tester,
+  ) async {
+    final library = PersistentQuizRepository(store: MemoryQuizLibraryStore());
+    QuestionPoolPage.quizRepository = () => library;
+    addTearDown(() => QuestionPoolPage.quizRepository = () => library);
+    await tester.pumpWidget(
+      MaterialApp(home: QuestionPoolPage(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pool-random-quiz')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('random-count')), '5');
+    await tester.enterText(find.byKey(const ValueKey('random-tag-Musik')), '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('random-create')));
+    await tester.pumpAndSettle();
+    // Only three questions: the shortfall is explained first.
+    expect(
+      find.text('Insgesamt: 5 gewünscht, 2 passende Fragen.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('random-anyway')));
+    await tester.pumpAndSettle();
+    final quiz = (await tester.runAsync(library.loadAll))!.single;
+    expect(quiz.name, 'Zufallsquiz');
+    expect(quiz.questions, hasLength(2));
+    expect(quiz.questions.any((q) => q is BuzzerQuestion), isTrue);
+    final pool = (await tester.runAsync(repository.load))!;
+    expect(pool.entries.where((e) => e.timesUsed == 1), hasLength(2));
+    expect(find.textContaining('1× verwendet'), findsWidgets);
+    // Unused only: the true/false question is left.
+    await tester.tap(find.byKey(const ValueKey('pool-only-unused')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 von 3 Fragen'), findsOneWidget);
   });
 }

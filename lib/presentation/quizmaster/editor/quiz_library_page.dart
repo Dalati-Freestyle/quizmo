@@ -72,107 +72,114 @@ class _QuizLibraryView extends StatelessWidget {
   final bool selectForHosting;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocConsumer<QuizLibraryCubit, QuizLibraryState>(
-    listenWhen: (previous, current) =>
-        current.error != null && current.error != previous.error,
-    listener: (context, state) {
-      if (state.requiredSchemaVersion != null) {
-        showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(context.tr("Update Quizmo to import this quiz")),
-            content: Text(
-              context.tr(
-                "This quiz requires a newer version of Quizmo. Update the app, then import this file again. Your quiz library has not been changed.",
+  Widget build(BuildContext context) =>
+      BlocConsumer<QuizLibraryCubit, QuizLibraryState>(
+        listenWhen: (previous, current) =>
+            current.error != null && current.error != previous.error,
+        listener: (context, state) {
+          if (state.requiredSchemaVersion != null) {
+            showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: Text(context.tr("Update Quizmo to import this quiz")),
+                content: Text(
+                  context.tr(
+                    "This quiz requires a newer version of Quizmo. Update the app, then import this file again. Your quiz library has not been changed.",
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(context.tr("OK")),
+                  ),
+                ],
               ),
-            ),
+            );
+          } else {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(context.tr(state.error!))));
+          }
+        },
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(
+            title: Text(context.tr("Quiz library")),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(context.tr("OK")),
+              SettingsButton(
+                onExamplesChanged: context.read<QuizLibraryCubit>().load,
+              ),
+              if (kIsWeb)
+                TextButton.icon(
+                  onPressed: state.isBusy
+                      ? null
+                      : () => _leave(context, state.quizzes),
+                  icon: const Icon(Icons.exit_to_app),
+                  label: Text(context.tr("Seite verlassen")),
+                ),
+              IconButton(
+                key: const ValueKey('open-question-pool'),
+                tooltip: context.tr('Fragenpool'),
+                onPressed: () async {
+                  final library = context.read<QuizLibraryCubit>();
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const QuestionPoolPage(),
+                    ),
+                  );
+                  // A random quiz may have been added to the library.
+                  await library.load();
+                },
+                icon: const Icon(Icons.inventory_2_outlined),
+              ),
+              TextButton.icon(
+                onPressed: state.isBusy ? null : () => _importQuiz(context),
+                icon: const Icon(Icons.file_open_outlined),
+                label: Text(context.tr("Import")),
+              ),
+              IconButton(
+                tooltip: context.tr("Create quiz"),
+                onPressed: state.isBusy ? null : () => _createQuiz(context),
+                icon: const Icon(Icons.add),
               ),
             ],
           ),
-        );
-      } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(context.tr(state.error!))));
-      }
-    },
-    builder: (context, state) => Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr("Quiz library")),
-        actions: [
-          SettingsButton(
-            onExamplesChanged: context.read<QuizLibraryCubit>().load,
-          ),
-          if (kIsWeb)
-            TextButton.icon(
-              onPressed: state.isBusy
-                  ? null
-                  : () => _leave(context, state.quizzes),
-              icon: const Icon(Icons.exit_to_app),
-              label: Text(context.tr("Seite verlassen")),
-            ),
-          IconButton(
-            key: const ValueKey('open-question-pool'),
-            tooltip: context.tr('Fragenpool'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const QuestionPoolPage()),
-            ),
-            icon: const Icon(Icons.inventory_2_outlined),
-          ),
-          TextButton.icon(
-            onPressed: state.isBusy ? null : () => _importQuiz(context),
-            icon: const Icon(Icons.file_open_outlined),
-            label: Text(context.tr("Import")),
-          ),
-          IconButton(
-            tooltip: context.tr("Create quiz"),
-            onPressed: state.isBusy ? null : () => _createQuiz(context),
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : AdaptivePanelGrid(
-              panels: [
-                if (kIsWeb)
-                  PanelCard(
-                    title: context.tr("Quizzes in diesem Browser"),
-                    icon: Icons.save_outlined,
-                    child: Text(
-                      context.tr(
-                        "Deine Quizzes bleiben in diesem Browser gespeichert. Exportiere sie als Sicherung, bevor du die Seite verlässt oder Browserdaten löschst. Beim Schließen des Tabs: Abbrechen wählen und hier exportieren.",
+          body: state.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : AdaptivePanelGrid(
+                  panels: [
+                    if (kIsWeb)
+                      PanelCard(
+                        title: context.tr("Quizzes in diesem Browser"),
+                        icon: Icons.save_outlined,
+                        child: Text(
+                          context.tr(
+                            "Deine Quizzes bleiben in diesem Browser gespeichert. Exportiere sie als Sicherung, bevor du die Seite verlässt oder Browserdaten löschst. Beim Schließen des Tabs: Abbrechen wählen und hier exportieren.",
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                for (final quiz in state.quizzes)
-                  _QuizCard(
-                    quiz: quiz,
-                    isBusy: state.isBusy,
-                    onHost: selectForHosting
-                        ? () => Navigator.of(context).pop(quiz)
-                        : null,
-                    onEdit: () => _editQuiz(context, quiz),
-                    onExport: () => _exportQuiz(context, quiz),
-                    onDelete: () => _deleteQuiz(context, quiz),
-                  ),
-                if (state.quizzes.isEmpty)
-                  PanelCard(
-                    title: context.tr("No quizzes available"),
-                    icon: Icons.quiz_outlined,
-                    child: EmptyHint(
-                      context.tr("Create or import a quiz to get started."),
-                    ),
-                  ),
-              ],
-            ),
-    ),
-  );
+                    for (final quiz in state.quizzes)
+                      _QuizCard(
+                        quiz: quiz,
+                        isBusy: state.isBusy,
+                        onHost: selectForHosting
+                            ? () => Navigator.of(context).pop(quiz)
+                            : null,
+                        onEdit: () => _editQuiz(context, quiz),
+                        onExport: () => _exportQuiz(context, quiz),
+                        onDelete: () => _deleteQuiz(context, quiz),
+                      ),
+                    if (state.quizzes.isEmpty)
+                      PanelCard(
+                        title: context.tr("No quizzes available"),
+                        icon: Icons.quiz_outlined,
+                        child: EmptyHint(
+                          context.tr("Create or import a quiz to get started."),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      );
 
   Future<void> _createQuiz(BuildContext context) {
     final timestamp = now().toUtc();

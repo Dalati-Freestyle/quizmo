@@ -1745,5 +1745,21 @@
   "Alle Fragen in den Fragenpool": "Alle Fragen in den Fragenpool",
   "In den Fragenpool": "In den Fragenpool",
   "This is not a Quizmo question pool.": "Das ist kein Quizmo-Fragenpool.",
-  "Einfach": "Einfach"
+  "Einfach": "Einfach",
+  "{0}× verwendet": "{0}× verwendet",
+  "Nur unbenutzte": "Nur unbenutzte",
+  "Zufallsquiz erstellen": "Zufallsquiz erstellen",
+  "Der Pool reicht nicht ganz": "Der Pool reicht nicht ganz",
+  "Insgesamt: {0} gewünscht, {1} passende Fragen.": "Insgesamt: {0} gewünscht, {1} passende Fragen.",
+  "„{0}“: {1} gewünscht, {2} passende Fragen.": "„{0}“: {1} gewünscht, {2} passende Fragen.",
+  "Fragen werden nicht wiederholt.": "Fragen werden nicht wiederholt.",
+  "Mit {0} Fragen erstellen": "Mit {0} Fragen erstellen",
+  "Zufallsquiz aus dem Fragenpool": "Zufallsquiz aus dem Fragenpool",
+  "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.": "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.",
+  "Zufallsquiz": "Zufallsquiz",
+  "Anzahl Fragen": "Anzahl Fragen",
+  "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).": "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).",
+  "Themenverteilung (optional, Fragen pro Tag)": "Themenverteilung (optional, Fragen pro Tag)",
+  "Nur Fragen, die noch in keinem Quiz waren": "Nur Fragen, die noch in keinem Quiz waren",
+  "Erstellen": "Erstellen"
 }

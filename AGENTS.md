@@ -124,6 +124,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   completely before they are merged, ids are regenerated on collision.
 * Pool and quizzes exchange **independent copies** (`QuestionPool.copiesForQuiz`, `addAll`); a change in one never
   changes the other. A new question kind needs no pool code, but must round-trip through `Question.toJson`/`fromJson`.
+* Random quizzes (`QuestionPool.draw`, `RandomQuizPlan`): per-tag counts first, then the rest; never a question twice,
+  only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
+  counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
 
 ### Markdown
 * Since quiz schema 15 `prompt`, `adminNotes`, hint texts and slide texts are Markdown (`markdown_text.dart`:

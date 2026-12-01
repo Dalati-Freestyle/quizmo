@@ -138,6 +138,7 @@ const englishMessages = <String, String>{
   "Antwortmöglichkeiten": "Possible answers",
   "Antwortmöglichkeiten: {0}": "Answer options: {0}",
   "Antwortphase": "Answer phase",
+  "Anzahl Fragen": "Number of questions",
   "Anzeigen": "Show",
   "Approve": "Approve",
   "Approve new participants": "Approve new participants",
@@ -432,6 +433,7 @@ const englishMessages = <String, String>{
   "Der Name darf nicht leer sein.": "The name must not be empty.",
   "Der Name enthält Zeichen, die zu breit dargestellt werden.":
       "The name contains characters that are displayed too wide.",
+  "Der Pool reicht nicht ganz": "The pool is not quite big enough",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "The point deduction of a hint must be between 0 and 1000000.",
   "Der Quizmaster muss dich einem Team zuweisen.":
@@ -668,6 +670,9 @@ const englishMessages = <String, String>{
   "Erneut versuchen": "Retry",
   "Erneutes Buzzern nach Fehlversuch": "Buzzing again after a miss",
   "Erreichbarkeit für Gäste": "Reachability for guests",
+  "Erstellen": "Create",
+  "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).":
+      "The search and filters of the pool view apply ({0} questions).",
   "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.": "There is no correct solution: points go to whoever gives the answer the fewest players chose. Graded: the share drops with every step of more common answers, and the most common answer earns nothing. If everyone gives the same answer, nobody scores. Only multiple choice, true/false, ordering and matching are possible.",
   "Es gibt noch keine Teams.": "There are no teams yet.",
   "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.":
@@ -740,6 +745,7 @@ const englishMessages = <String, String>{
   "Fragen / Board": "Questions / board",
   "Fragen aus dem Pool wählen": "Choose questions from the pool",
   "Fragen gemeinsam bearbeiten": "Edit questions together",
+  "Fragen werden nicht wiederholt.": "Questions are not repeated.",
   "Fragen {0} bis {1}": "Questions {0} to {1}",
   "Fragenart": "Question type",
   "Fragenauswahl bestätigen": "Confirm question selection",
@@ -865,6 +871,8 @@ const englishMessages = <String, String>{
   "Indigo": "Indigo",
   "Innerhalb der Grenzen volle Punkte, außerhalb keine.":
       "Full points within the limits, none outside.",
+  "Insgesamt: {0} gewünscht, {1} passende Fragen.":
+      "In total: {0} wanted, {1} matching questions.",
   "Internet hosting": "Internet hosting",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.",
@@ -1073,6 +1081,7 @@ const englishMessages = <String, String>{
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Join with a smartphone on the same Wi-Fi through the QR code. If that fails: choose another address, check the firewall and the Wi-Fi's client isolation.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Join with a smartphone through the invitation link.",
+  "Mit {0} Fragen erstellen": "Create with {0} questions",
   "Mit {0} zusammenführen (+{1} Punkte)": "Merge with {0} (+{1} points)",
   "Mitglieder ({0}) wechseln zu": "Members ({0}) move to",
   "Mitte {0}, Zoom {1}": "Centre {0}, zoom {1}",
@@ -1176,6 +1185,8 @@ const englishMessages = <String, String>{
   "Nothing logged yet.": "Nothing logged yet.",
   "Nothing to judge right now.": "Nothing to judge right now.",
   "Notizen und Lösungsmedien": "Notes and solution media",
+  "Nur Fragen, die noch in keinem Quiz waren":
+      "Only questions that were in no quiz yet",
   "Nur Spielleiter (bis zum Aufdecken)": "Host only (until revealed)",
   "Nur Toleranz (richtig/falsch)": "Tolerance only (right/wrong)",
   "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
@@ -1183,6 +1194,7 @@ const englishMessages = <String, String>{
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
   "Nur für den Host · {0} Einträge": "Host only · {0} entries",
   "Nur für dich sichtbar": "Only visible to you",
+  "Nur unbenutzte": "Unused only",
   "Nur Übung": "Practice only",
   "Nächste Kategorie": "Next category",
   "Nächste Lösung": "Next solution",
@@ -1341,6 +1353,8 @@ const englishMessages = <String, String>{
       "Quiz updatedAt must not be before createdAt.",
   "Quiz vorzeitig beenden": "End the quiz early",
   "Quiz vorzeitig beenden?": "End the quiz early?",
+  "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.":
+      "Quiz “{0}” with {1} questions added to the library.",
   "Quiz-Auflösung": "Quiz solutions",
   "Quiz-Auflösung · {0} / {1}": "Quiz solutions · {0} / {1}",
   "Quizmaster · {0}": "Quizmaster · {0}",
@@ -1696,6 +1710,8 @@ const englishMessages = <String, String>{
       "The turn cannot change during a question.",
   "The wager must be between 1 and {0}.":
       "The wager must be between 1 and {0}.",
+  "Themenverteilung (optional, Fragen pro Tag)":
+      "Topic distribution (optional, questions per tag)",
   "This PNG copy is not smaller. Keep the original or try a smaller edge length.": "This PNG copy is not smaller. Keep the original or try a smaller edge length.",
   "This computer is not connected to a Wi-Fi network.":
       "This computer is not connected to a Wi-Fi network.",
@@ -1953,6 +1969,9 @@ const englishMessages = <String, String>{
       "Resume the recovered game first.",
   "Zuerst die spätere Bewertung zurücknehmen.":
       "Undo the later judgment first.",
+  "Zufallsquiz": "Random quiz",
+  "Zufallsquiz aus dem Fragenpool": "Random quiz from the question pool",
+  "Zufallsquiz erstellen": "Create random quiz",
   "Zugreihenfolge": "Turn order",
   "Zugreihenfolge festlegen": "Set turn order",
   "Zulassen": "Admit",
@@ -2119,6 +2138,7 @@ const englishMessages = <String, String>{
   "{0}% accuracy": "{0}% accuracy",
   "{0}, place your wager!": "{0}, place your wager!",
   "{0}: {1} Chips · Einsatz: {2}": "{0}: {1} chips · Stake: {2}",
+  "{0}× verwendet": "used {0}×",
   "Änderung": "Change",
   "Änderung (+/-)": "Adjustment (+/-)",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
@@ -2133,6 +2153,8 @@ const englishMessages = <String, String>{
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "Run “dart run tool/bundle_web_client.dart”, then restart or rebuild the host.",
   "„{0}“ löschen": "Delete “{0}”",
   "„{0}“ zusammenlegen": "Merge “{0}”",
+  "„{0}“: {1} gewünscht, {2} passende Fragen.":
+      "“{0}”: {1} wanted, {2} matching questions.",
   "… und {0} weitere": "… and {0} more",
   "−{0} Punkte": "−{0} points",
 };
@@ -2274,6 +2296,7 @@ const germanMessages = <String, String>{
   "Antwortmöglichkeiten": "Antwortmöglichkeiten",
   "Antwortmöglichkeiten: {0}": "Antwortmöglichkeiten: {0}",
   "Antwortphase": "Antwortphase",
+  "Anzahl Fragen": "Anzahl Fragen",
   "Anzeigen": "Anzeigen",
   "Approve": "Freigeben",
   "Approve new participants": "Neue Teilnehmer einzeln freigeben",
@@ -2566,6 +2589,7 @@ const germanMessages = <String, String>{
   "Der Name darf nicht leer sein.": "Der Name darf nicht leer sein.",
   "Der Name enthält Zeichen, die zu breit dargestellt werden.":
       "Der Name enthält Zeichen, die zu breit dargestellt werden.",
+  "Der Pool reicht nicht ganz": "Der Pool reicht nicht ganz",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
   "Der Quizmaster muss dich einem Team zuweisen.":
@@ -2809,6 +2833,9 @@ const germanMessages = <String, String>{
   "Erneut versuchen": "Erneut versuchen",
   "Erneutes Buzzern nach Fehlversuch": "Erneutes Buzzern nach Fehlversuch",
   "Erreichbarkeit für Gäste": "Erreichbarkeit für Gäste",
+  "Erstellen": "Erstellen",
+  "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).":
+      "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).",
   "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.": "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
   "Es gibt noch keine Teams.": "Es gibt noch keine Teams.",
   "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.":
@@ -2880,6 +2907,7 @@ const germanMessages = <String, String>{
   "Fragen / Board": "Fragen / Board",
   "Fragen aus dem Pool wählen": "Fragen aus dem Pool wählen",
   "Fragen gemeinsam bearbeiten": "Fragen gemeinsam bearbeiten",
+  "Fragen werden nicht wiederholt.": "Fragen werden nicht wiederholt.",
   "Fragen {0} bis {1}": "Fragen {0} bis {1}",
   "Fragenart": "Fragenart",
   "Fragenauswahl bestätigen": "Fragenauswahl bestätigen",
@@ -3008,6 +3036,8 @@ const germanMessages = <String, String>{
   "Indigo": "Indigo",
   "Innerhalb der Grenzen volle Punkte, außerhalb keine.":
       "Innerhalb der Grenzen volle Punkte, außerhalb keine.",
+  "Insgesamt: {0} gewünscht, {1} passende Fragen.":
+      "Insgesamt: {0} gewünscht, {1} passende Fragen.",
   "Internet hosting": "Online-Spiel",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Im Internet entsteht ein neuer Raum. Alte Internetlinks sind ungültig; verteile die neuen Einladungs- und TV-Links. Auch LAN-Adressen können sich ändern.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internetraum nicht erreichbar. Falls der Host das Spiel wiederhergestellt hat, öffne den neuen Einladungslink. Der Wiederbeitritt zu diesem Raum wird weiterhin versucht.",
@@ -3211,6 +3241,7 @@ const germanMessages = <String, String>{
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Mit einem Smartphone über den Einladungslink beitreten.",
+  "Mit {0} Fragen erstellen": "Mit {0} Fragen erstellen",
   "Mit {0} zusammenführen (+{1} Punkte)":
       "Mit {0} zusammenführen (+{1} Punkte)",
   "Mitglieder ({0}) wechseln zu": "Mitglieder ({0}) wechseln zu",
@@ -3316,6 +3347,8 @@ const germanMessages = <String, String>{
   "Nothing logged yet.": "Noch keine Einträge.",
   "Nothing to judge right now.": "Momentan gibt es nichts zu bewerten.",
   "Notizen und Lösungsmedien": "Notizen und Lösungsmedien",
+  "Nur Fragen, die noch in keinem Quiz waren":
+      "Nur Fragen, die noch in keinem Quiz waren",
   "Nur Spielleiter (bis zum Aufdecken)": "Nur Spielleiter (bis zum Aufdecken)",
   "Nur Toleranz (richtig/falsch)": "Nur Toleranz (richtig/falsch)",
   "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
@@ -3323,6 +3356,7 @@ const germanMessages = <String, String>{
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
   "Nur für den Host · {0} Einträge": "Nur für den Host · {0} Einträge",
   "Nur für dich sichtbar": "Nur für dich sichtbar",
+  "Nur unbenutzte": "Nur unbenutzte",
   "Nur Übung": "Nur Übung",
   "Nächste Kategorie": "Nächste Kategorie",
   "Nächste Lösung": "Nächste Lösung",
@@ -3483,6 +3517,8 @@ const germanMessages = <String, String>{
       "Das Änderungsdatum darf nicht vor dem Erstellungsdatum liegen.",
   "Quiz vorzeitig beenden": "Quiz vorzeitig beenden",
   "Quiz vorzeitig beenden?": "Quiz vorzeitig beenden?",
+  "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.":
+      "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.",
   "Quiz-Auflösung": "Quiz-Auflösung",
   "Quiz-Auflösung · {0} / {1}": "Quiz-Auflösung · {0} / {1}",
   "Quizmaster · {0}": "Spielleiter · {0}",
@@ -3835,6 +3871,8 @@ const germanMessages = <String, String>{
       "Während einer Frage kann der Zug nicht geändert werden.",
   "The wager must be between 1 and {0}.":
       "Der Einsatz muss zwischen 1 und {0} liegen.",
+  "Themenverteilung (optional, Fragen pro Tag)":
+      "Themenverteilung (optional, Fragen pro Tag)",
   "This PNG copy is not smaller. Keep the original or try a smaller edge length.": "Diese PNG-Kopie ist nicht kleiner. Behalte das Original oder versuche eine kleinere Kantenlänge.",
   "This computer is not connected to a Wi-Fi network.":
       "Dieser Computer ist mit keinem WLAN verbunden.",
@@ -4093,6 +4131,9 @@ const germanMessages = <String, String>{
       "Zuerst die Wiederherstellung fortsetzen.",
   "Zuerst die spätere Bewertung zurücknehmen.":
       "Zuerst die spätere Bewertung zurücknehmen.",
+  "Zufallsquiz": "Zufallsquiz",
+  "Zufallsquiz aus dem Fragenpool": "Zufallsquiz aus dem Fragenpool",
+  "Zufallsquiz erstellen": "Zufallsquiz erstellen",
   "Zugreihenfolge": "Zugreihenfolge",
   "Zugreihenfolge festlegen": "Zugreihenfolge festlegen",
   "Zulassen": "Zulassen",
@@ -4259,6 +4300,7 @@ const germanMessages = <String, String>{
   "{0}% accuracy": "{0}% Genauigkeit",
   "{0}, place your wager!": "{0}, lege deinen Einsatz fest!",
   "{0}: {1} Chips · Einsatz: {2}": "{0}: {1} Chips · Einsatz: {2}",
+  "{0}× verwendet": "{0}× verwendet",
   "Änderung": "Änderung",
   "Änderung (+/-)": "Änderung (+/-)",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
@@ -4273,6 +4315,8 @@ const germanMessages = <String, String>{
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.",
   "„{0}“ löschen": "„{0}“ löschen",
   "„{0}“ zusammenlegen": "„{0}“ zusammenlegen",
+  "„{0}“: {1} gewünscht, {2} passende Fragen.":
+      "„{0}“: {1} gewünscht, {2} passende Fragen.",
   "… und {0} weitere": "… und {0} weitere",
   "−{0} Punkte": "−{0} Punkte",
 };

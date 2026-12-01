@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:equatable/equatable.dart';
 
@@ -37,7 +38,11 @@ final class PoolEntry extends Equatable {
     this.difficulty,
     this.source,
     required this.addedAt,
+    this.timesUsed = 0,
   });
+
+  /// How often a copy went into a quiz (from the editor or a random quiz).
+  final int timesUsed;
 
   /// An independent copy: changing it never changes a quiz, and copies taken
   /// into quizzes never change the pool.
@@ -58,6 +63,7 @@ final class PoolEntry extends Equatable {
     List<String>? tags,
     Object? difficulty = _unset,
     Object? source = _unset,
+    int? timesUsed,
   }) => PoolEntry(
     question: question ?? this.question,
     tags: tags ?? this.tags,
@@ -66,6 +72,7 @@ final class PoolEntry extends Equatable {
         : difficulty as PoolDifficulty?,
     source: identical(source, _unset) ? this.source : source as String?,
     addedAt: addedAt,
+    timesUsed: timesUsed ?? this.timesUsed,
   );
 
   JsonMap toJson() => {
@@ -74,10 +81,18 @@ final class PoolEntry extends Equatable {
     if (difficulty != null) 'difficulty': difficulty!.name,
     if (source != null) 'source': source,
     'addedAtMicros': addedAt.microsecondsSinceEpoch,
+    if (timesUsed > 0) 'timesUsed': timesUsed,
   };
 
   @override
-  List<Object?> get props => [question, tags, difficulty, source, addedAt];
+  List<Object?> get props => [
+    question,
+    tags,
+    difficulty,
+    source,
+    addedAt,
+    timesUsed,
+  ];
 }
 
 const _unset = Object();
@@ -209,6 +224,63 @@ final class QuestionPool extends Equatable {
           addedAt: now,
         ),
     ]);
+  }
+
+  /// Counts one more use of every entry in [ids] (copied into a quiz).
+  QuestionPool markUsed(Iterable<String> ids) {
+    final used = ids.toSet();
+    return QuestionPool([
+      for (final entry in entries)
+        used.contains(entry.id)
+            ? entry.copyWith(timesUsed: entry.timesUsed + 1)
+            : entry,
+    ]);
+  }
+
+  /// Draws [plan] at random from the pool (#4, follow-up): first the
+  /// questions per tag of [RandomQuizPlan.perTag], then the rest up to
+  /// [RandomQuizPlan.count]. A question is never drawn twice. When the pool
+  /// is too small, [RandomSelection.shortfalls] says where, instead of
+  /// repeating questions.
+  RandomSelection draw(RandomQuizPlan plan, Random random) {
+    final candidates = [
+      for (final entry in search(plan.filter))
+        if ((!plan.onlyUnused || entry.timesUsed == 0) &&
+            (!plan.needsSolution || fitsStandardQuiz(entry.question)))
+          entry,
+    ]..shuffle(random);
+    final chosen = <PoolEntry>[];
+    final shortfalls = <RandomShortfall>[];
+    bool hasTag(PoolEntry entry, String tag) =>
+        entry.tags.any((own) => own.toLowerCase() == tag.toLowerCase());
+    for (final MapEntry(key: tag, value: wanted) in plan.perTag.entries) {
+      if (wanted <= 0) continue;
+      final available = [
+        for (final entry in candidates)
+          if (hasTag(entry, tag) && !chosen.contains(entry)) entry,
+      ];
+      chosen.addAll(available.take(wanted));
+      if (available.length < wanted) {
+        shortfalls.add(
+          RandomShortfall(
+            tag: tag,
+            wanted: wanted,
+            available: available.length,
+          ),
+        );
+      }
+    }
+    final total = max(plan.count, chosen.length);
+    for (final entry in candidates) {
+      if (chosen.length >= total) break;
+      if (!chosen.contains(entry)) chosen.add(entry);
+    }
+    if (chosen.length < plan.count) {
+      shortfalls.add(
+        RandomShortfall(wanted: plan.count, available: chosen.length),
+      );
+    }
+    return RandomSelection(chosen, shortfalls);
   }
 
   QuestionPool replace(PoolEntry entry) => QuestionPool([
@@ -348,6 +420,7 @@ final class QuestionPool extends Equatable {
       tags: json['tags'] == null ? const [] : json.readStringList('tags'),
       difficulty: PoolDifficulty.fromName(json.readStringOrNull('difficulty')),
       source: json.readStringOrNull('source'),
+      timesUsed: json.readIntOrNull('timesUsed') ?? 0,
       addedAt: DateTime.fromMicrosecondsSinceEpoch(
         json.readInt('addedAtMicros'),
         isUtc: true,
@@ -385,7 +458,69 @@ final class QuestionPool extends Equatable {
   List<Object?> get props => [entries];
 }
 
+/// Whether a standard quiz accepts [question] (a solution where one is
+/// needed, valid content): what a random quiz may draw.
+bool fitsStandardQuiz(Question question) => Quiz(
+  id: 'check',
+  name: 'Check',
+  description: 'Check',
+  category: 'Check',
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  questions: [question],
+).validationErrors().isEmpty;
+
 /// [question] with the id [id], everything else unchanged.
 Question questionWithId(Question question, String id) => question.id == id
     ? question
     : Question.fromJson({...question.toJson(), 'id': id});
+
+/// What a random quiz should contain.
+final class RandomQuizPlan {
+  const RandomQuizPlan({
+    required this.count,
+    this.filter = const PoolFilter(),
+    this.perTag = const {},
+    this.onlyUnused = false,
+    this.needsSolution = true,
+  });
+
+  /// Number of questions in total.
+  final int count;
+
+  /// Only questions matching it are drawn.
+  final PoolFilter filter;
+
+  /// Questions per tag (topic distribution); the rest is drawn freely.
+  final Map<String, int> perTag;
+
+  /// Leave out questions that went into a quiz before.
+  final bool onlyUnused;
+
+  /// Leave out questions a standard quiz would reject (e.g. no solution).
+  final bool needsSolution;
+}
+
+/// Where a random quiz could not get what it asked for.
+final class RandomShortfall extends Equatable {
+  const RandomShortfall({
+    this.tag,
+    required this.wanted,
+    required this.available,
+  });
+
+  /// The tag; `null` for the total.
+  final String? tag;
+  final int wanted;
+  final int available;
+
+  @override
+  List<Object?> get props => [tag, wanted, available];
+}
+
+/// The drawn entries in quiz order and every shortfall.
+final class RandomSelection {
+  const RandomSelection(this.entries, this.shortfalls);
+  final List<PoolEntry> entries;
+  final List<RandomShortfall> shortfalls;
+}
