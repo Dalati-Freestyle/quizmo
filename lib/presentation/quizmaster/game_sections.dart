@@ -184,6 +184,7 @@ Map<DashboardSection, Widget> buildGameSections(
                     : context.tr("Antwortphase"),
               ]),
             ),
+            const SizedBox(height: 16),
             // Who sees the stakes of the other teams (#81).
             DropdownButtonFormField<StakeVisibility>(
               key: const ValueKey('stake-visibility'),

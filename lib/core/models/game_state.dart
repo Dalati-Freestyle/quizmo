@@ -627,9 +627,13 @@ final class GameState extends Equatable {
     return teamId == null ? null : teams[teamId];
   }
 
-  /// Team totals derived from the player totals.
-  Map<String, int> get teamScores =>
-      poker?.chips ?? scores.teamTotals(players.values);
+  /// Team totals derived from the player totals. In Pokerchips the chips a
+  /// team owns, a stake that is still reserved included: standings never
+  /// move while teams bet, and a hidden stake (#81) cannot be read from them.
+  Map<String, int> get teamScores => switch (poker) {
+    final poker? => {for (final id in poker.chips.keys) id: poker.ownedBy(id)},
+    null => scores.teamTotals(players.values),
+  };
 
   /// Returns the question with [id], or `null` when it is not in the bank.
   Question? questionById(String id) {

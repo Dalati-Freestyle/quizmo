@@ -323,12 +323,16 @@ void main() {
       await answer('p1', 'Hamburg');
       await answer('p2', 'Berlin');
       await send(verdict('p1', true));
-      expect(engine.state.game.teamScores, {'a': 80, 'b': 80});
+      expect(engine.state.game.poker!.chips, {'a': 80, 'b': 80});
+      // Standings count reserved stakes until they are settled.
+      expect(engine.state.game.teamScores, {'a': 100, 'b': 100});
       final hidden = engine.state.game.redactedForPlayers();
       expect(hidden.round.answers, isEmpty);
       expect(hidden.round.answerVerdicts, isEmpty);
       await send(const RevealRoundEvent());
-      expect(engine.state.game.teamScores, {'a': 80, 'b': 80});
+      expect(engine.state.game.poker!.chips, {'a': 80, 'b': 80});
+      // Standings count reserved stakes until they are settled.
+      expect(engine.state.game.teamScores, {'a': 100, 'b': 100});
       await send(verdict('p2', false));
       await send(const RevealRoundEvent());
       expect(engine.state.game.teamScores, {'a': 120, 'b': 80});

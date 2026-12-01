@@ -198,7 +198,7 @@ class _ScoreProgressChartState extends State<ScoreProgressChart> {
   }
 
   String _phaseLabel(BuildContext context, int phase) =>
-      phase == 0 ? context.tr('Start') : '$phase';
+      phase == 0 ? context.tr('Spielbeginn') : '$phase';
 }
 
 Color _colorOf(ProgressSeries series, int index) =>
@@ -232,7 +232,7 @@ class _Tooltip extends StatelessWidget {
           children: [
             Text(
               phase == 0
-                  ? context.tr('Start')
+                  ? context.tr('Spielbeginn')
                   : context.tr('Frage {0}: {1}', [
                       phase,
                       markdownToPlain(question?.prompt ?? ''),

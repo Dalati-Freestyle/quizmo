@@ -694,37 +694,40 @@ class _MetaDialogState extends State<_MetaDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          key: const ValueKey('pool-tags'),
-          controller: _tags,
-          decoration: InputDecoration(
-            labelText: context.tr('Tags / Themen (mit Komma getrennt)'),
-            helperText: widget.knownTags.isEmpty
-                ? null
-                : context.tr('Vorhanden: {0}', [widget.knownTags.join(', ')]),
-            helperMaxLines: 3,
+    content: SizedBox(
+      width: 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('pool-tags'),
+            controller: _tags,
+            decoration: InputDecoration(
+              labelText: context.tr('Tags / Themen (mit Komma getrennt)'),
+              helperText: widget.knownTags.isEmpty
+                  ? null
+                  : context.tr('Vorhanden: {0}', [widget.knownTags.join(', ')]),
+              helperMaxLines: 3,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<PoolDifficulty?>(
-          key: const ValueKey('pool-difficulty'),
-          initialValue: _difficulty,
-          decoration: InputDecoration(labelText: context.tr('Schwierigkeit')),
-          items: [
-            DropdownMenuItem(child: Text(context.tr('Keine Angabe'))),
-            for (final difficulty in PoolDifficulty.values)
-              DropdownMenuItem(
-                value: difficulty,
-                child: Text(context.tr(difficulty.labelKey)),
-              ),
-          ],
-          onChanged: (value) => setState(() => _difficulty = value),
-        ),
-      ],
+          const SizedBox(height: 12),
+          DropdownButtonFormField<PoolDifficulty?>(
+            key: const ValueKey('pool-difficulty'),
+            initialValue: _difficulty,
+            decoration: InputDecoration(labelText: context.tr('Schwierigkeit')),
+            items: [
+              DropdownMenuItem(child: Text(context.tr('Keine Angabe'))),
+              for (final difficulty in PoolDifficulty.values)
+                DropdownMenuItem(
+                  value: difficulty,
+                  child: Text(context.tr(difficulty.labelKey)),
+                ),
+            ],
+            onChanged: (value) => setState(() => _difficulty = value),
+          ),
+        ],
+      ),
     ),
     actions: [
       TextButton(

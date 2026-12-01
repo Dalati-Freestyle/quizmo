@@ -122,7 +122,7 @@ pw.Widget protocolChart(
       pw.SizedBox(height: 4),
       pw.Text(
         tr('Fragen {0} bis {1}', [
-          window.start == 0 ? tr('Start') : window.start,
+          window.start == 0 ? tr('Spielbeginn') : window.start,
           window.end,
         ]),
         style: small,

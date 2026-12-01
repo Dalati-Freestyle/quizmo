@@ -32,7 +32,7 @@ void main() {
         final bet = player.games.firstWhere((g) => g.poker!.wagers['a'] == 25);
         player.placePokerWager(questionId: 'q', wager: 25);
         expect(
-          (await bet.timeout(const Duration(seconds: 5))).teamScores['a'],
+          (await bet.timeout(const Duration(seconds: 5))).poker!.chips['a'],
           75,
         );
         final opened = player.games.firstWhere((g) => !g.poker!.betting);
@@ -92,7 +92,7 @@ void main() {
       final screen = tv.games.firstWhere((g) => g.poker!.hasPlaced('a'));
       alice.placePokerWager(questionId: 'q', wager: 25);
       expect(
-        (await own.timeout(const Duration(seconds: 5))).teamScores['a'],
+        (await own.timeout(const Duration(seconds: 5))).poker!.chips['a'],
         75,
       );
       for (final game in [

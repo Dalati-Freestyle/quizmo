@@ -1541,6 +1541,7 @@ const englishMessages = <String, String>{
   "Speed bonus": "Speed bonus",
   "Speichern": "Save",
   "Spiel beitreten": "Join game",
+  "Spielbeginn": "Start",
   "Spieler": "Player",
   "Spieler dürfen keine neuen Teams mehr erstellen.":
       "Players may no longer create new teams.",
@@ -3707,6 +3708,7 @@ const germanMessages = <String, String>{
   "Speed bonus": "Zeitbonus",
   "Speichern": "Speichern",
   "Spiel beitreten": "Spiel beitreten",
+  "Spielbeginn": "Spielbeginn",
   "Spieler": "Spieler",
   "Spieler dürfen keine neuen Teams mehr erstellen.":
       "Spieler dürfen keine neuen Teams mehr erstellen.",

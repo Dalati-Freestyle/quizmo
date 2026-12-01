@@ -1764,5 +1764,6 @@
   "Erstellen": "Create",
   "Rückgängig": "Undo",
   "Letzte Änderung zurückgenommen.": "Last change taken back.",
-  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.": "The last change can no longer be undone."
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.": "The last change can no longer be undone.",
+  "Spielbeginn": "Start"
 }
