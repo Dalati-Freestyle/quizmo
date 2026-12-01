@@ -116,6 +116,15 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   caps every response to that size (`serveMedia(maxBodyBytes:)`); never reintroduce a whole-file transfer.
 * `docs/ai-quiz-guide.md` (German) and `docs/ai-quiz-guide.en.md` (English) describe the file format for AI assistants and ship in the app (settings → "Quiz mit KI erstellen", in the app language). Every schema bump MUST update both descriptions and examples; `test/core/data/ai_quiz_guide_test.dart` fails until both guides state the new `schemaVersion` and all their examples import cleanly. Team colours are palette names (`TeamColor`), never colour codes.
 
+### Question pool
+* `QuestionPool` (`core/models/question_pool.dart`, #4) keeps questions independently of quizzes with tags, difficulty
+  and source; persisted by `QuestionPoolRepository` in its own store (file `question-pool/`, IndexedDB
+  `quizmo-question-pool`) and exported as `*.quizmo-pool.json` with its own `schemaVersion` (the quiz schema). Older pool
+  documents go through the quiz importers (`QuestionPool._migrate`), newer ones ask for an update; imports are validated
+  completely before they are merged, ids are regenerated on collision.
+* Pool and quizzes exchange **independent copies** (`QuestionPool.copiesForQuiz`, `addAll`); a change in one never
+  changes the other. A new question kind needs no pool code, but must round-trip through `Question.toJson`/`fromJson`.
+
 ### Markdown
 * Since quiz schema 15 `prompt`, `adminNotes`, hint texts and slide texts are Markdown (`markdown_text.dart`:
   `markdownRuns`, `markdownToPlain`, `escapeMarkdown`). Display them with `QuizMarkdown` (links open only for the host),

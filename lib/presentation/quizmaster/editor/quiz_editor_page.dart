@@ -19,6 +19,7 @@ import 'slides_editor_panel.dart';
 import 'question_editor.dart';
 import 'quiz_editor_cubit.dart';
 import 'selection_dropdown.dart';
+import '../pool/question_pool_page.dart';
 import '../preview/quiz_preview_page.dart';
 
 enum _QuizFormatKind { standard, jeopardy, poker, snowflake }
@@ -399,6 +400,25 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                 onEdit: (question) => _editQuestion(cubit, question),
                 onRemove: cubit.removeQuestion,
                 onReorder: cubit.reorderQuestions,
+                // The question pool (#4): copies in both directions.
+                onAddFromPool: () async {
+                  final chosen = await pickFromQuestionPool(context);
+                  if (chosen.isEmpty || !mounted) return;
+                  for (final question in QuestionPool.copiesForQuiz(chosen, {
+                    for (final q in cubit.state.draft.questions) q.id,
+                  }, createId: widget.createId)) {
+                    cubit.addQuestion(
+                      state.draft.format is SnowflakeFormat
+                          ? question.withoutSolution()
+                          : question,
+                    );
+                  }
+                },
+                onAddToPool: (questions) => addToQuestionPool(
+                  context,
+                  questions,
+                  source: state.draft.name,
+                ),
               ),
             },
             if (state.error case final error?)
@@ -522,6 +542,8 @@ class _QuestionsPanel extends StatefulWidget {
     required this.onEdit,
     required this.onRemove,
     required this.onReorder,
+    this.onAddFromPool,
+    this.onAddToPool,
   });
 
   final List<Question> questions;
@@ -530,6 +552,12 @@ class _QuestionsPanel extends StatefulWidget {
   final ValueChanged<Question> onEdit;
   final ValueChanged<String> onRemove;
   final ReorderCallback onReorder;
+
+  /// Takes copies of pool questions into the quiz.
+  final VoidCallback? onAddFromPool;
+
+  /// Copies questions of the quiz into the pool.
+  final ValueChanged<List<Question>>? onAddToPool;
 
   @override
   State<_QuestionsPanel> createState() => _QuestionsPanelState();
@@ -560,6 +588,28 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
             icon: const Icon(Icons.add),
             label: Text(context.tr("Add question")),
           ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (widget.onAddFromPool case final add?)
+              OutlinedButton.icon(
+                key: const ValueKey('add-from-pool'),
+                onPressed: add,
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: Text(context.tr("Aus dem Fragenpool")),
+              ),
+            if (widget.onAddToPool case final add?
+                when widget.questions.isNotEmpty)
+              TextButton.icon(
+                key: const ValueKey('all-to-pool'),
+                onPressed: () => add(widget.questions),
+                icon: const Icon(Icons.move_to_inbox_outlined),
+                label: Text(context.tr("Alle Fragen in den Fragenpool")),
+              ),
+          ],
         ),
         const SizedBox(height: 12),
         if (widget.questions.isEmpty)
@@ -641,6 +691,13 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                         ),
                       ),
                     ),
+                    if (widget.onAddToPool case final add?)
+                      IconButton(
+                        key: ValueKey('question-to-pool-${question.id}'),
+                        tooltip: context.tr("In den Fragenpool"),
+                        onPressed: () => add([question]),
+                        icon: const Icon(Icons.move_to_inbox_outlined),
+                      ),
                     IconButton(
                       tooltip: context.tr("Delete question"),
                       onPressed: () => widget.onRemove(question.id),

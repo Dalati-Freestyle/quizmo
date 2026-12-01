@@ -1,0 +1,613 @@
+/// The question pool (#4): manage questions independently of quizzes, search
+/// and filter them, and take copies into a quiz.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/data/question_pool_repository.dart';
+import '../../../core/models/models.dart';
+import '../../../core/sync/clock.dart';
+import '../../l10n/app_localizations.dart';
+import '../editor/question_editor.dart';
+import '../editor/quiz_file_transfer.dart';
+import 'question_pool_store.dart';
+
+/// Opens the pool to pick questions for a quiz; returns the chosen entries
+/// (empty when cancelled).
+Future<List<PoolEntry>> pickFromQuestionPool(
+  BuildContext context, {
+  QuestionPoolRepository? repository,
+}) async =>
+    await Navigator.of(context).push<List<PoolEntry>>(
+      MaterialPageRoute(
+        builder: (_) => QuestionPoolPage(repository: repository, picking: true),
+      ),
+    ) ??
+    const [];
+
+/// Adds [questions] to the pool (copies), asking for tags and difficulty.
+/// Returns how many were added, `null` when cancelled or failed.
+Future<int?> addToQuestionPool(
+  BuildContext context,
+  List<Question> questions, {
+  String? source,
+  QuestionPoolRepository? repository,
+}) async {
+  final repo = repository ?? QuestionPoolPage.defaultRepository();
+  final messenger = ScaffoldMessenger.of(context);
+  final tr = context.tr;
+  final QuestionPool pool;
+  try {
+    pool = await repo.load();
+  } on QuestionPoolException catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
+    return null;
+  }
+  if (!context.mounted) return null;
+  final meta = await showDialog<_PoolMeta>(
+    context: context,
+    builder: (_) => _MetaDialog(
+      title: tr('{0} Fragen in den Fragenpool', [questions.length]),
+      knownTags: pool.tags,
+    ),
+  );
+  if (meta == null) return null;
+  try {
+    await repo.save(
+      pool.addAll(
+        questions,
+        createId: () => newId('pool'),
+        now: DateTime.now().toUtc(),
+        tags: meta.tags,
+        difficulty: meta.difficulty,
+        source: source,
+      ),
+    );
+  } on QuestionPoolException catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
+    return null;
+  }
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        tr('{0} Fragen in den Fragenpool übernommen.', [questions.length]),
+      ),
+    ),
+  );
+  return questions.length;
+}
+
+class QuestionPoolPage extends StatefulWidget {
+  const QuestionPoolPage({this.repository, this.picking = false, super.key});
+
+  /// The store of the pool; the platform store when `null`.
+  final QuestionPoolRepository? repository;
+
+  /// Pick mode: entries are selected and handed back to the quiz editor.
+  final bool picking;
+
+  /// The repository used when none is passed (replaced in tests).
+  static QuestionPoolRepository Function() defaultRepository =
+      createQuestionPoolRepository;
+
+  @override
+  State<QuestionPoolPage> createState() => _QuestionPoolPageState();
+}
+
+class _QuestionPoolPageState extends State<QuestionPoolPage> {
+  late final QuestionPoolRepository _repository =
+      widget.repository ?? QuestionPoolPage.defaultRepository();
+  QuestionPool _pool = const QuestionPool();
+  PoolFilter _filter = const PoolFilter();
+  final Set<String> _selected = {};
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final pool = await _repository.load();
+      if (mounted) setState(() => _pool = pool);
+    } on QuestionPoolException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _change(QuestionPool pool) async {
+    final previous = _pool;
+    setState(() => _pool = pool);
+    try {
+      await _repository.save(pool);
+    } on QuestionPoolException catch (error) {
+      if (!mounted) return;
+      setState(() => _pool = previous);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.tr(error.message))));
+    }
+  }
+
+  Future<void> _create() async {
+    final template = await showDialog<QuestionTemplate>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(context.tr('Neue Frage')),
+        children: [
+          for (final template in kQuestionTemplates)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, template),
+              child: Row(
+                children: [
+                  Icon(template.icon),
+                  const SizedBox(width: 12),
+                  Text(context.tr(template.label)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (template == null || !mounted) return;
+    final question = await _editQuestion(template.create(newId('pool')));
+    if (question == null || !mounted) return;
+    await _change(
+      _pool.addAll(
+        [question],
+        createId: () => newId('pool'),
+        now: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  Future<Question?> _editQuestion(Question question) =>
+      Navigator.of(context).push<Question>(
+        MaterialPageRoute(
+          builder: (_) => QuestionEditorPage(
+            question: question,
+            format: question.hasSolution || question.supportsUniqueness == false
+                ? const StandardFormat()
+                : const SnowflakeFormat(),
+          ),
+        ),
+      );
+
+  Future<void> _onAction(PoolEntry entry, String action) async {
+    switch (action) {
+      case 'edit':
+        final edited = await _editQuestion(entry.question);
+        if (edited != null && mounted) {
+          await _change(
+            _pool.replace(
+              entry.copyWith(question: questionWithId(edited, entry.id)),
+            ),
+          );
+        }
+      case 'meta':
+        final meta = await showDialog<_PoolMeta>(
+          context: context,
+          builder: (_) => _MetaDialog(
+            title: context.tr('Tags und Schwierigkeit'),
+            knownTags: _pool.tags,
+            initial: _PoolMeta(entry.tags, entry.difficulty),
+          ),
+        );
+        if (meta != null && mounted) {
+          await _change(
+            _pool.replace(
+              entry.copyWith(tags: meta.tags, difficulty: meta.difficulty),
+            ),
+          );
+        }
+      case 'duplicate':
+        await _change(
+          _pool.duplicate(
+            entry.id,
+            createId: () => newId('pool'),
+            now: DateTime.now().toUtc(),
+          ),
+        );
+      case 'delete':
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(context.tr('Frage aus dem Pool löschen?')),
+            content: Text(
+              context.tr(
+                'Quizze, die die Frage schon enthalten, behalten ihre Kopie.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(context.tr('Abbrechen')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(context.tr('Löschen')),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true && mounted) {
+          _selected.remove(entry.id);
+          await _change(_pool.remove({entry.id}));
+        }
+    }
+  }
+
+  Future<void> _import() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final tr = context.tr;
+    try {
+      final contents = await pickQuizJson(
+        dialogTitle: tr('Fragenpool importieren'),
+      );
+      if (contents == null) return;
+      // Validated completely before anything is stored.
+      final imported = QuestionPool.decode(contents);
+      await _change(_pool.merge(imported, createId: () => newId('pool')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('{0} Fragen importiert.', [imported.entries.length]),
+          ),
+        ),
+      );
+    } on QuestionPoolException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error.requiredSchemaVersion != null
+                ? tr(
+                    'Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.',
+                  )
+                : tr(error.message),
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _export() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await exportJsonFile(
+        'fragenpool.quizmo-pool.json',
+        _pool.encode(),
+        dialogTitle: context.tr('Fragenpool exportieren'),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final results = _pool.search(_filter);
+    final kinds = {
+      for (final template in kQuestionTemplates)
+        template.create('kind').kindLabel,
+    }.toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.picking
+              ? context.tr('Fragen aus dem Pool wählen')
+              : context.tr('Fragenpool'),
+        ),
+        actions: [
+          if (!widget.picking) ...[
+            IconButton(
+              tooltip: context.tr('Fragenpool importieren'),
+              onPressed: _loading ? null : _import,
+              icon: const Icon(Icons.file_open_outlined),
+            ),
+            IconButton(
+              tooltip: context.tr('Fragenpool exportieren'),
+              onPressed: _loading || _pool.entries.isEmpty ? null : _export,
+              icon: const Icon(Icons.save_alt),
+            ),
+          ],
+        ],
+      ),
+      floatingActionButton: widget.picking
+          ? FloatingActionButton.extended(
+              key: const ValueKey('pool-take'),
+              onPressed: _selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(context, [
+                      for (final entry in _pool.entries)
+                        if (_selected.contains(entry.id)) entry,
+                    ]),
+              icon: const Icon(Icons.playlist_add),
+              label: Text(context.tr('{0} übernehmen', [_selected.length])),
+            )
+          : FloatingActionButton.extended(
+              key: const ValueKey('pool-new'),
+              onPressed: _loading ? null : _create,
+              icon: const Icon(Icons.add),
+              label: Text(context.tr('Neue Frage')),
+            ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  context.tr(_error!),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              children: [
+                TextField(
+                  key: const ValueKey('pool-search'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Suchen'),
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                  onChanged: (text) =>
+                      setState(() => _filter = _filter.copyWith(text: text)),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final difficulty in PoolDifficulty.values)
+                      FilterChip(
+                        label: Text(context.tr(difficulty.labelKey)),
+                        selected: _filter.difficulties.contains(difficulty),
+                        onSelected: (on) => setState(
+                          () => _filter = _filter.copyWith(
+                            difficulties: on
+                                ? {..._filter.difficulties, difficulty}
+                                : ({..._filter.difficulties}
+                                    ..remove(difficulty)),
+                          ),
+                        ),
+                      ),
+                    for (final kind in kinds)
+                      FilterChip(
+                        label: Text(context.tr(kind)),
+                        selected: _filter.kinds.contains(kind),
+                        onSelected: (on) => setState(
+                          () => _filter = _filter.copyWith(
+                            kinds: on
+                                ? {..._filter.kinds, kind}
+                                : ({..._filter.kinds}..remove(kind)),
+                          ),
+                        ),
+                      ),
+                    for (final tag in _pool.tags)
+                      FilterChip(
+                        key: ValueKey('pool-tag-$tag'),
+                        avatar: const Icon(Icons.sell_outlined, size: 16),
+                        label: Text(tag),
+                        selected: _filter.tags.contains(tag),
+                        onSelected: (on) => setState(
+                          () => _filter = _filter.copyWith(
+                            tags: on
+                                ? {..._filter.tags, tag}
+                                : ({..._filter.tags}..remove(tag)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('{0} von {1} Fragen', [
+                    results.length,
+                    _pool.entries.length,
+                  ]),
+                  style: theme.textTheme.labelMedium,
+                ),
+                if (_pool.entries.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      context.tr(
+                        'Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.',
+                      ),
+                    ),
+                  )
+                else if (results.isEmpty)
+                  Padding(
+                    key: const ValueKey('pool-no-results'),
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      context.tr('Keine Fragen passen zu Suche und Filtern.'),
+                    ),
+                  ),
+                for (final entry in results)
+                  _EntryTile(
+                    entry: entry,
+                    picking: widget.picking,
+                    selected: _selected.contains(entry.id),
+                    onSelected: (on) => setState(
+                      () => on
+                          ? _selected.add(entry.id)
+                          : _selected.remove(entry.id),
+                    ),
+                    onAction: (action) => _onAction(entry, action),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _EntryTile extends StatelessWidget {
+  const _EntryTile({
+    required this.entry,
+    required this.picking,
+    required this.selected,
+    required this.onSelected,
+    required this.onAction,
+  });
+
+  final PoolEntry entry;
+  final bool picking;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+  final ValueChanged<String> onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final question = entry.question;
+    final subtitle = [
+      context.tr(question.kindLabel),
+      if (entry.difficulty case final difficulty?)
+        context.tr(difficulty.labelKey),
+      if (entry.tags.isNotEmpty) entry.tags.join(', '),
+      ?entry.source,
+    ].join(' · ');
+    final title = Text(
+      question.prompt.isEmpty
+          ? context.tr('Untitled question')
+          : markdownToPlain(question.prompt),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (picking) {
+      return CheckboxListTile(
+        key: ValueKey('pool-entry-${entry.id}'),
+        contentPadding: EdgeInsets.zero,
+        value: selected,
+        onChanged: (on) => onSelected(on ?? false),
+        title: title,
+        subtitle: Text(subtitle),
+      );
+    }
+    return ListTile(
+      key: ValueKey('pool-entry-${entry.id}'),
+      contentPadding: EdgeInsets.zero,
+      title: title,
+      subtitle: Text(subtitle),
+      onTap: () => onAction('edit'),
+      trailing: PopupMenuButton<String>(
+        tooltip: context.tr('Frage verwalten'),
+        onSelected: onAction,
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'edit', child: Text(context.tr('Bearbeiten'))),
+          PopupMenuItem(
+            value: 'meta',
+            child: Text(context.tr('Tags und Schwierigkeit')),
+          ),
+          PopupMenuItem(
+            value: 'duplicate',
+            child: Text(context.tr('Duplizieren')),
+          ),
+          PopupMenuItem(value: 'delete', child: Text(context.tr('Löschen'))),
+        ],
+      ),
+    );
+  }
+}
+
+final class _PoolMeta {
+  const _PoolMeta(this.tags, this.difficulty);
+  final List<String> tags;
+  final PoolDifficulty? difficulty;
+}
+
+class _MetaDialog extends StatefulWidget {
+  const _MetaDialog({
+    required this.title,
+    required this.knownTags,
+    this.initial = const _PoolMeta([], null),
+  });
+
+  final String title;
+  final List<String> knownTags;
+  final _PoolMeta initial;
+
+  @override
+  State<_MetaDialog> createState() => _MetaDialogState();
+}
+
+class _MetaDialogState extends State<_MetaDialog> {
+  late final _tags = TextEditingController(
+    text: widget.initial.tags.join(', '),
+  );
+  late PoolDifficulty? _difficulty = widget.initial.difficulty;
+
+  @override
+  void dispose() {
+    _tags.dispose();
+    super.dispose();
+  }
+
+  List<String> get _parsed {
+    final seen = <String>{};
+    return [
+      for (final raw in _tags.text.split(','))
+        if (raw.trim() case final tag when tag.isNotEmpty)
+          if (seen.add(tag.toLowerCase())) tag,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('pool-tags'),
+          controller: _tags,
+          decoration: InputDecoration(
+            labelText: context.tr('Tags / Themen (mit Komma getrennt)'),
+            helperText: widget.knownTags.isEmpty
+                ? null
+                : context.tr('Vorhanden: {0}', [widget.knownTags.join(', ')]),
+            helperMaxLines: 3,
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<PoolDifficulty?>(
+          key: const ValueKey('pool-difficulty'),
+          initialValue: _difficulty,
+          decoration: InputDecoration(labelText: context.tr('Schwierigkeit')),
+          items: [
+            DropdownMenuItem(child: Text(context.tr('Keine Angabe'))),
+            for (final difficulty in PoolDifficulty.values)
+              DropdownMenuItem(
+                value: difficulty,
+                child: Text(context.tr(difficulty.labelKey)),
+              ),
+          ],
+          onChanged: (value) => setState(() => _difficulty = value),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.tr('Abbrechen')),
+      ),
+      FilledButton(
+        key: const ValueKey('pool-meta-save'),
+        onPressed: () =>
+            Navigator.pop(context, _PoolMeta(_parsed, _difficulty)),
+        child: Text(context.tr('Speichern')),
+      ),
+    ],
+  );
+}

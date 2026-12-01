@@ -35,6 +35,22 @@ Future<bool> exportQuizFile(
   return saved != null;
 }
 
+/// Saves or downloads [contents] as [fileName] (e.g. the question pool),
+/// returning `false` on cancel.
+Future<bool> exportJsonFile(
+  String fileName,
+  String contents, {
+  required String dialogTitle,
+}) async {
+  final saved = await FilePicker.saveFile(
+    dialogTitle: dialogTitle,
+    fileName: fileName,
+    bytes: utf8.encode(contents),
+    mimeType: 'application/json',
+  );
+  return saved != null;
+}
+
 String _fileStem(String name) {
   final stem = name.trim().replaceAll(RegExp('[^a-zA-Z0-9_-]+'), '-');
   return stem.isEmpty ? 'quiz' : stem;
