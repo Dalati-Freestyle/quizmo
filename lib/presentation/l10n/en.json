@@ -1761,5 +1761,8 @@
   "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).": "The search and filters of the pool view apply ({0} questions).",
   "Themenverteilung (optional, Fragen pro Tag)": "Topic distribution (optional, questions per tag)",
   "Nur Fragen, die noch in keinem Quiz waren": "Only questions that were in no quiz yet",
-  "Erstellen": "Create"
+  "Erstellen": "Create",
+  "Rückgängig": "Undo",
+  "Letzte Änderung zurückgenommen.": "Last change taken back.",
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.": "The last change can no longer be undone."
 }

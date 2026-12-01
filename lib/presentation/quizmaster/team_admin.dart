@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../common/palette_color_picker.dart';
+import '../common/protocol_labels.dart';
 import '../l10n/app_localizations.dart';
 
 /// What the host may do with teams and players; the callbacks send the
@@ -20,7 +21,13 @@ class TeamAdminActions {
     required this.onMergeTeams,
     required this.onRenamePlayer,
     required this.canRestructure,
+    this.undoable,
+    this.onUndo,
   });
+
+  /// The last change that "Rückgängig" would take back, or `null`.
+  final RosterChange? undoable;
+  final VoidCallback? onUndo;
 
   final ValueChanged<String> onCreateTeam;
   final void Function(String teamId, String name) onRenameTeam;
@@ -72,6 +79,24 @@ class TeamAdminList extends StatelessWidget {
             ),
           ],
         ),
+        if (actions.undoable case final change? when actions.onUndo != null)
+          Row(
+            key: const ValueKey('roster-undo'),
+            children: [
+              Expanded(
+                child: Text(
+                  rosterChangeLine(change, context.tr),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              TextButton.icon(
+                key: const ValueKey('roster-undo-button'),
+                onPressed: actions.onUndo,
+                icon: const Icon(Icons.undo),
+                label: Text(context.tr('Rückgängig')),
+              ),
+            ],
+          ),
         if (!actions.canRestructure && game.teams.length > 1)
           Text(
             context.tr(

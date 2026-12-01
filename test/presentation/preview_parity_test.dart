@@ -299,6 +299,13 @@ void main() {
     expect(engine.state.game.teams.keys, isNot(contains('a')));
     expect(find.byKey(const ValueKey('team-row-a')), findsNothing);
 
+    // "Rückgängig" brings the merged team back (#79).
+    await tester.tap(find.byKey(const ValueKey('roster-undo-button')));
+    await tester.pumpAndSettle();
+    expect(engine.state.game.teams.keys, contains('a'));
+    expect(find.byKey(const ValueKey('team-row-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('roster-undo')), findsNothing);
+
     // Switch renaming off.
     await tester.tap(find.byKey(const ValueKey('allow-team-rename')));
     await tester.pumpAndSettle();

@@ -227,6 +227,55 @@ void main() {
     });
   });
 
+  group('undo (#79)', () {
+    test('a merge is taken back completely', () async {
+      await start();
+      await book('p1', 10);
+      await book('p3', 4);
+      final before = game();
+      await send(const MergeTeamsEvent(sourceTeamId: 'a', targetTeamId: 'b'));
+      expect(engine.undoableRosterChange?.kind, RosterChangeKind.teamsMerged);
+      await send(const UndoRosterChangeEvent());
+      expect(game().teams, before.teams);
+      expect(game().players['p1']?.teamId, 'a');
+      expect(game().teamScores, before.teamScores);
+      expect(game().scores, before.scores);
+      expect(game().rosterLog, isEmpty);
+      expect(engine.undoableRosterChange, isNull);
+      expect(engine.state.notice, 'Letzte Änderung zurückgenommen.');
+      expectRecoverable();
+    });
+
+    test('a deleted poker team gets its chips back', () async {
+      await start(chips: 50);
+      await send(const RemoveTeamEvent('a', moveToTeamId: 'c'));
+      await send(const UndoRosterChangeEvent());
+      expect(game().poker!.chips, {'a': 50, 'b': 50, 'c': 50});
+      expect(game().players['p2']?.teamId, 'a');
+      expectRecoverable();
+    });
+
+    test('renames, colours and new teams can be undone', () async {
+      await start();
+      await send(const CreateTeamEvent('Neu', teamId: 'n'));
+      await send(const UndoRosterChangeEvent());
+      expect(game().teams, isNot(contains('n')));
+      await send(const RenamePlayerEvent(playerId: 'p1', name: 'Ada'));
+      await send(const UndoRosterChangeEvent());
+      expect(game().players['p1']?.name, 'p1');
+    });
+
+    test('only the last change, and not once the game moved on', () async {
+      await start();
+      await send(const AdminRenameTeamEvent(teamId: 'a', name: 'Alpha'));
+      await send(const StartRoundEvent('q'));
+      expect(engine.undoableRosterChange, isNull);
+      await send(const UndoRosterChangeEvent());
+      expect(game().teams['a']?.name, 'Alpha');
+      expect(engine.state.notice, contains('nicht mehr'));
+    });
+  });
+
   group('Pokerchips', () {
     test('a new team gets the starting chips', () async {
       await start(chips: 50);

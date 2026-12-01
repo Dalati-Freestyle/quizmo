@@ -352,6 +352,16 @@ final class MergeTeamsEvent extends QuizEngineEvent {
   List<Object?> get props => [sourceTeamId, targetTeamId, addScores];
 }
 
+/// Takes back the last change of teams or players the host made (#79), as
+/// long as the game did not move on since (see
+/// `QuizEngineBloc.undoableRosterChange`).
+final class UndoRosterChangeEvent extends QuizEngineEvent {
+  const UndoRosterChangeEvent();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// The host renames a player (#79), with the same name rules as joining.
 final class RenamePlayerEvent extends QuizEngineEvent {
   const RenamePlayerEvent({required this.playerId, required this.name});

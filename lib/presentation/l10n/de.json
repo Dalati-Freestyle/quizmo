@@ -1761,5 +1761,8 @@
   "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).": "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).",
   "Themenverteilung (optional, Fragen pro Tag)": "Themenverteilung (optional, Fragen pro Tag)",
   "Nur Fragen, die noch in keinem Quiz waren": "Nur Fragen, die noch in keinem Quiz waren",
-  "Erstellen": "Erstellen"
+  "Erstellen": "Erstellen",
+  "Rückgängig": "Rückgängig",
+  "Letzte Änderung zurückgenommen.": "Letzte Änderung zurückgenommen.",
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.": "Die letzte Änderung lässt sich nicht mehr rückgängig machen."
 }

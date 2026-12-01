@@ -520,6 +520,8 @@ const englishMessages = <String, String>{
       "The affected participants or teams have changed.",
   "Die laufende Runde wird abgebrochen und nicht gewertet.":
       "The running round is cancelled and not scored.",
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.":
+      "The last change can no longer be undone.",
   "Die richtige Antwort ({0})": "The right answer ({0})",
   "Die richtige Antwort wählen.": "Choose the right answer.",
   "Die richtige Reihenfolge": "The right order",
@@ -998,6 +1000,7 @@ const englishMessages = <String, String>{
   "Leere Mediendatei.": "Empty media file.",
   "Leicht": "Light",
   "Leider falsch": "Incorrect",
+  "Letzte Änderung zurückgenommen.": "Last change taken back.",
   "Letzten Tipp zurücknehmen": "Take back last hint",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.",
   "Lila": "Purple",
@@ -1450,6 +1453,7 @@ const englishMessages = <String, String>{
   "Runde": "Round",
   "Runde beenden": "End round",
   "Runde beendet.": "Round ended.",
+  "Rückgängig": "Undo",
   "Rücknahme": "Undo",
   "Rücknahme bestätigen": "Confirm undo",
   "SOLUTION": "SOLUTION",
@@ -2674,6 +2678,8 @@ const germanMessages = <String, String>{
       "Die betroffenen Teilnehmer oder Teams wurden verändert.",
   "Die laufende Runde wird abgebrochen und nicht gewertet.":
       "Die laufende Runde wird abgebrochen und nicht gewertet.",
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.":
+      "Die letzte Änderung lässt sich nicht mehr rückgängig machen.",
   "Die richtige Antwort ({0})": "Die richtige Antwort ({0})",
   "Die richtige Antwort wählen.": "Die richtige Antwort wählen.",
   "Die richtige Reihenfolge": "Die richtige Reihenfolge",
@@ -3159,6 +3165,7 @@ const germanMessages = <String, String>{
   "Leere Mediendatei.": "Leere Mediendatei.",
   "Leicht": "Leicht",
   "Leider falsch": "Leider falsch",
+  "Letzte Änderung zurückgenommen.": "Letzte Änderung zurückgenommen.",
   "Letzten Tipp zurücknehmen": "Letzten Tipp zurücknehmen",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Hebt die Grenze von 20 MiB pro Datei beim Hinzufügen von Medien zu einem Quiz auf. Große Dateien machen Quizze, Exporte und Downloads auf den Geräten der Spieler langsam und brauchen viel Arbeitsspeicher.",
   "Lila": "Lila",
@@ -3612,6 +3619,7 @@ const germanMessages = <String, String>{
   "Runde": "Runde",
   "Runde beenden": "Runde beenden",
   "Runde beendet.": "Runde beendet.",
+  "Rückgängig": "Rückgängig",
   "Rücknahme": "Rücknahme",
   "Rücknahme bestätigen": "Rücknahme bestätigen",
   "SOLUTION": "LÖSUNG",

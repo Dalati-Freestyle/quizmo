@@ -256,6 +256,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<RemoveTeamEvent>(_onRemoveTeam);
     on<MergeTeamsEvent>(_onMergeTeams);
     on<RenamePlayerEvent>(_onRenamePlayer);
+    on<UndoRosterChangeEvent>(_onUndoRosterChange);
     on<CorrectScoreEvent>(_onCorrectScore);
     on<UndoCorrectionEvent>(_onUndoCorrection);
     on<RevealRoundEvent>(_onRevealRound);
@@ -1225,8 +1226,96 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
 
   // ------------------------------------------------------ roster (#79) ---
 
-  GameState _logRoster(GameState game, RosterChange change) =>
-      game.copyWith(rosterLog: [...game.rosterLog, change]);
+  GameState _logRoster(GameState game, RosterChange change) {
+    final logged = game.copyWith(rosterLog: [...game.rosterLog, change]);
+    // Remembered for "Rückgängig" until the game moves on (#79).
+    _rosterUndo = (
+      before: state.game,
+      change: change,
+      logLength: logged.rosterLog.length,
+      roundStart: logged.round.startedAtHostMicros,
+      roundStatus: logged.round.status,
+      completed: logged.completedQuestionIds.length,
+      history: logged.scores.history.length,
+      corrections: logged.corrections.length,
+    );
+    return logged;
+  }
+
+  ({
+    GameState before,
+    RosterChange change,
+    int logLength,
+    int? roundStart,
+    RoundStatus roundStatus,
+    int completed,
+    int history,
+    int corrections,
+  })?
+  _rosterUndo;
+
+  /// The last change of teams or players by the host that can still be
+  /// taken back: nothing else in the roster changed since, no question was
+  /// started or scored and no score was corrected. Kept in memory only.
+  RosterChange? get undoableRosterChange {
+    final undo = _rosterUndo;
+    final game = state.game;
+    if (undo == null ||
+        game.rosterLog.length != undo.logLength ||
+        game.round.startedAtHostMicros != undo.roundStart ||
+        game.round.status != undo.roundStatus ||
+        game.completedQuestionIds.length != undo.completed ||
+        game.scores.history.length != undo.history ||
+        game.corrections.length != undo.corrections) {
+      return null;
+    }
+    return undo.change;
+  }
+
+  void _onUndoRosterChange(
+    UndoRosterChangeEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final undo = _rosterUndo;
+    if (undo == null || undoableRosterChange == null) {
+      emit(
+        state.copyWith(
+          notice:
+              'Die letzte Änderung lässt sich nicht mehr rückgängig machen.',
+        ),
+      );
+      return;
+    }
+    _rosterUndo = null;
+    final before = undo.before;
+    final game = state.game;
+    emit(
+      _publish(
+        game.copyWith(
+          teams: before.teams,
+          // Connections and clock sync stay as they are now; players who
+          // joined meanwhile stay, without a team that no longer exists.
+          players: {
+            for (final player in game.players.values)
+              player.id: player.copyWith(
+                name: before.players[player.id]?.name ?? player.name,
+                teamId: before.players.containsKey(player.id)
+                    ? before.players[player.id]!.teamId
+                    : before.teams.containsKey(player.teamId)
+                    ? player.teamId
+                    : null,
+              ),
+          },
+          scores: before.scores,
+          poker: before.poker,
+          jeopardy: before.jeopardy,
+          jokers: before.jokers,
+          rosterLog: before.rosterLog,
+        ),
+        notice: 'Letzte Änderung zurückgenommen.',
+      ),
+    );
+  }
 
   void _onAdminRenameTeam(
     AdminRenameTeamEvent event,

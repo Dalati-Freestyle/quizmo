@@ -383,6 +383,8 @@ Map<DashboardSection, Widget> buildGameSections(
       onAssignTeam: (playerId, teamId) =>
           engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
       teamAdmin: TeamAdminActions(
+        undoable: engine.undoableRosterChange,
+        onUndo: () => engine.add(const UndoRosterChangeEvent()),
         canRestructure:
             engineState.canStartRound &&
             game.jeopardy?.pendingPickQuestionId == null &&
