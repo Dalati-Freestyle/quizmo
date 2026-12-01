@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 
 import 'json.dart';
@@ -39,7 +40,17 @@ final class PoolEntry extends Equatable {
     this.source,
     required this.addedAt,
     this.timesUsed = 0,
+    this.origin,
+    this.editedInPool = false,
   });
+
+  /// `quizId/questionId` of the quiz question this entry was synced from
+  /// (`QuestionPool.syncFrom`); `null` for questions created in the pool.
+  final String? origin;
+
+  /// The question was changed in the pool: a later sync no longer replaces
+  /// it with the quiz's version.
+  final bool editedInPool;
 
   /// How often a copy went into a quiz (from the editor or a random quiz).
   final int timesUsed;
@@ -64,6 +75,8 @@ final class PoolEntry extends Equatable {
     Object? difficulty = _unset,
     Object? source = _unset,
     int? timesUsed,
+    Object? origin = _unset,
+    bool? editedInPool,
   }) => PoolEntry(
     question: question ?? this.question,
     tags: tags ?? this.tags,
@@ -73,6 +86,8 @@ final class PoolEntry extends Equatable {
     source: identical(source, _unset) ? this.source : source as String?,
     addedAt: addedAt,
     timesUsed: timesUsed ?? this.timesUsed,
+    origin: identical(origin, _unset) ? this.origin : origin as String?,
+    editedInPool: editedInPool ?? this.editedInPool,
   );
 
   JsonMap toJson() => {
@@ -82,6 +97,8 @@ final class PoolEntry extends Equatable {
     if (source != null) 'source': source,
     'addedAtMicros': addedAt.microsecondsSinceEpoch,
     if (timesUsed > 0) 'timesUsed': timesUsed,
+    if (origin != null) 'origin': origin,
+    if (editedInPool) 'editedInPool': true,
   };
 
   @override
@@ -92,7 +109,29 @@ final class PoolEntry extends Equatable {
     source,
     addedAt,
     timesUsed,
+    origin,
+    editedInPool,
   ];
+}
+
+/// Metadata a pool entry may lack, for completing the pool (filter chips).
+enum PoolGap {
+  tags,
+  difficulty,
+  category;
+
+  bool isMissingIn(PoolEntry entry) => switch (this) {
+    tags => entry.tags.isEmpty,
+    difficulty => entry.difficulty == null,
+    category => entry.question.category?.trim().isEmpty ?? true,
+  };
+
+  /// Message key of the chip.
+  String get labelKey => switch (this) {
+    tags => 'Ohne Tags',
+    difficulty => 'Ohne Schwierigkeit',
+    category => 'Ohne Kategorie',
+  };
 }
 
 const _unset = Object();
@@ -104,7 +143,11 @@ final class PoolFilter extends Equatable {
     this.tags = const {},
     this.difficulties = const {},
     this.kinds = const {},
+    this.missing = const {},
   });
+
+  /// The entry must lack all of these (e.g. no tags yet).
+  final Set<PoolGap> missing;
 
   /// Words that must all appear in prompt, solution, category, tags or
   /// source (case insensitive).
@@ -123,11 +166,13 @@ final class PoolFilter extends Equatable {
       text.trim().isEmpty &&
       tags.isEmpty &&
       difficulties.isEmpty &&
-      kinds.isEmpty;
+      kinds.isEmpty &&
+      missing.isEmpty;
 
   bool matches(PoolEntry entry) {
     final question = entry.question;
     if (kinds.isNotEmpty && !kinds.contains(question.kindLabel)) return false;
+    if (!missing.every((gap) => gap.isMissingIn(entry))) return false;
     if (difficulties.isNotEmpty && !difficulties.contains(entry.difficulty)) {
       return false;
     }
@@ -151,15 +196,17 @@ final class PoolFilter extends Equatable {
     Set<String>? tags,
     Set<PoolDifficulty>? difficulties,
     Set<String>? kinds,
+    Set<PoolGap>? missing,
   }) => PoolFilter(
     text: text ?? this.text,
     tags: tags ?? this.tags,
     difficulties: difficulties ?? this.difficulties,
     kinds: kinds ?? this.kinds,
+    missing: missing ?? this.missing,
   );
 
   @override
-  List<Object?> get props => [text, tags, difficulties, kinds];
+  List<Object?> get props => [text, tags, difficulties, kinds, missing];
 }
 
 /// Thrown for a pool document that cannot be read.
@@ -225,6 +272,112 @@ final class QuestionPool extends Equatable {
         ),
     ]);
   }
+
+  /// All categories of the pool's questions, sorted, each once.
+  List<String> get categories {
+    final byKey = <String, String>{};
+    for (final entry in entries) {
+      if (entry.question.category?.trim() case final category?
+          when category.isNotEmpty) {
+        byKey.putIfAbsent(category.toLowerCase(), () => category);
+      }
+    }
+    return byKey.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
+  /// The pool with every question of [quizzes] (#4): a question not yet in
+  /// the pool is added as a copy (its quiz as source), a question whose quiz
+  /// version changed replaces the copy unless that was edited in the pool.
+  /// Questions that are already in the pool with the same content (e.g. taken
+  /// from it) are not added twice. Nothing is removed: deleting a quiz keeps
+  /// its questions in the pool.
+  ({QuestionPool pool, int added, int updated}) syncFrom(
+    Iterable<Quiz> quizzes, {
+    required String Function() createId,
+    required DateTime now,
+  }) {
+    final result = [...entries];
+    final used = {for (final entry in entries) entry.id};
+    final byOrigin = <String, int>{
+      for (final (index, entry) in entries.indexed) ?entry.origin: index,
+    };
+    final signatures = {
+      for (final entry in entries) contentSignature(entry.question),
+    };
+    var added = 0;
+    var updated = 0;
+    for (final quiz in quizzes) {
+      for (final question in quiz.questions) {
+        final origin = '${quiz.id}/${question.id}';
+        final signature = contentSignature(question);
+        if (byOrigin[origin] case final index?) {
+          final entry = result[index];
+          if (!entry.editedInPool &&
+              contentSignature(entry.question) != signature) {
+            result[index] = entry.copyWith(
+              question: questionWithId(question, entry.id),
+              source: quiz.name,
+            );
+            signatures.add(signature);
+            updated++;
+          }
+          continue;
+        }
+        if (!signatures.add(signature)) continue;
+        byOrigin[origin] = result.length;
+        result.add(
+          PoolEntry(
+            question: questionWithId(question, _fresh(used, createId)),
+            source: quiz.name,
+            origin: origin,
+            addedAt: now,
+          ),
+        );
+        added++;
+      }
+    }
+    return (pool: QuestionPool(result), added: added, updated: updated);
+  }
+
+  /// [question] without its id, as a fingerprint of its content.
+  static String contentSignature(Question question) {
+    final json = question.toJson()..remove('id');
+    return sha256.convert(utf8.encode(jsonEncode(json))).toString();
+  }
+
+  /// Applies tags, difficulty and category to the entries [ids] (bulk
+  /// completion): [addTags] are added to the existing ones, [difficulty] and
+  /// [category] replace them when given.
+  QuestionPool completeMetadata(
+    Set<String> ids, {
+    List<String> addTags = const [],
+    PoolDifficulty? difficulty,
+    String? category,
+  }) => QuestionPool([
+    for (final entry in entries)
+      if (!ids.contains(entry.id))
+        entry
+      else
+        entry.copyWith(
+          tags: [
+            ...entry.tags,
+            for (final tag in addTags)
+              if (!entry.tags.any(
+                (own) => own.toLowerCase() == tag.toLowerCase(),
+              ))
+                tag,
+          ],
+          difficulty: difficulty ?? entry.difficulty,
+          question: category == null
+              ? entry.question
+              : Question.fromJson({
+                  ...entry.question.toJson(),
+                  'category': category,
+                }),
+          editedInPool: category != null || entry.editedInPool,
+        ),
+  ]);
 
   /// Counts one more use of every entry in [ids] (copied into a quiz).
   QuestionPool markUsed(Iterable<String> ids) {
@@ -421,6 +574,8 @@ final class QuestionPool extends Equatable {
       difficulty: PoolDifficulty.fromName(json.readStringOrNull('difficulty')),
       source: json.readStringOrNull('source'),
       timesUsed: json.readIntOrNull('timesUsed') ?? 0,
+      origin: json.readStringOrNull('origin'),
+      editedInPool: json.readBool('editedInPool', orElse: false),
       addedAt: DateTime.fromMicrosecondsSinceEpoch(
         json.readInt('addedAtMicros'),
         isUtc: true,

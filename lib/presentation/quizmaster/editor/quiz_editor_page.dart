@@ -1,6 +1,8 @@
 /// Responsive editor for one reusable quiz.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../common/palette_color_picker.dart';
@@ -19,6 +21,7 @@ import 'slides_editor_panel.dart';
 import 'question_editor.dart';
 import 'quiz_editor_cubit.dart';
 import 'selection_dropdown.dart';
+import '../pool/pool_categories.dart';
 import '../pool/question_pool_page.dart';
 import '../preview/quiz_preview_page.dart';
 
@@ -71,6 +74,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
     _nameController = TextEditingController(text: quiz.name);
     _descriptionController = TextEditingController(text: quiz.description);
     _categoryController = TextEditingController(text: quiz.category);
+    // Category fields also offer the categories of the question pool.
+    unawaited(PoolCategories.load());
   }
 
   @override
@@ -414,11 +419,6 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                     );
                   }
                 },
-                onAddToPool: (questions) => addToQuestionPool(
-                  context,
-                  questions,
-                  source: state.draft.name,
-                ),
               ),
             },
             if (state.error case final error?)
@@ -543,7 +543,6 @@ class _QuestionsPanel extends StatefulWidget {
     required this.onRemove,
     required this.onReorder,
     this.onAddFromPool,
-    this.onAddToPool,
   });
 
   final List<Question> questions;
@@ -555,9 +554,6 @@ class _QuestionsPanel extends StatefulWidget {
 
   /// Takes copies of pool questions into the quiz.
   final VoidCallback? onAddFromPool;
-
-  /// Copies questions of the quiz into the pool.
-  final ValueChanged<List<Question>>? onAddToPool;
 
   @override
   State<_QuestionsPanel> createState() => _QuestionsPanelState();
@@ -589,28 +585,18 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
             label: Text(context.tr("Add question")),
           ),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (widget.onAddFromPool case final add?)
-              OutlinedButton.icon(
-                key: const ValueKey('add-from-pool'),
-                onPressed: add,
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: Text(context.tr("Aus dem Fragenpool")),
-              ),
-            if (widget.onAddToPool case final add?
-                when widget.questions.isNotEmpty)
-              TextButton.icon(
-                key: const ValueKey('all-to-pool'),
-                onPressed: () => add(widget.questions),
-                icon: const Icon(Icons.move_to_inbox_outlined),
-                label: Text(context.tr("Alle Fragen in den Fragenpool")),
-              ),
-          ],
-        ),
+        if (widget.onAddFromPool case final add?) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('add-from-pool'),
+              onPressed: add,
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: Text(context.tr("Aus dem Fragenpool")),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (widget.questions.isEmpty)
           EmptyHint(context.tr("Add questions before hosting this quiz."))
@@ -661,26 +647,12 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                   ]),
                 ),
                 onTap: () => widget.onEdit(question),
+                // The text takes the whole width, also on phones; the
+                // actions sit in one menu next to the drag handle (#12: the
+                // menu moves without dragging).
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Keyboard and screen reader alternative to dragging.
-                    IconButton(
-                      key: ValueKey('question-up-${question.id}'),
-                      tooltip: context.tr("Nach oben"),
-                      onPressed: index == 0
-                          ? null
-                          : () => widget.onReorder(index, index - 1),
-                      icon: const Icon(Icons.arrow_upward),
-                    ),
-                    IconButton(
-                      key: ValueKey('question-down-${question.id}'),
-                      tooltip: context.tr("Nach unten"),
-                      onPressed: index == widget.questions.length - 1
-                          ? null
-                          : () => widget.onReorder(index, index + 1),
-                      icon: const Icon(Icons.arrow_downward),
-                    ),
                     ReorderableDragStartListener(
                       index: index,
                       child: const MouseRegion(
@@ -691,17 +663,35 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                         ),
                       ),
                     ),
-                    if (widget.onAddToPool case final add?)
-                      IconButton(
-                        key: ValueKey('question-to-pool-${question.id}'),
-                        tooltip: context.tr("In den Fragenpool"),
-                        onPressed: () => add([question]),
-                        icon: const Icon(Icons.move_to_inbox_outlined),
-                      ),
-                    IconButton(
-                      tooltip: context.tr("Delete question"),
-                      onPressed: () => widget.onRemove(question.id),
-                      icon: const Icon(Icons.delete_outline),
+                    PopupMenuButton<String>(
+                      key: ValueKey('question-menu-${question.id}'),
+                      tooltip: context.tr("Frage verwalten"),
+                      onSelected: (action) => switch (action) {
+                        'up' => widget.onReorder(index, index - 1),
+                        'down' => widget.onReorder(index, index + 1),
+                        'delete' => widget.onRemove(question.id),
+                        _ => widget.onEdit(question),
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(context.tr("Bearbeiten")),
+                        ),
+                        PopupMenuItem(
+                          value: 'up',
+                          enabled: index > 0,
+                          child: Text(context.tr("Nach oben")),
+                        ),
+                        PopupMenuItem(
+                          value: 'down',
+                          enabled: index < widget.questions.length - 1,
+                          child: Text(context.tr("Nach unten")),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(context.tr("Delete question")),
+                        ),
+                      ],
                     ),
                   ],
                 ),

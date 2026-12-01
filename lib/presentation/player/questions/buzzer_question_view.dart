@@ -159,9 +159,20 @@ class BuzzerPad extends StatelessWidget {
 /// scrolling question in portrait, beside it in landscape. It takes the
 /// largest square that leaves the question room, at least [minSize].
 class BuzzerDock extends StatelessWidget {
-  const BuzzerDock({required this.pad, required this.edge, super.key});
+  const BuzzerDock({
+    required this.pad,
+    required this.edge,
+    this.beside = false,
+    super.key,
+  });
 
   final Widget pad;
+
+  /// Beside the question (landscape, mouse): aligned with its top.
+  final bool beside;
+
+  /// Width the dock takes in a row.
+  double get width => edge + 16;
 
   /// Edge of the square buzzer, from [edgeFor].
   final double edge;
@@ -176,16 +187,26 @@ class BuzzerDock extends StatelessWidget {
   /// width when [side]), between [minSize] and [maxSize], never larger than
   /// the stage itself.
   static double edgeFor(Size size, {required bool side}) {
-    final share = (side ? size.width : size.height) * 0.4;
-    final limit = side ? size.height : size.width;
-    return share.clamp(minSize, maxSize).clamp(0.0, limit).toDouble();
+    // Beside the question a mouse aims at it: a third of the height is enough.
+    // The button needs 180 px for its icon and lines (BuzzerButton).
+    final share = side ? size.height * 0.35 : size.height * 0.4;
+    final limit = side ? size.height - 28 : size.width;
+    return share
+        .clamp(side ? 180.0 : minSize, maxSize)
+        .clamp(0.0, limit)
+        .toDouble();
   }
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(8),
-    child: Center(
+    padding: beside
+        ? const EdgeInsets.only(top: 20, right: 8, bottom: 8)
+        : const EdgeInsets.all(8),
+    child: Align(
       key: const ValueKey('buzzer-dock'),
+      alignment: beside ? Alignment.topCenter : Alignment.center,
+      widthFactor: 1,
+      heightFactor: beside ? null : 1,
       child: SizedBox.square(dimension: edge, child: pad),
     ),
   );

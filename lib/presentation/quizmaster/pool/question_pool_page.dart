@@ -15,6 +15,8 @@ import '../editor/question_editor.dart';
 import '../editor/quiz_file_transfer.dart';
 import '../editor/quiz_library_repository.dart';
 import '../../../core/data/quiz_repository.dart';
+import '../editor/category_field.dart';
+import 'pool_categories.dart';
 import 'question_pool_store.dart';
 
 /// Opens the pool to pick questions for a quiz; returns the chosen entries
@@ -29,58 +31,6 @@ Future<List<PoolEntry>> pickFromQuestionPool(
       ),
     ) ??
     const [];
-
-/// Adds [questions] to the pool (copies), asking for tags and difficulty.
-/// Returns how many were added, `null` when cancelled or failed.
-Future<int?> addToQuestionPool(
-  BuildContext context,
-  List<Question> questions, {
-  String? source,
-  QuestionPoolRepository? repository,
-}) async {
-  final repo = repository ?? QuestionPoolPage.defaultRepository();
-  final messenger = ScaffoldMessenger.of(context);
-  final tr = context.tr;
-  final QuestionPool pool;
-  try {
-    pool = await repo.load();
-  } on QuestionPoolException catch (error) {
-    messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
-    return null;
-  }
-  if (!context.mounted) return null;
-  final meta = await showDialog<_PoolMeta>(
-    context: context,
-    builder: (_) => _MetaDialog(
-      title: tr('{0} Fragen in den Fragenpool', [questions.length]),
-      knownTags: pool.tags,
-    ),
-  );
-  if (meta == null) return null;
-  try {
-    await repo.save(
-      pool.addAll(
-        questions,
-        createId: () => newId('pool'),
-        now: DateTime.now().toUtc(),
-        tags: meta.tags,
-        difficulty: meta.difficulty,
-        source: source,
-      ),
-    );
-  } on QuestionPoolException catch (error) {
-    messenger.showSnackBar(SnackBar(content: Text(tr(error.message))));
-    return null;
-  }
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        tr('{0} Fragen in den Fragenpool übernommen.', [questions.length]),
-      ),
-    ),
-  );
-  return questions.length;
-}
 
 class QuestionPoolPage extends StatefulWidget {
   const QuestionPoolPage({this.repository, this.picking = false, super.key});
@@ -120,6 +70,29 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
     ];
     await _change(_pool.markUsed(_selected));
     if (mounted) Navigator.pop(context, chosen);
+  }
+
+  /// Completes tags, difficulty and category of the selected entries.
+  Future<void> _completeSelection() async {
+    final meta = await showDialog<_PoolMeta>(
+      context: context,
+      builder: (_) => _MetaDialog(
+        title: context.tr('{0} Fragen ergänzen', [_selected.length]),
+        knownTags: _pool.tags,
+        categories: _pool.categories,
+        bulk: true,
+      ),
+    );
+    if (meta == null || !mounted) return;
+    await _change(
+      _pool.completeMetadata(
+        {..._selected},
+        addTags: meta.tags,
+        difficulty: meta.difficulty,
+        category: (meta.category?.isEmpty ?? true) ? null : meta.category,
+      ),
+    );
+    if (mounted) setState(_selected.clear);
   }
 
   /// Draws a random quiz from the pool and saves it in the library (#4).
@@ -230,7 +203,25 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
 
   Future<void> _load() async {
     try {
-      final pool = await _repository.load();
+      var pool = await _repository.load();
+      // Every question of every quiz belongs to the pool (#4).
+      try {
+        final quizzes = await QuestionPoolPage.quizRepository().loadAll();
+        final synced = pool.syncFrom(
+          quizzes,
+          createId: () => newId('pool'),
+          now: DateTime.now().toUtc(),
+        );
+        if (synced.added + synced.updated > 0) {
+          pool = synced.pool;
+          await _repository.save(pool);
+        }
+      } on QuestionPoolException {
+        rethrow;
+      } on Object {
+        // An unreadable library leaves the pool as it is.
+      }
+      PoolCategories.update(pool.categories);
       if (mounted) setState(() => _pool = pool);
     } on QuestionPoolException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -242,6 +233,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
   Future<void> _change(QuestionPool pool) async {
     final previous = _pool;
     setState(() => _pool = pool);
+    PoolCategories.update(pool.categories);
     try {
       await _repository.save(pool);
     } on QuestionPoolException catch (error) {
@@ -303,7 +295,10 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
         if (edited != null && mounted) {
           await _change(
             _pool.replace(
-              entry.copyWith(question: questionWithId(edited, entry.id)),
+              entry.copyWith(
+                question: questionWithId(edited, entry.id),
+                editedInPool: true,
+              ),
             ),
           );
         }
@@ -311,15 +306,32 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
         final meta = await showDialog<_PoolMeta>(
           context: context,
           builder: (_) => _MetaDialog(
-            title: context.tr('Tags und Schwierigkeit'),
+            title: context.tr('Tags, Schwierigkeit und Kategorie'),
             knownTags: _pool.tags,
-            initial: _PoolMeta(entry.tags, entry.difficulty),
+            categories: _pool.categories,
+            initial: _PoolMeta(
+              entry.tags,
+              entry.difficulty,
+              entry.question.category ?? '',
+            ),
           ),
         );
         if (meta != null && mounted) {
+          final category = meta.category ?? '';
+          final changedCategory = category != (entry.question.category ?? '');
           await _change(
             _pool.replace(
-              entry.copyWith(tags: meta.tags, difficulty: meta.difficulty),
+              entry.copyWith(
+                tags: meta.tags,
+                difficulty: meta.difficulty,
+                question: changedCategory
+                    ? Question.fromJson({
+                        ...entry.question.toJson(),
+                        'category': category.isEmpty ? null : category,
+                      })
+                    : entry.question,
+                editedInPool: changedCategory || entry.editedInPool,
+              ),
             ),
           );
         }
@@ -447,6 +459,43 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
           ],
         ],
       ),
+      bottomNavigationBar: widget.picking || _selected.isEmpty
+          ? null
+          : SafeArea(
+              child: Material(
+                key: const ValueKey('pool-selection-bar'),
+                color: theme.colorScheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        context.tr('{0} ausgewählt', [_selected.length]),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      FilledButton.icon(
+                        key: const ValueKey('pool-complete'),
+                        onPressed: _completeSelection,
+                        icon: const Icon(Icons.edit_note),
+                        label: Text(
+                          context.tr('Tags, Schwierigkeit und Kategorie'),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(_selected.clear),
+                        child: Text(context.tr('Auswahl aufheben')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
       floatingActionButton: widget.picking
           ? FloatingActionButton.extended(
               key: const ValueKey('pool-take'),
@@ -514,6 +563,21 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                           ),
                         ),
                       ),
+                    // Find what still lacks metadata, to complete it.
+                    for (final gap in PoolGap.values)
+                      FilterChip(
+                        key: ValueKey('pool-gap-${gap.name}'),
+                        avatar: const Icon(Icons.help_outline, size: 16),
+                        label: Text(context.tr(gap.labelKey)),
+                        selected: _filter.missing.contains(gap),
+                        onSelected: (on) => setState(
+                          () => _filter = _filter.copyWith(
+                            missing: on
+                                ? {..._filter.missing, gap}
+                                : ({..._filter.missing}..remove(gap)),
+                          ),
+                        ),
+                      ),
                     FilterChip(
                       key: const ValueKey('pool-only-unused'),
                       avatar: const Icon(Icons.fiber_new_outlined, size: 16),
@@ -538,12 +602,26 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  context.tr('{0} von {1} Fragen', [
-                    results.length,
-                    _pool.entries.length,
-                  ]),
-                  style: theme.textTheme.labelMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.tr('{0} von {1} Fragen', [
+                          results.length,
+                          _pool.entries.length,
+                        ]),
+                        style: theme.textTheme.labelMedium,
+                      ),
+                    ),
+                    if (results.isNotEmpty)
+                      TextButton(
+                        key: const ValueKey('pool-select-all'),
+                        onPressed: () => setState(
+                          () => _selected.addAll(results.map((e) => e.id)),
+                        ),
+                        child: Text(context.tr('Alle Treffer auswählen')),
+                      ),
+                  ],
                 ),
                 if (_pool.entries.isEmpty)
                   Padding(
@@ -626,6 +704,11 @@ class _EntryTile extends StatelessWidget {
     return ListTile(
       key: ValueKey('pool-entry-${entry.id}'),
       contentPadding: EdgeInsets.zero,
+      leading: Checkbox(
+        key: ValueKey('pool-select-${entry.id}'),
+        value: selected,
+        onChanged: (on) => onSelected(on ?? false),
+      ),
       title: title,
       subtitle: Text(subtitle),
       onTap: () => onAction('edit'),
@@ -636,7 +719,7 @@ class _EntryTile extends StatelessWidget {
           PopupMenuItem(value: 'edit', child: Text(context.tr('Bearbeiten'))),
           PopupMenuItem(
             value: 'meta',
-            child: Text(context.tr('Tags und Schwierigkeit')),
+            child: Text(context.tr('Tags, Schwierigkeit und Kategorie')),
           ),
           PopupMenuItem(
             value: 'duplicate',
@@ -650,21 +733,31 @@ class _EntryTile extends StatelessWidget {
 }
 
 final class _PoolMeta {
-  const _PoolMeta(this.tags, this.difficulty);
+  const _PoolMeta(this.tags, this.difficulty, [this.category]);
   final List<String> tags;
   final PoolDifficulty? difficulty;
+
+  /// The category; empty clears it, `null` leaves it (bulk).
+  final String? category;
 }
 
 class _MetaDialog extends StatefulWidget {
   const _MetaDialog({
     required this.title,
     required this.knownTags,
+    this.categories = const [],
     this.initial = const _PoolMeta([], null),
+    this.bulk = false,
   });
 
   final String title;
   final List<String> knownTags;
+  final List<String> categories;
   final _PoolMeta initial;
+
+  /// Several entries: tags are added, empty fields leave the entries as
+  /// they are.
+  final bool bulk;
 
   @override
   State<_MetaDialog> createState() => _MetaDialogState();
@@ -675,10 +768,14 @@ class _MetaDialogState extends State<_MetaDialog> {
     text: widget.initial.tags.join(', '),
   );
   late PoolDifficulty? _difficulty = widget.initial.difficulty;
+  late final _category = TextEditingController(
+    text: widget.initial.category ?? '',
+  );
 
   @override
   void dispose() {
     _tags.dispose();
+    _category.dispose();
     super.dispose();
   }
 
@@ -704,7 +801,9 @@ class _MetaDialogState extends State<_MetaDialog> {
             key: const ValueKey('pool-tags'),
             controller: _tags,
             decoration: InputDecoration(
-              labelText: context.tr('Tags / Themen (mit Komma getrennt)'),
+              labelText: widget.bulk
+                  ? context.tr('Tags hinzufügen (mit Komma getrennt)')
+                  : context.tr('Tags / Themen (mit Komma getrennt)'),
               helperText: widget.knownTags.isEmpty
                   ? null
                   : context.tr('Vorhanden: {0}', [widget.knownTags.join(', ')]),
@@ -717,7 +816,13 @@ class _MetaDialogState extends State<_MetaDialog> {
             initialValue: _difficulty,
             decoration: InputDecoration(labelText: context.tr('Schwierigkeit')),
             items: [
-              DropdownMenuItem(child: Text(context.tr('Keine Angabe'))),
+              DropdownMenuItem(
+                child: Text(
+                  widget.bulk
+                      ? context.tr('Unverändert')
+                      : context.tr('Keine Angabe'),
+                ),
+              ),
               for (final difficulty in PoolDifficulty.values)
                 DropdownMenuItem(
                   value: difficulty,
@@ -725,6 +830,16 @@ class _MetaDialogState extends State<_MetaDialog> {
                 ),
             ],
             onChanged: (value) => setState(() => _difficulty = value),
+          ),
+          const SizedBox(height: 12),
+          CategoryField(
+            key: const ValueKey('pool-category'),
+            controller: _category,
+            categories: widget.categories,
+            label: context.tr('Kategorie'),
+            helperText: widget.bulk
+                ? context.tr('Leer lassen, um die Kategorie nicht zu ändern.')
+                : null,
           ),
         ],
       ),
@@ -736,8 +851,10 @@ class _MetaDialogState extends State<_MetaDialog> {
       ),
       FilledButton(
         key: const ValueKey('pool-meta-save'),
-        onPressed: () =>
-            Navigator.pop(context, _PoolMeta(_parsed, _difficulty)),
+        onPressed: () => Navigator.pop(
+          context,
+          _PoolMeta(_parsed, _difficulty, _category.text.trim()),
+        ),
         child: Text(context.tr('Speichern')),
       ),
     ],

@@ -71,6 +71,7 @@ const englishMessages = <String, String>{
       "All players / participating teams have answered.",
   "Alle Teams haben geantwortet. Antworten schließen in {0} s.":
       "Every team answered. Answers close in {0} s.",
+  "Alle Treffer auswählen": "Select all results",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Everyone gave the same answer — nobody scores.",
   "Alle zulassen": "Admit all",
@@ -165,6 +166,7 @@ const englishMessages = <String, String>{
       "Eliminated · You can keep answering, but cannot earn points or chips.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Awarded chips have already been spent. Undo is blocked.",
+  "Auswahl aufheben": "Clear selection",
   "Auswahl löschen": "Clear selection",
   "Automatic / solo": "Automatic / solo",
   "Automatic LAN discovery is unavailable on this platform. Use a QR code, link or host address.": "Automatic LAN discovery is unavailable on this platform. Use a QR code, link or host address.",
@@ -995,6 +997,8 @@ const englishMessages = <String, String>{
   "Layout importiert.": "Layout imported.",
   "Leave": "Leave",
   "Leer = kein Limit": "Empty = no limit",
+  "Leer lassen, um die Kategorie nicht zu ändern.":
+      "Leave empty to keep the category.",
   "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.":
       "Empty: unlimited. 0: no retries. The quizmaster may still continue.",
   "Leere Mediendatei.": "Empty media file.",
@@ -1213,6 +1217,8 @@ const englishMessages = <String, String>{
   "Ohne Export verlassen": "Leave without exporting",
   "Ohne Folie: {0}": "Without a slide: {0}",
   "Ohne Kategorie": "No category",
+  "Ohne Schwierigkeit": "Without difficulty",
+  "Ohne Tags": "Without tags",
   "Ohne Zeitlimit": "No time limit",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Without a time limit no clock runs; the host ends the round.",
@@ -1608,7 +1614,9 @@ const englishMessages = <String, String>{
   "TV: Wiedergabe angefordert": "TV: playback requested",
   "TV: pausiert": "TV: paused",
   "Tags / Themen (mit Komma getrennt)": "Tags / topics (separated by commas)",
+  "Tags hinzufügen (mit Komma getrennt)": "Add tags (separated by commas)",
   "Tags und Schwierigkeit": "Tags and difficulty",
+  "Tags, Schwierigkeit und Kategorie": "Tags, difficulty and category",
   "Target accuracy: {0}%": "Target accuracy: {0}%",
   "Team": "Team",
   "Team \"{0}\" needs a name.": "Team \"{0}\" needs a name.",
@@ -1805,6 +1813,7 @@ const englishMessages = <String, String>{
   "Untergrenze": "Lower limit",
   "Untitled question": "Untitled question",
   "Untitled quiz": "Untitled quiz",
+  "Unverändert": "Unchanged",
   "Update Quizmo to import this quiz": "Update Quizmo to import this quiz",
   "Use Windows Wi-Fi": "Use Windows Wi-Fi",
   "Use optimized copy": "Use optimized copy",
@@ -2055,6 +2064,7 @@ const englishMessages = <String, String>{
   "{0} Beitrittsanfragen": "{0} join requests",
   "{0} Chips": "{0} chips",
   "{0} Chips · Einsatz: {1}": "{0} chips · Stake: {1}",
+  "{0} Fragen ergänzen": "Complete {0} questions",
   "{0} Fragen importiert.": "{0} questions imported.",
   "{0} Fragen in den Fragenpool": "{0} questions into the question pool",
   "{0} Fragen in den Fragenpool übernommen.":
@@ -2077,6 +2087,7 @@ const englishMessages = <String, String>{
   "{0} answers first.": "{0} answers first.",
   "{0} antwortet jetzt mündlich.": "{0} is answering aloud now.",
   "{0} aufklappen": "Expand {0}",
+  "{0} ausgewählt": "{0} selected",
   "{0} buzzed.": "{0} buzzed.",
   "{0} connected.": "{0} connected.",
   "{0} disconnected.": "{0} disconnected.",
@@ -2237,6 +2248,7 @@ const germanMessages = <String, String>{
       "Alle Spieler / teilnehmenden Teams haben geantwortet.",
   "Alle Teams haben geantwortet. Antworten schließen in {0} s.":
       "Alle Teams haben geantwortet. Antworten schließen in {0} s.",
+  "Alle Treffer auswählen": "Alle Treffer auswählen",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Alle haben gleich geantwortet – niemand punktet.",
   "Alle zulassen": "Alle zulassen",
@@ -2329,6 +2341,7 @@ const germanMessages = <String, String>{
   "Ausgeschieden · Du kannst weiter mitraten, erhältst aber keine Punkte oder Chips.": "Ausgeschieden · Du kannst weiter mitraten, erhältst aber keine Punkte oder Chips.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.",
+  "Auswahl aufheben": "Auswahl aufheben",
   "Auswahl löschen": "Auswahl löschen",
   "Automatic / solo": "Automatisch / Solo",
   "Automatic LAN discovery is unavailable on this platform. Use a QR code, link or host address.": "Die automatische LAN-Suche ist auf dieser Plattform nicht verfügbar. Verwende einen QR-Code, Link oder eine Host-Adresse.",
@@ -3162,6 +3175,8 @@ const germanMessages = <String, String>{
   "Layout importiert.": "Layout importiert.",
   "Leave": "Verlassen",
   "Leer = kein Limit": "Leer = kein Limit",
+  "Leer lassen, um die Kategorie nicht zu ändern.":
+      "Leer lassen, um die Kategorie nicht zu ändern.",
   "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.": "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.",
   "Leere Mediendatei.": "Leere Mediendatei.",
   "Leicht": "Leicht",
@@ -3380,6 +3395,8 @@ const germanMessages = <String, String>{
   "Ohne Export verlassen": "Ohne Export verlassen",
   "Ohne Folie: {0}": "Ohne Folie: {0}",
   "Ohne Kategorie": "Ohne Kategorie",
+  "Ohne Schwierigkeit": "Ohne Schwierigkeit",
+  "Ohne Tags": "Ohne Tags",
   "Ohne Zeitlimit": "Ohne Zeitlimit",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.",
@@ -3776,7 +3793,10 @@ const germanMessages = <String, String>{
   "TV: Wiedergabe angefordert": "TV: Wiedergabe angefordert",
   "TV: pausiert": "TV: pausiert",
   "Tags / Themen (mit Komma getrennt)": "Tags / Themen (mit Komma getrennt)",
+  "Tags hinzufügen (mit Komma getrennt)":
+      "Tags hinzufügen (mit Komma getrennt)",
   "Tags und Schwierigkeit": "Tags und Schwierigkeit",
+  "Tags, Schwierigkeit und Kategorie": "Tags, Schwierigkeit und Kategorie",
   "Target accuracy: {0}%": "Ziel-Trefferquote: {0}%",
   "Team": "Team",
   "Team \"{0}\" needs a name.": "Team „{0}“ benötigt einen Namen.",
@@ -3970,6 +3990,7 @@ const germanMessages = <String, String>{
   "Untergrenze": "Untergrenze",
   "Untitled question": "Frage ohne Titel",
   "Untitled quiz": "Unbenanntes Quiz",
+  "Unverändert": "Unverändert",
   "Update Quizmo to import this quiz":
       "Quizmo aktualisieren, um dieses Quiz zu importieren",
   "Use Windows Wi-Fi": "WLAN von Windows übernehmen",
@@ -4222,6 +4243,7 @@ const germanMessages = <String, String>{
   "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
   "{0} Chips": "{0} Chips",
   "{0} Chips · Einsatz: {1}": "{0} Chips · Einsatz: {1}",
+  "{0} Fragen ergänzen": "{0} Fragen ergänzen",
   "{0} Fragen importiert.": "{0} Fragen importiert.",
   "{0} Fragen in den Fragenpool": "{0} Fragen in den Fragenpool",
   "{0} Fragen in den Fragenpool übernommen.":
@@ -4244,6 +4266,7 @@ const germanMessages = <String, String>{
   "{0} answers first.": "{0} antwortet zuerst.",
   "{0} antwortet jetzt mündlich.": "{0} antwortet jetzt mündlich.",
   "{0} aufklappen": "{0} aufklappen",
+  "{0} ausgewählt": "{0} ausgewählt",
   "{0} buzzed.": "{0} hat gebuzzert.",
   "{0} connected.": "{0} verbunden.",
   "{0} disconnected.": "{0} getrennt.",

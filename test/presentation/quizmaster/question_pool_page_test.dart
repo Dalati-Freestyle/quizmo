@@ -8,8 +8,12 @@ import 'package:quizmo/presentation/quizmaster/pool/question_pool_page.dart';
 void main() {
   late MemoryQuizLibraryStore store;
   late QuestionPoolRepository repository;
+  late _Library quizzes;
 
   setUp(() async {
+    // An empty library unless a test fills it.
+    quizzes = _Library();
+    QuestionPoolPage.quizRepository = () => quizzes;
     store = MemoryQuizLibraryStore();
     repository = QuestionPoolRepository(store);
     var next = 0;
@@ -41,6 +45,7 @@ void main() {
   testWidgets('search, tag filter and an understandable empty result', (
     tester,
   ) async {
+    _tallScreen(tester);
     await tester.pumpWidget(
       MaterialApp(home: QuestionPoolPage(repository: repository)),
     );
@@ -56,6 +61,8 @@ void main() {
   });
 
   testWidgets('picking hands back the chosen entries', (tester) async {
+    _tallScreen(tester);
+    _tallScreen(tester);
     List<PoolEntry>? chosen;
     await tester.pumpWidget(
       MaterialApp(
@@ -83,6 +90,7 @@ void main() {
   testWidgets('duplicating and deleting persist, quizzes keep their copies', (
     tester,
   ) async {
+    _tallScreen(tester);
     await tester.pumpWidget(
       MaterialApp(home: QuestionPoolPage(repository: repository)),
     );
@@ -123,9 +131,8 @@ void main() {
   testWidgets('a random quiz goes to the library and counts as used', (
     tester,
   ) async {
-    final library = PersistentQuizRepository(store: MemoryQuizLibraryStore());
-    QuestionPoolPage.quizRepository = () => library;
-    addTearDown(() => QuestionPoolPage.quizRepository = () => library);
+    _tallScreen(tester);
+    final library = quizzes;
     await tester.pumpWidget(
       MaterialApp(home: QuestionPoolPage(repository: repository)),
     );
@@ -156,4 +163,120 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 von 3 Fragen'), findsOneWidget);
   });
+
+  testWidgets('opening the pool takes every quiz question (#4)', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await tester.runAsync(
+      () => quizzes.save(
+        Quiz(
+          id: 'quiz',
+          name: 'Bundesländer',
+          description: 'd',
+          category: 'c',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+          questions: const [
+            TrueFalseQuestion(
+              id: 'q',
+              prompt: 'Ist Bremen ein Bundesland?',
+              correctAnswer: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: QuestionPoolPage(repository: repository)),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('4 von 4 Fragen'), findsOneWidget);
+    expect(find.textContaining('Bundesländer'), findsOneWidget);
+    final stored = (await tester.runAsync(repository.load))!;
+    expect(stored.entries.last.origin, 'quiz/q');
+  });
+
+  testWidgets('entries without tags are found and completed together', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await tester.runAsync(
+      () async => repository.save(
+        (await repository.load()).addAll(
+          const [
+            TrueFalseQuestion(id: 'x', prompt: 'Ohne alles 1'),
+            TrueFalseQuestion(id: 'y', prompt: 'Ohne alles 2'),
+          ],
+          createId: () => 'n${DateTime.now().microsecondsSinceEpoch}',
+          now: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: QuestionPoolPage(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pool-gap-tags')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 von 5 Fragen'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pool-select-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 ausgewählt'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pool-complete')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('pool-tags')),
+      'Allgemein',
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('pool-category')),
+        matching: find.byType(EditableText),
+      ),
+      'Wissen',
+    );
+    await tester.tap(find.byKey(const ValueKey('pool-meta-save')));
+    await tester.pumpAndSettle();
+    // Nothing without tags is left.
+    expect(find.text('0 von 5 Fragen'), findsOneWidget);
+    final stored = (await tester.runAsync(repository.load))!;
+    final completed = stored.entries.where((e) => e.tags.contains('Allgemein'));
+    expect(completed, hasLength(2));
+    expect(completed.every((e) => e.question.category == 'Wissen'), isTrue);
+  });
+}
+
+/// The quiz library without example quizzes.
+class _Library implements QuizRepository {
+  final List<Quiz> quizzes = [];
+
+  @override
+  Future<List<Quiz>> loadAll() async => [...quizzes];
+
+  @override
+  Future<void> save(Quiz quiz) async {
+    quizzes.removeWhere((q) => q.id == quiz.id);
+    quizzes.add(quiz);
+  }
+
+  @override
+  Future<void> delete(String quizId) async =>
+      quizzes.removeWhere((q) => q.id == quizId);
+
+  @override
+  Future<int?> newerSchemaVersion() async => null;
+
+  @override
+  Future<void> recreateExamples(DateTime timestamp) async {}
+}
+
+/// Room for the whole pool list (it is built lazily).
+void _tallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1400, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }

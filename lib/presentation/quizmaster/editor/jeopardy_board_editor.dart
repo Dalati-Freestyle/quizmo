@@ -57,14 +57,6 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
       icon: Icons.grid_view,
       trailing: Wrap(
         children: [
-          if (quiz.questions.isNotEmpty)
-            IconButton(
-              key: const ValueKey('board-to-pool'),
-              tooltip: context.tr("Alle Fragen in den Fragenpool"),
-              icon: const Icon(Icons.move_to_inbox_outlined),
-              onPressed: () =>
-                  addToQuestionPool(context, quiz.questions, source: quiz.name),
-            ),
           IconButton(
             tooltip: context.tr("Add category (column)"),
             onPressed: cubit.addCategory,

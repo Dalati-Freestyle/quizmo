@@ -1765,5 +1765,15 @@
   "Rückgängig": "Undo",
   "Letzte Änderung zurückgenommen.": "Last change taken back.",
   "Die letzte Änderung lässt sich nicht mehr rückgängig machen.": "The last change can no longer be undone.",
-  "Spielbeginn": "Start"
+  "Spielbeginn": "Start",
+  "Ohne Tags": "Without tags",
+  "Ohne Schwierigkeit": "Without difficulty",
+  "Alle Treffer auswählen": "Select all results",
+  "{0} ausgewählt": "{0} selected",
+  "Tags, Schwierigkeit und Kategorie": "Tags, difficulty and category",
+  "Auswahl aufheben": "Clear selection",
+  "{0} Fragen ergänzen": "Complete {0} questions",
+  "Tags hinzufügen (mit Komma getrennt)": "Add tags (separated by commas)",
+  "Unverändert": "Unchanged",
+  "Leer lassen, um die Kategorie nicht zu ändern.": "Leave empty to keep the category."
 }

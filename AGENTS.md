@@ -122,6 +122,12 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `quizmo-question-pool`) and exported as `*.quizmo-pool.json` with its own `schemaVersion` (the quiz schema). Older pool
   documents go through the quiz importers (`QuestionPool._migrate`), newer ones ask for an update; imports are validated
   completely before they are merged, ids are regenerated on collision.
+* The pool holds every question of every quiz automatically: opening it runs `QuestionPool.syncFrom` over the library
+  (new questions are added with `origin` and source, a changed quiz question replaces its copy unless it was
+  `editedInPool`, same content is never added twice, nothing is removed). There is no "add to pool" button.
+  The pool is a menu entry of the main screen (`RoleSelectionPage`), not part of the library.
+* Gaps (`PoolGap`: no tags, difficulty, category) are filter chips; selected entries are completed together
+  (`QuestionPool.completeMetadata`). Category fields of the editor also offer the pool's categories (`PoolCategories`).
 * Pool and quizzes exchange **independent copies** (`QuestionPool.copiesForQuiz`, `addAll`); a change in one never
   changes the other. A new question kind needs no pool code, but must round-trip through `Question.toJson`/`fromJson`.
 * Random quizzes (`QuestionPool.draw`, `RandomQuizPlan`): per-tag counts first, then the rest; never a question twice,
@@ -220,7 +226,8 @@ the release pipeline does this automatically.
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.
 * **Buzzer Reachability:** While a buzzer question is open, the player page pins the buzzer in `BuzzerDock` outside the
-  scrolling question (below it in portrait, beside it in landscape, `buzzerDocked`); never put it back into the scrolling flow.
+  scrolling question (`buzzerDocked`): in portrait at the bottom (thumb zone), in landscape (mouse) right next to the
+  question in the same centred column. Never put it back into the scrolling flow.
 * **Accessibility:** See `docs/accessibility-audit.md` (#12). Every pointer-only control needs a keyboard and screen
   reader path (the buzzer: focus, Space/Enter, semantics tap), every drag-and-drop list buttons to move items, and no
   state (selection, verdict, connection) may be shown by colour alone. Update the audit when adding views.

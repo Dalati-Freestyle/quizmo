@@ -569,6 +569,7 @@ extension on _GameBoard {
     final side = constraints.maxWidth > constraints.maxHeight * 1.2;
     final dock = BuzzerDock(
       edge: BuzzerDock.edgeFor(constraints.biggest, side: side),
+      beside: side,
       pad: BuzzerPad(
         round: game.round,
         playerId: state.playerId,
@@ -580,13 +581,32 @@ extension on _GameBoard {
             (game.poker == null || state.mayAnswerPoker),
       ),
     );
-    return Flex(
-      direction: side ? Axis.horizontal : Axis.vertical,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: content),
-        dock,
-      ],
+    if (!side) {
+      // Portrait (phones): the thumb zone at the bottom.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: content),
+          dock,
+        ],
+      );
+    }
+    // Landscape is used with a mouse: the buzzer stands right next to the
+    // question, in the same centred column, not at the far edge.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: (_hasVisualMedia(game) ? 900 : 560) + 40 + dock.width,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: content),
+            dock,
+          ],
+        ),
+      ),
     );
   }
 }

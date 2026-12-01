@@ -17,7 +17,6 @@ import 'quiz_editor_page.dart';
 import 'quiz_file_transfer.dart';
 import 'quiz_library_cubit.dart';
 import 'quiz_library_repository.dart';
-import '../pool/question_pool_page.dart';
 
 /// Lets the host choose, edit, import, and export a locally stored quiz.
 class QuizLibraryPage extends StatelessWidget {
@@ -116,21 +115,6 @@ class _QuizLibraryView extends StatelessWidget {
                   icon: const Icon(Icons.exit_to_app),
                   label: Text(context.tr("Seite verlassen")),
                 ),
-              IconButton(
-                key: const ValueKey('open-question-pool'),
-                tooltip: context.tr('Fragenpool'),
-                onPressed: () async {
-                  final library = context.read<QuizLibraryCubit>();
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const QuestionPoolPage(),
-                    ),
-                  );
-                  // A random quiz may have been added to the library.
-                  await library.load();
-                },
-                icon: const Icon(Icons.inventory_2_outlined),
-              ),
               TextButton.icon(
                 onPressed: state.isBusy ? null : () => _importQuiz(context),
                 icon: const Icon(Icons.file_open_outlined),

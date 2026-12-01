@@ -271,4 +271,135 @@ void main() {
       expect(selection.entries.every((e) => e.tags.contains('Geo')), isTrue);
     });
   });
+
+  group('sync with the quizzes', () {
+    Quiz quiz(String id, List<Question> questions) => Quiz(
+      id: id,
+      name: 'Quiz $id',
+      description: 'd',
+      category: 'c',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      questions: questions,
+    );
+    const a = TrueFalseQuestion(id: 'q1', prompt: 'A?', correctAnswer: true);
+    const b = TrueFalseQuestion(id: 'q2', prompt: 'B?', correctAnswer: false);
+
+    test('every quiz question lands in the pool once', () {
+      final ids = _ids();
+      final first = const QuestionPool().syncFrom(
+        [
+          quiz('x', const [a, b]),
+          quiz('y', const [a]),
+        ],
+        createId: ids,
+        now: _now,
+      );
+      // The same question in two quizzes is kept once.
+      expect(first.added, 2);
+      expect(first.pool.entries.first.source, 'Quiz x');
+      expect(first.pool.entries.first.origin, 'x/q1');
+      final again = first.pool.syncFrom(
+        [
+          quiz('x', const [a, b]),
+        ],
+        createId: ids,
+        now: _now,
+      );
+      expect(again.added + again.updated, 0);
+      expect(QuestionPool.decode(first.pool.encode()), first.pool);
+    });
+
+    test(
+      'a changed quiz question updates its copy unless edited in the pool',
+      () {
+        final ids = _ids();
+        final pool = const QuestionPool()
+            .syncFrom(
+              [
+                quiz('x', const [a, b]),
+              ],
+              createId: ids,
+              now: _now,
+            )
+            .pool;
+        const changed = TrueFalseQuestion(id: 'q1', prompt: 'A neu?');
+        final synced = pool.syncFrom(
+          [
+            quiz('x', const [changed, b]),
+          ],
+          createId: ids,
+          now: _now,
+        );
+        expect(synced.updated, 1);
+        expect(synced.pool.entries.first.question.prompt, 'A neu?');
+        expect(synced.pool.entries.first.id, pool.entries.first.id);
+        final edited = synced.pool.replace(
+          synced.pool.entries.first.copyWith(editedInPool: true),
+        );
+        final kept = edited.syncFrom(
+          [
+            quiz('x', const [a, b]),
+          ],
+          createId: ids,
+          now: _now,
+        );
+        expect(kept.updated, 0);
+        expect(kept.pool.entries.first.question.prompt, 'A neu?');
+      },
+    );
+
+    test('questions taken from the pool are not added again', () {
+      final ids = _ids();
+      final pool = const QuestionPool().addAll([a], createId: ids, now: _now);
+      final copies = QuestionPool.copiesForQuiz(
+        pool.entries,
+        const {},
+        createId: ids,
+      );
+      final synced = pool.syncFrom(
+        [quiz('r', copies)],
+        createId: ids,
+        now: _now,
+      );
+      expect(synced.added, 0);
+    });
+  });
+
+  test('gaps can be filtered and completed in bulk', () {
+    final ids = _ids();
+    var pool = const QuestionPool().addAll(
+      const [
+        TrueFalseQuestion(id: 'a', prompt: 'A'),
+        TrueFalseQuestion(id: 'b', prompt: 'B', category: 'Geo'),
+      ],
+      createId: ids,
+      now: _now,
+    );
+    expect(
+      pool.search(const PoolFilter(missing: {PoolGap.tags})),
+      hasLength(2),
+    );
+    expect(
+      pool.search(const PoolFilter(missing: {PoolGap.category})).single.id,
+      'pool-0',
+    );
+    expect(pool.categories, ['Geo']);
+    pool = pool.completeMetadata(
+      {'pool-0', 'pool-1'},
+      addTags: const ['Welt'],
+      difficulty: PoolDifficulty.easy,
+      category: 'Geo',
+    );
+    expect(
+      pool.search(
+        const PoolFilter(
+          missing: {PoolGap.tags, PoolGap.difficulty, PoolGap.category},
+        ),
+      ),
+      isEmpty,
+    );
+    expect(pool.entries.every((e) => e.tags.single == 'Welt'), isTrue);
+    expect(pool.entries.first.editedInPool, isTrue);
+  });
 }
