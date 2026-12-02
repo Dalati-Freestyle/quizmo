@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,7 +71,14 @@ String? vibrationProblem(VibrationResult result) => switch (result) {
 /// "Vibrationsstärke" with "Testen" in the settings of a player device.
 /// Visible but disabled where the device cannot vibrate (iOS).
 class VibrationStrengthTile extends StatefulWidget {
-  const VibrationStrengthTile({this.support, super.key});
+  const VibrationStrengthTile({
+    this.support,
+    this.androidBrowser = kIsWeb,
+    super.key,
+  });
+
+  /// Shows the touch feedback hint (#88); Chrome on Android only.
+  final bool androidBrowser;
 
   /// Overrides the detected support (tests).
   final VibrationSupport? support;
@@ -158,6 +166,56 @@ class _VibrationStrengthTileState extends State<VibrationStrengthTile> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(context.tr(message)),
             ),
+          if (available &&
+              widget.androidBrowser &&
+              defaultTargetPlatform == TargetPlatform.android)
+            const _TouchFeedbackHint(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chrome on Android only vibrates with the system's touch feedback on (#88).
+/// A web page cannot open that setting, so the hint names the way there.
+class _TouchFeedbackHint extends StatelessWidget {
+  const _TouchFeedbackHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final path = context.tr(
+      'Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback',
+    );
+    return Padding(
+      key: const ValueKey('vibration-touch-feedback-hint'),
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Tooltip(
+            triggerMode: TooltipTriggerMode.tap,
+            showDuration: const Duration(seconds: 12),
+            message: context.tr(
+              'Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.',
+            ),
+            child: Icon(
+              Icons.help_outline,
+              size: 20,
+              color: theme.colorScheme.primary,
+              semanticLabel: context.tr('Mehr erfahren'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              context.tr(
+                'Vibriert nichts? Schalte in Android das Berührungsfeedback ein: {0}',
+                [path],
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         ],
       ),
     );
