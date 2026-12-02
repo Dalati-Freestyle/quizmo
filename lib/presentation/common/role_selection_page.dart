@@ -13,6 +13,7 @@ import '../quizmaster/host_dashboard_page.dart' deferred as host_dashboard;
 import '../quizmaster/editor/quiz_library_page.dart' deferred as quiz_library;
 import '../quizmaster/pool/question_pool_page.dart' deferred as question_pool;
 import 'adaptive_layout.dart';
+import 'app_update.dart';
 import 'quizmo_logo.dart';
 import '../settings/settings_page.dart';
 import '../quizmaster/recovery/recovery_gate.dart';
@@ -70,6 +71,7 @@ class RoleSelectionPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (!kIsWeb) const UpdateBanner(),
                   const Center(child: QuizmoLogo(size: 112)),
                   const SizedBox(height: 16),
                   Text(
@@ -134,6 +136,10 @@ class RoleSelectionPage extends StatelessWidget {
                       color: theme.colorScheme.outline,
                     ),
                   ),
+                  if (kIsWeb) ...[
+                    const SizedBox(height: 8),
+                    const Center(child: AppDownloadLink()),
+                  ],
                 ],
               ),
             ),

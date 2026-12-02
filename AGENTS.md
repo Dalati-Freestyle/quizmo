@@ -184,6 +184,20 @@ views MUST be checked in both, and the views are shared structurally:
    `OutdatedWebClientBanner` and the tech check fails ("Web-Player"); rebuild the bundle with
    `dart run tool/bundle_web_client.dart` before testing a host on real devices.
 
+### App updates (#85–#88)
+* Installed apps (never browsers) ask GitHub Releases on start (`AppUpdates`, switch in the settings,
+  `UpdateSettings`); the rules are pure Dart in `core/models/app_release.dart` (`findUpdates`): production apps are
+  offered newer production releases and only *hear* of a newer beta in the settings, beta apps get newer betas
+  (also a higher build of the same version) and the production release of their version. The channel is the
+  build-time `--dart-define=QUIZMO_CHANNEL=beta|production` and the beta build number is the
+  `<!-- quizmo-build: N -->` marker in the release notes; both come from `release.yml`, keep them.
+* Self-update (`self_update.dart`, conditional export) always verifies the download against `SHA256SUMS.txt`.
+  Windows runs the setup with `/SILENT /RELAUNCH=1` (the installer restarts Quizmo, `ShouldRelaunch`), Android
+  hands the APK through the `updates` FileProvider to the system installer (`installApk`, asks once for
+  "Install unknown apps"). Never install anything unverified and never send user data to GitHub.
+* Browsers link to the apps (`AppDownloadLink`, `AppDownloadTile`); Chrome on Android explains the touch feedback
+  setting that blocks `navigator.vibrate` (`_TouchFeedbackHint`), because a web page cannot open it.
+
 ### Vibration
 * "Du bist dran" vibrates with the per-device `VibrationSettings` strength (`VibrationStrength`: Aus/Leicht/Normal/Stark,
   pure data patterns) through `vibrateDevice` (`common/device_vibration.dart`, conditional export): `navigator.vibrate`

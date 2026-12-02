@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.net.Uri
 import android.provider.Settings
+import androidx.core.content.FileProvider
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -34,9 +37,45 @@ class MainActivity : FlutterActivity() {
                         val amplitude = call.argument<Int>("amplitude") ?: 255
                         result.success(vibrate(pattern, amplitude))
                     }
+                    // Self-update (#86): the APK was downloaded and its SHA-256
+                    // checked by the app; Android shows its own confirmation.
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        result.success(if (path == null) "missing" else installApk(File(path)))
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun installApk(apk: File): String {
+        if (!apk.isFile) return "missing"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            // Once per app: "Install unknown apps" for Quizmo.
+            return try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName"),
+                    ),
+                )
+                "permission"
+            } catch (_: ActivityNotFoundException) {
+                "failed"
+            }
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            startActivity(intent)
+            "started"
+        } catch (_: ActivityNotFoundException) {
+            "failed"
+        }
     }
 
     private fun vibrate(pattern: List<Int>, amplitude: Int): Boolean {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../common/app_update.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
@@ -57,8 +58,12 @@ class SettingsPage extends StatefulWidget {
     this.onExamplesChanged,
     this.loadVersion,
     this.hostSettings = true,
+    this.updates,
     super.key,
   });
+
+  /// Overrides the app run's update check (tests).
+  final AppUpdates? updates;
 
   final Future<void> Function()? onExamplesChanged;
 
@@ -221,6 +226,16 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: _downloadGuide,
             ),
           ],
+          const Divider(height: 48),
+          Text(
+            context.tr(kIsWeb ? 'App' : 'Updates'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          if (kIsWeb)
+            const AppDownloadTile()
+          else
+            UpdateSettingsSection(updates: widget.updates),
           const Divider(height: 48),
           Text(
             context.tr('Advanced settings'),
