@@ -481,6 +481,11 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                       ),
                       FilledButton.icon(
                         key: const ValueKey('pool-complete'),
+                        // The app theme stretches filled buttons; in this bar
+                        // it sits next to the count.
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                        ),
                         onPressed: _completeSelection,
                         icon: const Icon(Icons.edit_note),
                         label: Text(
@@ -678,6 +683,8 @@ class _EntryTile extends StatelessWidget {
     final question = entry.question;
     final subtitle = [
       context.tr(question.kindLabel),
+      if (question.category case final category? when category.isNotEmpty)
+        category,
       if (entry.difficulty case final difficulty?)
         context.tr(difficulty.labelKey),
       if (entry.tags.isNotEmpty) entry.tags.join(', '),
