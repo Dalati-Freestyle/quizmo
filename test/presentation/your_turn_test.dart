@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/settings/vibration_settings.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
 import 'package:quizmo/presentation/player/player_page.dart';
@@ -125,6 +126,22 @@ void main() {
       await show(tester, playing(startedAt: 2));
       expect(notice, findsOneWidget);
       expect(haptics, hasLength(2));
+      await tester.pump(YourTurnSignal.duration);
+    });
+
+    testWidgets('"Aus" shows the notice without vibrating (#84)', (
+      tester,
+    ) async {
+      final settings = VibrationSettings();
+      VibrationSettings.useSettings(settings);
+      addTearDown(() => VibrationSettings.useSettings(VibrationSettings()));
+      await tester.runAsync(() => settings.save(VibrationStrength.off));
+      await show(tester, playing(startedAt: 7));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      expect(notice, findsOneWidget);
+      expect(haptics, isEmpty);
       await tester.pump(YourTurnSignal.duration);
     });
 

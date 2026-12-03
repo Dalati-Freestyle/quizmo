@@ -1,12 +1,15 @@
 /// The player shell: join form and live game view in one route.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
+import '../settings/vibration_settings.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -38,6 +41,7 @@ import 'questions/new_question_views.dart';
 import 'your_turn.dart';
 import '../common/question_media_view.dart';
 import '../common/question_result_view.dart';
+import '../common/revealed_solution.dart';
 import '../common/snowflake_result_view.dart';
 import '../common/quiz_review_view.dart';
 import '../common/round_countdown.dart';
@@ -132,7 +136,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             actions: [
               const SettingsButton(hostSettings: false),
               if (state.game?.teams[state.me?.teamId] case final team?
-                  when state.isConnected)
+                  when state.isConnected && state.game!.allowTeamRename)
                 IconButton(
                   tooltip: context.tr("Team umbenennen: {0}", [team.name]),
                   icon: const Icon(Icons.drive_file_rename_outline),
@@ -302,7 +306,7 @@ class _JoinFormState extends State<_JoinForm> {
     final uri = Uri.parse(_hostController.text.trim());
     await context.read<PlayerSessionCubit>().connect(
       baseUri: uri,
-      name: _nameController.text.trim(),
+      name: cleanDisplayName(_nameController.text),
       lobbyOnly: true,
     );
   }
@@ -377,9 +381,13 @@ class _JoinFormState extends State<_JoinForm> {
                     labelText: context.tr("Your name"),
                     prefixIcon: Icon(Icons.badge_outlined),
                   ),
+                  maxLength: maxDisplayNameLength,
                   validator: (value) => (value?.trim().isEmpty ?? true)
                       ? context.tr("Pick a name")
-                      : null,
+                      : switch (displayNameProblem(cleanDisplayName(value!))) {
+                          final problem? => context.tr(problem.message),
+                          null => null,
+                        },
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),
@@ -441,42 +449,46 @@ class _GameBoard extends StatelessWidget {
             null;
 
     final stage = LayoutBuilder(
-      builder: (context, constraints) => Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: constraints.maxHeight < 160 ? 0 : 20,
-        ),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: _hasVisualMedia(game) ? 900 : 560,
-            ),
-            // The countdown floats above the question: on a phone the answers
-            // often need scrolling, and the clock must stay in sight.
-            child: Stack(
-              children: [
-                SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      top: timed ? RoundCountdown.floatingHeight : 0,
-                    ),
-                    child: _QuestionStage(state: state),
-                  ),
-                ),
-                if (game != null)
-                  PositionedDirectional(
-                    top: 0,
-                    end: 0,
-                    child: RoundCountdown(
-                      game: game,
-                      floating: true,
-                      hostNowMicros: context
-                          .read<PlayerSessionCubit>()
-                          .hostNowMicros,
+      builder: (context, constraints) => _withBuzzerDock(
+        context,
+        constraints,
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: constraints.maxHeight < 160 ? 0 : 20,
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: _hasVisualMedia(game) ? 900 : 560,
+              ),
+              // The countdown floats above the question: on a phone the answers
+              // often need scrolling, and the clock must stay in sight.
+              child: Stack(
+                children: [
+                  SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: timed ? RoundCountdown.floatingHeight : 0,
+                      ),
+                      child: _QuestionStage(state: state),
                     ),
                   ),
-              ],
+                  if (game != null)
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: RoundCountdown(
+                        game: game,
+                        floating: true,
+                        hostNowMicros: context
+                            .read<PlayerSessionCubit>()
+                            .hostNowMicros,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -541,6 +553,80 @@ class _GameBoard extends StatelessWidget {
       ],
     );
   }
+}
+
+extension on _GameBoard {
+  /// Pins the buzzer of an open buzzer question outside the scrolling
+  /// [content] (#58): below it in portrait, beside it in landscape, so it is
+  /// always on screen whatever the text and media above it need.
+  Widget _withBuzzerDock(
+    BuildContext context,
+    BoxConstraints constraints,
+    Widget content,
+  ) {
+    final game = state.game;
+    if (game == null || !buzzerDocked(state)) return content;
+    final side = constraints.maxWidth > constraints.maxHeight * 1.2;
+    final dock = BuzzerDock(
+      edge: BuzzerDock.edgeFor(constraints.biggest, side: side),
+      beside: side,
+      pad: BuzzerPad(
+        round: game.round,
+        playerId: state.playerId,
+        hasBuzzed: state.hasBuzzed,
+        onBuzz: context.read<PlayerSessionCubit>().buzz,
+        enabled:
+            state.isConnected &&
+            state.mayAnswerQuestion &&
+            (game.poker == null || state.mayAnswerPoker),
+      ),
+    );
+    if (!side) {
+      // Portrait (phones): the thumb zone at the bottom.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: content),
+          dock,
+        ],
+      );
+    }
+    // Landscape is used with a mouse: the buzzer stands right next to the
+    // question, in the same centred column, not at the far edge.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: (_hasVisualMedia(game) ? 900 : 560) + 40 + dock.width,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: content),
+            dock,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Whether the buzzer of the question on stage sits in the [BuzzerDock]
+/// instead of the scrolling question: while a buzzer question is open on
+/// stage, not during a slide, poker betting or after the reveal.
+bool buzzerDocked(PlayerSessionState state) {
+  final game = state.game;
+  final question = state.question;
+  if (game == null || question is! BuzzerQuestion) return false;
+  if (state.roundStatus == RoundStatus.revealed) return false;
+  if (game.showFinalReview || game.showsSlide) return false;
+  if (game.poker case final poker? when poker.betting || poker.questionHidden) {
+    return false;
+  }
+  if (game.resultsHidden && game.completedQuestionIds.contains(question.id)) {
+    return false;
+  }
+  return true;
 }
 
 /// Everything a joined player sees: submission status, the device test of
@@ -924,6 +1010,7 @@ class _QuestionStage extends StatelessWidget {
         ),
       ),
       BuzzerQuestion() => BuzzerQuestionView(
+        showButton: !buzzerDocked(state),
         enabled: state.isConnected && state.mayAnswerQuestion,
         question: question,
         round: state.game?.round ?? RoundState.idle,
@@ -1044,12 +1131,10 @@ class _QuestionStage extends StatelessWidget {
                   LocationResultView(game: state.game!, question: location)
                 else if (question is! MultipleChoiceQuestion &&
                     question is! BuzzerQuestion)
-                  Text(
-                    context.tr("Lösung: {0}", [
-                      question is TrueFalseQuestion
-                          ? context.tr(question.solutionLabel)
-                          : question.solutionLabel,
-                    ]),
+                  RevealedSolution(
+                    label: question is TrueFalseQuestion
+                        ? context.tr(question.solutionLabel)
+                        : question.solutionLabel,
                   ),
                 if (visible.solution)
                   QuestionMediaView(
@@ -1495,7 +1580,11 @@ class _PokerWagerViewState extends State<PokerWagerView> {
             question.prompt,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          QuestionResultView(question: question, game: state.game!),
+          QuestionResultView(
+            question: question,
+            game: state.game!,
+            highlightPlayerId: state.playerId,
+          ),
           if (question.media.isNotEmpty)
             QuestionMediaView(
               media: question.media,
@@ -1611,8 +1700,21 @@ class DeviceCheckBanner extends StatelessWidget {
             const SizedBox(height: 8),
             Listener(
               key: const ValueKey('device-check-tap'),
-              onPointerDown: (_) =>
-                  context.read<PlayerSessionCubit>().confirmDeviceCheck(),
+              onPointerDown: (_) {
+                context.read<PlayerSessionCubit>().confirmDeviceCheck();
+                // The tap also unlocks and tests the vibration (#84).
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final tr = context.tr;
+                unawaited(
+                  VibrationSettings.instance.signal().then((result) {
+                    if (vibrationProblem(result) case final problem?) {
+                      messenger?.showSnackBar(
+                        SnackBar(content: Text(tr(problem))),
+                      );
+                    }
+                  }),
+                );
+              },
               child: FilledButton.icon(
                 onPressed: () {},
                 icon: const Icon(Icons.touch_app),

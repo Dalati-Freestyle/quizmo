@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../../core/engine/answer_evaluation.dart';
 import '../../core/engine/geo.dart';
 import '../../core/models/models.dart';
+import 'revealed_solution.dart';
 import 'snowflake_result_view.dart';
 
 class QuestionResultView extends StatelessWidget {
@@ -13,11 +14,15 @@ class QuestionResultView extends StatelessWidget {
     required this.game,
     this.host = false,
     this.tv = false,
+    this.highlightPlayerId,
     super.key,
   });
   final Question question;
   final GameState game;
   final bool host;
+
+  /// The player whose own answer stands out in the list (player devices).
+  final String? highlightPlayerId;
 
   /// On the TV the instruction replaces the kind, and lists are mixed so
   /// that they never look like the solution.
@@ -100,31 +105,33 @@ class QuestionResultView extends StatelessWidget {
           SnowflakeResultView(game: game, maxGroups: host ? 50 : 8),
         ] else if (host || revealed) ...[
           const SizedBox(height: 12),
-          Text(
-            context.tr("Lösung: {0}", [
-              question is TrueFalseQuestion
-                  ? context.tr(question.solutionLabel)
-                  : question.solutionLabel,
-            ]),
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          // The solution stands apart from the answers (#56).
+          RevealedSolution(
+            label: question is TrueFalseQuestion
+                ? context.tr(question.solutionLabel)
+                : question.solutionLabel,
+            fontSize: 26,
           ),
-          for (final answer in game.round.answers.values.take(
-            host ? 50 : 8,
-          )) ...[
+          if (game.round.answers.isNotEmpty) ...[
+            const SizedBox(height: 16),
             Text(
-              '${game.players[answer.playerId]?.name ?? answer.playerId}: ${answerLabel(answer, question, context: context)}',
-              style: const TextStyle(fontSize: 22),
+              context.tr('Antworten'),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
             ),
-            if (revealed && question.requiresManualGrading)
-              Text(
-                context.tr(
-                  game.round.answerVerdicts[answer.playerId] == 1
-                      ? 'Richtig'
-                      : 'Wrong',
-                ),
-                style: const TextStyle(fontSize: 22),
-              ),
+            const Divider(height: 8),
           ],
+          for (final answer in _ownFirst(
+            game.round.answers.values,
+          ).take(host ? 50 : 8))
+            RevealedAnswerRow(
+              name: game.players[answer.playerId]?.name ?? answer.playerId,
+              answer: answerLabel(answer, question, context: context),
+              // Verdicts are public only with the reveal.
+              verdict: revealed
+                  ? AnswerVerdict.of(game.round.accuracyFor(answer))
+                  : null,
+              own: answer.playerId == highlightPlayerId,
+            ),
         ],
         const SizedBox(height: 12),
         Text(
@@ -134,6 +141,14 @@ class QuestionResultView extends StatelessWidget {
       ],
     );
   }
+}
+
+extension on QuestionResultView {
+  /// The own answer first, so it is never cut off by the row limit.
+  Iterable<AnswerSubmission> _ownFirst(Iterable<AnswerSubmission> answers) => [
+    ...answers.where((a) => a.playerId == highlightPlayerId),
+    ...answers.where((a) => a.playerId != highlightPlayerId),
+  ];
 }
 
 /// "3 / 5 Antworten", or "3 / 3 Teams" when every team counts as one

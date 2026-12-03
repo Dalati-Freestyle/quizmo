@@ -15,6 +15,7 @@ import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import 'question_editor.dart';
 import 'quiz_editor_cubit.dart';
+import '../pool/question_pool_page.dart';
 
 const double _kRowLabelWidth = 92;
 const double _kCellWidth = 172;
@@ -247,6 +248,13 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
             ),
           ),
           actions: [
+            // Every pool question fits every cell (#4).
+            TextButton.icon(
+              key: const ValueKey('cell-from-pool'),
+              onPressed: () => Navigator.of(dialogContext).pop(_fromPool),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: Text(context.tr("Aus dem Fragenpool")),
+            ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(context.tr("Cancel")),
@@ -261,8 +269,24 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
         ),
       ),
     );
+    if (identical(template, _fromPool)) {
+      if (!context.mounted) return null;
+      final chosen = await pickFromQuestionPool(context);
+      if (chosen.isEmpty) return null;
+      // One question per cell: the first chosen one.
+      return QuestionPool.copiesForQuiz(chosen.take(1), {
+        for (final question in quiz.questions) question.id,
+      }, createId: createId).single;
+    }
     return template?.create(createId());
   }
+
+  /// Marks the choice "from the question pool" in the template dialog.
+  static final _fromPool = QuestionTemplate(
+    label: 'pool',
+    icon: Icons.inventory_2_outlined,
+    create: (id) => throw UnsupportedError('Picked from the pool'),
+  );
 }
 
 /// Scrolls a board that is wider than the panel sideways.

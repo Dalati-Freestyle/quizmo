@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import '../../core/models/game_protocol.dart';
 import '../l10n/app_localizations.dart';
 import '../common/elimination_label.dart';
+import '../common/score_progress_chart.dart';
+import '../../core/models/score_chart.dart';
 
 /// Final standings for the 1920×1080 TV canvas.
 ///
@@ -130,13 +132,38 @@ class _TvFinalStageState extends State<TvFinalStage> {
       ),
     );
     final review = widget.review;
-    if (review == null) return standings;
+    final hasChart =
+        protocol.progress.isNotEmpty &&
+        ScoreChartWindow.phaseCount(protocol.progress) > 1;
+    final chart = hasChart
+        ? Container(
+            key: const ValueKey('tv-final-chart'),
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(36),
+            ),
+            child: ScoreProgressChart(protocol: protocol, large: true),
+          )
+        : null;
+    if (review == null && chart == null) return standings;
+    // With the solution overview the right side alternates between it and
+    // the chart; both keep their state while hidden.
+    final showChart = chart != null && (review == null || _page.isOdd);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: standings),
         const SizedBox(width: 40),
-        Expanded(child: review),
+        Expanded(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (review != null) Offstage(offstage: showChart, child: review),
+              if (chart != null) Offstage(offstage: !showChart, child: chart),
+            ],
+          ),
+        ),
       ],
     );
   }

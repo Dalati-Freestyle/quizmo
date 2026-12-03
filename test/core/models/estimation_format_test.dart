@@ -40,8 +40,9 @@ void main() {
     for (final invalid in [
       '33:75',
       'abc',
-      '33',
       '33:5',
+      '1.2.3',
+      '12a',
       '1:02:03',
       '',
       ':30',
@@ -54,6 +55,21 @@ void main() {
     expect(time.format(62.5), '1:02.5');
     expect(time.format(59.9999), '1:00');
     expect(time.format(-12), '-0:12');
+  });
+
+  test('a plain number in a time format counts as seconds', () {
+    expect(time.parse('2323'), 2323);
+    expect(time.format(time.parse('2323')!), '38:43');
+    expect(time.parse('90'), 90);
+    expect(time.parse(' 33 '), 33);
+    expect(time.parse('-12'), -12);
+    expect(time.parse('62,5'), 62.5);
+    expect(hours.parse('3723'), 3723);
+    expect(time.readBack('2323'), '38:43');
+    expect(hours.readBack('3723'), '1:02:03');
+    expect(time.readBack('38:43'), isNull);
+    expect(time.readBack('abc'), isNull);
+    expect(number.readBack('2323'), isNull);
   });
 
   test('h:mm:ss reads and writes seconds', () {

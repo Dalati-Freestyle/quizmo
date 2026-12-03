@@ -48,6 +48,9 @@ enum EstimationValueFormat {
       final value = double.tryParse(trimmed);
       return value != null && value.isFinite ? value : null;
     }
+    // A plain number in a time format counts as seconds (#64): `90` is
+    // 1:30, `2323` is 38:43. Typing a colon is awkward on phones.
+    if (_seconds.hasMatch(trimmed)) return double.parse(trimmed);
     final match = (this == minutesSeconds ? _minutesSeconds : _hoursMinutes)
         .firstMatch(trimmed);
     if (match == null) return null;
@@ -61,6 +64,14 @@ enum EstimationValueFormat {
     if (this == hoursMinutesSeconds && minutes >= 60) return null;
     final total = hours * 3600 + minutes * 60 + seconds;
     return negative ? -total : total;
+  }
+
+  /// How [text] is read when that is not obvious: a plain number in a time
+  /// format shows its time (`2323` → `38:43`); otherwise `null`.
+  String? readBack(String text) {
+    if (!isTime || text.contains(':')) return null;
+    final value = parse(text);
+    return value == null ? null : format(value);
   }
 
   /// [value] written in this format: `33:58` for 2038 seconds.
@@ -89,6 +100,7 @@ enum EstimationValueFormat {
     return '${delta < 0 ? '-' : '+'}$text';
   }
 
+  static final _seconds = RegExp(r'^[-+]?\d{1,9}(?:\.\d{1,3})?$');
   static final _minutesSeconds = RegExp(
     r'^(?<sign>[-+])?(?<minutes>\d{1,6}):(?<seconds>\d{2}(?:\.\d{1,3})?)$',
   );

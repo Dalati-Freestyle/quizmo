@@ -151,7 +151,7 @@ jobs:
           done
           trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-          flutter build apk --release --build-name="$APP_VERSION" --build-number="$APP_BUILD"
+          flutter build apk --release --build-name="$APP_VERSION" --build-number="$APP_BUILD" --dart-define=QUIZMO_CHANNEL="$QUIZMO_RELEASE_CHANNEL"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/quizmo-$RELEASE_VERSION-android.apk"
       - uses: actions/upload-artifact@v4
@@ -183,8 +183,9 @@ jobs:
         env:
           APP_VERSION: ${{ needs.version.outputs.name }}
           APP_BUILD: ${{ needs.version.outputs.build }}
+          QUIZMO_CHANNEL: ${{ needs.version.outputs.beta == 'true' && 'beta' || 'production' }}
         run: |
-          flutter build windows --release --build-name=$env:APP_VERSION --build-number=$env:APP_BUILD
+          flutter build windows --release --build-name=$env:APP_VERSION --build-number=$env:APP_BUILD --dart-define=QUIZMO_CHANNEL=$env:QUIZMO_CHANNEL
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
       - name: Package installer and portable app
         env:
@@ -319,6 +320,7 @@ jobs:
           CONTAINER_IMAGE: ${{ steps.container.outputs.image }}
           BETA: ${{ needs.version.outputs.beta }}
           CHANNEL: ${{ needs.version.outputs.beta == 'true' && 'beta' || 'latest' }}
+          APP_BUILD: ${{ needs.version.outputs.build }}
         run: |
           set -euo pipefail
           (cd dist && sha256sum *.exe *.zip *.apk *.tar.gz > SHA256SUMS.txt)
@@ -327,5 +329,5 @@ jobs:
           gh release create "$RELEASE_TAG" dist/* \
             --draft --target "$GITHUB_SHA" --title "Quizmo $RELEASE_TAG" --generate-notes \
             "${flags[@]}" \
-            --notes "Downloads: Windows x64 Setup, Windows portable ZIP, self-signed Android APK, Linux amd64 Docker image archive and Docker deployment ZIP. Container: $CONTAINER_IMAGE (also available with tag $CHANNEL). Verify downloads with SHA256SUMS.txt. The Windows installer is not code-signed; SmartScreen may warn. See the deployment ZIP README for Docker setup."
+            --notes "Downloads: Windows x64 Setup, Windows portable ZIP, self-signed Android APK, Linux amd64 Docker image archive and Docker deployment ZIP. Container: $CONTAINER_IMAGE (also available with tag $CHANNEL). Verify downloads with SHA256SUMS.txt. The Windows installer is not code-signed; SmartScreen may warn. See the deployment ZIP README for Docker setup. <!-- quizmo-build: $APP_BUILD -->"
           gh release edit "$RELEASE_TAG" --draft=false "${flags[@]}"

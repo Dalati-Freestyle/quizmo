@@ -16,6 +16,7 @@ import 'poker.dart';
 import 'question.dart';
 import 'round.dart';
 import 'report_round.dart';
+import 'roster_change.dart';
 import 'quiz_format.dart';
 import 'score.dart';
 import 'snowflake.dart';
@@ -112,6 +113,9 @@ final class GameState extends Equatable {
     this.snowflake,
     this.verbalAnswers = false,
     this.categorySlides = false,
+    this.allowTeamRename = true,
+    this.allowTeamCreation = true,
+    this.rosterLog = const [],
     this.hostTimeMicros = 0,
     this.tvMediaPaused = false,
     this.tvMediaRevision = 0,
@@ -193,6 +197,11 @@ final class GameState extends Equatable {
     },
     verbalAnswers: json.readBool('verbalAnswers', orElse: false),
     categorySlides: json.readBool('categorySlides', orElse: false),
+    allowTeamRename: json.readBool('allowTeamRename', orElse: true),
+    allowTeamCreation: json.readBool('allowTeamCreation', orElse: true),
+    rosterLog: json['rosterLog'] == null
+        ? const []
+        : json.readList('rosterLog', RosterChange.fromJson),
     hostTimeMicros: json.readInt('hostTimeMicros'),
     tvMediaPaused: json.readBool('tvMediaPaused', orElse: false),
     tvMediaRevision: json['tvMediaRevision'] == null
@@ -308,6 +317,62 @@ final class GameState extends Equatable {
   /// before the question is revealed. Questions without such a slide start
   /// as before.
   final bool categorySlides;
+
+  /// Host setting (#78): whether team members may rename their team. The
+  /// host may always rename.
+  final bool allowTeamRename;
+
+  /// Host setting (#78): whether players may create a team when they join.
+  /// The host may always create teams.
+  final bool allowTeamCreation;
+
+  /// Renamed, created, removed and merged teams and renamed players, oldest
+  /// first. Host-only; the final protocol lists it.
+  final List<RosterChange> rosterLog;
+
+  /// The final name of team [id]: its current name, or the last one it had
+  /// before it was removed or merged away (`rosterLog`).
+  String? finalTeamName(String? id) {
+    if (id == null) return null;
+    if (teams[id] case final team?) return team.name;
+    for (final change in rosterLog.reversed) {
+      if (change.subjectId != id) continue;
+      return switch (change.kind) {
+        RosterChangeKind.teamRemoved ||
+        RosterChangeKind.teamsMerged => change.before,
+        RosterChangeKind.teamRenamed ||
+        RosterChangeKind.teamCreated => change.after,
+        RosterChangeKind.playerRenamed ||
+        RosterChangeKind.teamRecolored => null,
+      };
+    }
+    return null;
+  }
+
+  /// Least time between two renames of a team by its members.
+  static const teamRenameInterval = Duration(seconds: 30);
+
+  /// Why the members of [teamId] may not rename it at [nowMicros], or `null`
+  /// when they may. The engine and the server ask the same question.
+  TeamRenameBlock? teamRenameBlock(String teamId, int nowMicros) {
+    if (!allowTeamRename) return TeamRenameBlock.disabled;
+    if (round.status == RoundStatus.acceptingAnswers) {
+      return TeamRenameBlock.answersOpen;
+    }
+    final last = rosterLog.lastWhere(
+      (change) => change.isPlayerRenameOf(teamId),
+      orElse: () => const RosterChange(
+        kind: RosterChangeKind.teamRenamed,
+        atHostMicros: -1,
+        subjectId: '',
+      ),
+    );
+    if (last.atHostMicros >= 0 &&
+        nowMicros - last.atHostMicros < teamRenameInterval.inMicroseconds) {
+      return TeamRenameBlock.tooSoon;
+    }
+    return null;
+  }
 
   /// The slide that introduces the category of [question], if any.
   InfoSlide? categorySlideFor(Question? question) =>
@@ -562,9 +627,13 @@ final class GameState extends Equatable {
     return teamId == null ? null : teams[teamId];
   }
 
-  /// Team totals derived from the player totals.
-  Map<String, int> get teamScores =>
-      poker?.chips ?? scores.teamTotals(players.values);
+  /// Team totals derived from the player totals. In Pokerchips the chips a
+  /// team owns, a stake that is still reserved included: standings never
+  /// move while teams bet, and a hidden stake (#81) cannot be read from them.
+  Map<String, int> get teamScores => switch (poker) {
+    final poker? => {for (final id in poker.chips.keys) id: poker.ownedBy(id)},
+    null => scores.teamTotals(players.values),
+  };
 
   /// Returns the question with [id], or `null` when it is not in the bank.
   Question? questionById(String id) {
@@ -601,6 +670,7 @@ final class GameState extends Equatable {
         : {for (final answer in onTurnAnswers) answer.playerId: answer};
     return copyWith(
       corrections: const [],
+      rosterLog: const [],
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
@@ -609,7 +679,7 @@ final class GameState extends Equatable {
           ? totalQuestionCount
           : questionBank.length,
       jeopardy: jeopardy?.redacted(),
-      poker: resultsHidden ? poker?.copyWith(eliminations: const {}) : poker,
+      poker: pokerForGuests(),
       scores: resultsHidden ? const ScoreState() : scores,
       roundHistory: showFinalReview
           ? [
@@ -651,6 +721,31 @@ final class GameState extends Equatable {
     );
   }
 
+  /// The poker state a guest of [viewerTeamId] may receive (`null`: TV and
+  /// everybody else): stakes of other teams stay hidden as long as
+  /// [PokerState.stakeVisibility] says so (#81).
+  PokerState? pokerForGuests([String? viewerTeamId]) =>
+      (resultsHidden ? poker?.copyWith(eliminations: const {}) : poker)
+          ?.forGuests(
+            viewerTeamId: viewerTeamId,
+            // A team that aimed a joker at another one learns the stake it
+            // forced on it (#81).
+            alsoVisible: {
+              if (viewerTeamId != null)
+                for (final play in jokers?.plays ?? const <JokerPlay>[])
+                  if (play.teamId == viewerTeamId) ?play.targetTeamId,
+            },
+            resolved: round.status == RoundStatus.revealed && !resultsHidden,
+          );
+
+  /// [guest] (a public guest snapshot of this state) with the poker view of
+  /// [playerId]'s team, which sees its own stake.
+  GameState personalizedFor(GameState guest, String? playerId) {
+    final teamId = players[playerId]?.teamId;
+    if (poker == null || teamId == null) return guest;
+    return guest.copyWith(poker: pokerForGuests(teamId));
+  }
+
   /// Returns a copy with the given fields replaced.
   GameState copyWith({
     GameMode? mode,
@@ -684,10 +779,16 @@ final class GameState extends Equatable {
     Object? protocol = _unset,
     bool? verbalAnswers,
     bool? categorySlides,
+    bool? allowTeamRename,
+    bool? allowTeamCreation,
+    List<RosterChange>? rosterLog,
   }) => GameState(
     snowflake: snowflake,
     verbalAnswers: verbalAnswers ?? this.verbalAnswers,
     categorySlides: categorySlides ?? this.categorySlides,
+    allowTeamRename: allowTeamRename ?? this.allowTeamRename,
+    allowTeamCreation: allowTeamCreation ?? this.allowTeamCreation,
+    rosterLog: rosterLog ?? this.rosterLog,
     protocol: identical(protocol, _unset)
         ? this.protocol
         : protocol as GameProtocol?,
@@ -754,6 +855,10 @@ final class GameState extends Equatable {
     if (snowflake != null) 'snowflake': snowflake!.name,
     if (verbalAnswers) 'verbalAnswers': true,
     if (categorySlides) 'categorySlides': true,
+    if (!allowTeamRename) 'allowTeamRename': false,
+    if (!allowTeamCreation) 'allowTeamCreation': false,
+    if (rosterLog.isNotEmpty)
+      'rosterLog': rosterLog.map((change) => change.toJson()).toList(),
     'hostTimeMicros': hostTimeMicros,
     'tvMediaPaused': tvMediaPaused,
     'tvMediaRevision': tvMediaRevision,
@@ -790,6 +895,9 @@ final class GameState extends Equatable {
     snowflake,
     verbalAnswers,
     categorySlides,
+    allowTeamRename,
+    allowTeamCreation,
+    rosterLog,
     hostTimeMicros,
     tvMediaPaused,
     tvMediaRevision,
@@ -805,6 +913,33 @@ final class GameState extends Equatable {
     reportRounds,
     protocol,
   ];
+}
+
+/// Why a team may not rename itself right now.
+enum TeamRenameBlock {
+  /// The host switched renaming off.
+  disabled,
+
+  /// Answers are open; names stay stable during a question.
+  answersOpen,
+
+  /// The team renamed itself less than [GameState.teamRenameInterval] ago.
+  tooSoon;
+
+  /// Error code sent to the player.
+  String get code => switch (this) {
+    disabled => 'renameDisabled',
+    answersOpen => 'renameDuringAnswers',
+    tooSoon => 'renameTooSoon',
+  };
+
+  /// Message shown to the player (German source text).
+  String get message => switch (this) {
+    disabled => 'Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.',
+    answersOpen =>
+      'Während Antworten offen sind, kann das Team nicht umbenannt werden.',
+    tooSoon => 'Euer Team wurde gerade erst umbenannt. Bitte kurz warten.',
+  };
 }
 
 /// A jump of the host to [positionMicros] in the medium [mediaKey] (the

@@ -24,6 +24,8 @@ import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
 import 'layout/dashboard_layout.dart';
 import 'session_report_panel.dart';
+import 'team_admin.dart';
+import 'admission_request_host.dart';
 import 'grading_dialog.dart';
 import 'tv_preview_panel.dart';
 
@@ -182,6 +184,48 @@ Map<DashboardSection, Widget> buildGameSections(
                     : context.tr("Antwortphase"),
               ]),
             ),
+            const SizedBox(height: 16),
+            // Who sees the stakes of the other teams (#81).
+            DropdownButtonFormField<StakeVisibility>(
+              key: const ValueKey('stake-visibility'),
+              initialValue: poker.stakeVisibility,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: context.tr("Einsätze sichtbar für"),
+              ),
+              items: [
+                for (final visibility in StakeVisibility.values)
+                  DropdownMenuItem(
+                    value: visibility,
+                    child: Text(
+                      context.tr(switch (visibility) {
+                        StakeVisibility.hostOnly =>
+                          "Nur Spielleiter (bis zum Aufdecken)",
+                        StakeVisibility.afterClose =>
+                          "Alle, sobald die Einsätze geschlossen sind",
+                        StakeVisibility.always => "Alle, sofort",
+                      }),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) engine.add(SetStakeVisibilityEvent(value));
+              },
+            ),
+            if (game.round.question != null &&
+                game.round.status != RoundStatus.revealed &&
+                !poker.stakesPublic(resolved: false) &&
+                poker.wagers.isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('reveal-stakes'),
+                  onPressed: () => engine.add(const RevealStakesEvent()),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: Text(context.tr("Einsätze aufdecken")),
+                ),
+              ),
             if (poker.minStake > 0 || poker.maxStake != null)
               Text(
                 context.tr("Einsatz pro Frage: {0}–{1} Chips", [
@@ -339,6 +383,37 @@ Map<DashboardSection, Widget> buildGameSections(
       ),
       onAssignTeam: (playerId, teamId) =>
           engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
+      teamAdmin: TeamAdminActions(
+        undoable: engine.undoableRosterChange,
+        onUndo: () => engine.add(const UndoRosterChangeEvent()),
+        canRestructure:
+            engineState.canStartRound &&
+            game.jeopardy?.pendingPickQuestionId == null &&
+            game.jeopardy?.pendingDailyDoubleId == null &&
+            !(game.poker?.betting ?? false),
+        onCreateTeam: (name) => engine.add(CreateTeamEvent(name)),
+        onRenameTeam: (teamId, name) =>
+            engine.add(AdminRenameTeamEvent(teamId: teamId, name: name)),
+        onRecolorTeam: (teamId, color) =>
+            engine.add(RecolorTeamEvent(teamId: teamId, color: color)),
+        onRemoveTeam: (teamId, moveTo) =>
+            engine.add(RemoveTeamEvent(teamId, moveToTeamId: moveTo)),
+        onMergeTeams: (source, target, add) => engine.add(
+          MergeTeamsEvent(
+            sourceTeamId: source,
+            targetTeamId: target,
+            addScores: add,
+          ),
+        ),
+        onRenamePlayer: (playerId, name) =>
+            engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
+      ),
+      onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
+        SetTeamPolicyEvent(
+          allowTeamRename: allowTeamRename,
+          allowTeamCreation: allowTeamCreation,
+        ),
+      ),
     ),
   };
 }
@@ -415,7 +490,10 @@ class JeopardyPickConfirmation extends StatelessWidget {
           }
         },
         // The grading pop-up never overlaps a pick: a pick needs an idle round.
-        child: GradingHost(engine: engine, child: child),
+        child: AdmissionRequestHost(
+          access: engine.access,
+          child: GradingHost(engine: engine, child: child),
+        ),
       );
 }
 

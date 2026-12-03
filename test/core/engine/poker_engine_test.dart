@@ -58,7 +58,8 @@ void main() {
     () async {
       await wager('p1', 20);
       await wager('p2', 30);
-      expect(engine.state.game.teamScores, {'a': 80, 'b': 70});
+      expect(engine.state.game.poker!.chips, {'a': 80, 'b': 70});
+      expect(engine.state.game.teamScores, {'a': 100, 'b': 100});
       await answer('p1', true);
       expect(engine.state.game.round.answers, isEmpty);
       await send(const OpenPokerAnswersEvent());
@@ -83,14 +84,15 @@ void main() {
       expect(engine.state.game.poker!.wagers, isEmpty);
       await wager('p1', 100);
       await wager('p3', 1);
-      expect(engine.state.game.teamScores['a'], 99);
+      expect(engine.state.game.poker!.chips['a'], 99);
       expect(engine.state.game.poker!.wagers['a'], 1);
       await wager('p1', 101);
       expect(engine.state.game.poker!.wagers['a'], 1);
       await wager('p1', 0);
-      expect(engine.state.game.teamScores['a'], 100);
+      expect(engine.state.game.poker!.chips['a'], 100);
       await wager('p1', 100);
-      expect(engine.state.game.teamScores['a'], 0);
+      expect(engine.state.game.poker!.chips['a'], 0);
+      expect(engine.state.game.teamScores['a'], 100);
       expect(engine.state.game.poker!.wagers['a'], 100);
       await send(const OpenPokerAnswersEvent());
       await wager('p2', 10);
@@ -121,7 +123,10 @@ void main() {
       final snapshot = GameState.fromJson(
         engine.state.game.redactedForPlayers().toJson(),
       );
-      expect(snapshot.poker, engine.state.game.poker);
+      // Stakes are hidden from guests by default (#81).
+      expect(snapshot.poker, engine.state.game.pokerForGuests());
+      expect(snapshot.poker!.wagers, isEmpty);
+      expect(snapshot.poker!.chips, {'a': 100, 'b': 100});
       expect(snapshot.round.answers, isEmpty);
       expect(
         (snapshot.round.question as TrueFalseQuestion).correctAnswer,

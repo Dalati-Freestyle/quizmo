@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/common/revealed_solution.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/quizmaster/grading_dialog.dart';
@@ -286,6 +287,8 @@ void main() {
     expect(find.textContaining('Empfehlung'), findsNothing);
     expect(find.textContaining('Lösung:'), findsNothing);
     expect(find.text('Richtig'), findsNothing);
+    expect(find.byType(RevealedSolution), findsNothing);
+    expect(find.byKey(const ValueKey('verdict-correct')), findsNothing);
     final revealed = game
         .copyWith(round: game.round.copyWith(status: RoundStatus.revealed))
         .redactedForPlayers();
@@ -299,8 +302,15 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Richtig'), findsOneWidget);
-    expect(find.text('Lösung: Berlin'), findsOneWidget);
+    expect(find.byKey(const ValueKey('verdict-correct')), findsOneWidget);
+    expect(find.byTooltip('Richtig'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(RevealedSolution),
+        matching: find.text('Berlin'),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('Empfehlung'), findsNothing);
   });
 }

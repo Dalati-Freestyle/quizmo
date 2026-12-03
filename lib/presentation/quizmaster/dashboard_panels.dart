@@ -23,6 +23,7 @@ import '../common/jeopardy_board_view.dart';
 import 'host_server_cubit.dart';
 import 'round_info_cards.dart';
 import 'grading_dialog.dart';
+import 'team_admin.dart';
 import '../common/media_playback.dart';
 import '../common/quiz_markdown.dart';
 
@@ -395,12 +396,21 @@ class PlayersPanel extends StatelessWidget {
     this.onBan,
     this.onMerge,
     this.onSetOrder,
+    this.onSetTeamPolicy,
+    this.teamAdmin,
     this.connectionsAvailable = true,
     super.key,
   });
 
+  /// Team and player administration (#79); hidden when `null`.
+  final TeamAdminActions? teamAdmin;
+
   /// Current session snapshot.
   final GameState game;
+
+  /// Switches what players may do with teams (#78); hidden when `null`.
+  final void Function({bool? allowTeamRename, bool? allowTeamCreation})?
+  onSetTeamPolicy;
 
   /// Moves a player into a team, or clears the assignment with `null`.
   final void Function(String playerId, String? teamId) onAssignTeam;
@@ -436,27 +446,60 @@ class PlayersPanel extends StatelessWidget {
         connectionsAvailable ? game.connectedPlayers.length : 0,
       ]),
       icon: Icons.groups_outlined,
-      child: players.isEmpty
-          ? EmptyHint(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onSetTeamPolicy case final setPolicy?) ...[
+            SwitchListTile(
+              key: const ValueKey('allow-team-rename'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr("Teams dürfen ihren Namen ändern")),
+              subtitle: Text(
+                context.tr(
+                  "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.",
+                ),
+              ),
+              value: game.allowTeamRename,
+              onChanged: (value) => setPolicy(allowTeamRename: value),
+            ),
+            SwitchListTile(
+              key: const ValueKey('allow-team-creation'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr("Spieler dürfen neue Teams erstellen")),
+              value: game.allowTeamCreation,
+              onChanged: (value) => setPolicy(allowTeamCreation: value),
+            ),
+            const Divider(),
+          ],
+          if (teamAdmin case final admin?) ...[
+            TeamAdminList(game: game, actions: admin),
+            const Divider(),
+          ],
+          if (players.isEmpty)
+            EmptyHint(
               context.tr("Waiting for clients. Share the LAN address above."),
               icon: Icons.hourglass_empty,
             )
-          : Column(
+          else
+            Column(
               children: [
                 for (final player in players)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: connectionsAvailable && player.isConnected
-                                ? Colors.green
-                                : theme.colorScheme.outline,
-                          ),
+                        // Icon and colour, so the state never depends on
+                        // colour alone (#12); the text below repeats it.
+                        Icon(
+                          connectionsAvailable && player.isConnected
+                              ? Icons.wifi
+                              : Icons.wifi_off,
+                          size: 16,
+                          color: connectionsAvailable && player.isConnected
+                              ? Colors.green
+                              : theme.colorScheme.outline,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -514,8 +557,18 @@ class PlayersPanel extends StatelessWidget {
                         ),
                         PopupMenuButton<String>(
                           tooltip: context.tr("Spieler verwalten"),
-                          onSelected: (action) {
-                            if (action == 'kick') {
+                          onSelected: (action) async {
+                            if (action == 'rename') {
+                              final name = await showDisplayNameDialog(
+                                context,
+                                title: context.tr("Spieler umbenennen"),
+                                label: context.tr("Name"),
+                                initial: player.name,
+                              );
+                              if (name != null) {
+                                teamAdmin?.onRenamePlayer(player.id, name);
+                              }
+                            } else if (action == 'kick') {
                               onKick?.call(player.id);
                             } else if (action == 'ban') {
                               onBan?.call(player.id);
@@ -524,6 +577,11 @@ class PlayersPanel extends StatelessWidget {
                             }
                           },
                           itemBuilder: (_) => [
+                            if (teamAdmin != null)
+                              PopupMenuItem(
+                                value: 'rename',
+                                child: Text(context.tr("Umbenennen")),
+                              ),
                             if (onKick != null)
                               PopupMenuItem(
                                 value: 'kick',
@@ -557,6 +615,8 @@ class PlayersPanel extends StatelessWidget {
                   ),
               ],
             ),
+        ],
+      ),
     );
   }
 }

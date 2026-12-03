@@ -125,10 +125,12 @@ void main() {
   );
 
   test('an all-in is no elimination while the question runs', () async {
+    final before = order();
     await bet('q1', {'b': 100});
     expect(game().poker!.chips['b'], 0);
     expect(game().poker!.eliminations, isEmpty);
-    expect(order().last, '4b');
+    // The reserved stake still counts: standings do not move while betting.
+    expect(order(), before);
     engine.add(const FinishQuizEvent(early: true));
     await pumpEventQueue();
     expect(game().poker!.eliminations, isEmpty);

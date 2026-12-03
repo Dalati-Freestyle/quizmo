@@ -250,6 +250,22 @@ class _DashboardSectionGridState extends State<DashboardSectionGrid> {
                     settings: entry,
                     present: widget.sections.containsKey(entry.section),
                     onMove: (source) => _move(source, entry.section),
+                    onMoveUp: layout.sections.first == entry
+                        ? null
+                        : () => _move(
+                            entry.section,
+                            layout
+                                .sections[layout.sections.indexOf(entry) - 1]
+                                .section,
+                          ),
+                    onMoveDown: layout.sections.last == entry
+                        ? null
+                        : () => _move(
+                            layout
+                                .sections[layout.sections.indexOf(entry) + 1]
+                                .section,
+                            entry.section,
+                          ),
                     onColor: () => _pickColor(entry),
                     onToggleVisible: entry.section.required
                         ? null
@@ -348,12 +364,18 @@ class _EditableTile extends StatelessWidget {
     required this.onMove,
     required this.onColor,
     required this.onToggleVisible,
+    this.onMoveUp,
+    this.onMoveDown,
     super.key,
   });
 
   final DashboardSectionSettings settings;
   final bool present;
   final ValueChanged<DashboardSection> onMove;
+
+  /// Keyboard alternatives to dragging (#12).
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
   final VoidCallback onColor;
   final VoidCallback? onToggleVisible;
 
@@ -399,6 +421,20 @@ class _EditableTile extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+              IconButton(
+                key: ValueKey('edit-up-${section.name}'),
+                tooltip: context.tr('{0} nach vorne', [title]),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_upward, size: 18),
+                onPressed: onMoveUp,
+              ),
+              IconButton(
+                key: ValueKey('edit-down-${section.name}'),
+                tooltip: context.tr('{0} nach hinten', [title]),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_downward, size: 18),
+                onPressed: onMoveDown,
               ),
               IconButton(
                 key: ValueKey('edit-color-${section.name}'),

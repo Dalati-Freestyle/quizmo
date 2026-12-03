@@ -49,14 +49,18 @@ List<String> jokerPlayLines(BuildContext context, GameState game) {
           CreditJoker() => context.tr("{0} spielt den Kredit-Joker.", [
             team(play.teamId),
           ]),
-          ForcedStakeJoker() => context.tr(
-            "{0} greift {1} an: Zwangseinsatz {2} Chips.",
-            [
+          // The forced stake is the target's stake: hidden like every
+          // other stake unless this device may see it (#81).
+          ForcedStakeJoker() => switch (game.poker?.wagers[play.targetTeamId]) {
+            final stake? => context.tr(
+              "{0} greift {1} an: Zwangseinsatz {2} Chips.",
+              [team(play.teamId), team(play.targetTeamId), stake],
+            ),
+            null => context.tr("{0} greift {1} an: Zwangseinsatz.", [
               team(play.teamId),
               team(play.targetTeamId),
-              game.poker?.wagers[play.targetTeamId] ?? 0,
-            ],
-          ),
+            ]),
+          },
         },
   ];
 }

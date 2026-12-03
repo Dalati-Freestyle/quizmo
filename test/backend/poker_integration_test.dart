@@ -32,7 +32,7 @@ void main() {
         final bet = player.games.firstWhere((g) => g.poker!.wagers['a'] == 25);
         player.placePokerWager(questionId: 'q', wager: 25);
         expect(
-          (await bet.timeout(const Duration(seconds: 5))).teamScores['a'],
+          (await bet.timeout(const Duration(seconds: 5))).poker!.chips['a'],
           75,
         );
         final opened = player.games.firstWhere((g) => !g.poker!.betting);
@@ -63,6 +63,57 @@ void main() {
       }
     },
   );
+
+  test('stakes of other teams never reach players or TV (#81)', () async {
+    final engine = QuizEngineBloc(
+      questionBank: const [
+        TrueFalseQuestion(id: 'q', prompt: 'True?', correctAnswer: true),
+      ],
+      teams: const {
+        'a': Team(id: 'a', name: 'A'),
+        'b': Team(id: 'b', name: 'B'),
+      },
+      pokerStartingChips: 100,
+    );
+    final server = EmbeddedServer(engine: engine);
+    final endpoint = await server.start(port: 0);
+    final alice = QuizClient(baseUri: endpoint.loopbackUri);
+    final bob = QuizClient(baseUri: endpoint.loopbackUri);
+    final tv = QuizClient(baseUri: endpoint.loopbackUri);
+    try {
+      await alice.connect(name: 'Alice', teamId: 'a', handshakeProbes: 1);
+      await bob.connect(name: 'Bob', teamId: 'b', handshakeProbes: 1);
+      await tv.watch();
+      final started = alice.games.firstWhere((g) => g.poker?.betting ?? false);
+      engine.add(const StartRoundEvent('q'));
+      await started.timeout(const Duration(seconds: 5));
+      final own = alice.games.firstWhere((g) => g.poker!.wagers['a'] == 25);
+      final other = bob.games.firstWhere((g) => g.poker!.hasPlaced('a'));
+      final screen = tv.games.firstWhere((g) => g.poker!.hasPlaced('a'));
+      alice.placePokerWager(questionId: 'q', wager: 25);
+      expect(
+        (await own.timeout(const Duration(seconds: 5))).poker!.chips['a'],
+        75,
+      );
+      for (final game in [
+        await other.timeout(const Duration(seconds: 5)),
+        await screen.timeout(const Duration(seconds: 5)),
+      ]) {
+        expect(game.poker!.wagers, isEmpty);
+        expect(game.poker!.chips['a'], 100);
+      }
+      // Revealed by the host: everybody sees the stake.
+      final revealed = bob.games.firstWhere((g) => g.poker!.wagers['a'] == 25);
+      engine.add(const RevealStakesEvent());
+      await revealed.timeout(const Duration(seconds: 5));
+    } finally {
+      await alice.dispose();
+      await bob.dispose();
+      await tv.dispose();
+      await server.dispose();
+      await engine.close();
+    }
+  });
 
   test('wager wire message round-trips', () {
     const message = PokerWagerMessage(questionId: 'q', wager: 20);

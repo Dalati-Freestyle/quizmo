@@ -271,6 +271,127 @@ final class SetCategorySlidesEvent extends QuizEngineEvent {
   List<Object?> get props => [enabled];
 }
 
+/// Host setting (#78): whether teams may rename themselves and whether
+/// players may create teams when they join. `null` keeps a value.
+final class SetTeamPolicyEvent extends QuizEngineEvent {
+  const SetTeamPolicyEvent({this.allowTeamRename, this.allowTeamCreation});
+
+  final bool? allowTeamRename;
+  final bool? allowTeamCreation;
+
+  @override
+  List<Object?> get props => [allowTeamRename, allowTeamCreation];
+}
+
+/// The host renames a team (#79); unlike [RenameTeamEvent] never blocked by
+/// the team policy.
+final class AdminRenameTeamEvent extends QuizEngineEvent {
+  const AdminRenameTeamEvent({required this.teamId, required this.name});
+
+  final String teamId;
+  final String name;
+
+  @override
+  List<Object?> get props => [teamId, name];
+}
+
+/// The host gives a team another palette colour (#79).
+final class RecolorTeamEvent extends QuizEngineEvent {
+  const RecolorTeamEvent({required this.teamId, required this.color});
+
+  final String teamId;
+  final TeamColor color;
+
+  @override
+  List<Object?> get props => [teamId, color];
+}
+
+/// The host creates an empty team (#79). Pokerchips teams get the starting
+/// chips.
+final class CreateTeamEvent extends QuizEngineEvent {
+  const CreateTeamEvent(this.name, {this.teamId});
+
+  final String name;
+
+  /// Id of the new team; generated when `null`.
+  final String? teamId;
+
+  @override
+  List<Object?> get props => [name, teamId];
+}
+
+/// The host deletes a team between questions (#79). Its members move to
+/// [moveToTeamId] or play solo (not in Pokerchips, where everybody needs a
+/// team). Points, chips and jokers of the team are gone; played questions
+/// stay in the protocol.
+final class RemoveTeamEvent extends QuizEngineEvent {
+  const RemoveTeamEvent(this.teamId, {this.moveToTeamId});
+
+  final String teamId;
+  final String? moveToTeamId;
+
+  @override
+  List<Object?> get props => [teamId, moveToTeamId];
+}
+
+/// The host merges team [sourceTeamId] into [targetTeamId] between questions
+/// (#79): all members move to the target. With [addScores] the target gets
+/// the points (or chips) of both, otherwise it keeps its own.
+final class MergeTeamsEvent extends QuizEngineEvent {
+  const MergeTeamsEvent({
+    required this.sourceTeamId,
+    required this.targetTeamId,
+    this.addScores = true,
+  });
+
+  final String sourceTeamId;
+  final String targetTeamId;
+  final bool addScores;
+
+  @override
+  List<Object?> get props => [sourceTeamId, targetTeamId, addScores];
+}
+
+/// Takes back the last change of teams or players the host made (#79), as
+/// long as the game did not move on since (see
+/// `QuizEngineBloc.undoableRosterChange`).
+final class UndoRosterChangeEvent extends QuizEngineEvent {
+  const UndoRosterChangeEvent();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The host renames a player (#79), with the same name rules as joining.
+final class RenamePlayerEvent extends QuizEngineEvent {
+  const RenamePlayerEvent({required this.playerId, required this.name});
+
+  final String playerId;
+  final String name;
+
+  @override
+  List<Object?> get props => [playerId, name];
+}
+
+/// Host setting (#81): who sees the stakes of other teams.
+final class SetStakeVisibilityEvent extends QuizEngineEvent {
+  const SetStakeVisibilityEvent(this.visibility);
+
+  final StakeVisibility visibility;
+
+  @override
+  List<Object?> get props => [visibility];
+}
+
+/// The host shows the stakes of the question on stage to everybody (#81),
+/// e.g. for the show on the TV.
+final class RevealStakesEvent extends QuizEngineEvent {
+  const RevealStakesEvent();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// Reason stored by the "no reason" button of the point change dialog.
 const kNoReasonGiven = '🤷';
 

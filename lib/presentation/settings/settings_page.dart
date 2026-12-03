@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
+import '../common/app_update.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
 import 'media_preload_settings.dart';
 import 'media_upload_settings.dart';
+import 'vibration_settings.dart';
 import '../quizmaster/layout/dashboard_layout_settings_page.dart'
     deferred as admin_layout;
 import '../quizmaster/wifi/guest_wifi_settings_page.dart'
@@ -56,8 +58,12 @@ class SettingsPage extends StatefulWidget {
     this.onExamplesChanged,
     this.loadVersion,
     this.hostSettings = true,
+    this.updates,
     super.key,
   });
+
+  /// Overrides the app run's update check (tests).
+  final AppUpdates? updates;
 
   final Future<void> Function()? onExamplesChanged;
 
@@ -156,6 +162,13 @@ class _SettingsPageState extends State<SettingsPage> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const MediaPreloadSwitch(),
+            const Divider(height: 48),
+            Text(
+              context.tr('Vibration'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const VibrationStrengthTile(),
           ],
           if (widget.hostSettings) ...[
             const Divider(height: 48),
@@ -213,6 +226,16 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: _downloadGuide,
             ),
           ],
+          const Divider(height: 48),
+          Text(
+            context.tr(kIsWeb ? 'App' : 'Updates'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          if (kIsWeb)
+            const AppDownloadTile()
+          else
+            UpdateSettingsSection(updates: widget.updates),
           const Divider(height: 48),
           Text(
             context.tr('Advanced settings'),

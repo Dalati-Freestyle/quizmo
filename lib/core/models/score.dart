@@ -196,6 +196,36 @@ final class ScoreState extends Equatable {
     );
   }
 
+  /// The board without the direct bookings of [teamId] (#79): they move to
+  /// [into] (merged teams that add their points) or are dropped (a removed
+  /// team, a merge that keeps the target's points). History and totals stay
+  /// consistent.
+  ScoreState withoutTeam(String teamId, {String? into}) {
+    final moved = byTeam[teamId] ?? 0;
+    return copyWith(
+      byTeam: {
+        for (final entry in byTeam.entries)
+          if (entry.key != teamId) entry.key: entry.value,
+        if (into != null && (moved != 0 || byTeam.containsKey(into)))
+          into: (byTeam[into] ?? 0) + moved,
+      },
+      history: [
+        for (final event in history)
+          if (event.teamId != teamId)
+            event
+          else if (into != null)
+            ScoreEvent(
+              playerId: event.playerId,
+              teamId: into,
+              questionId: event.questionId,
+              points: event.points,
+              reason: event.reason,
+              atHostMicros: event.atHostMicros,
+            ),
+      ],
+    );
+  }
+
   /// Aggregates the player totals into team totals.
   ///
   /// Players without a team are ignored, which makes the method safe to call in

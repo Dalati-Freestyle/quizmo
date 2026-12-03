@@ -6,6 +6,7 @@ library;
 
 export 'answer.dart';
 export 'answer_draft.dart';
+export 'display_name.dart';
 export 'display_order.dart';
 export 'estimation_format.dart';
 export 'game_protocol.dart';
@@ -24,15 +25,20 @@ export 'question.dart';
 export 'question_bulk_edit.dart';
 export 'question_conversion.dart';
 export 'question_hint.dart';
+export 'question_pool.dart';
 export 'quiz.dart';
 export 'quiz_format.dart';
 export 'report_round.dart';
+export 'roster_change.dart';
 export 'round.dart';
+export 'score_chart.dart';
 export 'score.dart';
 export 'snowflake.dart';
 export 'standings.dart';
 export 'team.dart';
 export 'team_color.dart';
+export 'team_stake.dart';
+export 'vibration_strength.dart';
 
 export 'media_attachment.dart';
 export 'media_preload.dart';

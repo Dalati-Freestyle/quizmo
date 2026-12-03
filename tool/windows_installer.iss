@@ -45,8 +45,15 @@ Name: "{autodesktop}\Quizmo"; Filename: "{app}\quizmo.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\quizmo.exe"; Description: "Launch Quizmo"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; Self-update (#86): the app starts the setup with /SILENT /RELAUNCH=1.
+Filename: "{app}\quizmo.exe"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 
 [Code]
+function ShouldRelaunch: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;

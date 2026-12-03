@@ -116,6 +116,24 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   caps every response to that size (`serveMedia(maxBodyBytes:)`); never reintroduce a whole-file transfer.
 * `docs/ai-quiz-guide.md` (German) and `docs/ai-quiz-guide.en.md` (English) describe the file format for AI assistants and ship in the app (settings → "Quiz mit KI erstellen", in the app language). Every schema bump MUST update both descriptions and examples; `test/core/data/ai_quiz_guide_test.dart` fails until both guides state the new `schemaVersion` and all their examples import cleanly. Team colours are palette names (`TeamColor`), never colour codes.
 
+### Question pool
+* `QuestionPool` (`core/models/question_pool.dart`, #4) keeps questions independently of quizzes with tags, difficulty
+  and source; persisted by `QuestionPoolRepository` in its own store (file `question-pool/`, IndexedDB
+  `quizmo-question-pool`) and exported as `*.quizmo-pool.json` with its own `schemaVersion` (the quiz schema). Older pool
+  documents go through the quiz importers (`QuestionPool._migrate`), newer ones ask for an update; imports are validated
+  completely before they are merged, ids are regenerated on collision.
+* The pool holds every question of every quiz automatically: opening it runs `QuestionPool.syncFrom` over the library
+  (new questions are added with `origin` and source, a changed quiz question replaces its copy unless it was
+  `editedInPool`, same content is never added twice, nothing is removed). There is no "add to pool" button.
+  The pool is a menu entry of the main screen (`RoleSelectionPage`), not part of the library.
+* Gaps (`PoolGap`: no tags, difficulty, category) are filter chips; selected entries are completed together
+  (`QuestionPool.completeMetadata`). Category fields of the editor also offer the pool's categories (`PoolCategories`).
+* Pool and quizzes exchange **independent copies** (`QuestionPool.copiesForQuiz`, `addAll`); a change in one never
+  changes the other. A new question kind needs no pool code, but must round-trip through `Question.toJson`/`fromJson`.
+* Random quizzes (`QuestionPool.draw`, `RandomQuizPlan`): per-tag counts first, then the rest; never a question twice,
+  only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
+  counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
+
 ### Markdown
 * Since quiz schema 15 `prompt`, `adminNotes`, hint texts and slide texts are Markdown (`markdown_text.dart`:
   `markdownRuns`, `markdownToPlain`, `escapeMarkdown`). Display them with `QuizMarkdown` (links open only for the host),
@@ -166,6 +184,27 @@ views MUST be checked in both, and the views are shared structurally:
    `OutdatedWebClientBanner` and the tech check fails ("Web-Player"); rebuild the bundle with
    `dart run tool/bundle_web_client.dart` before testing a host on real devices.
 
+### App updates (#85–#88)
+* Installed apps (never browsers) ask GitHub Releases on start (`AppUpdates`, switch in the settings,
+  `UpdateSettings`); the rules are pure Dart in `core/models/app_release.dart` (`findUpdates`): production apps are
+  offered newer production releases and only *hear* of a newer beta in the settings, beta apps get newer betas
+  (also a higher build of the same version) and the production release of their version. The channel is the
+  build-time `--dart-define=QUIZMO_CHANNEL=beta|production` and the beta build number is the
+  `<!-- quizmo-build: N -->` marker in the release notes; both come from `release.yml`, keep them.
+* Self-update (`self_update.dart`, conditional export) always verifies the download against `SHA256SUMS.txt`.
+  Windows runs the setup with `/SILENT /RELAUNCH=1` (the installer restarts Quizmo, `ShouldRelaunch`), Android
+  hands the APK through the `updates` FileProvider to the system installer (`installApk`, asks once for
+  "Install unknown apps"). Never install anything unverified and never send user data to GitHub.
+* Browsers link to the apps (`AppDownloadLink`, `AppDownloadTile`); Chrome on Android explains the touch feedback
+  setting that blocks `navigator.vibrate` (`_TouchFeedbackHint`), because a web page cannot open it.
+
+### Vibration
+* "Du bist dran" vibrates with the per-device `VibrationSettings` strength (`VibrationStrength`: Aus/Leicht/Normal/Stark,
+  pure data patterns) through `vibrateDevice` (`common/device_vibration.dart`, conditional export): `navigator.vibrate`
+  in browsers (its `false` is reported as blocked), the vibrator service on Android (`quizmo/system` channel, `VIBRATE`
+  permission). Never go back to `HapticFeedback.vibrate`, which is a 50 ms tick. Failures are shown, never swallowed
+  silently; on iOS the setting stays visible but disabled. The device check tap also tests (and unlocks) vibration.
+
 ### TV instructions
 * `tvInstruction` (`presentation/common/tv_instruction.dart`) tells the room what to do in the current phase, with one
   sentence per question kind in an exhaustive switch (a new kind must add its own). It is built from the guest
@@ -200,6 +239,12 @@ the release pipeline does this automatically.
 
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.
+* **Buzzer Reachability:** While a buzzer question is open, the player page pins the buzzer in `BuzzerDock` outside the
+  scrolling question (`buzzerDocked`): in portrait at the bottom (thumb zone), in landscape (mouse) right next to the
+  question in the same centred column. Never put it back into the scrolling flow.
+* **Accessibility:** See `docs/accessibility-audit.md` (#12). Every pointer-only control needs a keyboard and screen
+  reader path (the buzzer: focus, Space/Enter, semantics tap), every drag-and-drop list buttons to move items, and no
+  state (selection, verdict, connection) may be shown by colour alone. Update the audit when adding views.
 * **Bundle Size:** Keep web player assets lightweight. Defer-load host or admin tools so web players joining via QR/Discord load instantly.
 
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
@@ -232,6 +277,16 @@ the release pipeline does this automatically.
   It is set after a settled question (`_reveal`) or a chip correction between questions, never by an all-in, and is
   restored when the correction that brought the team back is undone. Every ranking (host, players, TV, protocol,
   report) comes from `rankTeams` / `rankPlayers` in `lib/core/models/standings.dart`; never sort teams elsewhere.
+* Stakes of other teams are hidden from guests (#81): `PokerState.stakeVisibility` (`hostOnly` default, `afterClose`,
+  `always`; host setting `SetStakeVisibilityEvent`, not part of the quiz) and `stakesRevealed` (`RevealStakesEvent`,
+  per question) decide. Redaction happens on the server: `GameState.pokerForGuests` / `PokerState.forGuests` drop
+  foreign `wagers`, show foreign `chips` as available chips (balance + reserved stake) and list `placedTeamIds`; use
+  `PokerState.hasPlaced`, never `wagers.containsKey`, for "has bet". Each player connection (and each preview player,
+  `PreviewSession.guestSnapshotsFor`) gets `GameState.personalizedFor` its team; TVs get the public view. Resolved
+  questions make their stakes public.
+* Standings (player `ScoreboardView`, host, TV `TvStanding.stake`) show each team's stake from `TeamStake.of` (sealed:
+  pending, hidden, sitting out, practice, amount, result with the net change from `PokerState.roundStartChips`), always
+  from the snapshot at hand, so hidden stakes stay hidden. Rankings still follow the chips only.
 * All question kinds use the same team chip accounting. A team is settled exactly once per question, with its valid answer (see *Team answers*); buzzer teams are settled individually. Reset restores starting chips. Players and TV use redacted snapshots, and unrevealed poker answers must not be broadcast.
 
 ### Team answers
@@ -246,6 +301,25 @@ the release pipeline does this automatically.
   travels as `PlayerAnswers` per connection (`GameSnapshotMessage.answers`), in the preview through
   `PlayerSessionCubit.local(answers:)`.
 
+### Names and team policy
+* Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure
+  Dart): controls, direction marks and invisible characters are removed, white space collapsed, at most 40 visible
+  characters (grapheme clusters), extremely wide characters (e.g. U+FDFD) rejected. Server and engine use the same check.
+* `GameState.allowTeamRename` / `allowTeamCreation` (host settings, `SetTeamPolicyEvent`, default on, shown in the shared
+  players panel) decide what players may do; the host may always. `GameState.teamRenameBlock` is the only rule for player
+  renames (off, answers open, at most every `teamRenameInterval`); the server answers with its error code.
+* Every rename, new, removed or merged team is logged in `GameState.rosterLog` (host-only, `RosterChange`); the final
+  protocol lists it under "Teams und Namen" and report and protocol use the final names everywhere.
+* The host manages teams and players in the shared players panel (`TeamAdminList`, `team_admin.dart`):
+  `CreateTeamEvent`, `AdminRenameTeamEvent`, `RecolorTeamEvent`, `RenamePlayerEvent` at any time, `RemoveTeamEvent` and
+  `MergeTeamsEvent` only between questions (no pick or poker betting waiting). `QuizEngineBloc._withoutTeam` is the one
+  place that drops a team: members move, points/chips go with the team (merged or dropped, `ScoreState.withoutTeam`),
+  poker eliminations, Jeopardy turn and joker uses (a merge keeps the higher use) stay consistent and recoverable.
+* "Rückgängig" (`UndoRosterChangeEvent`) takes back the host's last roster change, kept in memory by `_logRoster`, as
+  long as `QuizEngineBloc.undoableRosterChange` allows it (no later roster change, question start, scoring or
+  correction). It restores teams, memberships, names, scores, poker, Jeopardy and joker state, keeps connections and
+  players who joined meanwhile, and removes the entry from the roster log.
+
 ### Drafts
 * Input that is not sent yet (`AnswerDraft`) is reported by the players (`DraftMessage`, at most every 300 ms) and kept
   by the engine outside `GameState`, only the last one per player. When the answers close (expiry, end or reveal by the
@@ -255,6 +329,12 @@ the release pipeline does this automatically.
 * Team mates see each other's drafts live (`TeamInputsView`): the hub sends `TeamDraftsMessage` (bundled, long text cut
   off) only to connected members of the same team while that team may answer, and `PlayerAnswers.drafts` with each
   snapshot. Never put drafts into `GameState`, the server log or anything other teams or TVs receive.
+
+### Join requests
+* With "Neue Teilnehmer bestätigen" every waiting request pops up for the host in `AdmissionRequestDialog`, opened by
+  `AdmissionRequestHost` (inside `JeopardyPickConfirmation`, so dashboard and preview share it) whether or not the
+  session access section is visible. Several requests share one dialog ("Alle zulassen"); a closed dialog leaves a
+  floating counter. Decisions still go through `SessionAccess.decide`; `Admission` carries the requested team.
 
 ### Grading by the host
 * Answers the host judges (manual free text, verbal rounds) are graded together in `GradingDialog`. `GradingHost` opens it
@@ -355,6 +435,12 @@ the release pipeline does this automatically.
 * Questions of a snowflake quiz have no solution: `Quiz.validationErrors()` rejects stored solutions and unsupported kinds, the importer and the editor strip solutions with `Question.withoutSolution()`, and a solution-less question is only valid in this format (`structureErrors` vs. `solutionErrors`).
 * The points are the question's own `ScoringRule` multiplied by the share. Answers are compared per player, also in team mode.
 * `GameState.snowflake` carries the rule; every `RoundState` of the session is stamped with it, and `RoundState.accuracyFor` / `snowflakeGroups` derive shares from the submitted answers. Guest snapshots withhold all answers until the reveal (`hiddenAnswerCount` keeps the count), so nobody can copy the minority. Views show `SnowflakeResultView` instead of a solution.
+
+### Progress chart
+* `GameProtocol.progress` (`ProgressSeries`, built in `game_protocol_builder.dart` from `SessionReport.progress`, final
+  value incl. corrections) feeds `ScoreProgressChart` on the player final page, the host report (dashboard and
+  preview), the TV end stage (alternating with the solution overview, no slider) and `protocolChart` in the PDF (range
+  chosen on the final page). Window, gaps, axis and tooltip values are pure Dart (`core/models/score_chart.dart`).
 
 ### Admin view sections
 * `DashboardSection.required` marks sections the game cannot run without. The recovery status is optional and hidden by default: saving runs in `SessionRecovery` regardless of the section. `DashboardSectionGrid.forceVisible` still shows it first while a recovered game waits to be resumed or saving fails; never make resuming depend on a hidden section.

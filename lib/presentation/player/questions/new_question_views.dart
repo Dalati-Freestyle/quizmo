@@ -423,11 +423,16 @@ class _EstimationQuestionViewState extends State<EstimationQuestionView> {
         decoration: InputDecoration(
           labelText: context.tr("Deine Schätzung"),
           hintText: format.isTime ? format.pattern : null,
+          // A plain number in a time format is seconds: show the time.
+          helperText: switch (format.readBack(text)) {
+            final time? => context.tr('= {0}', [time]),
+            null => null,
+          },
           suffixText: widget.question.unit,
           errorText: text.trim().isEmpty || value != null
               ? null
               : format.isTime
-              ? context.tr('Als {0} eingeben, z. B. {1}.', [
+              ? context.tr('Als {0} oder in Sekunden eingeben, z. B. {1}.', [
                   format.pattern,
                   format.example,
                 ])

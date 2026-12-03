@@ -237,4 +237,78 @@ void main() {
       }),
     );
   });
+
+  testWidgets('team administration and team policy live in the shared '
+      'players section (#78, #79)', (tester) async {
+    final engine = QuizEngineBloc(
+      questionBank: _questions,
+      teams: const {
+        'a': Team(id: 'a', name: 'Alpha'),
+        'b': Team(id: 'b', name: 'Beta'),
+      },
+      mode: const TeamMode(),
+    );
+    addTearDown(engine.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BlocBuilder<QuizEngineBloc, QuizEngineState>(
+            bloc: engine,
+            builder: (context, state) => SingleChildScrollView(
+              child: buildGameSections(
+                context,
+                engine: engine,
+                engineState: state,
+                quizName: 'Quiz',
+              )[DashboardSection.players]!,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('allow-team-rename')), findsOneWidget);
+    expect(find.byKey(const ValueKey('allow-team-creation')), findsOneWidget);
+    expect(find.byKey(const ValueKey('team-admin')), findsOneWidget);
+
+    // Create a team through the dialog.
+    await tester.tap(find.byKey(const ValueKey('create-team')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('display-name-field')),
+      '  Gamma ',
+    );
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(
+      engine.state.game.teams.values.map((t) => t.name),
+      contains('Gamma'),
+    );
+
+    // Merge Alpha into Beta, keeping only Beta's points.
+    await tester.tap(find.byKey(const ValueKey('team-menu-a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mit anderem Team zusammenlegen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('merge-target')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beta').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('merge-keep')));
+    await tester.tap(find.byKey(const ValueKey('merge-confirm')));
+    await tester.pumpAndSettle();
+    expect(engine.state.game.teams.keys, isNot(contains('a')));
+    expect(find.byKey(const ValueKey('team-row-a')), findsNothing);
+
+    // "Rückgängig" brings the merged team back (#79).
+    await tester.tap(find.byKey(const ValueKey('roster-undo-button')));
+    await tester.pumpAndSettle();
+    expect(engine.state.game.teams.keys, contains('a'));
+    expect(find.byKey(const ValueKey('team-row-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('roster-undo')), findsNothing);
+
+    // Switch renaming off.
+    await tester.tap(find.byKey(const ValueKey('allow-team-rename')));
+    await tester.pumpAndSettle();
+    expect(engine.state.game.allowTeamRename, isFalse);
+  });
 }

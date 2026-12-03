@@ -40,8 +40,9 @@ void main() {
   Future<void> upload(
     WidgetTester tester,
     PlatformFile? file,
-    ValueChanged<List<MediaAttachment>> onChanged,
-  ) async {
+    ValueChanged<List<MediaAttachment>> onChanged, {
+    bool hideDetailsByDefault = false,
+  }) async {
     FilePickerPlatform.instance = _Picker(file);
     await tester.pumpWidget(
       MaterialApp(
@@ -53,6 +54,7 @@ void main() {
               media: const [],
               onChanged: onChanged,
               title: 'Media',
+              hideDetailsByDefault: hideDetailsByDefault,
             ),
           ),
         ),
@@ -115,6 +117,44 @@ void main() {
     expect(
       (changed!.single as ImageAttachment).asset.bytes,
       orderedEquals(bytes),
+    );
+  });
+
+  testWidgets('new question media hide their details, solution media not', (
+    tester,
+  ) async {
+    final bytes = (await tester.runAsync(() => imageBytes(20, 10)))!;
+    for (final hidden in [true, false]) {
+      final file = TestMediaFile(size: bytes.length, bytes: bytes);
+      List<MediaAttachment>? changed;
+      await tester.pumpWidget(const SizedBox());
+      await upload(
+        tester,
+        file,
+        (attachments) => changed = attachments,
+        hideDetailsByDefault: hidden,
+      );
+      await tester.tap(find.text('Keep original'));
+      await tester.pumpAndSettle();
+      expect(changed!.single.hideDetails, hidden);
+      // The caption stays in the quiz but never reaches guests when hidden.
+      expect(changed!.single.forWire()['caption'], hidden ? '' : isNotEmpty);
+    }
+  });
+
+  test('existing attachments keep their stored setting', () {
+    const shown = GeoAttachment(
+      latitude: 48.858,
+      longitude: 2.294,
+      zoom: 12,
+      caption: 'Eiffelturm',
+    );
+    expect(MediaAttachment.fromJson(shown.toJson()).hideDetails, isFalse);
+    expect(shown.toJson()['hideDetails'], isFalse);
+    expect(
+      MediaAttachment.fromJson({...shown.toJson()}..remove('hideDetails'))
+          .hideDetails,
+      isFalse,
     );
   });
 

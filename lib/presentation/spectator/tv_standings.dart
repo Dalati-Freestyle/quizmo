@@ -17,7 +17,11 @@ final class TvStanding extends Equatable {
     this.eliminatedAt,
     this.isOnline = true,
     this.id,
+    this.stake = const StakeNone(),
   });
+
+  /// The poker stake of a team for the question on stage (public view).
+  final TeamStake stake;
 
   /// One based position; ties share the better rank.
   final int rank;
@@ -51,6 +55,7 @@ final class TvStanding extends Equatable {
     eliminatedAt,
     isOnline,
     id,
+    stake,
   ];
 }
 
@@ -137,6 +142,7 @@ List<TvStanding> _teamRows(GameState game) {
               : members.map((player) => player.name).join(' · '),
           isOnline: members.any((player) => player.isConnected),
           eliminatedAt: game.poker?.eliminations[team.id],
+          stake: TeamStake.of(game, team.id),
         );
       }(),
   ];

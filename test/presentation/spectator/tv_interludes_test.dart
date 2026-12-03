@@ -74,7 +74,8 @@ void main() {
     expect(find.text('Deutschland'), findsOneWidget);
     expect(find.text('Secret question?'), findsNothing);
     expect(
-      find.text('Alpha attacks Beta: forced stake of 3 chips.'),
+      // The TV never learns a hidden stake (#81).
+      find.text('Alpha attacks Beta: forced stake.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

@@ -5,6 +5,7 @@
 library;
 
 import '../../core/models/game_protocol.dart';
+import '../../core/models/roster_change.dart';
 
 /// Translates a message key with optional `{n}` arguments.
 typedef Translate = String Function(String key, [List<Object?> arguments]);
@@ -27,6 +28,34 @@ String protocolCorrectionKey(ProtocolCorrectionKind kind) => switch (kind) {
   ProtocolCorrectionKind.points => 'Punkteänderung',
   ProtocolCorrectionKind.chips => 'Chipänderung',
 };
+
+/// One line about a roster change, e.g. `Team „A“ heißt jetzt „B“`.
+String rosterChangeLine(
+  RosterChange change,
+  Translate tr,
+) => switch (change.kind) {
+  RosterChangeKind.teamRenamed => tr('Team „{0}“ heißt jetzt „{1}“.', [
+    change.before,
+    change.after,
+  ]),
+  RosterChangeKind.playerRenamed => tr('Spieler „{0}“ heißt jetzt „{1}“.', [
+    change.before,
+    change.after,
+  ]),
+  RosterChangeKind.teamCreated => tr('Team „{0}“ angelegt.', [change.after]),
+  RosterChangeKind.teamRemoved => tr('Team „{0}“ gelöscht.', [change.before]),
+  RosterChangeKind.teamsMerged => tr('Team „{0}“ in „{1}“ zusammengelegt.', [
+    change.before,
+    change.after,
+  ]),
+  RosterChangeKind.teamRecolored => tr('Team „{0}“ hat eine neue Farbe.', [
+    change.after,
+  ]),
+};
+
+/// Who made a roster change.
+String rosterChangeAuthor(RosterChange change, Translate tr) =>
+    change.byHost ? tr('Spielleiter') : tr('Team');
 
 /// Message key of the quiz format.
 String protocolFormatKey(ProtocolFormat format) => switch (format) {

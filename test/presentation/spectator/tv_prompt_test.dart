@@ -45,7 +45,8 @@ Future<void> _show(WidgetTester tester, GameState game) async {
 
 bool _shows(String text) => find
     .byWidgetPredicate(
-      (widget) => widget is RichText && widget.text.toPlainText().contains(text),
+      (widget) =>
+          widget is RichText && widget.text.toPlainText().contains(text),
     )
     .evaluate()
     .isNotEmpty;

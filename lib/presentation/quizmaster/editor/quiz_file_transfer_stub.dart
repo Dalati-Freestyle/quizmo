@@ -29,3 +29,12 @@ Future<bool> exportQuizFile(
 }) => throw const QuizFileTransferException(
   'Exporting quiz files is unavailable on this platform.',
 );
+
+/// Throws because exporting files is unsupported on this platform.
+Future<bool> exportJsonFile(
+  String fileName,
+  String contents, {
+  required String dialogTitle,
+}) => throw const QuizFileTransferException(
+  'Exporting files is unavailable on this platform.',
+);

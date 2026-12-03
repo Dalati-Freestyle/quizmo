@@ -5,6 +5,14 @@ import '../../core/engine/session_access.dart';
 import '../common/adaptive_layout.dart';
 import '../l10n/app_localizations.dart';
 
+/// "Team: Füchse", "Neues Team: Füchse" or "Solo" for a join request.
+String admissionTeamLabel(BuildContext context, Admission request) =>
+    switch (request.teamName) {
+      null => context.tr('Solo'),
+      final team when request.newTeam => context.tr('Neues Team: {0}', [team]),
+      final team => context.tr('Team: {0}', [team]),
+    };
+
 class SessionAccessPanel extends StatefulWidget {
   const SessionAccessPanel({required this.access, super.key});
   final SessionAccess access;
@@ -130,6 +138,7 @@ class _SessionAccessPanelState extends State<SessionAccessPanel> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(entry.value.name),
+                subtitle: Text(admissionTeamLabel(context, entry.value)),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

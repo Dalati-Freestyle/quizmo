@@ -11,7 +11,9 @@ import '../../core/models/models.dart';
 import '../player/player_page.dart';
 import '../quizmaster/host_dashboard_page.dart' deferred as host_dashboard;
 import '../quizmaster/editor/quiz_library_page.dart' deferred as quiz_library;
+import '../quizmaster/pool/question_pool_page.dart' deferred as question_pool;
 import 'adaptive_layout.dart';
+import 'app_update.dart';
 import 'quizmo_logo.dart';
 import '../settings/settings_page.dart';
 import '../quizmaster/recovery/recovery_gate.dart';
@@ -69,6 +71,7 @@ class RoleSelectionPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (!kIsWeb) const UpdateBanner(),
                   const Center(child: QuizmoLogo(size: 112)),
                   const SizedBox(height: 16),
                   Text(
@@ -110,6 +113,15 @@ class RoleSelectionPage extends StatelessWidget {
                     icon: const Icon(Icons.library_books_outlined),
                     label: Text(context.tr("Manage quiz library")),
                   ),
+                  const SizedBox(height: 8),
+                  // The question pool is its own place (#4), next to the
+                  // library instead of inside it.
+                  OutlinedButton.icon(
+                    key: const ValueKey('open-question-pool'),
+                    onPressed: () => _openQuestionPool(context),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: Text(context.tr("Fragenpool")),
+                  ),
                   const SizedBox(height: 24),
                   Text(
                     kIsWeb
@@ -124,6 +136,10 @@ class RoleSelectionPage extends StatelessWidget {
                       color: theme.colorScheme.outline,
                     ),
                   ),
+                  if (kIsWeb) ...[
+                    const SizedBox(height: 8),
+                    const Center(child: AppDownloadLink()),
+                  ],
                 ],
               ),
             ),
@@ -144,6 +160,14 @@ class RoleSelectionPage extends StatelessWidget {
       ),
     );
     if (context.mounted) await RecoveryGate.reload(context);
+  }
+
+  Future<void> _openQuestionPool(BuildContext context) async {
+    await question_pool.loadLibrary();
+    if (!context.mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => question_pool.QuestionPoolPage()),
+    );
   }
 
   Future<Quiz?> _openQuizLibrary(

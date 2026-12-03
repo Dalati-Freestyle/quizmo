@@ -417,16 +417,31 @@ class SocketHub {
           );
           return;
         }
-        if (name.trim().isEmpty ||
-            name.trim().length > 60 ||
-            (newTeamName != null &&
-                (newTeamName.trim().isEmpty ||
-                    newTeamName.trim().length > 60 ||
-                    teamId != null))) {
+        final playerName = cleanDisplayName(name);
+        final teamName = newTeamName == null
+            ? null
+            : cleanDisplayName(newTeamName);
+        final nameProblem =
+            displayNameProblem(playerName) ??
+            (teamName == null ? null : displayNameProblem(teamName));
+        if (nameProblem != null || (teamName != null && teamId != null)) {
+          connection.send(
+            ProtocolErrorMessage(
+              code: 'invalidName',
+              message:
+                  nameProblem?.message ??
+                  'Choose an existing team or create one.',
+            ),
+          );
+          return;
+        }
+        if (teamName != null &&
+            !game.allowTeamCreation &&
+            !game.players.containsKey(resumePlayerId)) {
           connection.send(
             const ProtocolErrorMessage(
-              code: 'invalidName',
-              message: 'Names must contain 1 to 60 characters. Choose an existing team or create one.',
+              code: 'teamCreationDisabled',
+              message: 'Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.',
             ),
           );
           return;
@@ -473,7 +488,7 @@ class SocketHub {
             ? null
             : Team(
                 id: newId('team'),
-                name: newTeamName.trim(),
+                name: teamName!,
                 colorValue: TeamColor.forIndex(game.teams.length).argb,
               );
         if (createdTeam != null &&
@@ -491,7 +506,12 @@ class SocketHub {
           connection.pendingJoin = message;
           connection.isLobby = false;
           connection.handshakeTimeout?.cancel();
-          _engine.access.request(connection.id, name.trim());
+          _engine.access.request(
+            connection.id,
+            playerName,
+            teamName: teamName ?? game.teams[teamId]?.name,
+            newTeam: teamName != null,
+          );
           connection.send(const AdmissionPendingMessage());
           return;
         }
@@ -531,7 +551,7 @@ class SocketHub {
           PlayerJoinedEvent(
             Player(
               id: playerId,
-              name: returning?.name ?? name.trim(),
+              name: returning?.name ?? playerName,
               teamId: returning?.teamId ?? createdTeam?.id ?? teamId,
               clockOffsetMicros: clockOffsetMicros,
               roundTripMicros: roundTripMicros,
@@ -594,16 +614,28 @@ class SocketHub {
           );
           return;
         }
-        if (name.trim().isEmpty || name.trim().length > 60) {
+        final cleaned = cleanDisplayName(name);
+        if (displayNameProblem(cleaned) case final problem?) {
           connection.send(
-            const ProtocolErrorMessage(
-              code: 'invalidName',
-              message: 'Team names must contain 1 to 60 characters.',
-            ),
+            ProtocolErrorMessage(code: 'invalidName', message: problem.message),
           );
           return;
         }
-        _engine.add(RenameTeamEvent(playerId: player!.id, name: name));
+        final game = _engine.state.game;
+        final team = game.teams[player!.teamId]!;
+        if (cleaned == team.name) return;
+        if (game.teamRenameBlock(team.id, _engine.hostNowMicros)
+            case final block?) {
+          connection.send(
+            ProtocolErrorMessage(code: block.code, message: block.message),
+          );
+          return;
+        }
+        _engine.add(RenameTeamEvent(playerId: player.id, name: cleaned));
+        _log(
+          ServerLogLevel.info,
+          'Team ${team.id} renamed by participant ${player.id}.',
+        );
 
       case WatchRequest(:final joinCode):
         if (connection.playerId != null ||
@@ -933,7 +965,11 @@ class SocketHub {
     final game = _engine.publishedGame;
     final id = connection.playerId;
     return GameSnapshotMessage(
-      redacted ?? guestSnapshotOf(game, title: serverName),
+      // The own team sees its stake, nobody else's (#81).
+      game.personalizedFor(
+        redacted ?? guestSnapshotOf(game, title: serverName),
+        id,
+      ),
       ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
       answers: id == null ? null : _answersOf(game, id),
       // Only keys of media guests may see right now.
@@ -1004,6 +1040,7 @@ class SocketHub {
     codeRequired: _engine.access.state.codeHash != null,
     locked: _engine.access.state.locked,
     requireApproval: _engine.access.state.requireApproval,
+    allowTeamCreation: _engine.publishedGame.allowTeamCreation,
   );
 
   bool _checkCode(_Connection connection, String? code) {

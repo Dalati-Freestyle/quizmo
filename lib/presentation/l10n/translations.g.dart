@@ -2,6 +2,7 @@
 const englishMessages = <String, String>{
   "+{0} more": "+{0} more",
   "0 = Aussetzen erlaubt": "0 = sitting out allowed",
+  "= {0}": "= {0}",
   "A Daily Double in category \"{0}\" needs a question.":
       "A Daily Double in category \"{0}\" needs a question.",
   "A WEP key has 5, 10, 13 or 26 characters.":
@@ -54,6 +55,7 @@ const englishMessages = <String, String>{
   "Admitted players can still reconnect with their resume token.":
       "Admitted players can still reconnect with their resume token.",
   "Advanced settings": "Advanced settings",
+  "Aktualisieren": "Update",
   "Aktuellen Kartenausschnitt übernehmen": "Use the current map view",
   "Aktueller Einsatz: {0} Chips. Bis zur Schließung durch den Spielleiter beliebig änderbar.": "Current wager: {0} chips. Change it as often as you like until the host closes betting.",
   "Aktueller Stand: {0} Chips": "Current balance: {0} chips",
@@ -61,31 +63,41 @@ const englishMessages = <String, String>{
   "Alle Einsätze sind da. Du kannst die Einsätze jetzt schließen.":
       "All stakes are in. You can close the betting now.",
   "Alle Fragen": "All questions",
+  "Alle Fragen in den Fragenpool": "All questions into the question pool",
   "Alle Fragen und Lösungen im Überblick.":
       "An overview of all questions and solutions.",
   "Alle Medien geladen ({0})": "All media loaded ({0})",
+  "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.": "All members move to the chosen team, “{0}” disappears. Played questions stay in the protocol.",
   "Alle Spieler / teilnehmenden Teams haben geantwortet.":
       "All players / participating teams have answered.",
   "Alle Teams haben geantwortet. Antworten schließen in {0} s.":
       "Every team answered. Answers close in {0} s.",
+  "Alle Treffer auswählen": "Select all results",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Everyone gave the same answer — nobody scores.",
+  "Alle zulassen": "Admit all",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.":
       "All {0} players confirmed their device; {1} TV view(s) show the test.",
   "Alle {0} Spieler sind verbunden.": "All {0} players are connected.",
+  "Alle, sobald die Einsätze geschlossen sind":
+      "Everybody once betting is closed",
+  "Alle, sofort": "Everybody, right away",
   "Allen Bereichen dieselbe Farbe": "Same colour for all sections",
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.",
   "Allow media files of any size": "Allow media files of any size",
   "Allow spectators": "Allow spectators",
   "Als PDF herunterladen": "Download as PDF",
   "Als nicht erforderlich markieren": "Mark as not required",
-  "Als {0} eingeben, z. B. {1}.": "Enter as {0}, e.g. {1}.",
+  "Als {0} oder in Sekunden eingeben, z. B. {1}.":
+      "Enter as {0} or in seconds, e.g. {1}.",
   "Am Quizende": "At the end of the quiz",
   "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.": "At the end: Solutions, verdicts and scores stay hidden from players and TVs until the quiz is over. The host can still see them.",
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "The easiest way is to customise the view right in the admin view (“Customise view”). Here you see the same grid with every section. Required sections cannot be hidden, but they can be minimised. The layout applies to this device; export and import transfer it.",
   "An option ID in question \"{0}\" must not be empty.":
       "An option ID in question \"{0}\" must not be empty.",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.",
+  "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android only lets web pages vibrate while touch feedback (haptic feedback) is on. A web page may not open this setting itself. The name differs between manufacturers, e.g. on Samsung: Settings → Sounds and vibration → System vibration. The Quizmo app vibrates without this setting, too.",
+  "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.": "Android app and Windows program on GitHub. The app vibrates more reliably and can host a quiz on the Wi-Fi itself.",
   "Angegriffenes Team": "Attacked team",
   "Angriffs-Joker (Zwangseinsatz)": "Attack joker (forced stake)",
   "Angriffs-Joker jetzt spielen – die Frage folgt gleich.":
@@ -112,6 +124,7 @@ const englishMessages = <String, String>{
   "Antwort wird gesendet…": "Sending answer…",
   "Antwort, die keine eindeutige Zahl ist: {0}":
       "Answer that is no clear number: {0}",
+  "Antworten": "Answers",
   "Antworten bewerten": "Judge the answers",
   "Antworten der Spieler": "Players' answers",
   "Antworten einloggen": "Lock in answers",
@@ -129,7 +142,9 @@ const englishMessages = <String, String>{
   "Antwortmöglichkeiten": "Possible answers",
   "Antwortmöglichkeiten: {0}": "Answer options: {0}",
   "Antwortphase": "Answer phase",
+  "Anzahl Fragen": "Number of questions",
   "Anzeigen": "Show",
+  "App": "App",
   "Approve": "Approve",
   "Approve new participants": "Approve new participants",
   "Art": "Type",
@@ -141,8 +156,12 @@ const englishMessages = <String, String>{
   "Audio konnte nicht abgespielt werden.": "Audio could not be played.",
   "Audioformat erwartet.": "An audio format is required.",
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Open the TV address on the TV (QR code in the “Server” section) or mark the check as not required.",
+  "Auf diesem Gerät nicht verfügbar": "Not available on this device",
+  "Auf iOS nicht verfügbar": "Not available on iOS",
   "Aufgelöst: Spieler sehen die Lösung.": "Revealed: players see the solution.",
   "Auflösung": "Solution reveal",
+  "Aus": "Off",
+  "Aus dem Fragenpool": "From the question pool",
   "Ausblenden": "Hide",
   "Ausgeklappt": "Expanded",
   "Ausgeschieden": "Eliminated",
@@ -151,6 +170,7 @@ const englishMessages = <String, String>{
       "Eliminated · You can keep answering, but cannot earn points or chips.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Awarded chips have already been spent. Undo is blocked.",
+  "Auswahl aufheben": "Clear selection",
   "Auswahl löschen": "Clear selection",
   "Automatic / solo": "Automatic / solo",
   "Automatic LAN discovery is unavailable on this platform. Use a QR code, link or host address.": "Automatic LAN discovery is unavailable on this platform. Use a QR code, link or host address.",
@@ -172,12 +192,15 @@ const englishMessages = <String, String>{
   "Banned identities: {0}": "Banned identities: {0}",
   "Base points": "Base points",
   "Be the first to hit your buzzer.": "Be the first to hit your buzzer.",
+  "Bearbeiten": "Edit",
   "Begründung": "Reason",
   "Begründung (Pflicht)": "Reason (required)",
   "Begründung: {0}": "Reason: {0}",
   "Bei einer falschen Antwort verliert dein Team den Einsatz.":
       "A wrong answer loses your team's wager.",
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "With manual grading, this tolerance only affects the recommendation. The host decides.",
+  "Beim Start nach Updates suchen": "Check for updates on start",
+  "Beitrittsanfragen": "Join requests",
   "Bericht kopieren": "Copy report",
   "Bericht kopiert.": "Report copied.",
   "Beschriftung (optional)": "Caption (optional)",
@@ -186,6 +209,8 @@ const englishMessages = <String, String>{
   "Bestätigen": "Confirm",
   "Bestätigen (noch {0})": "Confirm ({0} left)",
   "Bestätigung zurücknehmen": "Withdraw confirmation",
+  "Beta": "Beta",
+  "Betas enthalten neue Funktionen vor der nächsten Version, können aber noch Fehler haben.": "Betas contain new features ahead of the next version but may still have bugs.",
   "Betroffene Geräte neu laden lassen (Seite bleibt im selben Spiel) oder Spieler entfernen.": "Ask the affected devices to reload (they stay in the same game) or remove the players.",
   "Betroffene Geräte näher an den Router bringen, ins selbe WLAN statt mobile Daten wechseln oder neu verbinden. Buzzer bleiben dank Uhrensynchronisation fair.": "Move the affected devices closer to the router, switch from mobile data to the same Wi-Fi or reconnect. Buzzers stay fair thanks to clock sync.",
   "Betroffene Spieler bitten, auf „Hier tippen“ zu tippen. Erscheint der Knopf nicht, die Seite neu laden.": "Ask the affected players to tap “Tap here”. If the button does not appear, reload the page.",
@@ -263,11 +288,14 @@ const englishMessages = <String, String>{
   "Category {0}": "Category {0}",
   "Category {0} needs a name.": "Category {0} needs a name.",
   "Chips": "chips",
+  "Chips addieren ({0} + {1})": "Add the chips ({0} + {1})",
   "Chips korrigieren": "Adjust chips",
   "Chipänderung": "Chip change",
   "Chipänderung: {0}": "Chip adjustment: {0}",
   "Choose an available team or create a new one.":
       "Choose an available team or create a new one.",
+  "Choose an existing team or create one.":
+      "Choose an existing team or create one.",
   "Choose an option as the correct answer.":
       "Choose an option as the correct answer.",
   "Clock not synced yet": "Clock not synced yet",
@@ -384,10 +412,12 @@ const englishMessages = <String, String>{
   "Der Browser am TV blockiert die Wiedergabe mit Ton. Bitte am TV bestätigen.": "The browser of the TV blocks playback with sound. Please confirm on the TV.",
   "Der Browser blockiert die Wiedergabe mit Ton. Bitte hier bestätigen.":
       "The browser blocks playback with sound. Please confirm here.",
+  "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.": "The browser blocked the vibration. Tap the page once and keep it in the foreground.",
   "Der Buzzer ist frei.": "The buzzer is open.",
   "Der Buzzer ist geschlossen.": "The buzzer is closed.",
   "Der Buzzer ist geschlossen. Warte auf die Freigabe durch den Spielleiter.":
       "The buzzer is closed. Wait for the host to open it.",
+  "Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.": "The question pool is empty. Create a question or add questions from a quiz.",
   "Der Gerätetest wurde noch nicht gestartet.":
       "The device test has not been started yet.",
   "Der Host-Server antwortet in {0} ms.": "The host server answers in {0} ms.",
@@ -397,6 +427,8 @@ const englishMessages = <String, String>{
       "The host server cannot be reached at its LAN address.",
   "Der Host-Server läuft nicht.": "The host server is not running.",
   "Der Höchsteinsatz muss zwischen dem Mindesteinsatz (mindestens 1) und den Startchips liegen.": "The maximum stake must be between the minimum stake (at least 1) and the starting chips.",
+  "Der Installer konnte nicht geöffnet werden.":
+      "The installer could not be opened.",
   "Der Internet-Raum ist mit dem Relay verbunden.":
       "The internet room is connected to the relay.",
   "Der Internet-Raum ist nicht verbunden.":
@@ -407,6 +439,12 @@ const englishMessages = <String, String>{
       "The credit joker only works during betting.",
   "Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.":
       "The minimum stake must be between 0 and the starting chips.",
+  "Der Name darf höchstens 40 Zeichen haben.":
+      "The name may have at most 40 characters.",
+  "Der Name darf nicht leer sein.": "The name must not be empty.",
+  "Der Name enthält Zeichen, die zu breit dargestellt werden.":
+      "The name contains characters that are displayed too wide.",
+  "Der Pool reicht nicht ganz": "The pool is not quite big enough",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "The point deduction of a hint must be between 0 and 1000000.",
   "Der Quizmaster muss dich einem Team zuweisen.":
@@ -414,6 +452,12 @@ const englishMessages = <String, String>{
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.":
       "The server is not running yet. The QR code appears once it is started.",
   "Der Spielleiter bewertet die Antworten.": "The host is grading the answers.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.":
+      "The host has switched off creating new teams.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.":
+      "The host has switched off creating new teams. Choose an existing team.",
+  "Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.":
+      "The host has switched off renaming teams.",
   "Der Spielleiter hat dich aus der Sitzung entfernt.":
       "The host removed you from the session.",
   "Der Teilnehmer": "The participant",
@@ -459,12 +503,18 @@ const englishMessages = <String, String>{
       "The correction would result in negative chips.",
   "Die Layout-Bibliothek konnte nicht gespeichert werden.":
       "The layout library could not be saved.",
+  "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.":
+      "The lobby is locked. Unlock it to admit players.",
   "Die Lösung ({0})": "The solution ({0})",
   "Die Ortssuche antwortet nicht. Prüfe die Internetverbindung.":
       "The place search does not answer. Check the internet connection.",
   "Die Ortssuche ist gerade nicht verfügbar. Versuche es später erneut.":
       "The place search is not available right now. Try again later.",
   "Die Paare der Zuordnung": "The pairs of the matching",
+  "Die Prüfsumme des Updates fehlt. Das Update wurde nicht installiert.":
+      "The update's checksum is missing. The update was not installed.",
+  "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.":
+      "The update's checksum does not match. The update was not installed.",
   "Die Quizzes bleiben im Browser gespeichert. Für eine Sicherung kannst du sie jetzt in der Bibliothek exportieren.": "The quizzes remain saved in the browser. You can export backups from the library now.",
   "Die Runde wurde bereits aufgelöst oder die Bewertung verändert.":
       "The round has already been settled or the judgment has changed.",
@@ -478,6 +528,8 @@ const englishMessages = <String, String>{
   "Die TV-Ansicht antwortet nicht.": "The TV view does not respond.",
   "Die Untergrenze darf nicht über der Obergrenze liegen.":
       "The lower limit must not exceed the upper limit.",
+  "Die Update-Prüfung ist fehlgeschlagen. Ist das Gerät mit dem Internet verbunden?":
+      "The update check failed. Is the device connected to the internet?",
   "Die Zeilen stehen in der richtigen Reihenfolge.":
       "The lines are in the right order.",
   "Die Zielzahl angeben.": "Enter the target number.",
@@ -485,6 +537,8 @@ const englishMessages = <String, String>{
       "The affected participants or teams have changed.",
   "Die laufende Runde wird abgebrochen und nicht gewertet.":
       "The running round is cancelled and not scored.",
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.":
+      "The last change can no longer be undone.",
   "Die richtige Antwort ({0})": "The right answer ({0})",
   "Die richtige Antwort wählen.": "Choose the right answer.",
   "Die richtige Reihenfolge": "The right order",
@@ -503,6 +557,7 @@ const englishMessages = <String, String>{
   "Diese Runde kann nicht bewertet werden.": "This round cannot be judged.",
   "Diese Spieler-Sitzung ist nicht mehr verfügbar. Bitte neu beitreten.":
       "This player session is no longer available. Please join again.",
+  "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.": "This question pool needs a newer version of Quizmo. Update Quizmo and import it again.",
   "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.":
       "This joker can only be played once the question is revealed.",
   "Dieser Joker ist für das Team schon verbraucht.":
@@ -520,6 +575,7 @@ const englishMessages = <String, String>{
   "Disconnected. Waiting for the player to reconnect.":
       "Disconnected. Waiting for the player to reconnect.",
   "Disconnection observed during this phase": "Disconnection observed during this phase (not necessarily the cause of a missing answer)",
+  "Download fehlgeschlagen ({0}).": "Download failed ({0}).",
   "Download unterbrochen, wird erneut versucht …":
       "Download interrupted, retrying …",
   "Drag a question by its handle (or long-press it) onto another cell to swap the two, or onto an empty cell to move it. A Daily Double moves with its question.": "Drag a question by its handle (or long-press it) onto another cell to swap the two, or onto an empty cell to move it. A Daily Double moves with its question.",
@@ -536,6 +592,7 @@ const englishMessages = <String, String>{
       "Your turn! Choose the next question.",
   "Du erreichst": "You finish in",
   "Duplicate {0} ID \"{1}\".": "Duplicate {0} ID \"{1}\".",
+  "Duplizieren": "Duplicate",
   "During recovery, choose an existing team. The host can reassign your original identity.": "During recovery, choose an existing team. The host can reassign your original identity.",
   "Edit": "Edit",
   "Edit team": "Edit team",
@@ -557,6 +614,7 @@ const englishMessages = <String, String>{
   "Eine ganze Zahl ungleich 0 eingeben.": "Enter a non-zero integer.",
   "Eine positive Zahl in Millisekunden eingeben.":
       "Enter a positive number of milliseconds.",
+  "Einfach": "Easy",
   "Eingaben prüfen: {0}": "Check your input: {0}",
   "Einheit (optional)": "Unit (optional)",
   "Einheit: {0}": "Unit: {0}",
@@ -565,19 +623,27 @@ const englishMessages = <String, String>{
   "Einsatz bestätigen & Frage öffnen": "Confirm wager & open question",
   "Einsatz gesendet. Warte auf den Spielleiter…":
       "Wager sent. Waiting for the quizmaster…",
+  "Einsatz gesetzt": "stake placed",
   "Einsatz pro Frage: {0}–{1} Chips": "Stake per question: {0}–{1} chips",
+  "Einsatz {0}": "stake {0}",
+  "Einsatz {0} · {1}": "stake {0} · {1}",
   "Einsatz: {0}": "Stake: {0}",
   "Einsatzphase": "Betting phase",
   "Einsatzphase läuft. Die Antworten folgen danach.":
       "Betting phase running. The answers follow afterwards.",
   "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
       "Betting phase: close betting in the poker chips panel.",
+  "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback":
+      "Settings → Sound & vibration → Vibration & haptics → Touch feedback",
+  "Einsätze aufdecken": "Reveal stakes",
+  "Einsätze aufgedeckt.": "Stakes revealed.",
   "Einsätze geschlossen. Antworten sind jetzt offen.":
       "Betting closed. Answers are now open.",
   "Einsätze pro Team": "Uses per team",
   "Einsätze schließen & Antworten öffnen": "Close betting & open answers",
   "Einsätze schließen & Frage aufdecken":
       "Close the betting & reveal the question",
+  "Einsätze sichtbar für": "Stakes visible to",
   "Elemente brauchen eindeutige IDs und Beschriftungen.":
       "Items need unique IDs and labels.",
   "Elemente in korrekter Reihenfolge – eines pro Zeile":
@@ -618,6 +684,8 @@ const englishMessages = <String, String>{
   "Erfolgreich": "Passed",
   "Ergebnis": "Result",
   "Ergebnisbericht": "Final report",
+  "Erlaube Quizmo „Unbekannte Apps installieren“ und tippe dann erneut auf „Aktualisieren“.":
+      "Allow Quizmo to \"Install unknown apps\", then tap \"Update\" again.",
   "Erlaubte Tippfehler (leer = unverändert)":
       "Allowed typos (empty = unchanged)",
   "Erlaubte Tippfehler: {0}": "Allowed typos: {0}",
@@ -626,10 +694,17 @@ const englishMessages = <String, String>{
   "Erneut versuchen": "Retry",
   "Erneutes Buzzern nach Fehlversuch": "Buzzing again after a miss",
   "Erreichbarkeit für Gäste": "Reachability for guests",
+  "Erstellen": "Create",
+  "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).":
+      "The search and filters of the pool view apply ({0} questions).",
   "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.": "There is no correct solution: points go to whoever gives the answer the fewest players chose. Graded: the share drops with every step of more common answers, and the most common answer earns nothing. If everyone gives the same answer, nobody scores. Only multiple choice, true/false, ordering and matching are possible.",
   "Es gibt noch keine Teams.": "There are no teams yet.",
+  "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.":
+      "There are no teams yet. The host has to create teams first.",
   "Es wurden keine Fragen gespielt.": "No questions were played.",
   "Estimation": "Estimation",
+  "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.":
+      "Your team was renamed just now. Please wait a moment.",
   "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.": "Your team was attacked by {0}: forced stake of {1} chips. The stake can no longer be changed.",
   "Euer Team zwingt ein anderes Team, genau {0} Chips zu setzen (hat es weniger, geht es all-in). Antwortet es richtig, gibt es die übliche Auszahlung; antwortet es falsch, verliert es das {1}-Fache des Einsatzes. Der Angriff kostet euer Team {2} Chips. Nur in der Einsatzphase spielbar.": "Your team forces another team to bet exactly {0} chips (all-in if it has fewer). If that team answers correctly, it gets the usual payout; if it answers wrong, it loses {1} times the stake. The attack costs your team {2} chips. Can only be played while betting.",
   "Example quizzes recreated.": "Example quizzes recreated.",
@@ -651,6 +726,7 @@ const englishMessages = <String, String>{
   "Falsch": "False",
   "Farbe von {0}": "Colour of {0}",
   "Farbe wählen": "Choose colour",
+  "Farbe ändern": "Change colour",
   "Fast buzzer": "Fast buzzer",
   "Fehler": "Error",
   "Fehler ab (ms)": "Error above (ms)",
@@ -685,21 +761,33 @@ const englishMessages = <String, String>{
   "Frage aufdecken": "Reveal question",
   "Frage aufgedeckt. Jetzt setzen.":
       "Question revealed. Place your stakes now.",
+  "Frage aus dem Pool löschen?": "Delete the question from the pool?",
+  "Frage verwalten": "Manage question",
+  "Frage {0}: {1}": "Question {0}: {1}",
   "Fragemedien": "Question media",
   "Fragen": "Questions",
   "Fragen / Board": "Questions / board",
+  "Fragen aus dem Pool wählen": "Choose questions from the pool",
   "Fragen gemeinsam bearbeiten": "Edit questions together",
+  "Fragen werden nicht wiederholt.": "Questions are not repeated.",
+  "Fragen {0} bis {1}": "Questions {0} to {1}",
   "Fragenart": "Question type",
   "Fragenauswahl bestätigen": "Confirm question selection",
   "Fragenauswahl wartet auf Bestätigung durch den Spielleiter.":
       "Question selection awaits the quizmaster's confirmation.",
+  "Fragenpool": "Question pool",
+  "Fragenpool exportieren": "Export question pool",
+  "Fragenpool importieren": "Import question pool",
   "Fragetyp ändern": "Change kind",
   "Fragetyp ändern: {0} → {1}": "Change the kind: {0} → {1}",
+  "Fragt GitHub nach neuen Versionen im Kanal {0}. Es werden keine Daten über dich gesendet.": "Asks GitHub for new versions in the {0} channel. No data about you is sent.",
   "Freitext": "Short answer",
   "Freitext-Fragen": "Free text questions",
   "Frühere Antworten ({0})": "Earlier answers ({0})",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "A tolerance needs a lower and an upper limit.",
+  "Für dieses Gerät gibt es in diesem Release keine Installationsdatei.":
+      "This release has no installer for this device.",
   "Für dieses Spiel als nicht erforderlich markiert.":
       "Marked as not required for this game.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.":
@@ -757,6 +845,7 @@ const englishMessages = <String, String>{
   "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.": "Hard: Audio stops at the limit. Soft: The time is advisory; the host stops playback.",
   "Hart: Nach Ablauf sind keine Antworten mehr möglich. Weich: Die Zeit dient als Orientierung; erst der Spielleiter beendet die Runde.": "Hard: Answers close when time runs out. Soft: The timer is advisory; only the host ends the round.",
   "Herauszoomen": "Zoom out",
+  "Herunterladen": "Download",
   "Hidden network": "Hidden network",
   "Hide password": "Hide password",
   "Hier tippen": "Tap here",
@@ -778,6 +867,8 @@ const englishMessages = <String, String>{
   "Höchste Laufzeit {0} ms (gut bis {1} ms, Grenze {2} ms); {3} Gerät(e) ohne Messwert.": "Highest round trip {0} ms (good up to {1} ms, limit {2} ms); {3} device(s) without a sample.",
   "Höchsteinsatz": "Maximum stake",
   "Höchsteinsatz pro Frage": "Maximum stake per question",
+  "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.":
+      "At most every 30 seconds and not while answers are open.",
   "Höchstens vorladen": "Preload at most",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Identity reassignment could not be saved. Ask the host to retry before continuing.",
   "If the LAN address times out, try:": "If the LAN address times out, try:",
@@ -795,6 +886,8 @@ const englishMessages = <String, String>{
   "Importiertes Layout": "Imported layout",
   "Importing quiz files is unavailable on this platform.":
       "Importing quiz files is unavailable on this platform.",
+  "In Team": "Into team",
+  "In den Fragenpool": "Into the question pool",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.":
       "This mode has no correct solution: the rarest answer scores.",
   "Incomplete or unknown recovery fields.":
@@ -806,6 +899,9 @@ const englishMessages = <String, String>{
   "Indigo": "Indigo",
   "Innerhalb der Grenzen volle Punkte, außerhalb keine.":
       "Full points within the limits, none outside.",
+  "Insgesamt: {0} gewünscht, {1} passende Fragen.":
+      "In total: {0} wanted, {1} matching questions.",
+  "Installiert: {0}": "Installed: {0}",
   "Internet hosting": "Internet hosting",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.",
@@ -835,6 +931,7 @@ const englishMessages = <String, String>{
   "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.": "Each team bets per question. Correct: double stake returned. Wrong or no answer: stake lost. 0 chips = sit out, unless a minimum stake applies. Teams that bet less by the time betting closes are raised to the minimum (all-in if they lack the chips). Create at least one team.",
   "Jeopardy": "Jeopardy",
   "Jeopardy board": "Jeopardy board",
+  "Jetzt prüfen": "Check now",
   "Jetzt schließen": "Close now",
   "Join a quiz": "Join a quiz",
   "Join a session": "Join a session",
@@ -871,12 +968,15 @@ const englishMessages = <String, String>{
   "Kein Zeitlimit": "No time limit",
   "Kein verbundener Spieler für den Gerätetest; {0} TV-Ansicht(en) zeigen den Test.":
       "No connected player for the device test; {0} TV view(s) show the test.",
+  "Keine Angabe": "Not set",
   "Keine Antwort": "No answer",
   "Keine Antworten eingegangen.": "No answers received.",
   "Keine Beschriftung oder Dateinamen auf Spieler- und TV-Ansichten. YouTube kann eigene Titel einblenden; für Videos ohne Titel MP4 hochladen.": "No captions or file names on player and TV screens. YouTube may show its own titles; upload MP4 for videos without titles.",
   "Keine Chips mehr. Dein Team setzt aus.":
       "No chips left. Your team sits out.",
   "Keine Frage aktiv.": "No question active.",
+  "Keine Fragen passen zu Suche und Filtern.":
+      "No questions match the search and filters.",
   "Keine Lösung hinterlegt.": "No solution stored.",
   "Keine Lösung: Die seltenste Antwort gewinnt.":
       "No solution: the rarest answer wins.",
@@ -923,10 +1023,14 @@ const englishMessages = <String, String>{
   "Layout importiert.": "Layout imported.",
   "Leave": "Leave",
   "Leer = kein Limit": "Empty = no limit",
+  "Leer lassen, um die Kategorie nicht zu ändern.":
+      "Leave empty to keep the category.",
   "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.":
       "Empty: unlimited. 0: no retries. The quizmaster may still continue.",
   "Leere Mediendatei.": "Empty media file.",
+  "Leicht": "Light",
   "Leider falsch": "Incorrect",
+  "Letzte Änderung zurückgenommen.": "Last change taken back.",
   "Letzten Tipp zurücknehmen": "Take back last hint",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.",
   "Lila": "Purple",
@@ -990,6 +1094,7 @@ const englishMessages = <String, String>{
   "Medium im Quiz-Editor erneut hochladen und das Quiz speichern.":
       "Upload the media again in the quiz editor and save the quiz.",
   "Medium konnte nicht geladen werden.": "Media could not be loaded. Check the connection and room admission, then retry.",
+  "Mehr erfahren": "Learn more",
   "Mehrere Antworten wählbar": "Several answers can be selected",
   "Mehrere richtige Antworten": "Multiple correct answers",
   "Mehrfachauswahl": "Multiple selection",
@@ -1006,11 +1111,15 @@ const englishMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.",
   "Missing required field \"{0}\".": "Missing required field \"{0}\".",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "With a category the slide is shown before every question of that category when the host switches on “category slide before every question”.",
+  "Mit anderem Team zusammenlegen": "Merge with another team",
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Join with a smartphone on the same Wi-Fi through the QR code. If that fails: choose another address, check the firewall and the Wi-Fi's client isolation.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Join with a smartphone through the invitation link.",
+  "Mit {0} Fragen erstellen": "Create with {0} questions",
   "Mit {0} zusammenführen (+{1} Punkte)": "Merge with {0} (+{1} points)",
+  "Mitglieder ({0}) wechseln zu": "Members ({0}) move to",
   "Mitte {0}, Zoom {1}": "Centre {0}, zoom {1}",
+  "Mittel": "Medium",
   "Mode switched to {0}.": "Mode switched to {0}.",
   "Modus: Internet-Raum über das Relay.":
       "Mode: internet room through the relay.",
@@ -1043,8 +1152,12 @@ const englishMessages = <String, String>{
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Names must contain 1 to 60 characters. Choose an existing team or create one.",
   "Netzwerk: {0}": "Network: {0}",
   "Neu starten": "Restart",
+  "Neue Beitrittsanfrage": "New join request",
+  "Neue Frage": "New question",
   "Neuer Teamname": "New team name",
   "Neuer Tipp!": "New hint!",
+  "Neuere Beta verfügbar: {0}": "Newer beta available: {0}",
+  "Neues Team: {0}": "New team: {0}",
   "New join code (6 to 64 characters)": "New join code (6 to 64 characters)",
   "New participants need host approval.":
       "New participants need host approval.",
@@ -1097,6 +1210,7 @@ const englishMessages = <String, String>{
   "Noch keine manuellen Korrekturen.": "No manual corrections yet.",
   "Noch verdeckt": "Still hidden",
   "Noch {0} Antworten zu bewerten": "{0} answers still need grading",
+  "Normal": "Normal",
   "Not applicable / unavailable": "Not applicable / unavailable",
   "Not connected": "Not connected",
   "Not eligible to answer": "Not eligible to answer",
@@ -1106,11 +1220,16 @@ const englishMessages = <String, String>{
   "Nothing logged yet.": "Nothing logged yet.",
   "Nothing to judge right now.": "Nothing to judge right now.",
   "Notizen und Lösungsmedien": "Notes and solution media",
+  "Nur Fragen, die noch in keinem Quiz waren":
+      "Only questions that were in no quiz yet",
+  "Nur Spielleiter (bis zum Aufdecken)": "Host only (until revealed)",
   "Nur Toleranz (richtig/falsch)": "Tolerance only (right/wrong)",
+  "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
   "Nur die seltenste Antwort": "Only the rarest answer",
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
   "Nur für den Host · {0} Einträge": "Host only · {0} entries",
   "Nur für dich sichtbar": "Only visible to you",
+  "Nur unbenutzte": "Unused only",
   "Nur Übung": "Practice only",
   "Nächste Kategorie": "Next category",
   "Nächste Lösung": "Next solution",
@@ -1118,6 +1237,7 @@ const englishMessages = <String, String>{
   "OPEN": "OPEN",
   "Obergrenze": "Upper limit",
   "Ocker": "Ochre",
+  "Offen": "Open",
   "Ohne Begründung anwenden": "Apply without reason",
   "Ohne Begründung zurücknehmen": "Undo without reason",
   "Ohne Bezug zu einer Frage": "Not tied to a question",
@@ -1125,6 +1245,8 @@ const englishMessages = <String, String>{
   "Ohne Export verlassen": "Leave without exporting",
   "Ohne Folie: {0}": "Without a slide: {0}",
   "Ohne Kategorie": "No category",
+  "Ohne Schwierigkeit": "Without difficulty",
+  "Ohne Tags": "Without tags",
   "Ohne Zeitlimit": "No time limit",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Without a time limit no clock runs; the host ends the round.",
@@ -1213,6 +1335,7 @@ const englishMessages = <String, String>{
       "Previous invitation (may be invalid): {0}",
   "Probability per answer, not a guaranteed quiz score.":
       "Probability per answer, not a guaranteed quiz score.",
+  "Produktion": "production",
   "Prompt": "Prompt",
   "Protokoll als PDF speichern": "Save protocol as PDF",
   "Protokoll ansehen": "View protocol",
@@ -1223,7 +1346,9 @@ const englishMessages = <String, String>{
   "Punkte": "Points",
   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).":
       "Points = maximum points × max(0, 1 − relative deviation).",
+  "Punkte addieren ({0} + {1})": "Add the points ({0} + {1})",
   "Punkte aus der Zeile": "Points come from the row",
+  "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.": "The team's points or chips and jokers are lost. Played questions stay in the protocol.",
   "Punkte falsch": "Points when wrong",
   "Punkte korrigieren": "Adjust points",
   "Punkte nach Entfernung": "Points by distance",
@@ -1266,10 +1391,20 @@ const englishMessages = <String, String>{
       "Quiz updatedAt must not be before createdAt.",
   "Quiz vorzeitig beenden": "End the quiz early",
   "Quiz vorzeitig beenden?": "End the quiz early?",
+  "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.":
+      "Quiz “{0}” with {1} questions added to the library.",
   "Quiz-Auflösung": "Quiz solutions",
   "Quiz-Auflösung · {0} / {1}": "Quiz solutions · {0} / {1}",
   "Quizmaster · {0}": "Quizmaster · {0}",
+  "Quizmo als App herunterladen": "Download Quizmo as an app",
   "Quizmo logo": "Quizmo logo",
+  "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo downloads the update from GitHub and verifies its checksum. Android then asks whether the update may be installed; quizzes and settings are kept.",
+  "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo downloads the update from GitHub, verifies its checksum and installs it. The app closes for this and a running game ends. Windows asks for administrator rights; Quizmo starts again afterwards.",
+  "Quizmo {0} installieren?": "Install Quizmo {0}?",
+  "Quizmo {0} ist aktuell.": "Quizmo {0} is up to date.",
+  "Quizmo {0} ist verfügbar": "Quizmo {0} is available",
+  "Quizze, die die Frage schon enthalten, behalten ihre Kopie.":
+      "Quizzes that already contain the question keep their copy.",
   "Quizzes exportieren": "Export quizzes",
   "Quizzes in diesem Browser": "Quizzes in this browser",
   "Quizzes vor dem Verlassen exportieren?": "Export quizzes before leaving?",
@@ -1359,6 +1494,7 @@ const englishMessages = <String, String>{
   "Runde": "Round",
   "Runde beenden": "End round",
   "Runde beendet.": "Round ended.",
+  "Rückgängig": "Undo",
   "Rücknahme": "Undo",
   "Rücknahme bestätigen": "Confirm undo",
   "SOLUTION": "SOLUTION",
@@ -1380,6 +1516,8 @@ const englishMessages = <String, String>{
   "Scan to join with your phone": "Scan to join with your phone",
   "Schiefergrau": "Slate",
   "Schließen": "Close",
+  "Schwer": "Hard",
+  "Schwierigkeit": "Difficulty",
   "Schätz die Zeit und gib sie als {0} ein.":
       "Estimate the time and enter it as {0}.",
   "Schätz und gib eine Zahl ein (in {0}).":
@@ -1444,18 +1582,26 @@ const englishMessages = <String, String>{
   "Speed bonus": "Speed bonus",
   "Speichern": "Save",
   "Spiel beitreten": "Join game",
+  "Spielbeginn": "Start",
   "Spieler": "Player",
+  "Spieler dürfen keine neuen Teams mehr erstellen.":
+      "Players may no longer create new teams.",
+  "Spieler dürfen neue Teams erstellen": "Players may create new teams",
+  "Spieler dürfen neue Teams erstellen.": "Players may create new teams.",
   "Spieler kicken": "Kick player",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.":
       "Players can join. Question selection opens only after the quiz starts.",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Players say their answer out loud; you judge every participant, even without a typed answer. Buzzer questions are unchanged.",
+  "Spieler umbenennen": "Rename player",
   "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.": "Players and the TV then see the final page. Only resetting the game undoes this.",
   "Spieler verwalten": "Manage players",
   "Spieler über den QR-Code oder Link beitreten lassen.":
       "Let players join through the QR code or link.",
+  "Spieler „{0}“ heißt jetzt „{1}“.": "Player “{0}” is now called “{1}”.",
   "Spieler-Reihenfolge": "Player order",
   "Spieler-Reihenfolge festlegen": "Set player order",
   "Spieler-Verbindungen": "Player connections",
+  "Spielleiter": "Host",
   "Spielleitung": "Hosting",
   "Spielleitung beendet die Runde": "Host ends the round",
   "Spielprotokoll": "Game protocol",
@@ -1469,6 +1615,7 @@ const englishMessages = <String, String>{
   "Standard ({0} / {1} ms)": "Default ({0} / {1} ms)",
   "Standardlayout wiederherstellen": "Restore default layout",
   "Standings": "Standings",
+  "Stark": "Strong",
   "Start": "Start",
   "Start next pending question": "Start next pending question",
   "Start server": "Start server",
@@ -1488,6 +1635,7 @@ const englishMessages = <String, String>{
   "Submission targets a stale round.": "Submission targets a stale round.",
   "Submission timestamp is outside the current round. Resync your clock.":
       "Submission timestamp is outside the current round. Resync your clock.",
+  "Suche nach Updates …": "Checking for updates …",
   "Suchen": "Search",
   "System language": "System language",
   "TV": "TV",
@@ -1501,11 +1649,16 @@ const englishMessages = <String, String>{
   "TV-Vorschau": "TV preview",
   "TV: Wiedergabe angefordert": "TV: playback requested",
   "TV: pausiert": "TV: paused",
+  "Tags / Themen (mit Komma getrennt)": "Tags / topics (separated by commas)",
+  "Tags hinzufügen (mit Komma getrennt)": "Add tags (separated by commas)",
+  "Tags und Schwierigkeit": "Tags and difficulty",
+  "Tags, Schwierigkeit und Kategorie": "Tags, difficulty and category",
   "Target accuracy: {0}%": "Target accuracy: {0}%",
   "Team": "Team",
   "Team \"{0}\" needs a name.": "Team \"{0}\" needs a name.",
   "Team (individual buzzers)": "Team (individual buzzers)",
   "Team (shared buzzer)": "Team (shared buzzer)",
+  "Team anlegen": "Create team",
   "Team auswählen": "Choose a team",
   "Team erstellen und beitreten": "Create team and join",
   "Team hat geantwortet": "Team answered",
@@ -1516,7 +1669,14 @@ const englishMessages = <String, String>{
   "Team scoring (shared buzzer)": "Team scoring (shared buzzer)",
   "Team umbenennen": "Rename team",
   "Team umbenennen: {0}": "Rename team: {0}",
+  "Team verwalten": "Manage team",
   "Team wählen": "Choose a team",
+  "Team „{0}“ angelegt.": "Team “{0}” created.",
+  "Team „{0}“ gelöscht.": "Team “{0}” deleted.",
+  "Team „{0}“ hat eine neue Farbe.": "Team “{0}” has a new colour.",
+  "Team „{0}“ heißt jetzt „{1}“.": "Team “{0}” is now called “{1}”.",
+  "Team „{0}“ in „{1}“ zusammengelegt.": "Team “{0}” merged into “{1}”.",
+  "Team: {0}": "Team: {0}",
   "Teamantwort": "Team answer",
   "Teameinsatz bestätigen": "Confirm team stake",
   "Teameinsatz ändern": "Change team wager",
@@ -1527,6 +1687,14 @@ const englishMessages = <String, String>{
   "Teamnamen eingeben": "Enter a team name",
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
+  "Teams ({0})": "Teams ({0})",
+  "Teams dürfen ihren Namen nicht mehr ändern.":
+      "Teams may no longer change their name.",
+  "Teams dürfen ihren Namen ändern": "Teams may change their name",
+  "Teams dürfen ihren Namen ändern.": "Teams may change their name.",
+  "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.":
+      "Teams can only be deleted or merged between questions.",
+  "Teams und Namen": "Teams and names",
   "Technikcheck": "Tech check",
   "Technikcheck-Grenzwerte": "Tech check thresholds",
   "Technikcheck: Dieser TV ist verbunden.": "Tech check: this TV is connected.",
@@ -1534,6 +1702,7 @@ const englishMessages = <String, String>{
       "Tech check: tap the button so the host sees that your device works.",
   "Teilweise richtig": "Partly correct",
   "Test participants": "Test participants",
+  "Testen": "Test",
   "Testwiedergabe": "Test playback",
   "Text": "Text",
   "That question is not on the board.": "That question is not on the board.",
@@ -1590,6 +1759,8 @@ const englishMessages = <String, String>{
       "The turn cannot change during a question.",
   "The wager must be between 1 and {0}.":
       "The wager must be between 1 and {0}.",
+  "Themenverteilung (optional, Fragen pro Tag)":
+      "Topic distribution (optional, questions per tag)",
   "This PNG copy is not smaller. Keep the original or try a smaller edge length.": "This PNG copy is not smaller. Keep the original or try a smaller edge length.",
   "This computer is not connected to a Wi-Fi network.":
       "This computer is not connected to a Wi-Fi network.",
@@ -1598,6 +1769,7 @@ const englishMessages = <String, String>{
   "This game is open in another host. Close it before recovering.":
       "This game is open in another host. Close it before recovering.",
   "This image is damaged or cannot be decoded on this platform. Choose PNG, JPEG or WebP.": "This image is damaged or cannot be decoded on this platform. Choose PNG, JPEG or WebP.",
+  "This is not a Quizmo question pool.": "This is not a Quizmo question pool.",
   "This network uses a sign-in that cannot be shared as a QR code.":
       "This network uses a sign-in that cannot be shared as a QR code.",
   "This participant cannot be reassigned.":
@@ -1638,6 +1810,7 @@ const englishMessages = <String, String>{
       "Too many code attempts. Wait one minute and reconnect.",
   "Tritt einem bestehenden Team bei oder erstelle dein eigenes.":
       "Join an existing team or create your own.",
+  "Tritt einem bestehenden Team bei.": "Join an existing team.",
   "Trotzdem Buzzer freigeben": "Reopen buzzer anyway",
   "True / False": "True / False",
   "True / false": "True / False",
@@ -1676,7 +1849,11 @@ const englishMessages = <String, String>{
   "Untergrenze": "Lower limit",
   "Untitled question": "Untitled question",
   "Untitled quiz": "Untitled quiz",
+  "Unverändert": "Unchanged",
   "Update Quizmo to import this quiz": "Update Quizmo to import this quiz",
+  "Update fehlgeschlagen: {0}": "Update failed: {0}",
+  "Update wird geladen": "Downloading update",
+  "Updates": "Updates",
   "Use Windows Wi-Fi": "Use Windows Wi-Fi",
   "Use optimized copy": "Use optimized copy",
   "Use the system or browser language, or choose a language for this device.": "Use the system or browser language, or choose a language for this device.",
@@ -1686,10 +1863,22 @@ const englishMessages = <String, String>{
   "Verbleibende Zeit: {0}": "Time left: {0}",
   "Vergrößern": "Enlarge",
   "Verkleinerte TV-Ansicht": "Small TV view",
+  "Verlauf der {0}": "Progress of the {0}",
+  "Verlauf der {0} pro Frage": "Progress of the {0} per question",
   "Verlustfaktor bei Falsch": "Loss factor when wrong",
   "Version unknown": "Version unknown",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (build {1})",
+  "Vibration": "Vibration",
+  "Vibration auf diesem Gerät nicht verfügbar.":
+      "Vibration is not available on this device.",
+  "Vibration ist ausgeschaltet.": "Vibration is switched off.",
+  "Vibrationsstärke": "Vibration strength",
+  "Vibriert dein Gerät?": "Does your device vibrate?",
+  "Vibriert nichts? Schalte in Android das Berührungsfeedback ein: {0}":
+      "Nothing vibrates? Turn on touch feedback in Android: {0}",
+  "Vibriert, wenn du antworten, buzzern oder setzen sollst.":
+      "Vibrates when you should answer, buzz or bet.",
   "Video": "Video",
   "Video kann auf diesem Gerät nicht abgespielt werden.":
       "Video cannot be played on this device.",
@@ -1697,10 +1886,12 @@ const englishMessages = <String, String>{
   "Volle Punkte bis (km)": "Full points up to (km)",
   "Vollständige eindeutige Zuordnung angeben.":
       "Provide a complete, unique matching.",
+  "Von": "By",
   "Von der Spielleitung pausiert": "Paused by the host",
   "Vor Frage {0}: {1}": "Before question {0}: {1}",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.": "Every question is preceded by the slide of its category; the teams bet before the question is revealed.",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; erneut starten zeigt die Frage.": "Every question is preceded by the slide of its category; starting again shows the question.",
+  "Vorhanden: {0}": "Existing: {0}",
   "Vorherige Lösung": "Previous solution",
   "Vorladen deaktiviert": "preloading switched off",
   "Vorladen ist aus: Medien laden, wenn eine Frage sie braucht.":
@@ -1738,6 +1929,7 @@ const englishMessages = <String, String>{
   "Warte, bis der Spielleiter die Frage auflöst…":
       "Waiting for the quizmaster to reveal the question…",
   "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.": "Wait until players are connected; the measurement runs automatically when they join.",
+  "Was ist neu?": "What's new?",
   "Web player is hosted — guests can just open the LAN address in a browser.": "Web player is hosted — guests can just open the LAN address in a browser.",
   "Web player not bundled. Guests need the app, or run `dart run tool/bundle_web_client.dart` and rebuild.": "Web player not bundled. Guests need the app, or run `dart run tool/bundle_web_client.dart` and rebuild.",
   "Web-Player für Spieler und TV": "Web player for players and TV",
@@ -1786,6 +1978,8 @@ const englishMessages = <String, String>{
   "Wählt die Antwort, die sonst niemand wählt.":
       "Pick the answer nobody else picks.",
   "Wählt eine Antwort.": "Pick one answer.",
+  "Während Antworten offen sind, kann das Team nicht umbenannt werden.":
+      "The team cannot be renamed while answers are open.",
   "You have the floor — answer out loud!":
       "You have the floor — answer out loud!",
   "You were removed from this session.": "You were removed from this session.",
@@ -1831,12 +2025,17 @@ const englishMessages = <String, String>{
       "Resume the recovered game first.",
   "Zuerst die spätere Bewertung zurücknehmen.":
       "Undo the later judgment first.",
+  "Zufallsquiz": "Random quiz",
+  "Zufallsquiz aus dem Fragenpool": "Random quiz from the question pool",
+  "Zufallsquiz erstellen": "Create random quiz",
   "Zugreihenfolge": "Turn order",
   "Zugreihenfolge festlegen": "Set turn order",
+  "Zulassen": "Admit",
   "Zuordnen": "Match",
   "Zuordnung": "Matching",
   "Zuordnung senden": "Send matches",
   "Zurücknehmen": "Take back",
+  "Zusammenlegen": "Merge",
   "Zwangseinsatz": "Forced stake",
   "Zwischen 2 und 50 Elemente angeben.": "Provide between 2 and 50 items.",
   "Zwischenfolie": "Interstitial slide",
@@ -1877,6 +2076,7 @@ const englishMessages = <String, String>{
   "nein": "no",
   "noch bis zu {0} Punkte": "up to {0} points left",
   "noch nichts eingegeben": "nothing entered yet",
+  "nur Übung": "practice only",
   "nächster Tipp: kostenlos": "next hint: free",
   "nächster Tipp: −{0} Punkte": "next hint: −{0} points",
   "or open": "or open",
@@ -1888,6 +2088,8 @@ const englishMessages = <String, String>{
   "rtt {0} · offset {1}": "RTT {0} · offset {1}",
   "running": "Running",
   "schnellster": "fastest",
+  "setzt aus": "sits out",
+  "setzt noch": "still betting",
   "starting": "Starting",
   "stopped": "Stopped",
   "team": "team",
@@ -1901,7 +2103,14 @@ const englishMessages = <String, String>{
   "zählt": "counts",
   "{0} / {1} Antworten": "{0} / {1} answers",
   "{0} / {1} Teams": "{0} / {1} teams",
+  "{0} Beitrittsanfragen": "{0} join requests",
+  "{0} Chips": "{0} chips",
   "{0} Chips · Einsatz: {1}": "{0} chips · Stake: {1}",
+  "{0} Fragen ergänzen": "Complete {0} questions",
+  "{0} Fragen importiert.": "{0} questions imported.",
+  "{0} Fragen in den Fragenpool": "{0} questions into the question pool",
+  "{0} Fragen in den Fragenpool übernommen.":
+      "{0} questions added to the question pool.",
   "{0} Fragen wurden noch nicht gespielt.":
       "{0} questions have not been played yet.",
   "{0} Gerät(e) sind tatsächlich verbunden und antworten.":
@@ -1920,6 +2129,7 @@ const englishMessages = <String, String>{
   "{0} answers first.": "{0} answers first.",
   "{0} antwortet jetzt mündlich.": "{0} is answering aloud now.",
   "{0} aufklappen": "Expand {0}",
+  "{0} ausgewählt": "{0} selected",
   "{0} buzzed.": "{0} buzzed.",
   "{0} connected.": "{0} connected.",
   "{0} disconnected.": "{0} disconnected.",
@@ -1930,6 +2140,7 @@ const englishMessages = <String, String>{
   "{0} getrennt.": "{0} disconnected.",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
       "{0} attacks {1}: forced stake of {2} chips.",
+  "{0} greift {1} an: Zwangseinsatz.": "{0} attacks {1}: forced stake.",
   "{0} has the floor.": "{0} has the floor.",
   "{0} hat die Teamantwort geändert.": "{0} changed the team answer.",
   "{0} hat falsch geantwortet ({1}). Buzzer freigeben oder Runde beenden.":
@@ -1948,8 +2159,10 @@ const englishMessages = <String, String>{
       "{0} missed ({1}). Buzzer is open again.",
   "{0} missed ({1}). The other teams may steal.":
       "{0} missed ({1}). The other teams may steal.",
+  "{0} nach hinten": "Move {0} back",
   "{0} nach oben": "Move {0} up",
   "{0} nach unten": "Move {0} down",
+  "{0} nach vorne": "Move {0} forward",
   "{0} of {1} answered": "{0} of {1} answered",
   "{0} picks next.": "{0} picks next.",
   "{0} picks the next question": "{0} picks the next question",
@@ -1961,6 +2174,7 @@ const englishMessages = <String, String>{
   "{0} spielt den Kredit-Joker.": "{0} plays the credit joker.",
   "{0} verbunden.": "{0} connected.",
   "{0} verschieben": "Move {0}",
+  "{0} von {1} Fragen": "{0} of {1} questions",
   "{0} von {1} Fragen haben keine Folie zu ihrer Kategorie. Sie starten ohne Kategorie-Folie.": "{0} of {1} questions have no slide for their category. They start without a category slide.",
   "{0} von {1} Spielern haben noch nicht getippt; {2} TV-Ansicht(en) zeigen den Test.":
       "{0} of {1} players have not tapped yet; {2} TV view(s) show the test.",
@@ -1978,9 +2192,11 @@ const englishMessages = <String, String>{
   "{0} · {1} Punkte": "{0} · {1} points",
   "{0} · {1} · {2}": "{0} · {1} · {2}",
   "{0} · {1}× · {2} % der Punkte\n{3}": "{0} · {1}× · {2} % of the points\n{3}",
+  "{0} übernehmen": "Add {0}",
   "{0}% accuracy": "{0}% accuracy",
   "{0}, place your wager!": "{0}, place your wager!",
   "{0}: {1} Chips · Einsatz: {2}": "{0}: {1} chips · Stake: {2}",
+  "{0}× verwendet": "used {0}×",
   "Änderung": "Change",
   "Änderung (+/-)": "Adjustment (+/-)",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
@@ -1993,12 +2209,17 @@ const englishMessages = <String, String>{
   "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.":
       "\"No points from\" must be larger than \"full points up to\".",
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "Run “dart run tool/bundle_web_client.dart”, then restart or rebuild the host.",
+  "„{0}“ löschen": "Delete “{0}”",
+  "„{0}“ zusammenlegen": "Merge “{0}”",
+  "„{0}“: {1} gewünscht, {2} passende Fragen.":
+      "“{0}”: {1} wanted, {2} matching questions.",
   "… und {0} weitere": "… and {0} more",
   "−{0} Punkte": "−{0} points",
 };
 const germanMessages = <String, String>{
   "+{0} more": "+{0} weitere",
   "0 = Aussetzen erlaubt": "0 = Aussetzen erlaubt",
+  "= {0}": "= {0}",
   "A Daily Double in category \"{0}\" needs a question.":
       "Ein Daily Double in Kategorie „{0}“ benötigt eine Frage.",
   "A WEP key has 5, 10, 13 or 26 characters.":
@@ -2051,6 +2272,7 @@ const germanMessages = <String, String>{
   "Admitted players can still reconnect with their resume token.":
       "Bereits zugelassene Spieler können mit ihrem Resume-Token zurückkehren.",
   "Advanced settings": "Erweiterte Einstellungen",
+  "Aktualisieren": "Aktualisieren",
   "Aktuellen Kartenausschnitt übernehmen":
       "Aktuellen Kartenausschnitt übernehmen",
   "Aktueller Einsatz: {0} Chips. Bis zur Schließung durch den Spielleiter beliebig änderbar.": "Aktueller Einsatz: {0} Chips. Bis zur Schließung durch den Spielleiter beliebig änderbar.",
@@ -2060,30 +2282,40 @@ const germanMessages = <String, String>{
   "Alle Einsätze sind da. Du kannst die Einsätze jetzt schließen.":
       "Alle Einsätze sind da. Du kannst die Einsätze jetzt schließen.",
   "Alle Fragen": "Alle Fragen",
+  "Alle Fragen in den Fragenpool": "Alle Fragen in den Fragenpool",
   "Alle Fragen und Lösungen im Überblick.":
       "Alle Fragen und Lösungen im Überblick.",
   "Alle Medien geladen ({0})": "Alle Medien geladen ({0})",
+  "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.": "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.",
   "Alle Spieler / teilnehmenden Teams haben geantwortet.":
       "Alle Spieler / teilnehmenden Teams haben geantwortet.",
   "Alle Teams haben geantwortet. Antworten schließen in {0} s.":
       "Alle Teams haben geantwortet. Antworten schließen in {0} s.",
+  "Alle Treffer auswählen": "Alle Treffer auswählen",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Alle haben gleich geantwortet – niemand punktet.",
+  "Alle zulassen": "Alle zulassen",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.": "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.",
   "Alle {0} Spieler sind verbunden.": "Alle {0} Spieler sind verbunden.",
+  "Alle, sobald die Einsätze geschlossen sind":
+      "Alle, sobald die Einsätze geschlossen sind",
+  "Alle, sofort": "Alle, sofort",
   "Allen Bereichen dieselbe Farbe": "Allen Bereichen dieselbe Farbe",
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Erlaube den Zugriff auf das lokale Netzwerk in den Systemeinstellungen und aktualisiere die Suche. Alternativ kannst du einen QR-Code, Link oder eine Host-Adresse verwenden.",
   "Allow media files of any size": "Mediendateien beliebiger Größe erlauben",
   "Allow spectators": "Zuschauer zulassen",
   "Als PDF herunterladen": "Als PDF herunterladen",
   "Als nicht erforderlich markieren": "Als nicht erforderlich markieren",
-  "Als {0} eingeben, z. B. {1}.": "Als {0} eingeben, z. B. {1}.",
+  "Als {0} oder in Sekunden eingeben, z. B. {1}.":
+      "Als {0} oder in Sekunden eingeben, z. B. {1}.",
   "Am Quizende": "Am Quizende",
   "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.": "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.",
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.",
   "An option ID in question \"{0}\" must not be empty.":
       "Eine Options-ID in Frage „{0}“ darf nicht leer sein.",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android lässt Apps keine WLAN-Passwörter auslesen. Öffne die WLAN-Einstellungen, tippe auf dein Netzwerk und „Teilen“, bestätige mit Fingerabdruck oder PIN, mach einen Screenshot vom QR-Code und importiere ihn hier.",
+  "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.",
+  "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.": "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.",
   "Angegriffenes Team": "Angegriffenes Team",
   "Angriffs-Joker (Zwangseinsatz)": "Angriffs-Joker (Zwangseinsatz)",
   "Angriffs-Joker jetzt spielen – die Frage folgt gleich.":
@@ -2110,6 +2342,7 @@ const germanMessages = <String, String>{
   "Antwort wird gesendet…": "Antwort wird gesendet…",
   "Antwort, die keine eindeutige Zahl ist: {0}":
       "Antwort, die keine eindeutige Zahl ist: {0}",
+  "Antworten": "Antworten",
   "Antworten bewerten": "Antworten bewerten",
   "Antworten der Spieler": "Antworten der Spieler",
   "Antworten einloggen": "Antworten einloggen",
@@ -2125,7 +2358,9 @@ const germanMessages = <String, String>{
   "Antwortmöglichkeiten": "Antwortmöglichkeiten",
   "Antwortmöglichkeiten: {0}": "Antwortmöglichkeiten: {0}",
   "Antwortphase": "Antwortphase",
+  "Anzahl Fragen": "Anzahl Fragen",
   "Anzeigen": "Anzeigen",
+  "App": "App",
   "Approve": "Freigeben",
   "Approve new participants": "Neue Teilnehmer einzeln freigeben",
   "Art": "Art",
@@ -2138,9 +2373,13 @@ const germanMessages = <String, String>{
       "Audio konnte nicht abgespielt werden.",
   "Audioformat erwartet.": "Audioformat erwartet.",
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.",
+  "Auf diesem Gerät nicht verfügbar": "Auf diesem Gerät nicht verfügbar",
+  "Auf iOS nicht verfügbar": "Auf iOS nicht verfügbar",
   "Aufgelöst: Spieler sehen die Lösung.":
       "Aufgelöst: Spieler sehen die Lösung.",
   "Auflösung": "Auflösung",
+  "Aus": "Aus",
+  "Aus dem Fragenpool": "Aus dem Fragenpool",
   "Ausblenden": "Ausblenden",
   "Ausgeklappt": "Ausgeklappt",
   "Ausgeschieden": "Ausgeschieden",
@@ -2148,6 +2387,7 @@ const germanMessages = <String, String>{
   "Ausgeschieden · Du kannst weiter mitraten, erhältst aber keine Punkte oder Chips.": "Ausgeschieden · Du kannst weiter mitraten, erhältst aber keine Punkte oder Chips.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.",
+  "Auswahl aufheben": "Auswahl aufheben",
   "Auswahl löschen": "Auswahl löschen",
   "Automatic / solo": "Automatisch / Solo",
   "Automatic LAN discovery is unavailable on this platform. Use a QR code, link or host address.": "Die automatische LAN-Suche ist auf dieser Plattform nicht verfügbar. Verwende einen QR-Code, Link oder eine Host-Adresse.",
@@ -2168,12 +2408,15 @@ const germanMessages = <String, String>{
   "Banned identities: {0}": "Gesperrte Identitäten: {0}",
   "Base points": "Grundpunkte",
   "Be the first to hit your buzzer.": "Drücke deinen Buzzer als Erster.",
+  "Bearbeiten": "Bearbeiten",
   "Begründung": "Begründung",
   "Begründung (Pflicht)": "Begründung (Pflicht)",
   "Begründung: {0}": "Begründung: {0}",
   "Bei einer falschen Antwort verliert dein Team den Einsatz.":
       "Bei einer falschen Antwort verliert dein Team den Einsatz.",
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.",
+  "Beim Start nach Updates suchen": "Beim Start nach Updates suchen",
+  "Beitrittsanfragen": "Beitrittsanfragen",
   "Bericht kopieren": "Bericht kopieren",
   "Bericht kopiert.": "Bericht kopiert.",
   "Beschriftung (optional)": "Beschriftung (optional)",
@@ -2182,6 +2425,8 @@ const germanMessages = <String, String>{
   "Bestätigen": "Bestätigen",
   "Bestätigen (noch {0})": "Bestätigen (noch {0})",
   "Bestätigung zurücknehmen": "Bestätigung zurücknehmen",
+  "Beta": "Beta",
+  "Betas enthalten neue Funktionen vor der nächsten Version, können aber noch Fehler haben.": "Betas enthalten neue Funktionen vor der nächsten Version, können aber noch Fehler haben.",
   "Betroffene Geräte neu laden lassen (Seite bleibt im selben Spiel) oder Spieler entfernen.": "Betroffene Geräte neu laden lassen (Seite bleibt im selben Spiel) oder Spieler entfernen.",
   "Betroffene Geräte näher an den Router bringen, ins selbe WLAN statt mobile Daten wechseln oder neu verbinden. Buzzer bleiben dank Uhrensynchronisation fair.": "Betroffene Geräte näher an den Router bringen, ins selbe WLAN statt mobile Daten wechseln oder neu verbinden. Buzzer bleiben dank Uhrensynchronisation fair.",
   "Betroffene Spieler bitten, auf „Hier tippen“ zu tippen. Erscheint der Knopf nicht, die Seite neu laden.": "Betroffene Spieler bitten, auf „Hier tippen“ zu tippen. Erscheint der Knopf nicht, die Seite neu laden.",
@@ -2257,11 +2502,14 @@ const germanMessages = <String, String>{
   "Category {0}": "Kategorie {0}",
   "Category {0} needs a name.": "Kategorie {0} benötigt einen Namen.",
   "Chips": "Chips",
+  "Chips addieren ({0} + {1})": "Chips addieren ({0} + {1})",
   "Chips korrigieren": "Chips korrigieren",
   "Chipänderung": "Chipänderung",
   "Chipänderung: {0}": "Chipänderung: {0}",
   "Choose an available team or create a new one.":
       "Wähle ein verfügbares Team oder erstelle ein neues.",
+  "Choose an existing team or create one.":
+      "Wähle ein bestehendes Team oder erstelle eines.",
   "Choose an option as the correct answer.":
       "Wähle eine Antwortmöglichkeit als richtige Antwort.",
   "Clock not synced yet": "Zeit noch nicht synchronisiert",
@@ -2378,9 +2626,11 @@ const germanMessages = <String, String>{
   "Der Browser am TV blockiert die Wiedergabe mit Ton. Bitte am TV bestätigen.": "Der Browser am TV blockiert die Wiedergabe mit Ton. Bitte am TV bestätigen.",
   "Der Browser blockiert die Wiedergabe mit Ton. Bitte hier bestätigen.":
       "Der Browser blockiert die Wiedergabe mit Ton. Bitte hier bestätigen.",
+  "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.": "Der Browser hat die Vibration blockiert. Tippe einmal auf die Seite und lass sie im Vordergrund.",
   "Der Buzzer ist frei.": "Der Buzzer ist frei.",
   "Der Buzzer ist geschlossen.": "Der Buzzer ist geschlossen.",
   "Der Buzzer ist geschlossen. Warte auf die Freigabe durch den Spielleiter.": "Der Buzzer ist geschlossen. Warte auf die Freigabe durch den Spielleiter.",
+  "Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.": "Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.",
   "Der Gerätetest wurde noch nicht gestartet.":
       "Der Gerätetest wurde noch nicht gestartet.",
   "Der Host-Server antwortet in {0} ms.":
@@ -2391,6 +2641,8 @@ const germanMessages = <String, String>{
       "Der Host-Server ist unter seiner LAN-Adresse nicht erreichbar.",
   "Der Host-Server läuft nicht.": "Der Host-Server läuft nicht.",
   "Der Höchsteinsatz muss zwischen dem Mindesteinsatz (mindestens 1) und den Startchips liegen.": "Der Höchsteinsatz muss zwischen dem Mindesteinsatz (mindestens 1) und den Startchips liegen.",
+  "Der Installer konnte nicht geöffnet werden.":
+      "Der Installer konnte nicht geöffnet werden.",
   "Der Internet-Raum ist mit dem Relay verbunden.":
       "Der Internet-Raum ist mit dem Relay verbunden.",
   "Der Internet-Raum ist nicht verbunden.":
@@ -2401,6 +2653,12 @@ const germanMessages = <String, String>{
       "Der Kredit-Joker geht nur während der Einsatzphase.",
   "Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.":
       "Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.",
+  "Der Name darf höchstens 40 Zeichen haben.":
+      "Der Name darf höchstens 40 Zeichen haben.",
+  "Der Name darf nicht leer sein.": "Der Name darf nicht leer sein.",
+  "Der Name enthält Zeichen, die zu breit dargestellt werden.":
+      "Der Name enthält Zeichen, die zu breit dargestellt werden.",
+  "Der Pool reicht nicht ganz": "Der Pool reicht nicht ganz",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
   "Der Quizmaster muss dich einem Team zuweisen.":
@@ -2408,6 +2666,11 @@ const germanMessages = <String, String>{
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.": "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.",
   "Der Spielleiter bewertet die Antworten.":
       "Der Spielleiter bewertet die Antworten.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.":
+      "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet.",
+  "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.": "Der Spielleiter hat das Erstellen neuer Teams ausgeschaltet. Wähle ein bestehendes Team.",
+  "Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.":
+      "Der Spielleiter hat das Umbenennen von Teams ausgeschaltet.",
   "Der Spielleiter hat dich aus der Sitzung entfernt.":
       "Der Spielleiter hat dich aus der Sitzung entfernt.",
   "Der Teilnehmer": "Der Teilnehmer",
@@ -2453,12 +2716,17 @@ const germanMessages = <String, String>{
       "Die Korrektur würde negative Chips erzeugen.",
   "Die Layout-Bibliothek konnte nicht gespeichert werden.":
       "Die Layout-Bibliothek konnte nicht gespeichert werden.",
+  "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.":
+      "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.",
   "Die Lösung ({0})": "Die Lösung ({0})",
   "Die Ortssuche antwortet nicht. Prüfe die Internetverbindung.":
       "Die Ortssuche antwortet nicht. Prüfe die Internetverbindung.",
   "Die Ortssuche ist gerade nicht verfügbar. Versuche es später erneut.":
       "Die Ortssuche ist gerade nicht verfügbar. Versuche es später erneut.",
   "Die Paare der Zuordnung": "Die Paare der Zuordnung",
+  "Die Prüfsumme des Updates fehlt. Das Update wurde nicht installiert.":
+      "Die Prüfsumme des Updates fehlt. Das Update wurde nicht installiert.",
+  "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.": "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.",
   "Die Quizzes bleiben im Browser gespeichert. Für eine Sicherung kannst du sie jetzt in der Bibliothek exportieren.": "Die Quizzes bleiben im Browser gespeichert. Für eine Sicherung kannst du sie jetzt in der Bibliothek exportieren.",
   "Die Runde wurde bereits aufgelöst oder die Bewertung verändert.":
       "Die Runde wurde bereits aufgelöst oder die Bewertung verändert.",
@@ -2471,6 +2739,7 @@ const germanMessages = <String, String>{
   "Die TV-Ansicht antwortet nicht.": "Die TV-Ansicht antwortet nicht.",
   "Die Untergrenze darf nicht über der Obergrenze liegen.":
       "Die Untergrenze darf nicht über der Obergrenze liegen.",
+  "Die Update-Prüfung ist fehlgeschlagen. Ist das Gerät mit dem Internet verbunden?": "Die Update-Prüfung ist fehlgeschlagen. Ist das Gerät mit dem Internet verbunden?",
   "Die Zeilen stehen in der richtigen Reihenfolge.":
       "Die Zeilen stehen in der richtigen Reihenfolge.",
   "Die Zielzahl angeben.": "Die Zielzahl angeben.",
@@ -2478,6 +2747,8 @@ const germanMessages = <String, String>{
       "Die betroffenen Teilnehmer oder Teams wurden verändert.",
   "Die laufende Runde wird abgebrochen und nicht gewertet.":
       "Die laufende Runde wird abgebrochen und nicht gewertet.",
+  "Die letzte Änderung lässt sich nicht mehr rückgängig machen.":
+      "Die letzte Änderung lässt sich nicht mehr rückgängig machen.",
   "Die richtige Antwort ({0})": "Die richtige Antwort ({0})",
   "Die richtige Antwort wählen.": "Die richtige Antwort wählen.",
   "Die richtige Reihenfolge": "Die richtige Reihenfolge",
@@ -2498,6 +2769,7 @@ const germanMessages = <String, String>{
       "Diese Runde kann nicht bewertet werden.",
   "Diese Spieler-Sitzung ist nicht mehr verfügbar. Bitte neu beitreten.":
       "Diese Spieler-Sitzung ist nicht mehr verfügbar. Bitte neu beitreten.",
+  "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.": "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.",
   "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.":
       "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.",
   "Dieser Joker ist für das Team schon verbraucht.":
@@ -2516,6 +2788,7 @@ const germanMessages = <String, String>{
   "Disconnected. Waiting for the player to reconnect.":
       "Getrennt. Warte auf erneute Verbindung des Spielers.",
   "Disconnection observed during this phase": "Verbindungsabbruch in dieser Phase beobachtet (nicht zwingend die Ursache einer fehlenden Antwort)",
+  "Download fehlgeschlagen ({0}).": "Download fehlgeschlagen ({0}).",
   "Download unterbrochen, wird erneut versucht …":
       "Download unterbrochen, wird erneut versucht …",
   "Drag a question by its handle (or long-press it) onto another cell to swap the two, or onto an empty cell to move it. A Daily Double moves with its question.": "Ziehe eine Frage am Griff (oder halte sie gedrückt) auf ein anderes Feld, um beide zu tauschen, oder auf ein leeres Feld, um sie zu verschieben. Ein Daily Double wandert mit seiner Frage.",
@@ -2533,6 +2806,7 @@ const germanMessages = <String, String>{
       "Du bist dran! Wähle die nächste Frage.",
   "Du erreichst": "Du erreichst",
   "Duplicate {0} ID \"{1}\".": "Doppelte {0}-ID „{1}“.",
+  "Duplizieren": "Duplizieren",
   "During recovery, choose an existing team. The host can reassign your original identity.": "Wähle während der Wiederherstellung ein vorhandenes Team. Der Host kann deine ursprüngliche Identität wieder zuordnen.",
   "Edit": "Bearbeiten",
   "Edit team": "Team bearbeiten",
@@ -2555,6 +2829,7 @@ const germanMessages = <String, String>{
       "Eine ganze Zahl ungleich 0 eingeben.",
   "Eine positive Zahl in Millisekunden eingeben.":
       "Eine positive Zahl in Millisekunden eingeben.",
+  "Einfach": "Einfach",
   "Eingaben prüfen: {0}": "Eingaben prüfen: {0}",
   "Einheit (optional)": "Einheit (optional)",
   "Einheit: {0}": "Einheit: {0}",
@@ -2563,13 +2838,19 @@ const germanMessages = <String, String>{
   "Einsatz bestätigen & Frage öffnen": "Einsatz bestätigen & Frage öffnen",
   "Einsatz gesendet. Warte auf den Spielleiter…":
       "Einsatz gesendet. Warte auf den Spielleiter…",
+  "Einsatz gesetzt": "Einsatz gesetzt",
   "Einsatz pro Frage: {0}–{1} Chips": "Einsatz pro Frage: {0}–{1} Chips",
+  "Einsatz {0}": "Einsatz {0}",
+  "Einsatz {0} · {1}": "Einsatz {0} · {1}",
   "Einsatz: {0}": "Einsatz: {0}",
   "Einsatzphase": "Einsatzphase",
   "Einsatzphase läuft. Die Antworten folgen danach.":
       "Einsatzphase läuft. Die Antworten folgen danach.",
   "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
       "Einsatzphase: Einsätze im Pokerchips-Panel schließen.",
+  "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback": "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback",
+  "Einsätze aufdecken": "Einsätze aufdecken",
+  "Einsätze aufgedeckt.": "Einsätze aufgedeckt.",
   "Einsätze geschlossen. Antworten sind jetzt offen.":
       "Einsätze geschlossen. Antworten sind jetzt offen.",
   "Einsätze pro Team": "Einsätze pro Team",
@@ -2577,6 +2858,7 @@ const germanMessages = <String, String>{
       "Einsätze schließen & Antworten öffnen",
   "Einsätze schließen & Frage aufdecken":
       "Einsätze schließen & Frage aufdecken",
+  "Einsätze sichtbar für": "Einsätze sichtbar für",
   "Elemente brauchen eindeutige IDs und Beschriftungen.":
       "Elemente brauchen eindeutige IDs und Beschriftungen.",
   "Elemente in korrekter Reihenfolge – eines pro Zeile":
@@ -2620,6 +2902,7 @@ const germanMessages = <String, String>{
   "Erfolgreich": "Erfolgreich",
   "Ergebnis": "Ergebnis",
   "Ergebnisbericht": "Ergebnisbericht",
+  "Erlaube Quizmo „Unbekannte Apps installieren“ und tippe dann erneut auf „Aktualisieren“.": "Erlaube Quizmo „Unbekannte Apps installieren“ und tippe dann erneut auf „Aktualisieren“.",
   "Erlaubte Tippfehler (leer = unverändert)":
       "Erlaubte Tippfehler (leer = unverändert)",
   "Erlaubte Tippfehler: {0}": "Erlaubte Tippfehler: {0}",
@@ -2628,10 +2911,17 @@ const germanMessages = <String, String>{
   "Erneut versuchen": "Erneut versuchen",
   "Erneutes Buzzern nach Fehlversuch": "Erneutes Buzzern nach Fehlversuch",
   "Erreichbarkeit für Gäste": "Erreichbarkeit für Gäste",
+  "Erstellen": "Erstellen",
+  "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).":
+      "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).",
   "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.": "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
   "Es gibt noch keine Teams.": "Es gibt noch keine Teams.",
+  "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.":
+      "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.",
   "Es wurden keine Fragen gespielt.": "Es wurden keine Fragen gespielt.",
   "Estimation": "Schätzfrage",
+  "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.":
+      "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.",
   "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.": "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.",
   "Euer Team zwingt ein anderes Team, genau {0} Chips zu setzen (hat es weniger, geht es all-in). Antwortet es richtig, gibt es die übliche Auszahlung; antwortet es falsch, verliert es das {1}-Fache des Einsatzes. Der Angriff kostet euer Team {2} Chips. Nur in der Einsatzphase spielbar.": "Euer Team zwingt ein anderes Team, genau {0} Chips zu setzen (hat es weniger, geht es all-in). Antwortet es richtig, gibt es die übliche Auszahlung; antwortet es falsch, verliert es das {1}-Fache des Einsatzes. Der Angriff kostet euer Team {2} Chips. Nur in der Einsatzphase spielbar.",
   "Example quizzes recreated.": "Beispielquizzes wurden neu erstellt.",
@@ -2653,6 +2943,7 @@ const germanMessages = <String, String>{
   "Falsch": "Falsch",
   "Farbe von {0}": "Farbe von {0}",
   "Farbe wählen": "Farbe wählen",
+  "Farbe ändern": "Farbe ändern",
   "Fast buzzer": "Schneller Buzzer",
   "Fehler": "Fehler",
   "Fehler ab (ms)": "Fehler ab (ms)",
@@ -2686,21 +2977,33 @@ const germanMessages = <String, String>{
   "Frage abschließen": "Frage abschließen",
   "Frage aufdecken": "Frage aufdecken",
   "Frage aufgedeckt. Jetzt setzen.": "Frage aufgedeckt. Jetzt setzen.",
+  "Frage aus dem Pool löschen?": "Frage aus dem Pool löschen?",
+  "Frage verwalten": "Frage verwalten",
+  "Frage {0}: {1}": "Frage {0}: {1}",
   "Fragemedien": "Fragemedien",
   "Fragen": "Fragen",
   "Fragen / Board": "Fragen / Board",
+  "Fragen aus dem Pool wählen": "Fragen aus dem Pool wählen",
   "Fragen gemeinsam bearbeiten": "Fragen gemeinsam bearbeiten",
+  "Fragen werden nicht wiederholt.": "Fragen werden nicht wiederholt.",
+  "Fragen {0} bis {1}": "Fragen {0} bis {1}",
   "Fragenart": "Fragenart",
   "Fragenauswahl bestätigen": "Fragenauswahl bestätigen",
   "Fragenauswahl wartet auf Bestätigung durch den Spielleiter.":
       "Fragenauswahl wartet auf Bestätigung durch den Spielleiter.",
+  "Fragenpool": "Fragenpool",
+  "Fragenpool exportieren": "Fragenpool exportieren",
+  "Fragenpool importieren": "Fragenpool importieren",
   "Fragetyp ändern": "Fragetyp ändern",
   "Fragetyp ändern: {0} → {1}": "Fragetyp ändern: {0} → {1}",
+  "Fragt GitHub nach neuen Versionen im Kanal {0}. Es werden keine Daten über dich gesendet.": "Fragt GitHub nach neuen Versionen im Kanal {0}. Es werden keine Daten über dich gesendet.",
   "Freitext": "Freitext",
   "Freitext-Fragen": "Freitext-Fragen",
   "Frühere Antworten ({0})": "Frühere Antworten ({0})",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "Für die Toleranz Unter- und Obergrenze angeben.",
+  "Für dieses Gerät gibt es in diesem Release keine Installationsdatei.":
+      "Für dieses Gerät gibt es in diesem Release keine Installationsdatei.",
   "Für dieses Spiel als nicht erforderlich markiert.":
       "Für dieses Spiel als nicht erforderlich markiert.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.":
@@ -2759,6 +3062,7 @@ const germanMessages = <String, String>{
   "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.": "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.",
   "Hart: Nach Ablauf sind keine Antworten mehr möglich. Weich: Die Zeit dient als Orientierung; erst der Spielleiter beendet die Runde.": "Hart: Nach Ablauf sind keine Antworten mehr möglich. Weich: Die Zeit dient als Orientierung; erst der Spielleiter beendet die Runde.",
   "Herauszoomen": "Herauszoomen",
+  "Herunterladen": "Herunterladen",
   "Hidden network": "Verstecktes Netzwerk",
   "Hide password": "Passwort verbergen",
   "Hier tippen": "Hier tippen",
@@ -2781,6 +3085,8 @@ const germanMessages = <String, String>{
   "Höchste Laufzeit {0} ms (gut bis {1} ms, Grenze {2} ms); {3} Gerät(e) ohne Messwert.": "Höchste Laufzeit {0} ms (gut bis {1} ms, Grenze {2} ms); {3} Gerät(e) ohne Messwert.",
   "Höchsteinsatz": "Höchsteinsatz",
   "Höchsteinsatz pro Frage": "Höchsteinsatz pro Frage",
+  "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.":
+      "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.",
   "Höchstens vorladen": "Höchstens vorladen",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Die neue Zuordnung konnte nicht gesichert werden. Bitte den Host vor dem Fortsetzen um einen erneuten Versuch.",
   "If the LAN address times out, try:":
@@ -2799,6 +3105,8 @@ const germanMessages = <String, String>{
   "Importiertes Layout": "Importiertes Layout",
   "Importing quiz files is unavailable on this platform.":
       "Auf dieser Plattform können keine Quizdateien importiert werden.",
+  "In Team": "In Team",
+  "In den Fragenpool": "In den Fragenpool",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.": "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.",
   "Incomplete or unknown recovery fields.":
       "Unvollständige oder unbekannte Spielstandfelder.",
@@ -2810,6 +3118,9 @@ const germanMessages = <String, String>{
   "Indigo": "Indigo",
   "Innerhalb der Grenzen volle Punkte, außerhalb keine.":
       "Innerhalb der Grenzen volle Punkte, außerhalb keine.",
+  "Insgesamt: {0} gewünscht, {1} passende Fragen.":
+      "Insgesamt: {0} gewünscht, {1} passende Fragen.",
+  "Installiert: {0}": "Installiert: {0}",
   "Internet hosting": "Online-Spiel",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Im Internet entsteht ein neuer Raum. Alte Internetlinks sind ungültig; verteile die neuen Einladungs- und TV-Links. Auch LAN-Adressen können sich ändern.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internetraum nicht erreichbar. Falls der Host das Spiel wiederhergestellt hat, öffne den neuen Einladungslink. Der Wiederbeitritt zu diesem Raum wird weiterhin versucht.",
@@ -2838,6 +3149,7 @@ const germanMessages = <String, String>{
   "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.": "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.",
   "Jeopardy": "Jeopardy",
   "Jeopardy board": "Jeopardy-Spielfeld",
+  "Jetzt prüfen": "Jetzt prüfen",
   "Jetzt schließen": "Jetzt schließen",
   "Join a quiz": "Einem Quiz beitreten",
   "Join a session": "Einem Spiel beitreten",
@@ -2873,12 +3185,15 @@ const germanMessages = <String, String>{
   "Kein Ort gefunden.": "Kein Ort gefunden.",
   "Kein Zeitlimit": "Kein Zeitlimit",
   "Kein verbundener Spieler für den Gerätetest; {0} TV-Ansicht(en) zeigen den Test.": "Kein verbundener Spieler für den Gerätetest; {0} TV-Ansicht(en) zeigen den Test.",
+  "Keine Angabe": "Keine Angabe",
   "Keine Antwort": "Keine Antwort",
   "Keine Antworten eingegangen.": "Keine Antworten eingegangen.",
   "Keine Beschriftung oder Dateinamen auf Spieler- und TV-Ansichten. YouTube kann eigene Titel einblenden; für Videos ohne Titel MP4 hochladen.": "Keine Beschriftung oder Dateinamen auf Spieler- und TV-Ansichten. YouTube kann eigene Titel einblenden; für Videos ohne Titel MP4 hochladen.",
   "Keine Chips mehr. Dein Team setzt aus.":
       "Keine Chips mehr. Dein Team setzt aus.",
   "Keine Frage aktiv.": "Keine Frage aktiv.",
+  "Keine Fragen passen zu Suche und Filtern.":
+      "Keine Fragen passen zu Suche und Filtern.",
   "Keine Lösung hinterlegt.": "Keine Lösung hinterlegt.",
   "Keine Lösung: Die seltenste Antwort gewinnt.":
       "Keine Lösung: Die seltenste Antwort gewinnt.",
@@ -2924,9 +3239,13 @@ const germanMessages = <String, String>{
   "Layout importiert.": "Layout importiert.",
   "Leave": "Verlassen",
   "Leer = kein Limit": "Leer = kein Limit",
+  "Leer lassen, um die Kategorie nicht zu ändern.":
+      "Leer lassen, um die Kategorie nicht zu ändern.",
   "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.": "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.",
   "Leere Mediendatei.": "Leere Mediendatei.",
+  "Leicht": "Leicht",
   "Leider falsch": "Leider falsch",
+  "Letzte Änderung zurückgenommen.": "Letzte Änderung zurückgenommen.",
   "Letzten Tipp zurücknehmen": "Letzten Tipp zurücknehmen",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Hebt die Grenze von 20 MiB pro Datei beim Hinzufügen von Medien zu einem Quiz auf. Große Dateien machen Quizze, Exporte und Downloads auf den Geräten der Spieler langsam und brauchen viel Arbeitsspeicher.",
   "Lila": "Lila",
@@ -2989,6 +3308,7 @@ const germanMessages = <String, String>{
   "Medium im Quiz-Editor erneut hochladen und das Quiz speichern.":
       "Medium im Quiz-Editor erneut hochladen und das Quiz speichern.",
   "Medium konnte nicht geladen werden.": "Medium konnte nicht geladen werden. Verbindung und Raumzugang prüfen und erneut versuchen.",
+  "Mehr erfahren": "Mehr erfahren",
   "Mehrere Antworten wählbar": "Mehrere Antworten wählbar",
   "Mehrere richtige Antworten": "Mehrere richtige Antworten",
   "Mehrfachauswahl": "Mehrfachauswahl",
@@ -3005,12 +3325,16 @@ const germanMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Private Zugangsdaten fehlen? Als neuer Teilnehmer beitreten, die Prüf-ID auf dessen Bildschirm vergleichen und dann die ursprüngliche Identität ausdrücklich zuordnen.",
   "Missing required field \"{0}\".": "Pflichtfeld „{0}“ fehlt.",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.",
+  "Mit anderem Team zusammenlegen": "Mit anderem Team zusammenlegen",
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Mit einem Smartphone über den Einladungslink beitreten.",
+  "Mit {0} Fragen erstellen": "Mit {0} Fragen erstellen",
   "Mit {0} zusammenführen (+{1} Punkte)":
       "Mit {0} zusammenführen (+{1} Punkte)",
+  "Mitglieder ({0}) wechseln zu": "Mitglieder ({0}) wechseln zu",
   "Mitte {0}, Zoom {1}": "Mitte {0}, Zoom {1}",
+  "Mittel": "Mittel",
   "Mode switched to {0}.": "Modus auf {0} geändert.",
   "Modus: Internet-Raum über das Relay.":
       "Modus: Internet-Raum über das Relay.",
@@ -3043,8 +3367,12 @@ const germanMessages = <String, String>{
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Namen müssen 1 bis 60 Zeichen lang sein. Wähle ein bestehendes Team oder erstelle eines.",
   "Netzwerk: {0}": "Netzwerk: {0}",
   "Neu starten": "Neu starten",
+  "Neue Beitrittsanfrage": "Neue Beitrittsanfrage",
+  "Neue Frage": "Neue Frage",
   "Neuer Teamname": "Neuer Teamname",
   "Neuer Tipp!": "Neuer Tipp!",
+  "Neuere Beta verfügbar: {0}": "Neuere Beta verfügbar: {0}",
+  "Neues Team: {0}": "Neues Team: {0}",
   "New join code (6 to 64 characters)":
       "Neuer Beitrittscode (6 bis 64 Zeichen)",
   "New participants need host approval.":
@@ -3098,6 +3426,7 @@ const germanMessages = <String, String>{
   "Noch keine manuellen Korrekturen.": "Noch keine manuellen Korrekturen.",
   "Noch verdeckt": "Noch verdeckt",
   "Noch {0} Antworten zu bewerten": "Noch {0} Antworten zu bewerten",
+  "Normal": "Normal",
   "Not applicable / unavailable": "Nicht anwendbar / nicht verfügbar",
   "Not connected": "Nicht verbunden",
   "Not eligible to answer": "Nicht antwortberechtigt",
@@ -3107,11 +3436,16 @@ const germanMessages = <String, String>{
   "Nothing logged yet.": "Noch keine Einträge.",
   "Nothing to judge right now.": "Momentan gibt es nichts zu bewerten.",
   "Notizen und Lösungsmedien": "Notizen und Lösungsmedien",
+  "Nur Fragen, die noch in keinem Quiz waren":
+      "Nur Fragen, die noch in keinem Quiz waren",
+  "Nur Spielleiter (bis zum Aufdecken)": "Nur Spielleiter (bis zum Aufdecken)",
   "Nur Toleranz (richtig/falsch)": "Nur Toleranz (richtig/falsch)",
+  "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
   "Nur die seltenste Antwort": "Nur die seltenste Antwort",
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
   "Nur für den Host · {0} Einträge": "Nur für den Host · {0} Einträge",
   "Nur für dich sichtbar": "Nur für dich sichtbar",
+  "Nur unbenutzte": "Nur unbenutzte",
   "Nur Übung": "Nur Übung",
   "Nächste Kategorie": "Nächste Kategorie",
   "Nächste Lösung": "Nächste Lösung",
@@ -3119,6 +3453,7 @@ const germanMessages = <String, String>{
   "OPEN": "OFFEN",
   "Obergrenze": "Obergrenze",
   "Ocker": "Ocker",
+  "Offen": "Offen",
   "Ohne Begründung anwenden": "Ohne Begründung anwenden",
   "Ohne Begründung zurücknehmen": "Ohne Begründung zurücknehmen",
   "Ohne Bezug zu einer Frage": "Ohne Bezug zu einer Frage",
@@ -3126,6 +3461,8 @@ const germanMessages = <String, String>{
   "Ohne Export verlassen": "Ohne Export verlassen",
   "Ohne Folie: {0}": "Ohne Folie: {0}",
   "Ohne Kategorie": "Ohne Kategorie",
+  "Ohne Schwierigkeit": "Ohne Schwierigkeit",
+  "Ohne Tags": "Ohne Tags",
   "Ohne Zeitlimit": "Ohne Zeitlimit",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.",
@@ -3215,6 +3552,7 @@ const germanMessages = <String, String>{
       "Vorherige Einladung (gegebenenfalls ungültig): {0}",
   "Probability per answer, not a guaranteed quiz score.":
       "Wahrscheinlichkeit je Antwort, keine garantierte Quote pro Quiz.",
+  "Produktion": "Produktion",
   "Prompt": "Fragetext",
   "Protokoll als PDF speichern": "Protokoll als PDF speichern",
   "Protokoll ansehen": "Protokoll ansehen",
@@ -3225,7 +3563,9 @@ const germanMessages = <String, String>{
   "Punkte": "Punkte",
   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).":
       "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).",
+  "Punkte addieren ({0} + {1})": "Punkte addieren ({0} + {1})",
   "Punkte aus der Zeile": "Punkte aus der Zeile",
+  "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.": "Punkte bzw. Chips und Joker des Teams gehen verloren. Gespielte Fragen bleiben im Protokoll.",
   "Punkte falsch": "Punkte falsch",
   "Punkte korrigieren": "Punkte korrigieren",
   "Punkte nach Entfernung": "Punkte nach Entfernung",
@@ -3269,10 +3609,20 @@ const germanMessages = <String, String>{
       "Das Änderungsdatum darf nicht vor dem Erstellungsdatum liegen.",
   "Quiz vorzeitig beenden": "Quiz vorzeitig beenden",
   "Quiz vorzeitig beenden?": "Quiz vorzeitig beenden?",
+  "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.":
+      "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.",
   "Quiz-Auflösung": "Quiz-Auflösung",
   "Quiz-Auflösung · {0} / {1}": "Quiz-Auflösung · {0} / {1}",
   "Quizmaster · {0}": "Spielleiter · {0}",
+  "Quizmo als App herunterladen": "Quizmo als App herunterladen",
   "Quizmo logo": "Quizmo-Logo",
+  "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.",
+  "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.",
+  "Quizmo {0} installieren?": "Quizmo {0} installieren?",
+  "Quizmo {0} ist aktuell.": "Quizmo {0} ist aktuell.",
+  "Quizmo {0} ist verfügbar": "Quizmo {0} ist verfügbar",
+  "Quizze, die die Frage schon enthalten, behalten ihre Kopie.":
+      "Quizze, die die Frage schon enthalten, behalten ihre Kopie.",
   "Quizzes exportieren": "Quizzes exportieren",
   "Quizzes in diesem Browser": "Quizzes in diesem Browser",
   "Quizzes vor dem Verlassen exportieren?":
@@ -3360,6 +3710,7 @@ const germanMessages = <String, String>{
   "Runde": "Runde",
   "Runde beenden": "Runde beenden",
   "Runde beendet.": "Runde beendet.",
+  "Rückgängig": "Rückgängig",
   "Rücknahme": "Rücknahme",
   "Rücknahme bestätigen": "Rücknahme bestätigen",
   "SOLUTION": "LÖSUNG",
@@ -3381,6 +3732,8 @@ const germanMessages = <String, String>{
   "Scan to join with your phone": "Scannen und mit dem Handy beitreten",
   "Schiefergrau": "Schiefergrau",
   "Schließen": "Schließen",
+  "Schwer": "Schwer",
+  "Schwierigkeit": "Schwierigkeit",
   "Schätz die Zeit und gib sie als {0} ein.":
       "Schätz die Zeit und gib sie als {0} ein.",
   "Schätz und gib eine Zahl ein (in {0}).":
@@ -3445,17 +3798,26 @@ const germanMessages = <String, String>{
   "Speed bonus": "Zeitbonus",
   "Speichern": "Speichern",
   "Spiel beitreten": "Spiel beitreten",
+  "Spielbeginn": "Spielbeginn",
   "Spieler": "Spieler",
+  "Spieler dürfen keine neuen Teams mehr erstellen.":
+      "Spieler dürfen keine neuen Teams mehr erstellen.",
+  "Spieler dürfen neue Teams erstellen": "Spieler dürfen neue Teams erstellen",
+  "Spieler dürfen neue Teams erstellen.":
+      "Spieler dürfen neue Teams erstellen.",
   "Spieler kicken": "Spieler entfernen",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.": "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.",
+  "Spieler umbenennen": "Spieler umbenennen",
   "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.": "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.",
   "Spieler verwalten": "Spieler verwalten",
   "Spieler über den QR-Code oder Link beitreten lassen.":
       "Spieler über den QR-Code oder Link beitreten lassen.",
+  "Spieler „{0}“ heißt jetzt „{1}“.": "Spieler „{0}“ heißt jetzt „{1}“.",
   "Spieler-Reihenfolge": "Spieler-Reihenfolge",
   "Spieler-Reihenfolge festlegen": "Spieler-Reihenfolge festlegen",
   "Spieler-Verbindungen": "Spieler-Verbindungen",
+  "Spielleiter": "Spielleiter",
   "Spielleitung": "Spielleitung",
   "Spielleitung beendet die Runde": "Spielleitung beendet die Runde",
   "Spielprotokoll": "Spielprotokoll",
@@ -3469,6 +3831,7 @@ const germanMessages = <String, String>{
   "Standard ({0} / {1} ms)": "Standard ({0} / {1} ms)",
   "Standardlayout wiederherstellen": "Standardlayout wiederherstellen",
   "Standings": "Rangliste",
+  "Stark": "Stark",
   "Start": "Starten",
   "Start next pending question": "Nächste offene Frage starten",
   "Start server": "Server starten",
@@ -3489,6 +3852,7 @@ const germanMessages = <String, String>{
   "Submission targets a stale round.":
       "Die Antwort gehört zu einer früheren Runde.",
   "Submission timestamp is outside the current round. Resync your clock.": "Der Antwortzeitpunkt liegt außerhalb der aktuellen Runde. Synchronisiere die Uhr erneut.",
+  "Suche nach Updates …": "Suche nach Updates …",
   "Suchen": "Suchen",
   "System language": "Systemsprache",
   "TV": "TV",
@@ -3502,11 +3866,17 @@ const germanMessages = <String, String>{
   "TV-Vorschau": "TV-Vorschau",
   "TV: Wiedergabe angefordert": "TV: Wiedergabe angefordert",
   "TV: pausiert": "TV: pausiert",
+  "Tags / Themen (mit Komma getrennt)": "Tags / Themen (mit Komma getrennt)",
+  "Tags hinzufügen (mit Komma getrennt)":
+      "Tags hinzufügen (mit Komma getrennt)",
+  "Tags und Schwierigkeit": "Tags und Schwierigkeit",
+  "Tags, Schwierigkeit und Kategorie": "Tags, Schwierigkeit und Kategorie",
   "Target accuracy: {0}%": "Ziel-Trefferquote: {0}%",
   "Team": "Team",
   "Team \"{0}\" needs a name.": "Team „{0}“ benötigt einen Namen.",
   "Team (individual buzzers)": "Team (einzelne Buzzer)",
   "Team (shared buzzer)": "Team (gemeinsamer Buzzer)",
+  "Team anlegen": "Team anlegen",
   "Team auswählen": "Team auswählen",
   "Team erstellen und beitreten": "Team erstellen und beitreten",
   "Team hat geantwortet": "Team hat geantwortet",
@@ -3517,7 +3887,14 @@ const germanMessages = <String, String>{
   "Team scoring (shared buzzer)": "Teamwertung (gemeinsamer Buzzer)",
   "Team umbenennen": "Team umbenennen",
   "Team umbenennen: {0}": "Team umbenennen: {0}",
+  "Team verwalten": "Team verwalten",
   "Team wählen": "Team wählen",
+  "Team „{0}“ angelegt.": "Team „{0}“ angelegt.",
+  "Team „{0}“ gelöscht.": "Team „{0}“ gelöscht.",
+  "Team „{0}“ hat eine neue Farbe.": "Team „{0}“ hat eine neue Farbe.",
+  "Team „{0}“ heißt jetzt „{1}“.": "Team „{0}“ heißt jetzt „{1}“.",
+  "Team „{0}“ in „{1}“ zusammengelegt.": "Team „{0}“ in „{1}“ zusammengelegt.",
+  "Team: {0}": "Team: {0}",
   "Teamantwort": "Teamantwort",
   "Teameinsatz bestätigen": "Teameinsatz bestätigen",
   "Teameinsatz ändern": "Teameinsatz ändern",
@@ -3528,6 +3905,14 @@ const germanMessages = <String, String>{
   "Teamnamen eingeben": "Teamnamen eingeben",
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
+  "Teams ({0})": "Teams ({0})",
+  "Teams dürfen ihren Namen nicht mehr ändern.":
+      "Teams dürfen ihren Namen nicht mehr ändern.",
+  "Teams dürfen ihren Namen ändern": "Teams dürfen ihren Namen ändern",
+  "Teams dürfen ihren Namen ändern.": "Teams dürfen ihren Namen ändern.",
+  "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.":
+      "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.",
+  "Teams und Namen": "Teams und Namen",
   "Technikcheck": "Technikcheck",
   "Technikcheck-Grenzwerte": "Technikcheck-Grenzwerte",
   "Technikcheck: Dieser TV ist verbunden.":
@@ -3535,6 +3920,7 @@ const germanMessages = <String, String>{
   "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.": "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.",
   "Teilweise richtig": "Teilweise richtig",
   "Test participants": "Testteilnehmer",
+  "Testen": "Testen",
   "Testwiedergabe": "Testwiedergabe",
   "Text": "Text",
   "That question is not on the board.":
@@ -3589,6 +3975,8 @@ const germanMessages = <String, String>{
       "Während einer Frage kann der Zug nicht geändert werden.",
   "The wager must be between 1 and {0}.":
       "Der Einsatz muss zwischen 1 und {0} liegen.",
+  "Themenverteilung (optional, Fragen pro Tag)":
+      "Themenverteilung (optional, Fragen pro Tag)",
   "This PNG copy is not smaller. Keep the original or try a smaller edge length.": "Diese PNG-Kopie ist nicht kleiner. Behalte das Original oder versuche eine kleinere Kantenlänge.",
   "This computer is not connected to a Wi-Fi network.":
       "Dieser Computer ist mit keinem WLAN verbunden.",
@@ -3597,6 +3985,7 @@ const germanMessages = <String, String>{
   "This device": "Dieses Gerät",
   "This game is open in another host. Close it before recovering.": "Dieses Spiel ist bereits in einem anderen Host geöffnet. Schließe ihn vor der Wiederherstellung.",
   "This image is damaged or cannot be decoded on this platform. Choose PNG, JPEG or WebP.": "Dieses Bild ist beschädigt oder auf dieser Plattform nicht lesbar. Wähle PNG, JPEG oder WebP.",
+  "This is not a Quizmo question pool.": "Das ist kein Quizmo-Fragenpool.",
   "This network uses a sign-in that cannot be shared as a QR code.": "Dieses Netzwerk nutzt eine Anmeldung, die sich nicht als QR-Code teilen lässt.",
   "This participant cannot be reassigned.":
       "Dieser Teilnehmer kann nicht neu zugeordnet werden.",
@@ -3634,6 +4023,7 @@ const germanMessages = <String, String>{
       "Zu viele Codeversuche. Bitte eine Minute warten und erneut verbinden.",
   "Tritt einem bestehenden Team bei oder erstelle dein eigenes.":
       "Tritt einem bestehenden Team bei oder erstelle dein eigenes.",
+  "Tritt einem bestehenden Team bei.": "Tritt einem bestehenden Team bei.",
   "Trotzdem Buzzer freigeben": "Trotzdem Buzzer freigeben",
   "True / False": "Wahr / Falsch",
   "True / false": "Wahr / Falsch",
@@ -3674,8 +4064,12 @@ const germanMessages = <String, String>{
   "Untergrenze": "Untergrenze",
   "Untitled question": "Frage ohne Titel",
   "Untitled quiz": "Unbenanntes Quiz",
+  "Unverändert": "Unverändert",
   "Update Quizmo to import this quiz":
       "Quizmo aktualisieren, um dieses Quiz zu importieren",
+  "Update fehlgeschlagen: {0}": "Update fehlgeschlagen: {0}",
+  "Update wird geladen": "Update wird geladen",
+  "Updates": "Updates",
   "Use Windows Wi-Fi": "WLAN von Windows übernehmen",
   "Use optimized copy": "Optimierte Kopie verwenden",
   "Use the system or browser language, or choose a language for this device.": "System- oder Browsersprache verwenden oder eine Sprache für dieses Gerät auswählen.",
@@ -3686,10 +4080,22 @@ const germanMessages = <String, String>{
   "Verbleibende Zeit: {0}": "Verbleibende Zeit: {0}",
   "Vergrößern": "Vergrößern",
   "Verkleinerte TV-Ansicht": "Verkleinerte TV-Ansicht",
+  "Verlauf der {0}": "Verlauf der {0}",
+  "Verlauf der {0} pro Frage": "Verlauf der {0} pro Frage",
   "Verlustfaktor bei Falsch": "Verlustfaktor bei Falsch",
   "Version unknown": "Version unbekannt",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (Build {1})",
+  "Vibration": "Vibration",
+  "Vibration auf diesem Gerät nicht verfügbar.":
+      "Vibration auf diesem Gerät nicht verfügbar.",
+  "Vibration ist ausgeschaltet.": "Vibration ist ausgeschaltet.",
+  "Vibrationsstärke": "Vibrationsstärke",
+  "Vibriert dein Gerät?": "Vibriert dein Gerät?",
+  "Vibriert nichts? Schalte in Android das Berührungsfeedback ein: {0}":
+      "Vibriert nichts? Schalte in Android das Berührungsfeedback ein: {0}",
+  "Vibriert, wenn du antworten, buzzern oder setzen sollst.":
+      "Vibriert, wenn du antworten, buzzern oder setzen sollst.",
   "Video": "Video",
   "Video kann auf diesem Gerät nicht abgespielt werden.":
       "Video kann auf diesem Gerät nicht abgespielt werden.",
@@ -3697,10 +4103,12 @@ const germanMessages = <String, String>{
   "Volle Punkte bis (km)": "Volle Punkte bis (km)",
   "Vollständige eindeutige Zuordnung angeben.":
       "Vollständige eindeutige Zuordnung angeben.",
+  "Von": "Von",
   "Von der Spielleitung pausiert": "Von der Spielleitung pausiert",
   "Vor Frage {0}: {1}": "Vor Frage {0}: {1}",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.": "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; erneut starten zeigt die Frage.": "Vor jeder Frage erscheint die Folie ihrer Kategorie; erneut starten zeigt die Frage.",
+  "Vorhanden: {0}": "Vorhanden: {0}",
   "Vorherige Lösung": "Vorherige Lösung",
   "Vorladen deaktiviert": "Vorladen deaktiviert",
   "Vorladen ist aus: Medien laden, wenn eine Frage sie braucht.":
@@ -3737,6 +4145,7 @@ const germanMessages = <String, String>{
   "Warte, bis der Spielleiter die Frage auflöst…":
       "Warte, bis der Spielleiter die Frage auflöst…",
   "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.": "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.",
+  "Was ist neu?": "Was ist neu?",
   "Web player is hosted — guests can just open the LAN address in a browser.": "Der Web-Client läuft – Gäste können die LAN-Adresse einfach im Browser öffnen.",
   "Web player not bundled. Guests need the app, or run `dart run tool/bundle_web_client.dart` and rebuild.": "Der Web-Client ist nicht enthalten. Gäste benötigen die App. Alternativ: `dart run tool/bundle_web_client.dart` ausführen und die App neu bauen.",
   "Web-Player für Spieler und TV": "Web-Player für Spieler und TV",
@@ -3788,6 +4197,8 @@ const germanMessages = <String, String>{
   "Wählt die Antwort, die sonst niemand wählt.":
       "Wählt die Antwort, die sonst niemand wählt.",
   "Wählt eine Antwort.": "Wählt eine Antwort.",
+  "Während Antworten offen sind, kann das Team nicht umbenannt werden.":
+      "Während Antworten offen sind, kann das Team nicht umbenannt werden.",
   "You have the floor — answer out loud!": "Du bist dran – antworte laut!",
   "You were removed from this session.": "Du wurdest aus der Sitzung entfernt.",
   "You were removed. Joining again requires a new admission.": "Du wurdest entfernt. Für einen erneuten Beitritt ist eine neue Zulassung erforderlich.",
@@ -3831,12 +4242,17 @@ const germanMessages = <String, String>{
       "Zuerst die Wiederherstellung fortsetzen.",
   "Zuerst die spätere Bewertung zurücknehmen.":
       "Zuerst die spätere Bewertung zurücknehmen.",
+  "Zufallsquiz": "Zufallsquiz",
+  "Zufallsquiz aus dem Fragenpool": "Zufallsquiz aus dem Fragenpool",
+  "Zufallsquiz erstellen": "Zufallsquiz erstellen",
   "Zugreihenfolge": "Zugreihenfolge",
   "Zugreihenfolge festlegen": "Zugreihenfolge festlegen",
+  "Zulassen": "Zulassen",
   "Zuordnen": "Zuordnen",
   "Zuordnung": "Zuordnung",
   "Zuordnung senden": "Zuordnung senden",
   "Zurücknehmen": "Zurücknehmen",
+  "Zusammenlegen": "Zusammenlegen",
   "Zwangseinsatz": "Zwangseinsatz",
   "Zwischen 2 und 50 Elemente angeben.": "Zwischen 2 und 50 Elemente angeben.",
   "Zwischenfolie": "Zwischenfolie",
@@ -3877,6 +4293,7 @@ const germanMessages = <String, String>{
   "nein": "nein",
   "noch bis zu {0} Punkte": "noch bis zu {0} Punkte",
   "noch nichts eingegeben": "noch nichts eingegeben",
+  "nur Übung": "nur Übung",
   "nächster Tipp: kostenlos": "nächster Tipp: kostenlos",
   "nächster Tipp: −{0} Punkte": "nächster Tipp: −{0} Punkte",
   "or open": "oder öffnen",
@@ -3888,6 +4305,8 @@ const germanMessages = <String, String>{
   "rtt {0} · offset {1}": "RTT {0} · Zeitversatz {1}",
   "running": "Läuft",
   "schnellster": "schnellster",
+  "setzt aus": "setzt aus",
+  "setzt noch": "setzt noch",
   "starting": "Starte",
   "stopped": "Gestoppt",
   "team": "Team",
@@ -3901,7 +4320,14 @@ const germanMessages = <String, String>{
   "zählt": "zählt",
   "{0} / {1} Antworten": "{0} / {1} Antworten",
   "{0} / {1} Teams": "{0} / {1} Teams",
+  "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
+  "{0} Chips": "{0} Chips",
   "{0} Chips · Einsatz: {1}": "{0} Chips · Einsatz: {1}",
+  "{0} Fragen ergänzen": "{0} Fragen ergänzen",
+  "{0} Fragen importiert.": "{0} Fragen importiert.",
+  "{0} Fragen in den Fragenpool": "{0} Fragen in den Fragenpool",
+  "{0} Fragen in den Fragenpool übernommen.":
+      "{0} Fragen in den Fragenpool übernommen.",
   "{0} Fragen wurden noch nicht gespielt.":
       "{0} Fragen wurden noch nicht gespielt.",
   "{0} Gerät(e) sind tatsächlich verbunden und antworten.":
@@ -3920,6 +4346,7 @@ const germanMessages = <String, String>{
   "{0} answers first.": "{0} antwortet zuerst.",
   "{0} antwortet jetzt mündlich.": "{0} antwortet jetzt mündlich.",
   "{0} aufklappen": "{0} aufklappen",
+  "{0} ausgewählt": "{0} ausgewählt",
   "{0} buzzed.": "{0} hat gebuzzert.",
   "{0} connected.": "{0} verbunden.",
   "{0} disconnected.": "{0} getrennt.",
@@ -3931,6 +4358,7 @@ const germanMessages = <String, String>{
   "{0} getrennt.": "{0} getrennt.",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
       "{0} greift {1} an: Zwangseinsatz {2} Chips.",
+  "{0} greift {1} an: Zwangseinsatz.": "{0} greift {1} an: Zwangseinsatz.",
   "{0} has the floor.": "{0} ist am Zug.",
   "{0} hat die Teamantwort geändert.": "{0} hat die Teamantwort geändert.",
   "{0} hat falsch geantwortet ({1}). Buzzer freigeben oder Runde beenden.":
@@ -3949,8 +4377,10 @@ const germanMessages = <String, String>{
       "{0} hat falsch geantwortet ({1}). Der Buzzer ist wieder offen.",
   "{0} missed ({1}). The other teams may steal.":
       "{0} hat falsch geantwortet ({1}). Die anderen Teams dürfen abstauben.",
+  "{0} nach hinten": "{0} nach hinten",
   "{0} nach oben": "{0} nach oben",
   "{0} nach unten": "{0} nach unten",
+  "{0} nach vorne": "{0} nach vorne",
   "{0} of {1} answered": "{0} von {1} haben geantwortet",
   "{0} picks next.": "{0} wählt als Nächstes.",
   "{0} picks the next question": "{0} wählt die nächste Frage",
@@ -3962,6 +4392,7 @@ const germanMessages = <String, String>{
   "{0} spielt den Kredit-Joker.": "{0} spielt den Kredit-Joker.",
   "{0} verbunden.": "{0} verbunden.",
   "{0} verschieben": "{0} verschieben",
+  "{0} von {1} Fragen": "{0} von {1} Fragen",
   "{0} von {1} Fragen haben keine Folie zu ihrer Kategorie. Sie starten ohne Kategorie-Folie.": "{0} von {1} Fragen haben keine Folie zu ihrer Kategorie. Sie starten ohne Kategorie-Folie.",
   "{0} von {1} Spielern haben noch nicht getippt; {2} TV-Ansicht(en) zeigen den Test.": "{0} von {1} Spielern haben noch nicht getippt; {2} TV-Ansicht(en) zeigen den Test.",
   "{0} von {1} Spielern sind nicht verbunden oder antworten nicht.":
@@ -3978,9 +4409,11 @@ const germanMessages = <String, String>{
   "{0} · {1} Punkte": "{0} · {1} Punkte",
   "{0} · {1} · {2}": "{0} · {1} · {2}",
   "{0} · {1}× · {2} % der Punkte\n{3}": "{0} · {1}× · {2} % der Punkte\n{3}",
+  "{0} übernehmen": "{0} übernehmen",
   "{0}% accuracy": "{0}% Genauigkeit",
   "{0}, place your wager!": "{0}, lege deinen Einsatz fest!",
   "{0}: {1} Chips · Einsatz: {2}": "{0}: {1} Chips · Einsatz: {2}",
+  "{0}× verwendet": "{0}× verwendet",
   "Änderung": "Änderung",
   "Änderung (+/-)": "Änderung (+/-)",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
@@ -3993,6 +4426,10 @@ const germanMessages = <String, String>{
   "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.":
       "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.",
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.",
+  "„{0}“ löschen": "„{0}“ löschen",
+  "„{0}“ zusammenlegen": "„{0}“ zusammenlegen",
+  "„{0}“: {1} gewünscht, {2} passende Fragen.":
+      "„{0}“: {1} gewünscht, {2} passende Fragen.",
   "… und {0} weitere": "… und {0} weitere",
   "−{0} Punkte": "−{0} Punkte",
 };

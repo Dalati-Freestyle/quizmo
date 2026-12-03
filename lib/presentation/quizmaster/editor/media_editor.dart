@@ -17,11 +17,17 @@ class MediaEditor extends StatefulWidget {
     required this.media,
     required this.onChanged,
     required this.title,
+    this.hideDetailsByDefault = false,
     super.key,
   });
   final List<MediaAttachment> media;
   final ValueChanged<List<MediaAttachment>> onChanged;
   final String title;
+
+  /// Whether a newly added attachment starts with "Details ausblenden" on.
+  /// Question media do (#59): a file name or a YouTube title would often give
+  /// the solution away. Existing attachments keep their stored value.
+  final bool hideDetailsByDefault;
   @override
   State<MediaEditor> createState() => _MediaEditorState();
 }
@@ -95,6 +101,9 @@ class _MediaEditorState extends State<MediaEditor> {
           throw JsonContractException(
             attachment.validationErrors.map(context.tr).join(' '),
           );
+        }
+        if (widget.hideDetailsByDefault && !attachment.hideDetails) {
+          attachment = attachment.withHiddenDetails(true);
         }
         setState(() => media.add(attachment!));
         publish();

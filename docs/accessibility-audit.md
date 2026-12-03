@@ -1,0 +1,43 @@
+# Barrierefreiheit: Audit und Stand (Ticket #12)
+
+Stand: Quizmo 1.6.0. Dieses Dokument behauptet keine vollständige Prüfung oder Zertifizierung nach einem Standard
+(WCAG, BITV). Es hält fest, was geprüft wurde, was behoben ist und was offen bleibt.
+
+## Vorgehen
+
+1. Code-Durchsicht aller Kernabläufe (Beitritt, Antworten pro Fragetyp, Buzzer, Auflösung, Endseite, Host-Steuerung,
+   Editor) auf Tastaturbedienung, Semantik, Farbe als einziges Signal, Drag-and-drop und Live-Ansagen.
+2. Bestehende automatische Prüfungen gesichtet: große Systemschrift (`player_answer_layout_test.dart`, Textfaktor 1,5
+   auf 320×640 und 740×360), Semantik von Verbindungsstatus, Buzzer, Medien und Countdown.
+3. Neue Tests für die behobenen Befunde: `test/presentation/accessibility_test.dart`,
+   `test/presentation/revealed_solution_test.dart`, `test/presentation/settings/vibration_settings_test.dart`.
+
+## Befunde
+
+| # | Bereich | Befund | Stand |
+|---|---------|--------|-------|
+| 1 | Buzzer (Spieler) | Nur per Zeiger (`Listener.onPointerDown`) auslösbar. Tastatur (Tab, Leertaste/Enter) und die Aktivierung eines Screenreaders lösten nichts aus; der Status („Gesperrt“, „Position 2“) war nur sichtbar, nicht vorlesbar. | Behoben: Fokus mit sichtbarem Ring, Leertaste/Enter, Screenreader-Aktion; Status als Semantik-Wert. Die Zeiger-Auslösung bleibt unverändert (Latenz). |
+| 2 | Multiple Choice (Spieler) | Gewählte Option nur optisch (Rahmen, Symbol); Screenreader erfuhren den Auswahlstatus nicht. Eine falsch gewählte Option zeigte nach der Auflösung dasselbe Symbol wie „gewählt“. | Behoben: `selected`-Semantik, „Richtig“/„Falsch“ als Wert, eigenes Symbol (✗) für falsch gewählt. |
+| 3 | Auflösung (Spieler, TV) | Lösung und Antworten im gleichen Stil, richtig/falsch nur als Text beim manuellen Bewerten. | Behoben mit #56: Lösungsbox, Symbol pro Antwort mit Tooltip und Screenreader-Text. |
+| 4 | Spieler-Panel (Host) | Online/Offline nur als grüner bzw. grauer Punkt. | Behoben: Symbol (WLAN / WLAN aus) zusätzlich zur Farbe; der Text darunter nennt den Zustand. |
+| 5 | Editor, Fragenliste | Reihenfolge nur per Ziehen am Griff. | Behoben: Knöpfe „Nach oben“ / „Nach unten“ je Frage. |
+| 6 | Admin-Ansicht anpassen | Bereiche nur per Ziehen umsortierbar. | Behoben: Knöpfe „nach vorne“ / „nach hinten“ je Bereich. |
+| 7 | Sortieren / Zuordnen (Spieler) | Geprüft: Sortieren hat Pfeil-Knöpfe mit Beschriftung, Zuordnen arbeitet mit Auswahlmenüs, beides ohne Drag-and-drop. | Kein Handlungsbedarf. |
+| 8 | Verbindungsstatus, Abgabestatus, Teamantwort, Hinweise | Geprüft: `liveRegion`-Semantik vorhanden, Symbol plus Text. | Kein Handlungsbedarf. |
+| 9 | Countdown | Geprüft: wird erst in der dringenden Phase als Live-Region angesagt, sonst nicht bei jeder Sekunde. | Kein Handlungsbedarf. |
+| 10 | Große Schrift | Kernabläufe mit Textfaktor 1,5 automatisch geprüft (keine Überläufe, Absenden erreichbar). Der Buzzer bleibt durch das Dock (#58) immer sichtbar. | Abgedeckt durch Tests. |
+| 11 | Vibration | „Du bist dran“ war im Browser kaum spürbar und scheiterte still. | Behoben mit #84 (Stärke, Rückmeldung bei Fehlern). |
+| 12 | Jeopardy-Brett im Editor | Fragen werden per Ziehen zwischen Zellen getauscht. | Offen: eine Tastatur-Alternative („Verschieben nach …“) fehlt noch. Nur im Editor des Spielleiters relevant. |
+| 13 | TV | Reine Anzeige ohne Bedienung; Text ≥ 22 px, Lösungen mit Symbolen. | Kein Handlungsbedarf für Bedienung. Kontrast der Teamfarben auf dem TV nicht gemessen (offen). |
+| 14 | Kontraste | Material-3-Farbschema mit hellem und dunklem Modus; einzelne Akzentfarben (Teamfarben, Grün für „richtig“) wurden nicht gegen 4,5:1 gemessen. | Offen: Messung der Teamfarben-Palette. |
+
+## Manuelle Prüfung (Checkliste)
+
+Diese Schritte sind noch **nicht** dokumentiert durchgeführt worden und sollten vor einem Release einmal gemacht werden:
+
+- Tastatur (Desktop-Browser): Beitreten (Name, Team, Beitreten), jede Frageart beantworten, Buzzer mit Leertaste,
+  Endseite und PDF-Download. Fokus muss sichtbar sein und in logischer Reihenfolge laufen.
+- Screenreader (TalkBack auf Android, VoiceOver auf iOS/macOS, NVDA unter Windows): dieselben Abläufe; Buzzer-Status,
+  gewählte Antwort, Auflösung (Lösung, eigene Antwort richtig/falsch) und „Du bist dran“ müssen verständlich sein.
+- Systemschrift auf 200 % (Android) bzw. größte Textgröße (iOS): Beitritt, Antworten, Auflösung, Endseite.
+- Host: Runde starten, auflösen, bewerten, Beitrittsanfrage zulassen, Teams verwalten – nur mit Tastatur.

@@ -122,12 +122,19 @@ class _TeamStandings extends StatelessWidget {
       children: [
         for (final (team, place) in ranked) ...[
           _ScoreRow(
+            key: ValueKey('score-${team.id}'),
             rank: place,
             label: team.name,
             points: totals[team.id] ?? 0,
             isHighlighted: team.id == myTeamId,
             accent: Color(team.colorValue),
-            detail: eliminationLabel(context.tr, game.poker, team.id),
+            detail: switch ([
+              ?stakeLabel(context.tr, TeamStake.of(game, team.id)),
+              ?eliminationLabel(context.tr, game.poker, team.id),
+            ]) {
+              final lines when lines.isEmpty => null,
+              final lines => lines.join(' · '),
+            },
           ),
           for (final player in game.players.values.where(
             (player) => player.teamId == team.id,
@@ -161,8 +168,28 @@ class _TeamStandings extends StatelessWidget {
   }
 }
 
+/// "Einsatz 10", "Einsatz gesetzt", "setzt noch", "setzt aus", "nur Übung"
+/// or "Einsatz 10 · +10" for [stake]; `null` without a poker question (#82).
+String? stakeLabel(
+  String Function(String key, [List<Object?> args]) tr,
+  TeamStake stake,
+) => switch (stake) {
+  StakeNone() => null,
+  StakePending() => tr('setzt noch'),
+  StakeHidden() => tr('Einsatz gesetzt'),
+  StakeSittingOut() => tr('setzt aus'),
+  StakePractice() => tr('nur Übung'),
+  StakeAmount(:final amount) => tr('Einsatz {0}', [amount]),
+  StakeResult(:final amount, change: null) => tr('Einsatz {0}', [amount]),
+  StakeResult(:final amount, change: final int change) => tr(
+    'Einsatz {0} · {1}',
+    [amount, change > 0 ? '+$change' : '$change'],
+  ),
+};
+
 class _ScoreRow extends StatelessWidget {
   const _ScoreRow({
+    super.key,
     required this.rank,
     required this.label,
     required this.points,

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/common/revealed_solution.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:quizmo/presentation/app.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
@@ -167,7 +168,14 @@ void main() {
         ),
       );
       expect(find.text('Short answer'), findsOneWidget);
-      expect(find.text('Solution: Wahr'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RevealedSolution),
+          matching: find.text('Wahr'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Solution'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -226,7 +234,7 @@ void main() {
     'uses browser/system language, switches live and preserves player form',
     (tester) async {
       mockLanDiscoveryUnavailable();
-      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      await tester.binding.setSurfaceSize(const Size(1200, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       tester.platformDispatcher.localesTestValue = [const Locale('de', 'DE')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);

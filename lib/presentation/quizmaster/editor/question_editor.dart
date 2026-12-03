@@ -679,6 +679,7 @@ class _QuestionFormState extends State<_QuestionForm> {
               media: _media,
               onChanged: (media) => _media = media,
               title: context.tr("Fragemedien"),
+              hideDetailsByDefault: true,
             ),
             MediaEditor(
               media: _solutionMedia,

@@ -4,10 +4,10 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
+import '../settings/vibration_settings.dart';
 import 'player_session_cubit.dart';
 
 /// What the host waits for on this device.
@@ -130,8 +130,9 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
     _hide = Timer(YourTurnSignal.duration, () {
       if (mounted) _dismiss();
     });
-    // Browsers without the vibration API (iOS Safari) ignore it.
-    unawaited(HapticFeedback.vibrate().catchError((Object _) {}));
+    // With the strength of this device (#84); "Aus" stays silent, devices
+    // without vibration (iOS) only show the notice.
+    unawaited(VibrationSettings.instance.signal());
   }
 
   void _dismiss() => setState(() => _shown = null);

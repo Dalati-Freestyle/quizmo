@@ -196,6 +196,8 @@ class _HintEditorDialogState extends State<HintEditorDialog> {
               ],
               MediaEditor(
                 title: context.tr('Medien des Tipps'),
+                // Hints are shown before the reveal, like question media.
+                hideDetailsByDefault: true,
                 media: _media,
                 onChanged: (media) => setState(() => _media = media),
               ),
