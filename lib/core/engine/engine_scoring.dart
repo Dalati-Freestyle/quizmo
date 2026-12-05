@@ -213,6 +213,7 @@ extension _ScoringRules on QuizEngineBloc {
             .withEliminations(_playedQuestionNumber(game)),
       );
     }
+    game = _settleKnockout(game);
     final question = game.round.question;
     final jeopardy = game.jeopardy;
     // The last reveal does not finish the game: guests keep seeing the

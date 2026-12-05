@@ -18,6 +18,8 @@ import 'media_preload_status_view.dart';
 import '../common/adaptive_layout.dart';
 import '../common/joker_play_form.dart';
 import '../common/joker_texts.dart';
+import '../common/elimination_label.dart';
+import '../common/knockout_texts.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
 import 'correction_history_panel.dart';
@@ -283,11 +285,26 @@ Map<DashboardSection, Widget> buildGameSections(
           ],
         ),
       ),
-    if (game.jokers != null && game.poker == null)
-      DashboardSection.jokers: PanelCard(
-        title: context.tr("Joker"),
-        icon: Icons.style_outlined,
-        child: HostJokerControls(game: game, engine: engine),
+    if (game.knockout != null || (game.jokers != null && game.poker == null))
+      DashboardSection.extras: PanelCard(
+        title: context.tr(switch ((game.knockout, game.jokers)) {
+          (_?, _?) => "Joker und Leben",
+          (_?, null) => "Knock-out",
+          _ => "Joker",
+        }),
+        icon: game.knockout != null
+            ? Icons.favorite_outline
+            : Icons.style_outlined,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (game.knockout != null)
+              HostKnockoutControls(game: game, engine: engine),
+            if (game.knockout != null && game.jokers != null) const Divider(),
+            if (game.jokers != null)
+              HostJokerControls(game: game, engine: engine),
+          ],
+        ),
       ),
     if (game.jeopardy case final jeopardy?)
       DashboardSection.questions: _WithSlides(
@@ -676,6 +693,63 @@ class HostJokerControls extends StatelessWidget {
                 targetTeamId: target,
               ),
             ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lives of every knock-out participant with host corrections (#102). The
+/// buttons are only active while no answers are open.
+class HostKnockoutControls extends StatelessWidget {
+  /// Creates the controls for [game].
+  const HostKnockoutControls({
+    required this.game,
+    required this.engine,
+    super.key,
+  });
+
+  final GameState game;
+  final QuizEngineBloc engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final knockout = game.knockout!;
+    final editable = !game.round.status.acceptsInput && !game.recoveryPaused;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final line in knockoutLines(context, game))
+          Text(line, style: Theme.of(context).textTheme.titleSmall),
+        for (final id in game.participantIds)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  [
+                    game.participantName(id) ?? id,
+                    ?livesLabel(context.tr, game, id),
+                    ?eliminationLabel(context.tr, game, id),
+                  ].join(' · '),
+                ),
+              ),
+              IconButton(
+                key: ValueKey('lives-minus-$id'),
+                tooltip: context.tr("Ein Leben abziehen"),
+                onPressed: editable && knockout.livesOf(id) > 0
+                    ? () => engine.add(AdjustLivesEvent(id, -1))
+                    : null,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              IconButton(
+                key: ValueKey('lives-plus-$id'),
+                tooltip: context.tr("Ein Leben dazugeben"),
+                onPressed: editable
+                    ? () => engine.add(AdjustLivesEvent(id, 1))
+                    : null,
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ],
           ),
       ],
     );

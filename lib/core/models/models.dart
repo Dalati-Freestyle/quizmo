@@ -15,6 +15,7 @@ export 'guest_wifi.dart';
 export 'info_slide.dart';
 export 'jeopardy.dart';
 export 'joker.dart';
+export 'knockout.dart';
 export 'json.dart';
 export 'manual_correction.dart';
 export 'markdown_text.dart';

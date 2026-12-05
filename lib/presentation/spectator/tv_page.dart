@@ -29,6 +29,7 @@ import '../common/reveal_media.dart';
 import '../common/hint_views.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_texts.dart';
+import '../common/knockout_texts.dart';
 import 'tv_category_stage.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
@@ -1643,7 +1644,10 @@ class _QuestionStage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        for (final line in jokerPlayLines(context, game).take(4))
+        for (final line in [
+          ...knockoutLines(context, game).take(1),
+          ...jokerPlayLines(context, game).take(4),
+        ])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
@@ -2761,6 +2765,8 @@ class _StandingRow extends StatelessWidget {
                   ),
                   if ([
                         ?stakeLabel(context.tr, entry.stake),
+                        if (entry.lives case final lives?)
+                          context.tr('{0} ♥ Leben', [lives]),
                         ?eliminatedAtLabel(context.tr, entry.eliminatedAt),
                         ?entry.subtitle,
                       ]

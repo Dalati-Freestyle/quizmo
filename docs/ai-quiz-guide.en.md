@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **20**
+Quizmo schema version of this guide: **21**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 20,              // always exactly 20
+  "schemaVersion": 21,              // always exactly 21
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -132,13 +132,14 @@ the host). Show each question briefly for confirmation before the next one.
 | Pokerchips | `{"type": "poker", "startingChips": 100, "minStake": 0, "maxStake": 50}` | Teams bet chips before every question (1–1,000,000 starting chips). Correct = twice the stake back, wrong = stake lost. Optional: `minStake` (minimum stake, default 0 = sitting out allowed; a team with fewer chips goes all-in) and `maxStake` (maximum stake, omit = no limit). `teams` may be empty. |
 
 | Biggest Snowflake | `{"type": "snowflake", "scoring": "winnerOnly"}` | There is **no correct solution**: points go to whoever gives the answer the fewest players chose. `scoring`: `winnerOnly` (only the rarest answer scores) or `graded` (the share drops with every step of more common answers, the most common one earns nothing). Details below. |
+| Knock-out | `{"type": "knockout", "lives": 3}` | Since schema 21. Every team starts with `lives` lives (1–99). Wrong or no answer = one life lost (in buzzer questions only wrong attempts); the last team in the game wins. If all remaining teams lose their last life at once, nobody goes out. Every question type works; the points of the questions only order teams that go out together. Solutions are always shown after each question. |
 
 **Jokers** (`jokers`, optional): a quiz only has jokers if they are listed
 here. Each kind at most once; `usesPerTeam` says how often every team may play
 it (1–99). A team can be covered by only one joker per question. `credit` and
 `forcedStake` exist in the Pokerchips format only (played while betting),
-`doublePoints` and `reduceOptions` (since schema 20) in Standard and Jeopardy
-only (played while the answers are open and the team has not answered yet):
+`doublePoints` (since schema 20) in Standard and Jeopardy only, `reduceOptions`
+(since schema 20) in Standard, Jeopardy and Knock-out (played while the answers are open and the team has not answered yet):
 
 | Joker | Entry | Effect |
 | --- | --- | --- |
@@ -338,7 +339,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 20` is at the very top.
+- [ ] `"schemaVersion": 21` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -349,7 +350,7 @@ attachments per question (question and solution together).
       `matching`; `scoring` is `winnerOnly` or `graded`.
 - [ ] Jeopardy: every `questionId` exists, no question twice, row points > 0,
       every category has a name, at least two teams.
-- [ ] `credit`/`forcedStake` only in the Pokerchips format, `doublePoints`/`reduceOptions` only in Standard and Jeopardy; each kind at most once.
+- [ ] `credit`/`forcedStake` only in the Pokerchips format, `doublePoints` only in Standard and Jeopardy, `reduceOptions` also in Knock-out; each kind at most once.
 - [ ] Poker: `startingChips` between 1 and 1,000,000; `minStake` between 0 and `startingChips`; `maxStake` (if given) between `minStake` (at least 1) and `startingChips`.
 - [ ] Teams have `id`, `name` and `color` (a palette name from section 2).
 - [ ] Embedded media only with real bytes: `id` = SHA-256 of exactly these
@@ -367,7 +368,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -552,7 +553,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -622,7 +623,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -665,11 +666,55 @@ The following files are valid and import unchanged.
 }
 ```
 
+### Knock-out (lives per team, since schema 21)
+
+```json quizmo-example
+{
+  "schemaVersion": 21,
+  "id": "quiz-ki-knockout-beispiel",
+  "name": "Knock-out: who is left?",
+  "description": "Every wrong answer costs a life.",
+  "category": "General knowledge",
+  "questions": [
+    {
+      "type": "multipleChoice", "id": "k1", "prompt": "How many continents are there?",
+      "timeLimitMs": 20000, "softTimeLimit": false, "category": "Geography", "adminNotes": "",
+      "media": [], "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "options": [
+        {"id": "a", "label": "5"},
+        {"id": "b", "label": "6"},
+        {"id": "c", "label": "7"},
+        {"id": "d", "label": "8"}
+      ],
+      "correctOptionId": "c", "correctOptionIds": null, "allowMultipleAnswers": false
+    },
+    {
+      "type": "trueFalse", "id": "k2", "prompt": "The Moon is larger than Pluto.",
+      "timeLimitMs": 15000, "softTimeLimit": false, "category": "Space", "adminNotes": "",
+      "media": [], "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "correctAnswer": true
+    }
+  ],
+  "teams": [
+    {"id": "red", "name": "Team Red", "color": "red"},
+    {"id": "blue", "name": "Team Blue", "color": "blue"}
+  ],
+  "format": {"type": "knockout", "lives": 3},
+  "jokers": [
+    {"type": "reduceOptions", "usesPerTeam": 1}
+  ],
+  "createdAtMicros": 1767225600000000,
+  "updatedAtMicros": 1767225600000000
+}
+```
+
 ### Biggest Snowflake (the rarest answer wins)
 
 ```json quizmo-example
 {
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

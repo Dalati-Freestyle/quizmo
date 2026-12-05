@@ -31,6 +31,7 @@ part 'engine_buzzer.dart';
 part 'engine_jeopardy.dart';
 part 'engine_scoring.dart';
 part 'engine_poker_jokers.dart';
+part 'engine_knockout.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -66,6 +67,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     List<Joker> jokers = const [],
     List<InfoSlide> slides = const [],
     SnowflakeScoring? snowflakeScoring,
+    int? knockoutLives,
     SolutionRevealMode revealMode = SolutionRevealMode.afterEachQuestion,
     this.buzzerGraceWindow = const Duration(milliseconds: 350),
     this.autoContinueBuzzer = true,
@@ -107,6 +109,9 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
                          maxStake: pokerMaxStake,
                        ),
                  snowflake: snowflakeScoring,
+                 knockout: knockoutLives == null
+                     ? null
+                     : KnockoutState(startingLives: knockoutLives),
                  jokers: jokers.isEmpty ? null : JokerState(jokers: jokers),
                  slides: slides,
                  hostTimeMicros: now(),
@@ -167,8 +172,19 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         ),
       );
     });
+    if (knockoutLives != null &&
+        (knockoutLives < 1 ||
+            knockoutLives > 99 ||
+            jeopardyBoard != null ||
+            pokerStartingChips != null ||
+            snowflakeScoring != null)) {
+      throw ArgumentError('Invalid knock-out configuration.');
+    }
+    on<AdjustLivesEvent>(_onAdjustLives);
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
-        (jeopardyBoard != null || pokerStartingChips != null)) {
+        (jeopardyBoard != null ||
+            pokerStartingChips != null ||
+            knockoutLives != null)) {
       throw ArgumentError(
         'Deferred reveal is only supported for standard quizzes.',
       );

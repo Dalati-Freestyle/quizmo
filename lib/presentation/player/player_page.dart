@@ -25,6 +25,7 @@ import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
 import '../common/joker_texts.dart';
+import '../common/knockout_texts.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_logo.dart';
 import '../common/jeopardy_board_view.dart';
@@ -1184,14 +1185,39 @@ class _QuestionStage extends StatelessWidget {
     }
     // Jokers of standard and Jeopardy games are played while answering.
     final teamId = state.me?.teamId;
-    final jokerControls = state.game?.jokers == null || teamId == null
+    final ownLine = state.game == null
+        ? null
+        : knockoutOwnLine(
+            context,
+            state.game!,
+            state.game!.participantId(state.me),
+          );
+    final jokerControls =
+        (state.game?.jokers == null || teamId == null) && ownLine == null
         ? null
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (ownLine != null)
+                Text(
+                  ownLine,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color:
+                        state.game!.knockout!.isOut(
+                          state.game!.participantId(state.me)!,
+                        )
+                        ? theme.colorScheme.error
+                        : null,
+                  ),
+                ),
+              if (state.game case final game? when game.knockout != null)
+                for (final line in knockoutLines(context, game))
+                  Text(line, style: theme.textTheme.bodyMedium),
               for (final line in jokerPlayLines(context, state.game!))
                 Text(line, style: theme.textTheme.titleSmall),
-              if (state.roundStatus.acceptsInput)
+              if (state.roundStatus.acceptsInput &&
+                  teamId != null &&
+                  state.game?.jokers != null)
                 JokerPlayForm(
                   game: state.game!,
                   teamId: teamId,

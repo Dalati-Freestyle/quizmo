@@ -43,7 +43,7 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
           isTeam: true,
           score: game.teamScores[team.id] ?? 0,
           place: place,
-          eliminatedAt: game.poker?.eliminations[team.id],
+          eliminatedAt: game.eliminatedAt(team.id),
           memberIds: [for (final player in members) player.id],
           memberNames: [for (final player in members) player.name],
         ),
@@ -239,7 +239,9 @@ List<ProgressSeries> _progress(
             ? game.teams[id]?.colorValue ?? TeamColor.forIndex(index).argb
             : game.teams[game.players[id]?.teamId]?.colorValue ??
                   TeamColor.forIndex(index).argb,
-        eliminatedAt: teamMode ? game.poker?.eliminations[id] : null,
+        eliminatedAt: teamMode || game.knockout != null
+            ? game.eliminatedAt(id)
+            : null,
       ),
   ];
 }

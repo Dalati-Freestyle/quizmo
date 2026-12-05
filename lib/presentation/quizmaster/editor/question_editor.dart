@@ -148,7 +148,8 @@ List<QuestionTemplate> questionTemplatesFor(QuizFormat format) =>
     switch (format) {
       StandardFormat() ||
       JeopardyFormat() ||
-      PokerFormat() => kQuestionTemplates,
+      PokerFormat() ||
+      KnockoutFormat() => kQuestionTemplates,
       SnowflakeFormat() => [
         for (final template in kQuestionTemplates)
           if (template.create('').supportsUniqueness) template,
@@ -231,7 +232,10 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
 
   bool get _withSolution => switch (widget.format) {
     SnowflakeFormat() => false,
-    StandardFormat() || JeopardyFormat() || PokerFormat() => true,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    PokerFormat() ||
+    KnockoutFormat() => true,
   };
 
   Future<bool> _changeKind(Question draft, QuestionTemplate template) async {
@@ -371,20 +375,26 @@ class _QuestionForm extends StatefulWidget {
   final QuizFormat format;
 
   bool get usesQuestionPoints => switch (format) {
-    StandardFormat() || SnowflakeFormat() => true,
+    StandardFormat() || SnowflakeFormat() || KnockoutFormat() => true,
     JeopardyFormat() || PokerFormat() => false,
   };
 
   /// Whether hints lower the points; poker has chips instead.
   bool get hintsCostPoints => switch (format) {
     PokerFormat() => false,
-    StandardFormat() || JeopardyFormat() || SnowflakeFormat() => true,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() => true,
   };
 
   /// Whether the format is played without a stored solution.
   bool get hidesSolution => switch (format) {
     SnowflakeFormat() => true,
-    StandardFormat() || JeopardyFormat() || PokerFormat() => false,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    PokerFormat() ||
+    KnockoutFormat() => false,
   };
 
   @override

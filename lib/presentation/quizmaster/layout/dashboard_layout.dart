@@ -29,8 +29,9 @@ enum DashboardSection {
   media('Medienwiedergabe', required: true),
   poker('Pokerchips', required: true),
 
-  /// Jokers of standard and Jeopardy games; poker games show them in [poker].
-  jokers('Joker', required: true),
+  /// Knock-out lives and the jokers of standard, Jeopardy and knock-out
+  /// games; poker games show their jokers in [poker].
+  extras('Joker und Leben', required: true),
   questions('Fragen / Board', required: true),
   server('Server', required: true),
   scoreboard('Rangliste', required: false),
@@ -139,7 +140,7 @@ final class DashboardLayout {
     DashboardSection.tvPreview,
     DashboardSection.media,
     DashboardSection.poker,
-    DashboardSection.jokers,
+    DashboardSection.extras,
     DashboardSection.server,
     DashboardSection.guestWifi,
     DashboardSection.recovery,

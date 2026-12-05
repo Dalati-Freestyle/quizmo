@@ -1818,5 +1818,17 @@
   "{0} spielt Doppelte Punkte.": "{0} plays double points.",
   "{0} spielt Antworten reduzieren.": "{0} plays reduce options.",
   "Abzüge auch verdoppeln": "Double penalties too",
-  "Joker": "Jokers"
+  "Joker": "Jokers",
+  "Knock-out": "Knock-out",
+  "Leben pro Team (1–99)": "Lives per team (1–99)",
+  "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.": "Every team starts with this number of lives. A wrong or missing answer costs one (in buzzer questions only wrong attempts). The last team in the game wins. If all remaining teams lose their last life at once, nobody goes out (sudden death). Teams that are out may keep guessing for fun.",
+  "{0} ♥ Leben": "{0} ♥ lives",
+  "{0} gewinnt den Knock-out!": "{0} wins the knock-out!",
+  "Noch im Spiel: {0} von {1}": "Still in the game: {0} of {1}",
+  "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.": "Sudden death: all remaining teams missed at once, nobody went out.",
+  "Ausgeschieden · Ihr könnt zum Spaß weiterraten, verliert aber keine Leben mehr.": "Out · You may keep guessing for fun but lose no more lives.",
+  "Ihr habt noch {0} ♥ Leben.": "You have {0} ♥ lives left.",
+  "Ein Leben abziehen": "Take a life",
+  "Ein Leben dazugeben": "Give a life",
+  "Joker und Leben": "Jokers and lives"
 }

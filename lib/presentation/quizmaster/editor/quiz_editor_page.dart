@@ -25,7 +25,7 @@ import '../pool/pool_categories.dart';
 import '../pool/question_pool_page.dart';
 import '../preview/quiz_preview_page.dart';
 
-enum _QuizFormatKind { standard, jeopardy, poker, snowflake }
+enum _QuizFormatKind { standard, jeopardy, poker, snowflake, knockout }
 
 /// Lets the host edit [quiz] and returns its saved replacement.
 class QuizEditorPage extends StatelessWidget {
@@ -97,6 +97,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         JeopardyFormat() => _QuizFormatKind.jeopardy,
         PokerFormat() => _QuizFormatKind.poker,
         SnowflakeFormat() => _QuizFormatKind.snowflake,
+        KnockoutFormat() => _QuizFormatKind.knockout,
       };
       return Scaffold(
         appBar: AppBar(
@@ -218,6 +219,16 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           ],
                         ),
                       ),
+                      DropdownMenuItem(
+                        value: _QuizFormatKind.knockout,
+                        child: Row(
+                          children: [
+                            Icon(Icons.favorite_outline),
+                            SizedBox(width: 8),
+                            Text(context.tr("Knock-out")),
+                          ],
+                        ),
+                      ),
                     ],
                     onChanged: (selection) {
                       if (selection == null || selection == formatKind) return;
@@ -230,6 +241,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           cubit.usePokerFormat();
                         case _QuizFormatKind.snowflake:
                           cubit.useSnowflakeFormat();
+                        case _QuizFormatKind.knockout:
+                          cubit.useKnockoutFormat();
                       }
                     },
                   ),
@@ -297,6 +310,26 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                     Text(
                       context.tr(
                         "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
+                      ),
+                    ),
+                  ],
+                  if (state.draft.format case KnockoutFormat(:final lives)) ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      key: const ValueKey('knockout-lives'),
+                      initialValue: '$lives',
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: context.tr("Leben pro Team (1–99)"),
+                      ),
+                      onChanged: (value) => cubit.useKnockoutFormat(
+                        lives: int.tryParse(value.trim()) ?? 0,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.tr(
+                        "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
                       ),
                     ),
                   ],
@@ -394,7 +427,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
               ),
               StandardFormat() ||
               PokerFormat() ||
-              SnowflakeFormat() => _QuestionsPanel(
+              SnowflakeFormat() ||
+              KnockoutFormat() => _QuestionsPanel(
                 questions: state.draft.questions,
                 format: state.draft.format,
                 onAddTemplate: (template) => _editQuestion(
@@ -636,7 +670,9 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                         ? "${question.timeLimit.inSeconds}s"
                         : context.tr("Ohne Zeitlimit"),
                     switch (widget.format) {
-                      StandardFormat() || SnowflakeFormat() => context.tr(
+                      StandardFormat() ||
+                      SnowflakeFormat() ||
+                      KnockoutFormat() => context.tr(
                         question.scoringRule.label,
                       ),
                       PokerFormat() => context.tr(

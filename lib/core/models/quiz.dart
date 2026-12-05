@@ -48,7 +48,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 20;
+  static const int currentSchemaVersion = 21;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -85,6 +85,7 @@ final class Quiz extends Equatable {
       18 => Quiz._fromJsonV18(json),
       19 => Quiz._fromJsonV19(json),
       20 => Quiz._fromJsonV20(json),
+      21 => Quiz._fromJsonV21(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -288,7 +289,17 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV20(json);
   }
 
+  /// Schema 20 has no knock-out format; everything else is equal.
   factory Quiz._fromJsonV20(JsonMap json) {
+    if (json.readObjectOrNull('format')?['type'] == KnockoutFormat.type) {
+      throw const JsonContractException(
+        'The "knockout" format needs schemaVersion 21.',
+      );
+    }
+    return Quiz._fromJsonV21(json);
+  }
+
+  factory Quiz._fromJsonV21(JsonMap json) {
     // Files written before formats existed have no entry: plain quiz.
     final format = switch (json.readObjectOrNull('format')) {
       final JsonMap value => QuizFormat.fromJson(value),
@@ -467,6 +478,10 @@ final class Quiz extends Equatable {
         }
       case StandardFormat():
         break;
+      case KnockoutFormat(:final lives):
+        if (lives < 1 || lives > 99) {
+          errors.add('Ein Team braucht 1 bis 99 Leben.');
+        }
       case SnowflakeFormat():
         for (final question in questions) {
           if (!question.supportsUniqueness) {

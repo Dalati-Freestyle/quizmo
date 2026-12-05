@@ -285,7 +285,9 @@ final class SessionReport {
         meanElapsedMicros: metrics.meanElapsedMicros,
         connected: connected,
         inRoster: inRoster,
-        eliminatedAt: isTeam ? game.poker?.eliminations[id] : null,
+        eliminatedAt: isTeam || game.knockout != null
+            ? game.eliminatedAt(id)
+            : null,
       );
     }
 

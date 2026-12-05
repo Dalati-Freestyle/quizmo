@@ -12,6 +12,7 @@ import 'manual_correction.dart';
 import 'player.dart';
 import 'info_slide.dart';
 import 'joker.dart';
+import 'knockout.dart';
 import 'poker.dart';
 import 'question.dart';
 import 'round.dart';
@@ -106,6 +107,7 @@ final class GameState extends Equatable {
     this.completedQuestionIds = const {},
     this.jeopardy,
     this.poker,
+    this.knockout,
     this.jokers,
     this.slides = const [],
     this.activeSlide,
@@ -175,6 +177,10 @@ final class GameState extends Equatable {
     },
     poker: switch (json.readObjectOrNull('poker')) {
       final JsonMap value => PokerState.fromJson(value),
+      null => null,
+    },
+    knockout: switch (json.readObjectOrNull('knockout')) {
+      final JsonMap value => KnockoutState.fromJson(value),
       null => null,
     },
     jokers: switch (json.readObjectOrNull('jokers')) {
@@ -281,6 +287,9 @@ final class GameState extends Equatable {
   final JeopardyState? jeopardy;
 
   final PokerState? poker;
+
+  /// Lives of a knock-out session (schema 21), else `null`. Public.
+  final KnockoutState? knockout;
 
   /// Jokers of the session, `null` when the quiz has none. Public: every
   /// guest may see which jokers are left and who played one.
@@ -750,6 +759,17 @@ final class GameState extends Equatable {
     );
   }
 
+  /// Number of the played question after which participant [id] went out
+  /// (poker without chips, knock-out without lives; 0 = unknown), `null`
+  /// while it is in the game.
+  int? eliminatedAt(String id) =>
+      poker?.eliminations[id] ??
+      switch (knockout) {
+        final knockout? when knockout.isOut(id) =>
+          knockout.eliminations[id] ?? 0,
+        _ => null,
+      };
+
   /// Why [teamId] cannot play [joker], a joker played while the answers are
   /// open (standard and Jeopardy, schema 20), right now; `null` when it can.
   ///
@@ -797,6 +817,7 @@ final class GameState extends Equatable {
     Set<String>? completedQuestionIds,
     Object? jeopardy = _unset,
     Object? poker = _unset,
+    Object? knockout = _unset,
     Object? jokers = _unset,
     List<InfoSlide>? slides,
     Object? activeSlide = _unset,
@@ -843,6 +864,9 @@ final class GameState extends Equatable {
         ? this.jeopardy
         : jeopardy as JeopardyState?,
     poker: identical(poker, _unset) ? this.poker : poker as PokerState?,
+    knockout: identical(knockout, _unset)
+        ? this.knockout
+        : knockout as KnockoutState?,
     jokers: identical(jokers, _unset) ? this.jokers : jokers as JokerState?,
     slides: slides ?? this.slides,
     activeSlide: identical(activeSlide, _unset)
@@ -884,6 +908,7 @@ final class GameState extends Equatable {
     'completedQuestionIds': completedQuestionIds.toList(growable: false),
     'jeopardy': jeopardy?.toJson(),
     'poker': poker?.toJson(),
+    if (knockout != null) 'knockout': knockout!.toJson(),
     if (jokers != null) 'jokers': jokers!.toJson(),
     if (slides.isNotEmpty)
       'slides': slides.map((slide) => slide.toJson()).toList(growable: false),
@@ -926,6 +951,7 @@ final class GameState extends Equatable {
     completedQuestionIds,
     jeopardy,
     poker,
+    knockout,
     jokers,
     slides,
     activeSlide,

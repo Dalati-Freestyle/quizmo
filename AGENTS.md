@@ -67,7 +67,7 @@ lib/
 4. Add a dedicated renderer in `lib/presentation/quizmaster/` if special host controls are needed.
 
 ### Questions are format independent (Jeopardy and future formats)
-A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFormat`, `JeopardyFormat`, `PokerFormat`, `SnowflakeFormat`) only decides **how the question bank is presented and played**. It never owns question content.
+A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFormat`, `JeopardyFormat`, `PokerFormat`, `SnowflakeFormat`, `KnockoutFormat`) only decides **how the question bank is presented and played**. It never owns question content.
 
 * **Every question kind must work in every format** (the one exception is Biggest Snowflake, which needs a finite answer set; it asks the question through `Question.supportsUniqueness` instead of naming kinds). A Jeopardy cell references a `Question` by id and may hold *any* subtype — multiple choice, buzzer and every kind added later. Format code (`jeopardy.dart`, the Jeopardy parts of `QuizEngineBloc`, `JeopardyBoardView`, the editor board panel) must **never** `switch` on or special-case a concrete question type. Behaviour that differs per kind belongs to the `Question` hierarchy or to the existing exhaustive switches (round monitor, TV stage, player view).
 * **Everything that hangs on a question belongs on `Question`, not on a format.** Future attachments such as audio, video or images (question *and* solution side) are fields of the `Question` base class, are serialized in `Question.toJson` / `baseJson` and must be redacted in `Question.redacted()` until the reveal. Because they sit on the question, every format gets them for free; do not add per-format media fields.
@@ -369,7 +369,7 @@ the release pipeline does this automatically.
   Daily Double; `GameState.answeringJokerProblem` is the one rule (engine, host and player buttons). Which options
   disappear is the question's business (`Question.reducible` / `reducibleOptionIds` / `withoutOptions`); the hidden
   ids travel in `JokerPlay.hiddenOptionIds` and only to the playing team (`JokerState.forGuests`, `personalizedFor`).
-  The host plays and takes them back in the "Joker" section (`HostJokerControls`, shared with the poker section).
+  The host plays and takes them back in `DashboardSection.extras` (`HostJokerControls`, shared with the poker section).
 * Category phase: with a joker that has `beforeReveal`, every poker question starts with
   `PokerState.questionHidden` (guest snapshots carry no question, only `PokerState.category`). Order:
   category → `beforeReveal` jokers → `RevealPokerQuestionEvent` → other jokers and stakes → answers. Player
@@ -444,6 +444,18 @@ the release pipeline does this automatically.
   During a category phase `activeSlide` is the category slide, `showsSlide` is false, and guests may not fetch the
   hidden question's media (`visibleGuestMedia`). Every category phase (also the one of `beforeReveal` jokers) shows
   the text and media of the category slide: `PokerCategoryView` on players, `TvCategoryStage` on the TV.
+
+### Knock-out format (#102, schema 21)
+* `KnockoutFormat(lives)`; live state `GameState.knockout` (`KnockoutState`, `core/models/knockout.dart`), keyed by
+  participant id (team in team games, player otherwise), public in guest snapshots. Engine rules in
+  `engine_knockout.dart`: settled once per round at the reveal (`settledRounds`). A participant keeps its lives with
+  any accuracy above 0 or a correct buzzer attempt; when `Question.answeredByEveryone` is false (buzzer) only wrong
+  attempts cost a life. If every remaining participant would go out at once, nobody does (`suddenDeaths`).
+* Host corrections `AdjustLivesEvent` (only while no answers are open) bring a participant back. Rankings come from
+  `compareKnockout` inside `rankTeams` / `rankPlayers`; `GameState.eliminatedAt` feeds every "Ausgeschieden" label
+  (poker and knock-out). Host section `DashboardSection.extras` ("Joker und Leben": `HostKnockoutControls` + `HostJokerControls`), status lines
+  `knockout_texts.dart` for host, players and TV. Always reveals after each question; no poker jokers, no
+  double points.
 
 ### Biggest Snowflake format
 * `SnowflakeFormat` (quiz schema 10) stores **no solutions**: the rarest answer of a round wins. `scoring` is `winnerOnly` (only the rarest answer scores) or `graded` (the share falls linearly with every step of more common answers; the most common one earns nothing). The shares come from `snowflakeShares` in `scoring_rules.dart`: equally rare answers share a step, and when at least two participants answer and all agree nobody scores.

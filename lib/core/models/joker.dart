@@ -107,7 +107,10 @@ final class CreditJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     PokerFormat() => true,
-    StandardFormat() || JeopardyFormat() || SnowflakeFormat() => false,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() => false,
   };
 
   @override
@@ -168,7 +171,10 @@ final class ForcedStakeJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     PokerFormat() => true,
-    StandardFormat() || JeopardyFormat() || SnowflakeFormat() => false,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() => false,
   };
 
   @override
@@ -223,7 +229,7 @@ final class DoublePointsJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     StandardFormat() || JeopardyFormat() => true,
-    PokerFormat() || SnowflakeFormat() => false,
+    PokerFormat() || SnowflakeFormat() || KnockoutFormat() => false,
   };
 
   @override
@@ -262,7 +268,7 @@ final class ReduceOptionsJoker extends Joker {
 
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
-    StandardFormat() || JeopardyFormat() => true,
+    StandardFormat() || JeopardyFormat() || KnockoutFormat() => true,
     PokerFormat() || SnowflakeFormat() => false,
   };
 

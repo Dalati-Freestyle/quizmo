@@ -61,6 +61,7 @@ void main() {
           JeopardyFormat,
           PokerFormat,
           SnowflakeFormat,
+          KnockoutFormat,
         });
         final kinds = {
           for (final quiz in quizzes)

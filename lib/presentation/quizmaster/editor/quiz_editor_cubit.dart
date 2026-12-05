@@ -217,6 +217,18 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     );
   }
 
+  /// Switches to the knock-out format (#102) or changes its lives.
+  void useKnockoutFormat({int? lives}) {
+    if (_board case final board?) _stashedBoard = board;
+    final current = switch (state.draft.format) {
+      KnockoutFormat(:final lives) => lives,
+      _ => 3,
+    };
+    _replaceDraft(
+      state.draft.copyWith(format: KnockoutFormat(lives: lives ?? current)),
+    );
+  }
+
   /// Switches to the poker format or changes its settings.
   ///
   /// Settings left out keep their current value; [clearMaxStake] removes the
@@ -232,7 +244,8 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
       final PokerFormat poker => poker,
       StandardFormat() ||
       JeopardyFormat() ||
-      SnowflakeFormat() => const PokerFormat(),
+      SnowflakeFormat() ||
+      KnockoutFormat() => const PokerFormat(),
     };
     _replaceDraft(
       state.draft.copyWith(
@@ -423,7 +436,10 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
 
   JeopardyBoard? get _board => switch (state.draft.format) {
     JeopardyFormat(:final board) => board,
-    StandardFormat() || PokerFormat() || SnowflakeFormat() => null,
+    StandardFormat() ||
+    PokerFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() => null,
   };
 
   JeopardyBoard? _stashedBoard;

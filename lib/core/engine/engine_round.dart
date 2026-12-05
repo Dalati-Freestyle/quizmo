@@ -651,6 +651,7 @@ extension _RoundRules on QuizEngineBloc {
           mode: game.mode,
           revealMode: game.revealMode,
           snowflake: game.snowflake,
+          knockout: game.knockout?.reset(),
           poker: game.poker == null
               ? null
               : PokerState.start(

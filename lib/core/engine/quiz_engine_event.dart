@@ -802,3 +802,16 @@ final class TakeBackHintEvent extends QuizEngineEvent {
   @override
   List<Object?> get props => [questionId, shownHints];
 }
+
+/// The host corrects the lives of a knock-out participant (#102). Only while
+/// no answers are open; a participant with lives again is back in the game.
+final class AdjustLivesEvent extends QuizEngineEvent {
+  /// Gives [participantId] [delta] lives more (negative: fewer).
+  const AdjustLivesEvent(this.participantId, this.delta);
+
+  final String participantId;
+  final int delta;
+
+  @override
+  List<Object?> get props => [participantId, delta];
+}

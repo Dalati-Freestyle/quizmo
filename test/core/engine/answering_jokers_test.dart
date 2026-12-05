@@ -215,7 +215,10 @@ void main() {
         activePoints: 100,
         activeIsDailyDouble: true,
       ),
-      round: const RoundState(question: mc, status: RoundStatus.acceptingAnswers),
+      round: const RoundState(
+        question: mc,
+        status: RoundStatus.acceptingAnswers,
+      ),
     );
     expect(
       game.answeringJokerProblem(const DoublePointsJoker(), 'a'),

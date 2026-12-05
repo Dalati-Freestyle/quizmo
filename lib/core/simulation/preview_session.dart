@@ -30,29 +30,52 @@ final class PreviewSession {
         StandardFormat(:final revealMode) => revealMode,
         JeopardyFormat() ||
         PokerFormat() ||
-        SnowflakeFormat() => SolutionRevealMode.afterEachQuestion,
+        SnowflakeFormat() ||
+        KnockoutFormat() => SolutionRevealMode.afterEachQuestion,
       },
       jeopardyBoard: switch (quiz.format) {
         JeopardyFormat(:final board) => board,
-        StandardFormat() || PokerFormat() || SnowflakeFormat() => null,
+        StandardFormat() ||
+        PokerFormat() ||
+        SnowflakeFormat() ||
+        KnockoutFormat() => null,
       },
       pokerStartingChips: switch (quiz.format) {
         PokerFormat(:final startingChips) => startingChips,
-        StandardFormat() || JeopardyFormat() || SnowflakeFormat() => null,
+        StandardFormat() ||
+        JeopardyFormat() ||
+        SnowflakeFormat() ||
+        KnockoutFormat() => null,
       },
       pokerMinStake: switch (quiz.format) {
         PokerFormat(:final minStake) => minStake,
-        StandardFormat() || JeopardyFormat() || SnowflakeFormat() => 0,
+        StandardFormat() ||
+        JeopardyFormat() ||
+        SnowflakeFormat() ||
+        KnockoutFormat() => 0,
       },
       jokers: quiz.jokers,
       slides: quiz.slides,
       pokerMaxStake: switch (quiz.format) {
         PokerFormat(:final maxStake) => maxStake,
-        StandardFormat() || JeopardyFormat() || SnowflakeFormat() => null,
+        StandardFormat() ||
+        JeopardyFormat() ||
+        SnowflakeFormat() ||
+        KnockoutFormat() => null,
       },
       snowflakeScoring: switch (quiz.format) {
         SnowflakeFormat(:final scoring) => scoring,
-        StandardFormat() || JeopardyFormat() || PokerFormat() => null,
+        StandardFormat() ||
+        JeopardyFormat() ||
+        PokerFormat() ||
+        KnockoutFormat() => null,
+      },
+      knockoutLives: switch (quiz.format) {
+        KnockoutFormat(:final lives) => lives,
+        StandardFormat() ||
+        JeopardyFormat() ||
+        PokerFormat() ||
+        SnowflakeFormat() => null,
       },
       now: () => clock.nowMicros,
       createTimer: clock.schedule,

@@ -124,6 +124,11 @@ sealed class Question extends Equatable {
   /// Whether answers of this kind can be compared through [uniquenessKey].
   bool get supportsUniqueness => false;
 
+  /// Whether every participant is expected to answer. `false` when only
+  /// those who win the floor answer (buzzer): there a format that punishes
+  /// missing answers (knock-out) only counts the attempts that were made.
+  bool get answeredByEveryone => true;
+
   /// Option ids a "reduce options" joker hides for one team (schema 20), or
   /// `null` when this question cannot be reduced. Needs the solution, so the
   /// host decides; [seed] makes the choice the same on every run.
@@ -455,6 +460,9 @@ final class BuzzerQuestion extends Question {
     }
     return value.toInt();
   }
+
+  @override
+  bool get answeredByEveryone => false;
 
   @override
   List<String> get contentErrors => retryLimit != null && retryLimit! < 0
