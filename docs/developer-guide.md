@@ -671,9 +671,9 @@ platforms, host publication and a real HTTP/WebSocket join.
 
 ### Known gaps and deliberate decisions
 
-* **Hand-written models:** `freezed` / `json_serializable` are declared in
-  `pubspec.yaml`, but the models are hand written Dart 3 `sealed` classes with
-  hand written JSON (exhaustive pattern matching, no generated files). The quiz
+* **Hand-written models:** the models are hand written Dart 3 `sealed` classes
+  with hand written JSON (exhaustive pattern matching, no generated files, no
+  `freezed` / `json_serializable` / `build_runner`). The quiz
   file format is versioned explicitly (`schemaVersion`), see
   [quiz file format](quiz-file-format.md).
 * **No user accounts:** access is controlled per session with an optional join

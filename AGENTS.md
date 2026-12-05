@@ -37,7 +37,7 @@ lib/
 
 ### Critical Rules:
 * **Rule 1 (UI Isolation):** `lib/core/` and `lib/backend/` MUST NOT import `package:flutter/material.dart` or any UI framework code. They must remain pure Dart so they can run headlessly in standalone server/Docker environments.
-* **Rule 2 (Polymorphism):** All question types, game modes, and scoring rules must use sealed classes / pattern matching (Dart 3 `sealed` hierarchies, or `freezed` unions). **Never use huge `switch-case` statements based on string IDs** for question rendering or scoring. The single permitted exception is a `fromJson` factory, i.e. the deserialization boundary.
+* **Rule 2 (Polymorphism):** All question types, game modes, and scoring rules must use sealed classes / pattern matching (Dart 3 `sealed` hierarchies with hand written JSON; no `freezed`, no generated model code). **Never use huge `switch-case` statements based on string IDs** for question rendering or scoring. The single permitted exception is a `fromJson` factory, i.e. the deserialization boundary.
 * **Rule 3 (Clock Sync):** Never sort real-time events (like buzzers) purely by server arrival time. All client events must supply a `calculatedHostTimestamp` derived from the initial NTP-style clock handshake (`clientTimestamp - clockOffset`).
 * **Rule 4 (Web Safety):** Nothing reachable from `main.dart` may import `dart:io` unconditionally. Platform specific capabilities are resolved through conditional exports (see `backend/server_launcher.dart`), because the player client ships as a Flutter Web bundle.
 * **Rule 5 (Address Selection):** Never announce "the first" local IP. A device commonly has several (Wi-Fi, mobile 464XLAT, VPN, virtual adapters) and only some are reachable by a guest — the wrong pick yields `ERR_CONNECTION_TIMED_OUT`, which is indistinguishable from a firewall problem. Route every choice through `sortLanAddresses` in `backend/lan_addresses.dart` and keep the alternatives visible in the UI.
@@ -51,7 +51,7 @@ lib/
 | **Language** | Dart 3.x+ |
 | **UI Framework** | Flutter (Web, Android, iOS, macOS) |
 | **State Management** | `flutter_bloc` / BLoC pattern |
-| **Data Models** | `freezed` + `json_annotation` |
+| **Data Models** | Hand written Dart 3 `sealed` classes + hand written JSON (`core/models/json.dart`), no code generation |
 | **Embedded Server** | `shelf`, `shelf_router`, `shelf_web_socket` |
 | **Client Sockets** | `web_socket_channel` |
 | **Auto-Discovery** | `nsd` (mDNS / Bonjour) |
@@ -61,7 +61,7 @@ lib/
 ## 4. Guidelines for Adding Features
 
 ### Adding a New Question Type
-1. Add the domain model as a new union case inside `lib/core/models/question.dart` using `@freezed`.
+1. Add the domain model as a new `final class` of the sealed `Question` in `lib/core/models/question.dart` (hand written `toJson`, a tag in `Question.fromJson`, `redacted()` for the solution).
 2. Update the `QuizEngineBloc` state handler to process answers/scoring for this question type.
 3. Add a dedicated widget inside `lib/presentation/player/questions/` that accepts this specific question model.
 4. Add a dedicated renderer in `lib/presentation/quizmaster/` if special host controls are needed.
