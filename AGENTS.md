@@ -407,6 +407,15 @@ the release pipeline does this automatically.
   session access section is visible. Several requests share one dialog ("Alle zulassen"); a closed dialog leaves a
   floating counter. Decisions still go through `SessionAccess.decide`; `Admission` carries the requested team.
 
+### Autopilot (#103)
+* `Autopilot` (`core/engine/autopilot.dart`, owned by the engine as `engine.autopilot`) only adds ordinary engine
+  events after configurable pauses; `nextAutopilotStep(game, now)` is the pure rule. It uses the engine's clock and
+  timers, so the preview simulates it. Questions a host must judge (`requiresManualGrading`, buzzer
+  `answeredByEveryone == false`, verbal mode) are skipped (`autopilotPlays`); when only those are left the quiz
+  finishes early. Jeopardy cells are taken row by row through `SelectJeopardyCellEvent`, Daily Doubles wager the row.
+* The switch and the pauses are in the live round section (`AutopilotPanel`), shared by dashboard and preview.
+  Self-paced play without a running host (asynchronous mode) is not implemented yet.
+
 ### Grading by the host
 * Answers the host judges (manual free text, verbal rounds) are graded together in `GradingDialog`. `GradingHost` opens it
   once per round when the answers are closed (`RoundStatus.locked`), shared by dashboard and preview. The choices stay in

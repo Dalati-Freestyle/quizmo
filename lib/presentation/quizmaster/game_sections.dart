@@ -30,6 +30,7 @@ import 'session_report_panel.dart';
 import 'social_host_controls.dart';
 import 'team_admin.dart';
 import 'admission_request_host.dart';
+import 'autopilot_panel.dart';
 import 'grading_dialog.dart';
 import 'tv_preview_panel.dart';
 
@@ -105,43 +106,51 @@ Map<DashboardSection, Widget> _gameSections(
           ],
         ),
       ),
-    DashboardSection.liveRound: MediaSeekReporter(
-      onSeek: (mediaKey, position) =>
-          engine.add(SeekTvMediaEvent(mediaKey: mediaKey, position: position)),
-      child: LiveRoundPanel(
-        state: engineState,
-        onJudge: (wasCorrect) => engine.add(
-          JudgeBuzzerEvent(
-            wasCorrect: wasCorrect,
-            playerId: game.round.activePlayerId,
-            questionId: game.round.question?.id,
-            startedAtHostMicros: game.round.startedAtHostMicros,
-            resolvedAttempts: game.round.resolvedAttempts,
+    DashboardSection.liveRound: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MediaSeekReporter(
+          onSeek: (mediaKey, position) => engine.add(
+            SeekTvMediaEvent(mediaKey: mediaKey, position: position),
+          ),
+          child: LiveRoundPanel(
+            state: engineState,
+            onJudge: (wasCorrect) => engine.add(
+              JudgeBuzzerEvent(
+                wasCorrect: wasCorrect,
+                playerId: game.round.activePlayerId,
+                questionId: game.round.question?.id,
+                startedAtHostMicros: game.round.startedAtHostMicros,
+                resolvedAttempts: game.round.resolvedAttempts,
+              ),
+            ),
+            onJudgeBuzzer: engine.add,
+            onShowHint: engine.add,
+            onTakeBackHint: engine.add,
+            onShowRevealMedia: engine.add,
+            onSetVerbalAnswers: (enabled) =>
+                engine.add(SetVerbalAnswersEvent(enabled)),
+            onSetCategorySlides: (enabled) =>
+                engine.add(SetCategorySlidesEvent(enabled)),
+            onReveal: () => engine.add(const RevealRoundEvent()),
+            onLock: () => engine.add(const LockBuzzerEvent()),
+            onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
+            onReopenBuzzerForAll: () =>
+                engine.add(const ReopenBuzzerEvent(forAll: true)),
+            onEndRound: () => engine.add(const EndRoundEvent()),
+            onSkipCountdown: () => engine.add(const EndAnswerCountdownEvent()),
+            hostNowMicros: () => engine.hostNowMicros,
+            onNext: () {
+              if (game.isStarted) engine.add(const NextQuestionEvent());
+            },
+            onCloseRound: () => engine.add(const CloseRoundEvent()),
+            onFinish: () => engine.add(const FinishQuizEvent()),
+            onFinishEarly: () => engine.add(const FinishQuizEvent(early: true)),
           ),
         ),
-        onJudgeBuzzer: engine.add,
-        onShowHint: engine.add,
-        onTakeBackHint: engine.add,
-        onShowRevealMedia: engine.add,
-        onSetVerbalAnswers: (enabled) =>
-            engine.add(SetVerbalAnswersEvent(enabled)),
-        onSetCategorySlides: (enabled) =>
-            engine.add(SetCategorySlidesEvent(enabled)),
-        onReveal: () => engine.add(const RevealRoundEvent()),
-        onLock: () => engine.add(const LockBuzzerEvent()),
-        onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
-        onReopenBuzzerForAll: () =>
-            engine.add(const ReopenBuzzerEvent(forAll: true)),
-        onEndRound: () => engine.add(const EndRoundEvent()),
-        onSkipCountdown: () => engine.add(const EndAnswerCountdownEvent()),
-        hostNowMicros: () => engine.hostNowMicros,
-        onNext: () {
-          if (game.isStarted) engine.add(const NextQuestionEvent());
-        },
-        onCloseRound: () => engine.add(const CloseRoundEvent()),
-        onFinish: () => engine.add(const FinishQuizEvent()),
-        onFinishEarly: () => engine.add(const FinishQuizEvent(early: true)),
-      ),
+        // Plays the quiz on its own (#103).
+        if (game.isStarted) AutopilotPanel(engine: engine),
+      ],
     ),
     if ([
       if (game.showsSlide) ...game.activeSlide!.media,

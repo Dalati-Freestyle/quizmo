@@ -97,6 +97,9 @@ const englishMessages = <String, String>{
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "The easiest way is to customise the view right in the admin view (“Customise view”). Here you see the same grid with every section. Required sections cannot be hidden, but they can be minimised. The layout applies to this device; export and import transfer it.",
   "An option ID in question \"{0}\" must not be empty.":
       "An option ID in question \"{0}\" must not be empty.",
+  "An · wartet (z. B. auf das Zeitlimit oder dich)":
+      "On · waiting (e.g. for the time limit or you)",
+  "An · {0} in {1} s": "On · {0} in {1} s",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.",
   "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android only lets web pages vibrate while touch feedback (haptic feedback) is on. A web page may not open this setting itself. The name differs between manufacturers, e.g. on Samsung: Settings → Sounds and vibration → System vibration. The Quizmo app vibrates without this setting, too.",
   "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.": "Android app and Windows program on GitHub. The app vibrates more reliably and can host a quiz on the Wi-Fi itself.",
@@ -142,9 +145,11 @@ const englishMessages = <String, String>{
       "Answers are closed. Waiting for the quizmaster to reveal…",
   "Antworten von der Unter- bis zur Obergrenze gelten als vollständig richtig.":
       "Answers from the lower to the upper limit count as fully correct.",
+  "Antworten werden geschlossen": "Closing the answers",
   "Antwortmöglichkeiten": "Possible answers",
   "Antwortmöglichkeiten: {0}": "Answer options: {0}",
   "Antwortphase": "Answer phase",
+  "Antwortzeit ohne Zeitlimit: {0} s": "Answer time without time limit: {0} s",
   "Anzahl Fragen": "Number of questions",
   "Anzeigen": "Show",
   "App": "App",
@@ -166,6 +171,7 @@ const englishMessages = <String, String>{
   "Auflösung": "Solution reveal",
   "Aus": "Off",
   "Aus dem Fragenpool": "From the question pool",
+  "Aus: Du steuerst das Quiz.": "Off: you run the quiz.",
   "Ausblenden": "Hide",
   "Ausgeklappt": "Expanded",
   "Ausgeschieden": "Eliminated",
@@ -192,6 +198,7 @@ const englishMessages = <String, String>{
   "Automatischen Wechsel pausieren": "Pause automatic rotation",
   "Automatischer Reconnect nach Neustart konnte nicht gespeichert werden: {0}":
       "Could not save automatic reconnection after restart: {0}",
+  "Autopilot": "Autopilot",
   "BUZZ": "BUZZ",
   "BUZZER: everyone may answer": "BUZZER: everyone may answer",
   "Back to the board": "Back to the board",
@@ -378,6 +385,7 @@ const englishMessages = <String, String>{
       "Daily Double! {0} is placing a wager…",
   "Daily Double! {0} places a wager.": "Daily Double! {0} places a wager.",
   "Daily Double: Einsatz (1–{0})": "Daily Double: wager (1–{0})",
+  "Daily-Double-Einsatz wird gesetzt": "Placing the Daily Double wager",
   "Danach noch ausfüllen": "Still to fill in afterwards",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "The reveal takes between 2 seconds and 30 minutes.",
@@ -682,6 +690,7 @@ const englishMessages = <String, String>{
   "Einsätze schließen & Frage aufdecken":
       "Close the betting & reveal the question",
   "Einsätze sichtbar für": "Stakes visible to",
+  "Einsätze werden geschlossen": "Closing the betting",
   "Elemente brauchen eindeutige IDs und Beschriftungen.":
       "Items need unique IDs and labels.",
   "Elemente in korrekter Reihenfolge – eines pro Zeile":
@@ -794,6 +803,7 @@ const englishMessages = <String, String>{
   "Fixed points": "Fixed points",
   "Fixed {0} pts": "Fixed {0} pts",
   "Folie einer Kategorie (optional)": "Slide of a category (optional)",
+  "Folie wird gezeigt": "Showing the slide",
   "Forget": "Forget",
   "Format": "Format",
   "Frage": "Question",
@@ -805,6 +815,7 @@ const englishMessages = <String, String>{
       "Question revealed. Place your stakes now.",
   "Frage aus dem Pool löschen?": "Delete the question from the pool?",
   "Frage verwalten": "Manage question",
+  "Frage wird aufgedeckt": "Revealing the question",
   "Frage {0}: {1}": "Question {0}: {1}",
   "Fragemedien": "Question media",
   "Fragen": "Questions",
@@ -1117,6 +1128,8 @@ const englishMessages = <String, String>{
   "Lösung muss jedes Element genau einmal enthalten.":
       "The solution must contain each item exactly once.",
   "Lösung und Einstellungen": "Solution and settings",
+  "Lösung wird gezeigt": "Showing the solution",
+  "Lösung zeigen: {0} s": "Show the solution: {0} s",
   "Lösung: Falsch": "Solution: False",
   "Lösung: Wahr": "Solution: True",
   "Lösung: {0}": "Solution: {0}",
@@ -1316,6 +1329,7 @@ const englishMessages = <String, String>{
   "Nur unbenutzte": "Unused only",
   "Nur zwischen den Fragen": "Only between questions",
   "Nur Übung": "Practice only",
+  "Nächste Frage startet": "Next question starts",
   "Nächste Kategorie": "Next category",
   "Nächste Lösung": "Next solution",
   "OK": "OK",
@@ -1382,6 +1396,7 @@ const englishMessages = <String, String>{
   "Password: {0}": "Password: {0}",
   "Pause": "Pause",
   "Pause simulation": "Pause simulation",
+  "Pause vor der Frage: {0} s": "Pause before the question: {0} s",
   "Petrol": "Dark teal",
   "Pflicht": "required",
   "Pflichtbereich, nur minimierbar": "Required section, can only be minimised",
@@ -1477,12 +1492,15 @@ const englishMessages = <String, String>{
   "Quiz library": "Quiz library",
   "Quiz mit KI erstellen": "Create a quiz with AI",
   "Quiz name must not be empty.": "Quiz name must not be empty.",
+  "Quiz ohne Spielleitung weiterlaufen lassen":
+      "Let the quiz run without a quizmaster",
   "Quiz starten": "Start quiz",
   "Quiz type": "Quiz type",
   "Quiz updatedAt must not be before createdAt.":
       "Quiz updatedAt must not be before createdAt.",
   "Quiz vorzeitig beenden": "End the quiz early",
   "Quiz vorzeitig beenden?": "End the quiz early?",
+  "Quiz wird beendet": "Finishing the quiz",
   "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.":
       "Quiz “{0}” with {1} questions added to the library.",
   "Quiz-Auflösung": "Quiz solutions",
@@ -1663,6 +1681,7 @@ const englishMessages = <String, String>{
   "Set join code": "Set join code",
   "Settings": "Settings",
   "Setz jetzt deine Chips.": "Place your chips now.",
+  "Setzen (Pokerchips): {0} s": "Betting (Pokerchips): {0} s",
   "Setzt eure Chips auf diese Kategorie.": "Bet your chips on this category.",
   "Setzt eure Chips.": "Place your chips.",
   "Share the invitation or TV link. Keep this tab open and this device awake while hosting.": "Share the invitation or TV link. Keep this tab open and this device awake while hosting.",
@@ -1728,6 +1747,7 @@ const englishMessages = <String, String>{
   "Startchips müssen zwischen 1 und 1000000 liegen.":
       "Starting chips must be between 1 and 1000000.",
   "Startchips pro Team (1–1000000)": "Starting chips per team (1–1000000)",
+  "Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.": "Starts, closes, reveals and moves on. Questions you have to judge (buzzer, free text by hand, verbal) are skipped. You can step in at any time.",
   "Starts the embedded HTTP and web socket server on this device. Players join over your local network.": "Starts the embedded HTTP and web socket server on this device. Players join over your local network.",
   "Steal": "Steal",
   "Steal round · other teams than {0}": "Steal round · teams other than {0}",
@@ -2461,6 +2481,9 @@ const germanMessages = <String, String>{
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.",
   "An option ID in question \"{0}\" must not be empty.":
       "Eine Options-ID in Frage „{0}“ darf nicht leer sein.",
+  "An · wartet (z. B. auf das Zeitlimit oder dich)":
+      "An · wartet (z. B. auf das Zeitlimit oder dich)",
+  "An · {0} in {1} s": "An · {0} in {1} s",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android lässt Apps keine WLAN-Passwörter auslesen. Öffne die WLAN-Einstellungen, tippe auf dein Netzwerk und „Teilen“, bestätige mit Fingerabdruck oder PIN, mach einen Screenshot vom QR-Code und importiere ihn hier.",
   "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.",
   "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.": "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.",
@@ -2504,9 +2527,11 @@ const germanMessages = <String, String>{
       "Antworten sind geschlossen. Die Spielleitung bewertet.",
   "Antworten sind geschlossen. Warte auf die Auflösung durch den Spielleiter…": "Antworten sind geschlossen. Warte auf die Auflösung durch den Spielleiter…",
   "Antworten von der Unter- bis zur Obergrenze gelten als vollständig richtig.": "Antworten von der Unter- bis zur Obergrenze gelten als vollständig richtig.",
+  "Antworten werden geschlossen": "Antworten werden geschlossen",
   "Antwortmöglichkeiten": "Antwortmöglichkeiten",
   "Antwortmöglichkeiten: {0}": "Antwortmöglichkeiten: {0}",
   "Antwortphase": "Antwortphase",
+  "Antwortzeit ohne Zeitlimit: {0} s": "Antwortzeit ohne Zeitlimit: {0} s",
   "Anzahl Fragen": "Anzahl Fragen",
   "Anzeigen": "Anzeigen",
   "App": "App",
@@ -2530,6 +2555,7 @@ const germanMessages = <String, String>{
   "Auflösung": "Auflösung",
   "Aus": "Aus",
   "Aus dem Fragenpool": "Aus dem Fragenpool",
+  "Aus: Du steuerst das Quiz.": "Aus: Du steuerst das Quiz.",
   "Ausblenden": "Ausblenden",
   "Ausgeklappt": "Ausgeklappt",
   "Ausgeschieden": "Ausgeschieden",
@@ -2553,6 +2579,7 @@ const germanMessages = <String, String>{
   "Automatischen Wechsel fortsetzen": "Automatischen Wechsel fortsetzen",
   "Automatischen Wechsel pausieren": "Automatischen Wechsel pausieren",
   "Automatischer Reconnect nach Neustart konnte nicht gespeichert werden: {0}": "Automatischer Reconnect nach Neustart konnte nicht gespeichert werden: {0}",
+  "Autopilot": "Autopilot",
   "BUZZ": "BUZZERN",
   "BUZZER: everyone may answer": "BUZZER: Alle dürfen antworten",
   "Back to the board": "Zurück zum Spielfeld",
@@ -2739,6 +2766,7 @@ const germanMessages = <String, String>{
   "Daily Double! {0} places a wager.":
       "Daily Double! {0} legt einen Einsatz fest.",
   "Daily Double: Einsatz (1–{0})": "Daily Double: Einsatz (1–{0})",
+  "Daily-Double-Einsatz wird gesetzt": "Daily-Double-Einsatz wird gesetzt",
   "Danach noch ausfüllen": "Danach noch ausfüllen",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
@@ -3043,6 +3071,7 @@ const germanMessages = <String, String>{
   "Einsätze schließen & Frage aufdecken":
       "Einsätze schließen & Frage aufdecken",
   "Einsätze sichtbar für": "Einsätze sichtbar für",
+  "Einsätze werden geschlossen": "Einsätze werden geschlossen",
   "Elemente brauchen eindeutige IDs und Beschriftungen.":
       "Elemente brauchen eindeutige IDs und Beschriftungen.",
   "Elemente in korrekter Reihenfolge – eines pro Zeile":
@@ -3157,6 +3186,7 @@ const germanMessages = <String, String>{
   "Fixed points": "Feste Punkte",
   "Fixed {0} pts": "Fest {0} Punkte",
   "Folie einer Kategorie (optional)": "Folie einer Kategorie (optional)",
+  "Folie wird gezeigt": "Folie wird gezeigt",
   "Forget": "Vergessen",
   "Format": "Format",
   "Frage": "Frage",
@@ -3167,6 +3197,7 @@ const germanMessages = <String, String>{
   "Frage aufgedeckt. Jetzt setzen.": "Frage aufgedeckt. Jetzt setzen.",
   "Frage aus dem Pool löschen?": "Frage aus dem Pool löschen?",
   "Frage verwalten": "Frage verwalten",
+  "Frage wird aufgedeckt": "Frage wird aufgedeckt",
   "Frage {0}: {1}": "Frage {0}: {1}",
   "Fragemedien": "Fragemedien",
   "Fragen": "Fragen",
@@ -3479,6 +3510,8 @@ const germanMessages = <String, String>{
   "Lösung muss jedes Element genau einmal enthalten.":
       "Lösung muss jedes Element genau einmal enthalten.",
   "Lösung und Einstellungen": "Lösung und Einstellungen",
+  "Lösung wird gezeigt": "Lösung wird gezeigt",
+  "Lösung zeigen: {0} s": "Lösung zeigen: {0} s",
   "Lösung: Falsch": "Lösung: Falsch",
   "Lösung: Wahr": "Lösung: Wahr",
   "Lösung: {0}": "Lösung: {0}",
@@ -3677,6 +3710,7 @@ const germanMessages = <String, String>{
   "Nur unbenutzte": "Nur unbenutzte",
   "Nur zwischen den Fragen": "Nur zwischen den Fragen",
   "Nur Übung": "Nur Übung",
+  "Nächste Frage startet": "Nächste Frage startet",
   "Nächste Kategorie": "Nächste Kategorie",
   "Nächste Lösung": "Nächste Lösung",
   "OK": "OK",
@@ -3744,6 +3778,7 @@ const germanMessages = <String, String>{
   "Password: {0}": "Passwort: {0}",
   "Pause": "Pause",
   "Pause simulation": "Simulation pausieren",
+  "Pause vor der Frage: {0} s": "Pause vor der Frage: {0} s",
   "Petrol": "Petrol",
   "Pflicht": "Pflicht",
   "Pflichtbereich, nur minimierbar": "Pflichtbereich, nur minimierbar",
@@ -3840,12 +3875,15 @@ const germanMessages = <String, String>{
   "Quiz library": "Quizbibliothek",
   "Quiz mit KI erstellen": "Quiz mit KI erstellen",
   "Quiz name must not be empty.": "Der Quizname darf nicht leer sein.",
+  "Quiz ohne Spielleitung weiterlaufen lassen":
+      "Quiz ohne Spielleitung weiterlaufen lassen",
   "Quiz starten": "Quiz starten",
   "Quiz type": "Quizformat",
   "Quiz updatedAt must not be before createdAt.":
       "Das Änderungsdatum darf nicht vor dem Erstellungsdatum liegen.",
   "Quiz vorzeitig beenden": "Quiz vorzeitig beenden",
   "Quiz vorzeitig beenden?": "Quiz vorzeitig beenden?",
+  "Quiz wird beendet": "Quiz wird beendet",
   "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.":
       "Quiz „{0}“ mit {1} Fragen in der Bibliothek angelegt.",
   "Quiz-Auflösung": "Quiz-Auflösung",
@@ -4023,6 +4061,7 @@ const germanMessages = <String, String>{
   "Set join code": "Beitrittscode setzen",
   "Settings": "Einstellungen",
   "Setz jetzt deine Chips.": "Setz jetzt deine Chips.",
+  "Setzen (Pokerchips): {0} s": "Setzen (Pokerchips): {0} s",
   "Setzt eure Chips auf diese Kategorie.":
       "Setzt eure Chips auf diese Kategorie.",
   "Setzt eure Chips.": "Setzt eure Chips.",
@@ -4089,6 +4128,7 @@ const germanMessages = <String, String>{
   "Startchips müssen zwischen 1 und 1000000 liegen.":
       "Startchips müssen zwischen 1 und 1000000 liegen.",
   "Startchips pro Team (1–1000000)": "Startchips pro Team (1–1000000)",
+  "Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.": "Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.",
   "Starts the embedded HTTP and web socket server on this device. Players join over your local network.": "Startet den integrierten Server auf diesem Gerät. Spieler treten über dein lokales Netzwerk bei.",
   "Steal": "Steal-Runde",
   "Steal round · other teams than {0}": "Abstaubrunde · alle Teams außer {0}",
