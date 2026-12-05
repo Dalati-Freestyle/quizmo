@@ -1923,5 +1923,14 @@
   "Gelöscht am {0}": "Gelöscht am {0}",
   "Endgültig löschen": "Endgültig löschen",
   "Papierkorb leeren": "Papierkorb leeren",
-  "„{0}“ in den Papierkorb verschieben?": "„{0}“ in den Papierkorb verschieben?"
+  "„{0}“ in den Papierkorb verschieben?": "„{0}“ in den Papierkorb verschieben?",
+  "Sende Testereignis …": "Sende Testereignis …",
+  "Home Assistant hat „quizmo_test“ empfangen.": "Home Assistant hat „quizmo_test“ empfangen.",
+  "Fehlgeschlagen: {0}": "Fehlgeschlagen: {0}",
+  "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.",
+  "Ereignisse senden": "Ereignisse senden",
+  "Adresse von Home Assistant": "Adresse von Home Assistant",
+  "Langlebiges Zugriffstoken": "Langlebiges Zugriffstoken",
+  "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken": "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken",
+  "Licht und Geräte reagieren auf das Quiz": "Licht und Geräte reagieren auf das Quiz"
 }

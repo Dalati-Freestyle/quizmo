@@ -34,6 +34,7 @@ import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
 import 'layout/dashboard_layout.dart';
 import 'layout/dashboard_section_view.dart';
+import 'home_assistant_bridge.dart';
 import 'pool/question_stats_recorder.dart';
 import 'wifi/guest_wifi_toggle.dart';
 
@@ -303,10 +304,14 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
             _recovery!.previousJoinUri = state.endpoint!.lanUri;
             unawaited(_checkpoint());
           },
-          child: _HostDashboardView(
-            quizName: widget.quiz.name,
-            recovery: _recovery!,
-            previousJoinUri: widget.checkpoint?.previousJoinUri,
+          // Events for the smart home (#111); only on the real host.
+          child: HomeAssistantBridge(
+            engine: context.read<QuizEngineBloc>(),
+            child: _HostDashboardView(
+              quizName: widget.quiz.name,
+              recovery: _recovery!,
+              previousJoinUri: widget.checkpoint?.previousJoinUri,
+            ),
           ),
         ),
       ),

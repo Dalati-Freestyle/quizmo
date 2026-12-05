@@ -246,6 +246,15 @@ views MUST be checked in both, and the views are shared structurally:
 * Browsers link to the apps (`AppDownloadLink`, `AppDownloadTile`); Chrome on Android explains the touch feedback
   setting that blocks `navigator.vibrate` (`_TouchFeedbackHint`), because a web page cannot open it.
 
+### Home Assistant (#111)
+* Stage 1 only: Quizmo fires `quizmo_*` events through the Home Assistant REST API (`core/net/home_assistant.dart`,
+  `HomeAssistantSender`: fire and forget, queued with a gap, oldest dropped). Devices are controlled by automations in
+  Home Assistant (`docs/home-assistant.md`), never by Quizmo.
+* Events come from `quizmoEvents(before, after)` (`core/models/quizmo_events.dart`) over **redacted guest snapshots**
+  (TV view) plus the answer clock marks (`quizmoTimeMarks`); never derive one from host-only data. Only the real host
+  sends (`HomeAssistantBridge` in `HostDashboardPage`, never the preview, players, TVs or the relay). Address and token
+  are per host device in secure storage (`HomeAssistantStore`), not part of the quiz.
+
 ### Vibration
 * "Du bist dran" vibrates with the per-device `VibrationSettings` strength (`VibrationStrength`: Aus/Leicht/Normal/Stark,
   pure data patterns) through `vibrateDevice` (`common/device_vibration.dart`, conditional export): `navigator.vibrate`

@@ -55,6 +55,7 @@ const englishMessages = <String, String>{
   "Administrator approval needed": "Administrator approval needed",
   "Admitted players can still reconnect with their resume token.":
       "Admitted players can still reconnect with their resume token.",
+  "Adresse von Home Assistant": "Home Assistant address",
   "Advanced settings": "Advanced settings",
   "Aktualisieren": "Update",
   "Aktuellen Kartenausschnitt übernehmen": "Use the current map view",
@@ -720,6 +721,7 @@ const englishMessages = <String, String>{
   "Enter the join code supplied by the host.":
       "Enter the join code supplied by the host.",
   "Enter the password manually.": "Enter the password manually.",
+  "Ereignisse senden": "Send events",
   "Erfolgreich": "Passed",
   "Ergebnis": "Result",
   "Ergebnisbericht": "Final report",
@@ -772,6 +774,7 @@ const englishMessages = <String, String>{
   "Fehler, neuer Versuch ({0} %)": "error, retrying ({0} %)",
   "Fehlertoleranz muss zwischen 0 und 5 liegen.":
       "Typo tolerance must be between 0 and 5.",
+  "Fehlgeschlagen: {0}": "Failed: {0}",
   "Fertig": "Done",
   "Feste Punkte": "Fixed points",
   "Field \"{0}\" expected {1} but received {2}.":
@@ -894,6 +897,10 @@ const englishMessages = <String, String>{
   "Hints need schemaVersion 13.": "Hints need schemaVersion 13.",
   "Hinweis": "Note",
   "Hinzufügen": "Add",
+  "Home Assistant hat „quizmo_test“ empfangen.":
+      "Home Assistant received “quizmo_test”.",
+  "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken":
+      "Home Assistant → Profile → Security → Long-lived access tokens",
   "Host": "Host",
   "Host a quiz": "Host a quiz",
   "Host address": "Host address",
@@ -1055,6 +1062,7 @@ const englishMessages = <String, String>{
   "LAN-Server auf diesem Gerät": "LAN server on this device",
   "LIVE": "LIVE",
   "LOCKED": "LOCKED",
+  "Langlebiges Zugriffstoken": "Long-lived access token",
   "Language": "Language",
   "Language settings could not be loaded. Select your language again.":
       "Language settings could not be loaded. Select your language again.",
@@ -1087,6 +1095,8 @@ const englishMessages = <String, String>{
   "Letzte Nachrichten auf dem TV zeigen": "Show the latest messages on the TV",
   "Letzte Änderung zurückgenommen.": "Last change taken back.",
   "Letzten Tipp zurücknehmen": "Take back last hint",
+  "Licht und Geräte reagieren auf das Quiz":
+      "Lights and devices react to the quiz",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.",
   "Lila": "Purple",
   "Limit: {0} s": "Limit: {0} s",
@@ -1482,6 +1492,7 @@ const englishMessages = <String, String>{
   "Quizmo logo": "Quizmo logo",
   "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo downloads the update from GitHub and verifies its checksum. Android then asks whether the update may be installed; quizzes and settings are kept.",
   "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo downloads the update from GitHub, verifies its checksum and installs it. The app closes for this and a running game ends. Windows asks for administrator rights; Quizmo starts again afterwards.",
+  "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Quizmo sends events (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) to Home Assistant; automations there control lights and devices. Only what the TV shows is sent, and only from this device in the LAN.",
   "Quizmo {0} installieren?": "Install Quizmo {0}?",
   "Quizmo {0} ist aktuell.": "Quizmo {0} is up to date.",
   "Quizmo {0} ist verfügbar": "Quizmo {0} is available",
@@ -1636,6 +1647,7 @@ const englishMessages = <String, String>{
   "Seltenste Antwort!": "Rarest answer!",
   "Send a join request before submitting.":
       "Send a join request before submitting.",
+  "Sende Testereignis …": "Sending test event …",
   "Senden": "Send",
   "Sending. Waiting for host confirmation...":
       "Sending. Waiting for host confirmation...",
@@ -2406,6 +2418,7 @@ const germanMessages = <String, String>{
   "Administrator approval needed": "Freigabe durch Administrator nötig",
   "Admitted players can still reconnect with their resume token.":
       "Bereits zugelassene Spieler können mit ihrem Resume-Token zurückkehren.",
+  "Adresse von Home Assistant": "Adresse von Home Assistant",
   "Advanced settings": "Erweiterte Einstellungen",
   "Aktualisieren": "Aktualisieren",
   "Aktuellen Kartenausschnitt übernehmen":
@@ -3072,6 +3085,7 @@ const germanMessages = <String, String>{
   "Enter the join code supplied by the host.":
       "Bitte den Beitrittscode des Hosts eingeben.",
   "Enter the password manually.": "Bitte das Passwort von Hand eingeben.",
+  "Ereignisse senden": "Ereignisse senden",
   "Erfolgreich": "Erfolgreich",
   "Ergebnis": "Ergebnis",
   "Ergebnisbericht": "Ergebnisbericht",
@@ -3123,6 +3137,7 @@ const germanMessages = <String, String>{
   "Fehler, neuer Versuch ({0} %)": "Fehler, neuer Versuch ({0} %)",
   "Fehlertoleranz muss zwischen 0 und 5 liegen.":
       "Fehlertoleranz muss zwischen 0 und 5 liegen.",
+  "Fehlgeschlagen: {0}": "Fehlgeschlagen: {0}",
   "Fertig": "Fertig",
   "Feste Punkte": "Feste Punkte",
   "Field \"{0}\" expected {1} but received {2}.":
@@ -3245,6 +3260,10 @@ const germanMessages = <String, String>{
   "Hints need schemaVersion 13.": "Tipps brauchen schemaVersion 13.",
   "Hinweis": "Hinweis",
   "Hinzufügen": "Hinzufügen",
+  "Home Assistant hat „quizmo_test“ empfangen.":
+      "Home Assistant hat „quizmo_test“ empfangen.",
+  "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken":
+      "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken",
   "Host": "Host",
   "Host a quiz": "Quiz veranstalten",
   "Host address": "Adresse des Spielleiters",
@@ -3406,6 +3425,7 @@ const germanMessages = <String, String>{
   "LAN-Server auf diesem Gerät": "LAN-Server auf diesem Gerät",
   "LIVE": "LIVE",
   "LOCKED": "GESPERRT",
+  "Langlebiges Zugriffstoken": "Langlebiges Zugriffstoken",
   "Language": "Sprache",
   "Language settings could not be loaded. Select your language again.": "Spracheinstellungen konnten nicht geladen werden. Wähle deine Sprache erneut.",
   "Language settings could not be saved. Check browser storage or device permissions and try again.": "Spracheinstellungen konnten nicht gespeichert werden. Prüfe den Browserspeicher oder die Geräteberechtigungen und versuche es erneut.",
@@ -3437,6 +3457,8 @@ const germanMessages = <String, String>{
       "Letzte Nachrichten auf dem TV zeigen",
   "Letzte Änderung zurückgenommen.": "Letzte Änderung zurückgenommen.",
   "Letzten Tipp zurücknehmen": "Letzten Tipp zurücknehmen",
+  "Licht und Geräte reagieren auf das Quiz":
+      "Licht und Geräte reagieren auf das Quiz",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Hebt die Grenze von 20 MiB pro Datei beim Hinzufügen von Medien zu einem Quiz auf. Große Dateien machen Quizze, Exporte und Downloads auf den Geräten der Spieler langsam und brauchen viel Arbeitsspeicher.",
   "Lila": "Lila",
   "Limit: {0} s": "Limit: {0} s",
@@ -3833,6 +3855,7 @@ const germanMessages = <String, String>{
   "Quizmo logo": "Quizmo-Logo",
   "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.",
   "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.",
+  "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.",
   "Quizmo {0} installieren?": "Quizmo {0} installieren?",
   "Quizmo {0} ist aktuell.": "Quizmo {0} ist aktuell.",
   "Quizmo {0} ist verfügbar": "Quizmo {0} ist verfügbar",
@@ -3985,6 +4008,7 @@ const germanMessages = <String, String>{
   "Seltenste Antwort!": "Seltenste Antwort!",
   "Send a join request before submitting.":
       "Tritt zuerst bei, bevor du eine Antwort sendest.",
+  "Sende Testereignis …": "Sende Testereignis …",
   "Senden": "Senden",
   "Sending. Waiting for host confirmation...":
       "Wird übermittelt. Bestätigung des Hosts steht noch aus ...",
