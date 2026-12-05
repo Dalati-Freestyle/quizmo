@@ -300,6 +300,22 @@ ScoreDelta applyHintDeduction(ScoreDelta delta, int deduction) {
   );
 }
 
+/// The points of a team's answer under the joker [covering] it (schema 20):
+/// a [DoublePointsJoker] doubles positive points and, with `doublePenalty`,
+/// penalties too. Every other joker leaves the points alone.
+ScoreDelta applyJoker(ScoreDelta delta, Joker? covering) => switch (covering) {
+  DoublePointsJoker(:final doublePenalty)
+      when delta.points > 0 || (doublePenalty && delta.points < 0) =>
+    ScoreDelta(
+      delta.points * 2,
+      reason: [
+        delta.reason,
+        'x2 joker',
+      ].where((part) => part.isNotEmpty).join(', '),
+    ),
+  _ => delta,
+};
+
 // The stake has already been deducted when betting. Only a fully correct
 // answer returns twice the stake; a miss or no answer returns nothing.
 int pokerChipPayout({required int wager, required bool isCorrect}) =>
@@ -324,7 +340,7 @@ int pokerSettlement({
   return switch (covering) {
     CreditJoker(:final maxLoss) => wager - (maxLoss < wager ? maxLoss : wager),
     ForcedStakeJoker(:final lossFactor) => -wager * (lossFactor - 1),
-    null => payout,
+    DoublePointsJoker() || ReduceOptionsJoker() || null => payout,
   };
 }
 

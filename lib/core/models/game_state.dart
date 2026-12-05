@@ -680,6 +680,7 @@ final class GameState extends Equatable {
           : questionBank.length,
       jeopardy: jeopardy?.redacted(),
       poker: pokerForGuests(),
+      jokers: jokers?.forGuests(),
       scores: resultsHidden ? const ScoreState() : scores,
       roundHistory: showFinalReview
           ? [
@@ -742,8 +743,45 @@ final class GameState extends Equatable {
   /// [playerId]'s team, which sees its own stake.
   GameState personalizedFor(GameState guest, String? playerId) {
     final teamId = players[playerId]?.teamId;
-    if (poker == null || teamId == null) return guest;
-    return guest.copyWith(poker: pokerForGuests(teamId));
+    if (teamId == null || (poker == null && jokers == null)) return guest;
+    return guest.copyWith(
+      poker: poker == null ? guest.poker : pokerForGuests(teamId),
+      jokers: jokers == null ? guest.jokers : jokers!.forGuests(teamId),
+    );
+  }
+
+  /// Why [teamId] cannot play [joker], a joker played while the answers are
+  /// open (standard and Jeopardy, schema 20), right now; `null` when it can.
+  ///
+  /// Shared by the engine and the joker buttons of host and players. On a
+  /// guest snapshot the answers of the team may be hidden; the engine checks
+  /// again with the full state.
+  String? answeringJokerProblem(Joker joker, String teamId) {
+    final question = round.question;
+    if (!joker.playedWhileAnswering ||
+        poker != null ||
+        question == null ||
+        recoveryPaused ||
+        !round.status.acceptsInput) {
+      return 'Dieser Joker geht nur, solange die Antworten offen sind.';
+    }
+    if (jeopardy case final board? when board.activeIsDailyDouble) {
+      return 'Bei einem Daily Double gibt es keine Joker.';
+    }
+    if (jeopardy case final board?
+        when !round.buzzerOpenForAll && !board.mayAnswer(teamId)) {
+      return 'Das Team ist bei dieser Frage gerade nicht dran.';
+    }
+    bool ofTeam(String playerId) => players[playerId]?.teamId == teamId;
+    if (round.answers.values.any((answer) => ofTeam(answer.playerId)) ||
+        round.buzzerQueue.any((press) => ofTeam(press.playerId))) {
+      return 'Das Team hat schon geantwortet.';
+    }
+    return switch (joker) {
+      ReduceOptionsJoker() when !question.reducible =>
+        'Diese Frage lässt sich nicht reduzieren.',
+      _ => null,
+    };
   }
 
   /// Returns a copy with the given fields replaced.

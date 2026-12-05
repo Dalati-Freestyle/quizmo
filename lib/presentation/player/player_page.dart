@@ -1182,13 +1182,41 @@ class _QuestionStage extends StatelessWidget {
         ],
       );
     }
-    if (jeopardy == null || !jeopardy.hasActiveQuestion) return view;
+    // Jokers of standard and Jeopardy games are played while answering.
+    final teamId = state.me?.teamId;
+    final jokerControls = state.game?.jokers == null || teamId == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in jokerPlayLines(context, state.game!))
+                Text(line, style: theme.textTheme.titleSmall),
+              if (state.roundStatus.acceptsInput)
+                JokerPlayForm(
+                  game: state.game!,
+                  teamId: teamId,
+                  onUse: (jokerId, _, target) =>
+                      cubit.useJoker(jokerId, targetTeamId: target),
+                ),
+            ],
+          );
+    if (jeopardy == null || !jeopardy.hasActiveQuestion) {
+      if (jokerControls == null) return view;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [view, const SizedBox(height: 16), jokerControls],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PlayerJeopardyBanner(state: state, jeopardy: jeopardy),
         const SizedBox(height: 16),
         view,
+        if (jokerControls != null) ...[
+          const SizedBox(height: 16),
+          jokerControls,
+        ],
         if (state.roundStatus == RoundStatus.revealed) ...[
           const SizedBox(height: 24),
           _PlayerBoard(state: state, jeopardy: jeopardy),

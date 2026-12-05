@@ -387,9 +387,11 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     if (jokers.any(
       (joker) => switch (joker) {
         CreditJoker() || ForcedStakeJoker() => pokerStartingChips == null,
+        DoublePointsJoker() || ReduceOptionsJoker() =>
+          pokerStartingChips != null || snowflakeScoring != null,
       },
     )) {
-      throw ArgumentError('Poker jokers need a poker session.');
+      throw ArgumentError('These jokers do not fit this session format.');
     }
     on<UseJokerEvent>(_onUseJoker);
     on<ShowSlideEvent>((event, emit) {

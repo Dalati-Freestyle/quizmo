@@ -217,21 +217,24 @@ extension _BuzzerRules on QuizEngineBloc {
     final press = rank >= 0 ? round.buzzerQueue[rank] : null;
     final atHostMicros = press?.hostTimestampMicros ?? _now();
 
-    final delta = applyHintDeduction(
-      _ruleFor(game, question).evaluate(
-        ScoringContext(
-          isCorrect: event.wasCorrect,
-          elapsed: Duration(
-            microseconds:
-                round.acceptedElapsedMicros[activeId] ??
-                round.elapsedAt(atHostMicros).inMicroseconds,
+    final delta = applyJoker(
+      applyHintDeduction(
+        _ruleFor(game, question).evaluate(
+          ScoringContext(
+            isCorrect: event.wasCorrect,
+            elapsed: Duration(
+              microseconds:
+                  round.acceptedElapsedMicros[activeId] ??
+                  round.elapsedAt(atHostMicros).inMicroseconds,
+            ),
+            timeLimit: question.timeLimit,
+            rank: round.resolvedAttempts,
+            attempt: round.resolvedAttempts + 1,
           ),
-          timeLimit: question.timeLimit,
-          rank: round.resolvedAttempts,
-          attempt: round.resolvedAttempts + 1,
         ),
+        round.hintDeductionAt(atHostMicros),
       ),
-      round.hintDeductionAt(atHostMicros),
+      game.jokers?.coveringJoker(game.players[activeId]?.teamId ?? ''),
     );
     final scores = game.scores.apply(
       playerId: activeId,

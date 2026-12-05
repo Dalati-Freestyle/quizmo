@@ -99,7 +99,13 @@ final class PlayerSessionState extends Equatable {
       status == QuizClientStatus.connected && playerId != null;
 
   /// The question currently on stage.
-  Question? get question => game?.round.question;
+  /// The question on stage as this player's team sees it: without the
+  /// options a "reduce options" joker of the team hid (schema 20).
+  Question? get question {
+    final question = game?.round.question;
+    final hidden = game?.jokers?.hiddenOptionsFor(me?.teamId) ?? const {};
+    return hidden.isEmpty ? question : question?.withoutOptions(hidden);
+  }
 
   /// The round lifecycle position reported by the host.
   RoundStatus get roundStatus => game?.round.status ?? RoundStatus.idle;

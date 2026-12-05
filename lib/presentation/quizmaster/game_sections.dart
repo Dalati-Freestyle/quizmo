@@ -276,51 +276,18 @@ Map<DashboardSection, Widget> buildGameSections(
                 ),
               ),
             ],
-            if (game.jokers case final jokers?) ...[
+            if (game.jokers != null) ...[
               const Divider(),
-              for (final team in game.teams.values)
-                Text(
-                  context.tr("{0} · Joker übrig: {1}", [
-                    team.name,
-                    jokers.jokers
-                        .map(
-                          (joker) =>
-                              '${jokerName(context, joker)} '
-                              '${jokers.remainingFor(team.id, joker)}',
-                        )
-                        .join(', '),
-                  ]),
-                ),
-              for (final (index, line) in jokerPlayLines(context, game).indexed)
-                Row(
-                  children: [
-                    Expanded(child: Text(line)),
-                    if (poker.betting)
-                      TextButton(
-                        onPressed: () => engine.add(
-                          RevokeJokerEvent(
-                            teamId: jokers.plays[index].teamId,
-                            jokerId: jokers.plays[index].jokerId,
-                          ),
-                        ),
-                        child: Text(context.tr("Zurücknehmen")),
-                      ),
-                  ],
-                ),
-              if (poker.betting && game.round.question != null)
-                JokerPlayForm(
-                  game: game,
-                  onUse: (jokerId, teamId, target) => engine.add(
-                    UseJokerEvent(
-                      jokerId: jokerId,
-                      teamId: teamId,
-                      targetTeamId: target,
-                    ),
-                  ),
-                ),
+              HostJokerControls(game: game, engine: engine),
             ],
           ],
         ),
+      ),
+    if (game.jokers != null && game.poker == null)
+      DashboardSection.jokers: PanelCard(
+        title: context.tr("Joker"),
+        icon: Icons.style_outlined,
+        child: HostJokerControls(game: game, engine: engine),
       ),
     if (game.jeopardy case final jeopardy?)
       DashboardSection.questions: _WithSlides(
@@ -637,6 +604,80 @@ class AllStakesInNotice extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Joker overview of the host: what every team has left, the plays of the
+/// question on stage (revocable) and the form to play a joker for a team.
+/// Shared by poker games (during the betting) and standard and Jeopardy
+/// games (while the answers are open).
+class HostJokerControls extends StatelessWidget {
+  /// Creates the controls for [game].
+  const HostJokerControls({
+    required this.game,
+    required this.engine,
+    super.key,
+  });
+
+  final GameState game;
+  final QuizEngineBloc engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final jokers = game.jokers!;
+    final poker = game.poker;
+    final revocable = poker != null
+        ? poker.betting
+        : game.round.question != null &&
+              game.round.status != RoundStatus.revealed;
+    final playable = poker != null
+        ? poker.betting && game.round.question != null
+        : game.round.status.acceptsInput && game.round.question != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final team in game.teams.values)
+          Text(
+            context.tr("{0} · Joker übrig: {1}", [
+              team.name,
+              jokers.jokers
+                  .map(
+                    (joker) =>
+                        '${jokerName(context, joker)} '
+                        '${jokers.remainingFor(team.id, joker)}',
+                  )
+                  .join(', '),
+            ]),
+          ),
+        for (final (index, line) in jokerPlayLines(context, game).indexed)
+          Row(
+            children: [
+              Expanded(child: Text(line)),
+              if (revocable)
+                TextButton(
+                  onPressed: () => engine.add(
+                    RevokeJokerEvent(
+                      teamId: jokers.plays[index].teamId,
+                      jokerId: jokers.plays[index].jokerId,
+                    ),
+                  ),
+                  child: Text(context.tr("Zurücknehmen")),
+                ),
+            ],
+          ),
+        if (playable)
+          JokerPlayForm(
+            game: game,
+            onUse: (jokerId, teamId, target) => engine.add(
+              UseJokerEvent(
+                jokerId: jokerId,
+                teamId: teamId,
+                targetTeamId: target,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

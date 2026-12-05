@@ -1809,5 +1809,14 @@
   "Download fehlgeschlagen ({0}).": "Download fehlgeschlagen ({0}).",
   "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.": "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.",
   "Der Installer konnte nicht geöffnet werden.": "Der Installer konnte nicht geöffnet werden.",
-  "Update fehlgeschlagen: {0}": "Update fehlgeschlagen: {0}"
+  "Update fehlgeschlagen: {0}": "Update fehlgeschlagen: {0}",
+  "Doppelte Punkte": "Doppelte Punkte",
+  "Antworten reduzieren": "Antworten reduzieren",
+  "Vor der Antwort spielen: Die Punkte eures Teams für diese Frage zählen doppelt, Abzüge auch. Nicht bei einem Daily Double.": "Vor der Antwort spielen: Die Punkte eures Teams für diese Frage zählen doppelt, Abzüge auch. Nicht bei einem Daily Double.",
+  "Vor der Antwort spielen: Die Punkte eures Teams für diese Frage zählen doppelt. Nicht bei einem Daily Double.": "Vor der Antwort spielen: Die Punkte eures Teams für diese Frage zählen doppelt. Nicht bei einem Daily Double.",
+  "Vor der Antwort spielen: Für euer Team verschwindet ein Teil der falschen Antworten. Nur bei Multiple-Choice-Fragen mit einer richtigen Antwort und mindestens drei Optionen.": "Vor der Antwort spielen: Für euer Team verschwindet ein Teil der falschen Antworten. Nur bei Multiple-Choice-Fragen mit einer richtigen Antwort und mindestens drei Optionen.",
+  "{0} spielt Doppelte Punkte.": "{0} spielt Doppelte Punkte.",
+  "{0} spielt Antworten reduzieren.": "{0} spielt Antworten reduzieren.",
+  "Abzüge auch verdoppeln": "Abzüge auch verdoppeln",
+  "Joker": "Joker"
 }

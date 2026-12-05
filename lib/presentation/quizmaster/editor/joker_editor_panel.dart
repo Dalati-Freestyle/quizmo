@@ -112,6 +112,11 @@ class _JokerTile extends StatelessWidget {
                       cost: cost,
                       lossFactor: lossFactor,
                     ),
+                  DoublePointsJoker(:final doublePenalty) => DoublePointsJoker(
+                    usesPerTeam: uses,
+                    doublePenalty: doublePenalty,
+                  ),
+                  ReduceOptionsJoker() => ReduceOptionsJoker(usesPerTeam: uses),
                 }),
               ),
               ...switch (joker) {
@@ -172,6 +177,24 @@ class _JokerTile extends StatelessWidget {
                       ),
                     ),
                   ],
+                DoublePointsJoker(:final usesPerTeam, :final doublePenalty) => [
+                  SizedBox(
+                    width: 280,
+                    child: CheckboxListTile(
+                      key: ValueKey('${joker.id}-doublePenalty'),
+                      contentPadding: EdgeInsets.zero,
+                      value: doublePenalty,
+                      title: Text(context.tr("Abzüge auch verdoppeln")),
+                      onChanged: (value) => onSet(
+                        DoublePointsJoker(
+                          usesPerTeam: usesPerTeam,
+                          doublePenalty: value ?? false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                ReduceOptionsJoker() => const <Widget>[],
               },
             ],
           ),

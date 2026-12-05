@@ -38,9 +38,9 @@ void main() {
         InfoSlide(id: 's', title: 'Geschichte', category: 'Geschichte'),
       ],
     );
-    expect(Quiz.currentSchemaVersion, 19);
+    expect(Quiz.currentSchemaVersion, greaterThanOrEqualTo(19));
     final json = original.toJson();
-    expect(json['schemaVersion'], 19);
+    expect(json['schemaVersion'], Quiz.currentSchemaVersion);
     final restored = Quiz.fromJson(json);
     expect(restored, original);
     expect(restored.slides.single.category, 'Geschichte');

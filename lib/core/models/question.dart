@@ -124,6 +124,18 @@ sealed class Question extends Equatable {
   /// Whether answers of this kind can be compared through [uniquenessKey].
   bool get supportsUniqueness => false;
 
+  /// Option ids a "reduce options" joker hides for one team (schema 20), or
+  /// `null` when this question cannot be reduced. Needs the solution, so the
+  /// host decides; [seed] makes the choice the same on every run.
+  List<String>? reducibleOptionIds(String seed) => null;
+
+  /// Whether a "reduce options" joker works for this question. Guest safe:
+  /// it never depends on the solution.
+  bool get reducible => false;
+
+  /// This question as a team sees it with the options in [hidden] removed.
+  Question withoutOptions(Set<String> hidden) => this;
+
   /// Returns a copy without the stored solution that keeps host notes, hints
   /// and solution media, for formats that are played without a solution.
   Question withoutSolution() => Question.fromJson({
@@ -305,6 +317,34 @@ final class MultipleChoiceQuestion extends Question {
       answer is MultipleChoiceAnswer && accepts(answer)
       ? ([...answer.selectedOptionIds]..sort()).join(_keySeparator)
       : null;
+
+  /// Hides all wrong options but `max(1, wrong ~/ 2)` (with one correct and
+  /// three wrong options the classic 50:50). Needs at least two wrong options.
+  @override
+  bool get reducible => !allowMultipleAnswers && options.length >= 3;
+
+  @override
+  List<String>? reducibleOptionIds(String seed) {
+    if (!reducible || !hasSolution) return null;
+    final wrong = [
+      for (final option in options)
+        if (!isCorrect(option.id)) option.id,
+    ];
+    if (wrong.length < 2) return null;
+    final keep = wrong.length ~/ 2 < 1 ? 1 : wrong.length ~/ 2;
+    return displayOrder(wrong, '$seed|$id').sublist(keep);
+  }
+
+  @override
+  MultipleChoiceQuestion withoutOptions(Set<String> hidden) => hidden.isEmpty
+      ? this
+      : MultipleChoiceQuestion.fromJson({
+          ...toJson(),
+          'options': [
+            for (final option in options)
+              if (!hidden.contains(option.id)) option.toJson(),
+          ],
+        });
 
   @override
   MultipleChoiceQuestion redacted() => MultipleChoiceQuestion(

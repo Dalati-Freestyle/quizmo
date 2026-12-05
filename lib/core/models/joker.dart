@@ -1,4 +1,5 @@
-/// Jokers: one-off helps a team may play once per game (quiz schema 12).
+/// Jokers: one-off helps a team may play once per game (quiz schema 12;
+/// jokers for standard and Jeopardy quizzes since schema 20).
 ///
 /// Whether a quiz has jokers, and which, is decided when the quiz is created;
 /// a quiz without entries has none. Each kind states the formats it can be
@@ -32,6 +33,10 @@ sealed class Joker extends Equatable {
   /// Whether this joker can be played in [format].
   bool isSupportedBy(QuizFormat format);
 
+  /// Whether the joker is played while the answers are open (standard and
+  /// Jeopardy jokers) instead of in the poker betting.
+  bool get playedWhileAnswering;
+
   /// Serializes the joker including its configuration.
   JsonMap toJson();
 
@@ -57,7 +62,20 @@ sealed class Joker extends Equatable {
       cost: json.readInt('cost'),
       lossFactor: json.readInt('lossFactor'),
     ),
+    DoublePointsJoker._type => DoublePointsJoker(
+      usesPerTeam: json.readIntOrNull('usesPerTeam') ?? 1,
+      doublePenalty: json.readBool('doublePenalty', orElse: false),
+    ),
+    ReduceOptionsJoker._type => ReduceOptionsJoker(
+      usesPerTeam: json.readIntOrNull('usesPerTeam') ?? 1,
+    ),
     final unknown => throw JsonContractException('Unknown joker "$unknown".'),
+  };
+
+  /// Tags of the jokers that exist since quiz schema 20.
+  static const Set<String> schema20Types = {
+    DoublePointsJoker._type,
+    ReduceOptionsJoker._type,
   };
 }
 
@@ -82,6 +100,9 @@ final class CreditJoker extends Joker {
 
   @override
   bool get beforeReveal => false;
+
+  @override
+  bool get playedWhileAnswering => false;
 
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
@@ -142,6 +163,9 @@ final class ForcedStakeJoker extends Joker {
   bool get beforeReveal => true;
 
   @override
+  bool get playedWhileAnswering => false;
+
+  @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     PokerFormat() => true,
     StandardFormat() || JeopardyFormat() || SnowflakeFormat() => false,
@@ -169,6 +193,86 @@ final class ForcedStakeJoker extends Joker {
   List<Object?> get props => [usesPerTeam, stake, cost, lossFactor];
 }
 
+/// Joker "Doppelte Punkte" for standard and Jeopardy quizzes (schema 20).
+///
+/// Played by a team before it answers (while the answers are open); the
+/// points it earns with this question count twice. With [doublePenalty] a
+/// penalty counts twice as well. Never on a Daily Double, whose wager
+/// already is the team's bet.
+final class DoublePointsJoker extends Joker {
+  /// Creates the double points joker.
+  const DoublePointsJoker({super.usesPerTeam, this.doublePenalty = false});
+
+  static const String _type = 'doublePoints';
+
+  /// Whether negative points (penalties) are doubled too.
+  final bool doublePenalty;
+
+  @override
+  String get id => _type;
+
+  @override
+  bool get needsTarget => false;
+
+  @override
+  bool get beforeReveal => false;
+
+  @override
+  bool get playedWhileAnswering => true;
+
+  @override
+  bool isSupportedBy(QuizFormat format) => switch (format) {
+    StandardFormat() || JeopardyFormat() => true,
+    PokerFormat() || SnowflakeFormat() => false,
+  };
+
+  @override
+  JsonMap toJson() => {
+    'type': _type,
+    'usesPerTeam': usesPerTeam,
+    'doublePenalty': doublePenalty,
+  };
+
+  @override
+  List<Object?> get props => [usesPerTeam, doublePenalty];
+}
+
+/// Joker "Antworten reduzieren" for standard and Jeopardy quizzes (schema 20).
+///
+/// Hides part of the wrong options for the playing team only. Whether and
+/// how a question can be reduced is decided by the question itself
+/// (`Question.reducibleOptionIds`); the joker never names question kinds.
+final class ReduceOptionsJoker extends Joker {
+  /// Creates the reduce options joker.
+  const ReduceOptionsJoker({super.usesPerTeam});
+
+  static const String _type = 'reduceOptions';
+
+  @override
+  String get id => _type;
+
+  @override
+  bool get needsTarget => false;
+
+  @override
+  bool get beforeReveal => false;
+
+  @override
+  bool get playedWhileAnswering => true;
+
+  @override
+  bool isSupportedBy(QuizFormat format) => switch (format) {
+    StandardFormat() || JeopardyFormat() => true,
+    PokerFormat() || SnowflakeFormat() => false,
+  };
+
+  @override
+  JsonMap toJson() => {'type': _type, 'usesPerTeam': usesPerTeam};
+
+  @override
+  List<Object?> get props => [usesPerTeam];
+}
+
 /// One joker played in the question on stage.
 final class JokerPlay extends Equatable {
   /// Creates a record of [teamId] playing [jokerId] (on [targetTeamId]).
@@ -177,6 +281,7 @@ final class JokerPlay extends Equatable {
     required this.teamId,
     this.targetTeamId,
     this.paidChips = 0,
+    this.hiddenOptionIds = const [],
   });
 
   /// Restores a play from [json].
@@ -185,6 +290,9 @@ final class JokerPlay extends Equatable {
     teamId: json.readString('teamId'),
     targetTeamId: json.readStringOrNull('targetTeamId'),
     paidChips: json.readIntOrNull('paidChips') ?? 0,
+    hiddenOptionIds: json['hiddenOptionIds'] == null
+        ? const []
+        : json.readStringList('hiddenOptionIds'),
   );
 
   /// Played joker.
@@ -199,6 +307,10 @@ final class JokerPlay extends Equatable {
   /// Chips the playing team paid; refunded when the question is cancelled.
   final int paidChips;
 
+  /// Options hidden for the playing team ([ReduceOptionsJoker]). They tell
+  /// wrong answers, so only that team receives them (`JokerState.forGuests`).
+  final List<String> hiddenOptionIds;
+
   /// Teams this play covers: the player and its target.
   Set<String> get teamIds => {teamId, ?targetTeamId};
 
@@ -208,10 +320,27 @@ final class JokerPlay extends Equatable {
     'teamId': teamId,
     if (targetTeamId != null) 'targetTeamId': targetTeamId,
     'paidChips': paidChips,
+    if (hiddenOptionIds.isNotEmpty) 'hiddenOptionIds': hiddenOptionIds,
   };
 
+  /// The play without its hidden options (for everybody but the player).
+  JokerPlay get public => hiddenOptionIds.isEmpty
+      ? this
+      : JokerPlay(
+          jokerId: jokerId,
+          teamId: teamId,
+          targetTeamId: targetTeamId,
+          paidChips: paidChips,
+        );
+
   @override
-  List<Object?> get props => [jokerId, teamId, targetTeamId, paidChips];
+  List<Object?> get props => [
+    jokerId,
+    teamId,
+    targetTeamId,
+    paidChips,
+    hiddenOptionIds,
+  ];
 }
 
 /// Live bookkeeping of the jokers of a session.
@@ -272,6 +401,21 @@ final class JokerState extends Equatable {
     }
     return null;
   }
+
+  /// Options hidden for [teamId] in this question by a [ReduceOptionsJoker].
+  Set<String> hiddenOptionsFor(String? teamId) => {
+    for (final play in plays)
+      if (play.teamId == teamId) ...play.hiddenOptionIds,
+  };
+
+  /// What a guest of [viewerTeamId] may see: hidden options only of the own
+  /// team (they reveal wrong answers).
+  JokerState forGuests([String? viewerTeamId]) => copyWith(
+    plays: [
+      for (final play in plays)
+        play.teamId == viewerTeamId ? play : play.public,
+    ],
+  );
 
   /// The play aimed at [teamId] in this question, if any.
   JokerPlay? playAimedAt(String teamId) =>

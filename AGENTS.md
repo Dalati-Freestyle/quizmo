@@ -363,6 +363,13 @@ the release pipeline does this automatically.
 * Poker jokers (played while betting): `CreditJoker` ("Kredit", a miss only costs `maxLoss`) and
   `ForcedStakeJoker` ("Zwangseinsatz": forces `stake` on another team, locked; a miss costs `lossFactor` × the
   stake; the attacker pays `cost`). Settlement goes through `pokerSettlement` in `scoring_rules.dart`.
+* Standard/Jeopardy jokers (schema 20, #95, `playedWhileAnswering`): `DoublePointsJoker` ("Doppelte Punkte",
+  `applyJoker` in `scoring_rules.dart`, penalties only with `doublePenalty`) and `ReduceOptionsJoker`
+  ("Antworten reduzieren"). Both are played by a team while the answers are open and before it answered, never on a
+  Daily Double; `GameState.answeringJokerProblem` is the one rule (engine, host and player buttons). Which options
+  disappear is the question's business (`Question.reducible` / `reducibleOptionIds` / `withoutOptions`); the hidden
+  ids travel in `JokerPlay.hiddenOptionIds` and only to the playing team (`JokerState.forGuests`, `personalizedFor`).
+  The host plays and takes them back in the "Joker" section (`HostJokerControls`, shared with the poker section).
 * Category phase: with a joker that has `beforeReveal`, every poker question starts with
   `PokerState.questionHidden` (guest snapshots carry no question, only `PokerState.category`). Order:
   category → `beforeReveal` jokers → `RevealPokerQuestionEvent` → other jokers and stakes → answers. Player

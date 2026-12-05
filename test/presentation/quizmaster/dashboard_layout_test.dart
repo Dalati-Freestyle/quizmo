@@ -96,6 +96,7 @@ void main() {
       const sometimes = [
         DashboardSection.media,
         DashboardSection.poker,
+        DashboardSection.jokers,
         DashboardSection.guestWifi,
         DashboardSection.report,
       ];

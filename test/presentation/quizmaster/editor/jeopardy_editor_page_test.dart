@@ -42,6 +42,8 @@ void main() {
       expect(find.text('Jeopardy board'), findsOneWidget);
 
       // Fill the first cell with a buzzer question.
+      await tester.ensureVisible(find.text('Add question').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Add question').first);
       await tester.pumpAndSettle();
       await tester.tap(find.byType(QuestionTemplateDropdown));

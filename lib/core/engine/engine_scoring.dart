@@ -327,23 +327,26 @@ extension _ScoringRules on QuizEngineBloc {
           round.accuracyFor(answer) ??
           (throw StateError('Cannot score an ungraded answer.'));
       final isCorrect = accuracy > 0;
-      final delta = applyHintDeduction(
-        evaluateAccuracy(
-          rule,
-          ScoringContext(
-            isCorrect: isCorrect,
-            elapsed: Duration(
-              microseconds:
-                  round.acceptedElapsedMicros[answer.playerId] ??
-                  round.elapsedAt(answer.hostTimestampMicros).inMicroseconds,
+      final delta = applyJoker(
+        applyHintDeduction(
+          evaluateAccuracy(
+            rule,
+            ScoringContext(
+              isCorrect: isCorrect,
+              elapsed: Duration(
+                microseconds:
+                    round.acceptedElapsedMicros[answer.playerId] ??
+                    round.elapsedAt(answer.hostTimestampMicros).inMicroseconds,
+              ),
+              timeLimit: question.timeLimit,
+              rank: isCorrect ? correctRank : index,
             ),
-            timeLimit: question.timeLimit,
-            rank: isCorrect ? correctRank : index,
+            accuracy,
           ),
-          accuracy,
+          // Only the hints visible when the answer was given count.
+          round.hintDeductionAt(answer.hostTimestampMicros),
         ),
-        // Only the hints visible when the answer was given count.
-        round.hintDeductionAt(answer.hostTimestampMicros),
+        game.jokers?.coveringJoker(game.players[answer.playerId]?.teamId ?? ''),
       );
       if (isCorrect) correctRank++;
       scores = scores.apply(

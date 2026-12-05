@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **19**
+Quizmo-Schema-Version dieser Anleitung: **20**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 19,              // immer genau 19
+  "schemaVersion": 20,              // immer genau 20
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -138,13 +138,17 @@ Bestätigung, bevor du zur nächsten gehst.
 **Joker** (`jokers`, optional): Ein Quiz hat nur dann Joker, wenn sie hier
 stehen. Jede Art höchstens einmal; `usesPerTeam` sagt, wie oft jedes Team sie
 spielen darf (1–99). Ein Team kann pro Frage nur von einem Joker betroffen
-sein. Beide Joker gibt es nur im Format Pokerchips und werden in der
-Einsatzphase gespielt:
+sein. `credit` und `forcedStake` gibt es nur im Format Pokerchips (in der
+Einsatzphase gespielt), `doublePoints` und `reduceOptions` (ab Schema 20) nur in
+Standard und Jeopardy (gespielt, solange die Antworten offen sind und das Team
+noch nicht geantwortet hat):
 
 | Joker | Eintrag | Wirkung |
 | --- | --- | --- |
 | Kredit (defensiv) | `{"type": "credit", "usesPerTeam": 1, "maxLoss": 1}` | Geht der Einsatz verloren, verliert das Team nur `maxLoss` Chips davon. |
 | Angriffs-Joker (Zwangseinsatz) | `{"type": "forcedStake", "usesPerTeam": 1, "stake": 3, "cost": 2, "lossFactor": 2}` | Zwingt ein anderes Team, `stake` Chips zu setzen (all-in, wenn es weniger hat). Richtig = übliche Auszahlung, falsch = `lossFactor` × Einsatz weg. Kostet den Angreifer `cost` Chips. |
+| Doppelte Punkte | `{"type": "doublePoints", "usesPerTeam": 1, "doublePenalty": false}` | Die Punkte des Teams für diese Frage zählen doppelt; mit `doublePenalty: true` auch Abzüge. Nicht bei einem Daily Double. |
+| Antworten reduzieren | `{"type": "reduceOptions", "usesPerTeam": 1}` | Blendet für das eigene Team einen Teil der falschen Optionen aus (bei 1 richtigen und 3 falschen Optionen bleiben 2 übrig). Geht nur bei Multiple-Choice-Fragen mit mindestens zwei falschen Optionen. |
 
 Ist ein Joker dabei, der **vor dem Aufdecken** gespielt wird (`forcedStake`),
 beginnt jede Poker-Frage mit einer Kategorie-Phase: Spieler und TV sehen nur
@@ -337,7 +341,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 19` steht ganz oben.
+- [ ] `"schemaVersion": 20` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -348,7 +352,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
       `matching`; `scoring` ist `winnerOnly` oder `graded`.
 - [ ] Jeopardy: Jede `questionId` existiert, keine Frage doppelt, Zeilenpunkte > 0,
       jede Kategorie hat einen Namen, mindestens zwei Teams.
-- [ ] Joker nur im Format Pokerchips, jede Art höchstens einmal.
+- [ ] `credit`/`forcedStake` nur im Format Pokerchips, `doublePoints`/`reduceOptions` nur in Standard und Jeopardy; jede Art höchstens einmal.
 - [ ] Poker: `startingChips` zwischen 1 und 1.000.000; `minStake` zwischen 0 und `startingChips`; `maxStake` (falls angegeben) zwischen `minStake` (mindestens 1) und `startingChips`.
 - [ ] Teams haben `id`, `name` und `color` (ein Palettenname aus Abschnitt 2).
 - [ ] Eingebettete Medien nur mit echten Bytes: `id` = SHA-256 von genau
@@ -367,7 +371,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -552,7 +556,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -622,7 +626,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -669,7 +673,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

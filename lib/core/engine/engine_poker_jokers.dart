@@ -133,6 +133,30 @@ extension _PokerJokerHintRules on QuizEngineBloc {
       );
     }
     switch (joker) {
+      case DoublePointsJoker() || ReduceOptionsJoker():
+        if (game.answeringJokerProblem(joker, teamId) case final problem?) {
+          return reject(problem);
+        }
+        final round = game.round;
+        emit(
+          _publish(
+            game.copyWith(
+              jokers: jokers.withPlay(
+                JokerPlay(
+                  jokerId: joker.id,
+                  teamId: teamId,
+                  hiddenOptionIds: joker is ReduceOptionsJoker
+                      ? round.question!.reducibleOptionIds(
+                              '${round.startedAtHostMicros}|$teamId',
+                            ) ??
+                            const []
+                      : const [],
+                ),
+              ),
+            ),
+            notice: 'Joker gespielt.',
+          ),
+        );
       case CreditJoker():
         if (poker == null || !poker.betting || poker.availableFor(teamId) < 1) {
           return reject('Der Kredit-Joker geht nur während der Einsatzphase.');
@@ -203,6 +227,8 @@ extension _PokerJokerHintRules on QuizEngineBloc {
         .firstOrNull;
     final poker = game.poker;
     if (jokers == null || play == null || !(poker?.betting ?? true)) return;
+    // Jokers played while answering stay revocable until the reveal.
+    if (poker == null && game.round.status == RoundStatus.revealed) return;
     final chips = {...?poker?.chips};
     final wagers = {...?poker?.wagers};
     chips[play.teamId] = (chips[play.teamId] ?? 0) + play.paidChips;
