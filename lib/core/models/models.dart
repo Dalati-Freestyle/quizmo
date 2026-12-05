@@ -28,6 +28,7 @@ export 'question_bulk_edit.dart';
 export 'question_conversion.dart';
 export 'question_hint.dart';
 export 'question_pool.dart';
+export 'question_stats.dart';
 export 'quiz.dart';
 export 'quiz_format.dart';
 export 'report_round.dart';

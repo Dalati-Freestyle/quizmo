@@ -521,6 +521,7 @@ const englishMessages = <String, String>{
   "Die Frage folgt gleich.": "The question follows shortly.",
   "Die Frage ist noch verdeckt. Jetzt ist die Zeit für Angriffs-Joker; gesetzt wird erst nach dem Aufdecken.": "The question is still hidden. Now is the time for attack jokers; stakes are placed after the reveal.",
   "Die Frage ist noch verdeckt. Setzt jetzt auf die Kategorie; die Frage wird aufgedeckt, wenn der Spielleiter die Einsätze schließt.": "The question is still hidden. Bet on the category now; the question is revealed when the host closes the betting.",
+  "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?": "Export the question statistics too (hit rate, answer time, most common wrong answers, no names)?",
   "Die Grenzwerte konnten nicht gespeichert werden.":
       "The thresholds could not be saved.",
   "Die Karte konnte nicht geladen werden. Sie braucht Internet.":
@@ -1076,6 +1077,8 @@ const englishMessages = <String, String>{
       "Empty: unlimited. 0: no retries. The quizmaster may still continue.",
   "Leere Mediendatei.": "Empty media file.",
   "Leicht": "Light",
+  "Leichteste Frage des Abends: {0} ({1} % richtig)":
+      "Easiest question of the evening: {0} ({1} % correct)",
   "Leider falsch": "Incorrect",
   "Letzte Nachrichten auf dem TV zeigen": "Show the latest messages on the TV",
   "Letzte Änderung zurückgenommen.": "Last change taken back.",
@@ -1168,6 +1171,7 @@ const englishMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.",
   "Missing required field \"{0}\".": "Missing required field \"{0}\".",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "With a category the slide is shown before every question of that category when the host switches on “category slide before every question”.",
+  "Mit Statistik": "With statistics",
   "Mit anderem Team zusammenlegen": "Merge with another team",
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Join with a smartphone on the same Wi-Fi through the QR code. If that fails: choose another address, check the firewall and the Wi-Fi's client isolation.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
@@ -1313,6 +1317,7 @@ const englishMessages = <String, String>{
   "Ohne Folie: {0}": "Without a slide: {0}",
   "Ohne Kategorie": "No category",
   "Ohne Schwierigkeit": "Without difficulty",
+  "Ohne Statistik": "Without statistics",
   "Ohne Tags": "Without tags",
   "Ohne Zeitlimit": "No time limit",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
@@ -1593,6 +1598,8 @@ const englishMessages = <String, String>{
   "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.":
       "Step by step reveal only works with JPEG, PNG or WebP pictures.",
   "Schwer": "Hard",
+  "Schwerste Frage des Abends: {0} ({1} % richtig)":
+      "Hardest question of the evening: {0} ({1} % correct)",
   "Schwierigkeit": "Difficulty",
   "Schätz die Zeit und gib sie als {0} ein.":
       "Estimate the time and enter it as {0}.",
@@ -1984,11 +1991,14 @@ const englishMessages = <String, String>{
   "Vor der Antwort spielen: Für euer Team verschwindet ein Teil der falschen Antworten. Nur bei Multiple-Choice-Fragen mit einer richtigen Antwort und mindestens drei Optionen.": "Play before answering: part of the wrong answers disappears for your team. Only for multiple choice questions with one correct answer and at least three options.",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.": "Every question is preceded by the slide of its category; the teams bet before the question is revealed.",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; erneut starten zeigt die Frage.": "Every question is preceded by the slide of its category; starting again shows the question.",
+  "Vorgeschlagene Schwierigkeit übernehmen: {0}":
+      "Apply suggested difficulty: {0}",
   "Vorhanden: {0}": "Existing: {0}",
   "Vorherige Lösung": "Previous solution",
   "Vorladen deaktiviert": "preloading switched off",
   "Vorladen ist aus: Medien laden, wenn eine Frage sie braucht.":
       "Preloading is off: media load when a question needs them.",
+  "Vorschlag: {0}": "Suggestion: {0}",
   "WEP": "WEP",
   "WLAN-Code, der auf dem TV angezeigt werden kann":
       "Wi-Fi code that can be shown on the TV",
@@ -2175,6 +2185,7 @@ const englishMessages = <String, String>{
   "nur Übung": "practice only",
   "nächster Tipp: kostenlos": "next hint: free",
   "nächster Tipp: −{0} Punkte": "next hint: −{0} points",
+  "oft falsch: {0}": "often wrong: {0}",
   "or open": "or open",
   "player": "player",
   "players": "players",
@@ -2198,6 +2209,7 @@ const englishMessages = <String, String>{
   "zeigen": "show",
   "zählt": "counts",
   "{0} % daneben": "{0} % off",
+  "{0} % richtig": "{0} % correct",
   "{0} / {1} Antworten": "{0} / {1} answers",
   "{0} / {1} Teams": "{0} / {1} teams",
   "{0} Beitrittsanfragen": "{0} join requests",
@@ -2219,6 +2231,7 @@ const englishMessages = <String, String>{
       "{0} online media (YouTube, maps) load during the quiz.",
   "{0} Platz {1} mit {2} {3}!": "{0} place {1} with {2} {3}!",
   "{0} Punkte": "{0} points",
+  "{0} Spiele": "{0} games",
   "{0} Startchips pro Team · {1}": "{0} starting chips per team · {1}",
   "{0} TV-Ansicht(en) verbunden.": "{0} TV view(s) connected.",
   "{0} answers": "{0} answers",
@@ -2304,6 +2317,7 @@ const englishMessages = <String, String>{
   "Änderung (+/-)": "Adjustment (+/-)",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
       "Opens the browser; the host's pause has no effect there.",
+  "Ø {0} s": "avg {0} s",
   "Überall pausiert": "Paused everywhere",
   "Übernehmen": "Apply",
   "„Gerätetest starten“ wählen: Alle Spieler tippen einmal auf ihrem Gerät, verbundene TVs zeigen den Test an.": "Choose “Start device test”: every player taps once on their device, connected TVs show the test.",
@@ -2837,6 +2851,7 @@ const germanMessages = <String, String>{
   "Die Frage folgt gleich.": "Die Frage folgt gleich.",
   "Die Frage ist noch verdeckt. Jetzt ist die Zeit für Angriffs-Joker; gesetzt wird erst nach dem Aufdecken.": "Die Frage ist noch verdeckt. Jetzt ist die Zeit für Angriffs-Joker; gesetzt wird erst nach dem Aufdecken.",
   "Die Frage ist noch verdeckt. Setzt jetzt auf die Kategorie; die Frage wird aufgedeckt, wenn der Spielleiter die Einsätze schließt.": "Die Frage ist noch verdeckt. Setzt jetzt auf die Kategorie; die Frage wird aufgedeckt, wenn der Spielleiter die Einsätze schließt.",
+  "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?": "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?",
   "Die Grenzwerte konnten nicht gespeichert werden.":
       "Die Grenzwerte konnten nicht gespeichert werden.",
   "Die Karte konnte nicht geladen werden. Sie braucht Internet.":
@@ -3394,6 +3409,8 @@ const germanMessages = <String, String>{
   "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.": "Leer: unbegrenzt. 0: keine Wiederholung. Der Spielleiter darf trotzdem fortsetzen.",
   "Leere Mediendatei.": "Leere Mediendatei.",
   "Leicht": "Leicht",
+  "Leichteste Frage des Abends: {0} ({1} % richtig)":
+      "Leichteste Frage des Abends: {0} ({1} % richtig)",
   "Leider falsch": "Leider falsch",
   "Letzte Nachrichten auf dem TV zeigen":
       "Letzte Nachrichten auf dem TV zeigen",
@@ -3486,6 +3503,7 @@ const germanMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Private Zugangsdaten fehlen? Als neuer Teilnehmer beitreten, die Prüf-ID auf dessen Bildschirm vergleichen und dann die ursprüngliche Identität ausdrücklich zuordnen.",
   "Missing required field \"{0}\".": "Pflichtfeld „{0}“ fehlt.",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.",
+  "Mit Statistik": "Mit Statistik",
   "Mit anderem Team zusammenlegen": "Mit anderem Team zusammenlegen",
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
@@ -3632,6 +3650,7 @@ const germanMessages = <String, String>{
   "Ohne Folie: {0}": "Ohne Folie: {0}",
   "Ohne Kategorie": "Ohne Kategorie",
   "Ohne Schwierigkeit": "Ohne Schwierigkeit",
+  "Ohne Statistik": "Ohne Statistik",
   "Ohne Tags": "Ohne Tags",
   "Ohne Zeitlimit": "Ohne Zeitlimit",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
@@ -3912,6 +3931,8 @@ const germanMessages = <String, String>{
   "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.":
       "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.",
   "Schwer": "Schwer",
+  "Schwerste Frage des Abends: {0} ({1} % richtig)":
+      "Schwerste Frage des Abends: {0} ({1} % richtig)",
   "Schwierigkeit": "Schwierigkeit",
   "Schätz die Zeit und gib sie als {0} ein.":
       "Schätz die Zeit und gib sie als {0} ein.",
@@ -4303,11 +4324,14 @@ const germanMessages = <String, String>{
   "Vor der Antwort spielen: Für euer Team verschwindet ein Teil der falschen Antworten. Nur bei Multiple-Choice-Fragen mit einer richtigen Antwort und mindestens drei Optionen.": "Vor der Antwort spielen: Für euer Team verschwindet ein Teil der falschen Antworten. Nur bei Multiple-Choice-Fragen mit einer richtigen Antwort und mindestens drei Optionen.",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.": "Vor jeder Frage erscheint die Folie ihrer Kategorie; die Teams setzen, bevor die Frage aufgedeckt wird.",
   "Vor jeder Frage erscheint die Folie ihrer Kategorie; erneut starten zeigt die Frage.": "Vor jeder Frage erscheint die Folie ihrer Kategorie; erneut starten zeigt die Frage.",
+  "Vorgeschlagene Schwierigkeit übernehmen: {0}":
+      "Vorgeschlagene Schwierigkeit übernehmen: {0}",
   "Vorhanden: {0}": "Vorhanden: {0}",
   "Vorherige Lösung": "Vorherige Lösung",
   "Vorladen deaktiviert": "Vorladen deaktiviert",
   "Vorladen ist aus: Medien laden, wenn eine Frage sie braucht.":
       "Vorladen ist aus: Medien laden, wenn eine Frage sie braucht.",
+  "Vorschlag: {0}": "Vorschlag: {0}",
   "WEP": "WEP",
   "WLAN-Code, der auf dem TV angezeigt werden kann":
       "WLAN-Code, der auf dem TV angezeigt werden kann",
@@ -4494,6 +4518,7 @@ const germanMessages = <String, String>{
   "nur Übung": "nur Übung",
   "nächster Tipp: kostenlos": "nächster Tipp: kostenlos",
   "nächster Tipp: −{0} Punkte": "nächster Tipp: −{0} Punkte",
+  "oft falsch: {0}": "oft falsch: {0}",
   "or open": "oder öffnen",
   "player": "Spieler",
   "players": "Spieler",
@@ -4517,6 +4542,7 @@ const germanMessages = <String, String>{
   "zeigen": "zeigen",
   "zählt": "zählt",
   "{0} % daneben": "{0} % daneben",
+  "{0} % richtig": "{0} % richtig",
   "{0} / {1} Antworten": "{0} / {1} Antworten",
   "{0} / {1} Teams": "{0} / {1} Teams",
   "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
@@ -4538,6 +4564,7 @@ const germanMessages = <String, String>{
       "{0} Online-Medien (YouTube, Karten) laden erst im Quiz.",
   "{0} Platz {1} mit {2} {3}!": "{0} Platz {1} mit {2} {3}!",
   "{0} Punkte": "{0} Punkte",
+  "{0} Spiele": "{0} Spiele",
   "{0} Startchips pro Team · {1}": "{0} Startchips pro Team · {1}",
   "{0} TV-Ansicht(en) verbunden.": "{0} TV-Ansicht(en) verbunden.",
   "{0} answers": "{0} antwortet",
@@ -4623,6 +4650,7 @@ const germanMessages = <String, String>{
   "Änderung (+/-)": "Änderung (+/-)",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
       "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.",
+  "Ø {0} s": "Ø {0} s",
   "Überall pausiert": "Überall pausiert",
   "Übernehmen": "Übernehmen",
   "„Gerätetest starten“ wählen: Alle Spieler tippen einmal auf ihrem Gerät, verbundene TVs zeigen den Test an.": "„Gerätetest starten“ wählen: Alle Spieler tippen einmal auf ihrem Gerät, verbundene TVs zeigen den Test an.",

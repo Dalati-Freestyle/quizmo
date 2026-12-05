@@ -11,6 +11,7 @@ import 'package:equatable/equatable.dart';
 import 'json.dart';
 import 'markdown_text.dart';
 import 'question.dart';
+import 'question_stats.dart';
 import 'quiz.dart';
 import 'quiz_format.dart';
 
@@ -42,7 +43,11 @@ final class PoolEntry extends Equatable {
     this.timesUsed = 0,
     this.origin,
     this.editedInPool = false,
+    this.stats = const QuestionStats(),
   });
+
+  /// How the question fared in played games (#104).
+  final QuestionStats stats;
 
   /// `quizId/questionId` of the quiz question this entry was synced from
   /// (`QuestionPool.syncFrom`); `null` for questions created in the pool.
@@ -77,7 +82,9 @@ final class PoolEntry extends Equatable {
     int? timesUsed,
     Object? origin = _unset,
     bool? editedInPool,
+    QuestionStats? stats,
   }) => PoolEntry(
+    stats: stats ?? this.stats,
     question: question ?? this.question,
     tags: tags ?? this.tags,
     difficulty: identical(difficulty, _unset)
@@ -99,6 +106,7 @@ final class PoolEntry extends Equatable {
     if (timesUsed > 0) 'timesUsed': timesUsed,
     if (origin != null) 'origin': origin,
     if (editedInPool) 'editedInPool': true,
+    if (!stats.isEmpty) 'stats': stats.toJson(),
   };
 
   @override
@@ -111,6 +119,7 @@ final class PoolEntry extends Equatable {
     timesUsed,
     origin,
     editedInPool,
+    stats,
   ];
 }
 
@@ -340,6 +349,39 @@ final class QuestionPool extends Equatable {
     return (pool: QuestionPool(result), added: added, updated: updated);
   }
 
+  /// The pool after a finished game of [quiz] (#104): its questions are
+  /// synced first ([syncFrom]), then [stats] (quiz question id → statistics
+  /// of the game) are added to the matching entries, found by origin or, for
+  /// questions taken from the pool, by content.
+  QuestionPool withGameStats(
+    Quiz quiz,
+    Map<String, QuestionStats> stats, {
+    required String Function() createId,
+    required DateTime now,
+  }) {
+    final synced = syncFrom([quiz], createId: createId, now: now).pool;
+    final result = [...synced.entries];
+    final byOrigin = <String, int>{
+      for (final (index, entry) in result.indexed) ?entry.origin: index,
+    };
+    final bySignature = <String, int>{
+      for (final (index, entry) in result.indexed)
+        contentSignature(entry.question): index,
+    };
+    for (final question in quiz.questions) {
+      final played = stats[question.id];
+      if (played == null || played.isEmpty) continue;
+      final index =
+          byOrigin['${quiz.id}/${question.id}'] ??
+          bySignature[contentSignature(question)];
+      if (index == null) continue;
+      result[index] = result[index].copyWith(
+        stats: result[index].stats + played,
+      );
+    }
+    return QuestionPool(result);
+  }
+
   /// [question] without its id, as a fingerprint of its content.
   static String contentSignature(Question question) {
     final json = question.toJson()..remove('id');
@@ -523,6 +565,11 @@ final class QuestionPool extends Equatable {
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
 
+  /// The pool without play statistics, e.g. for an export without them.
+  QuestionPool withoutStats() => QuestionPool([
+    for (final entry in entries) entry.copyWith(stats: const QuestionStats()),
+  ]);
+
   /// Reads a pool document. Questions of older schemas go through the quiz
   /// importers, so the pool stays readable like every quiz file; documents of
   /// a newer Quizmo ask for an update. Nothing is guessed.
@@ -576,6 +623,10 @@ final class QuestionPool extends Equatable {
       timesUsed: json.readIntOrNull('timesUsed') ?? 0,
       origin: json.readStringOrNull('origin'),
       editedInPool: json.readBool('editedInPool', orElse: false),
+      stats: switch (json.readObjectOrNull('stats')) {
+        final value? => QuestionStats.fromJson(value),
+        null => const QuestionStats(),
+      },
       addedAt: DateTime.fromMicrosecondsSinceEpoch(
         json.readInt('addedAtMicros'),
         isUtc: true,

@@ -34,6 +34,7 @@ import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
 import 'layout/dashboard_layout.dart';
 import 'layout/dashboard_section_view.dart';
+import 'pool/question_stats_recorder.dart';
 import 'wifi/guest_wifi_toggle.dart';
 
 /// Host facing screen: run the server, drive rounds, judge answers.
@@ -289,17 +290,24 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
           if (mounted) setState(() {});
         }
       },
-      child: BlocListener<HostServerCubit, HostServerState>(
+      child: BlocListener<QuizEngineBloc, QuizEngineState>(
+        // Every finished game feeds the question statistics (#104).
         listenWhen: (previous, current) =>
-            current.endpoint != null && previous.endpoint != current.endpoint,
-        listener: (context, state) {
-          _recovery!.previousJoinUri = state.endpoint!.lanUri;
-          unawaited(_checkpoint());
-        },
-        child: _HostDashboardView(
-          quizName: widget.quiz.name,
-          recovery: _recovery!,
-          previousJoinUri: widget.checkpoint?.previousJoinUri,
+            !previous.game.isFinished && current.game.isFinished,
+        listener: (context, state) =>
+            unawaited(recordQuestionStats(widget.quiz, state.game)),
+        child: BlocListener<HostServerCubit, HostServerState>(
+          listenWhen: (previous, current) =>
+              current.endpoint != null && previous.endpoint != current.endpoint,
+          listener: (context, state) {
+            _recovery!.previousJoinUri = state.endpoint!.lanUri;
+            unawaited(_checkpoint());
+          },
+          child: _HostDashboardView(
+            quizName: widget.quiz.name,
+            recovery: _recovery!,
+            previousJoinUri: widget.checkpoint?.previousJoinUri,
+          ),
         ),
       ),
     );

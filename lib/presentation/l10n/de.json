@@ -1896,5 +1896,16 @@
   "Nachricht löschen": "Nachricht löschen",
   "{0} stummschalten": "{0} stummschalten",
   "{0} ist stummgeschaltet": "{0} ist stummgeschaltet",
-  "Wieder erlauben": "Wieder erlauben"
+  "Wieder erlauben": "Wieder erlauben",
+  "Vorgeschlagene Schwierigkeit übernehmen: {0}": "Vorgeschlagene Schwierigkeit übernehmen: {0}",
+  "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?": "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?",
+  "Ohne Statistik": "Ohne Statistik",
+  "Mit Statistik": "Mit Statistik",
+  "{0} Spiele": "{0} Spiele",
+  "{0} % richtig": "{0} % richtig",
+  "Ø {0} s": "Ø {0} s",
+  "oft falsch: {0}": "oft falsch: {0}",
+  "Vorschlag: {0}": "Vorschlag: {0}",
+  "Schwerste Frage des Abends: {0} ({1} % richtig)": "Schwerste Frage des Abends: {0} ({1} % richtig)",
+  "Leichteste Frage des Abends: {0} ({1} % richtig)": "Leichteste Frage des Abends: {0} ({1} % richtig)"
 }

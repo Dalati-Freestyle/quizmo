@@ -290,6 +290,12 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
 
   Future<void> _onAction(PoolEntry entry, String action) async {
     switch (action) {
+      case 'suggested':
+        if (entry.stats.suggestedDifficulty case final suggested?) {
+          await _change(
+            _pool.replace(entry.copyWith(difficulty: difficultyOf(suggested))),
+          );
+        }
       case 'edit':
         final edited = await _editQuestion(entry.question);
         if (edited != null && mounted) {
@@ -409,10 +415,34 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
 
   Future<void> _export() async {
     final messenger = ScaffoldMessenger.of(context);
+    final withStats = _pool.entries.any((entry) => !entry.stats.isEmpty)
+        ? await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(context.tr('Fragenpool exportieren')),
+              content: Text(
+                context.tr(
+                  'Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?',
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(context.tr('Ohne Statistik')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(context.tr('Mit Statistik')),
+                ),
+              ],
+            ),
+          )
+        : false;
+    if (withStats == null || !mounted) return;
     try {
       await exportJsonFile(
         'fragenpool.quizmo-pool.json',
-        _pool.encode(),
+        (withStats ? _pool : _pool.withoutStats()).encode(),
         dialogTitle: context.tr('Fragenpool exportieren'),
       );
     } on Object catch (error) {
@@ -690,6 +720,7 @@ class _EntryTile extends StatelessWidget {
       if (entry.tags.isNotEmpty) entry.tags.join(', '),
       ?entry.source,
       if (entry.timesUsed > 0) context.tr('{0}× verwendet', [entry.timesUsed]),
+      ?statsLine(context, entry.stats),
     ].join(' · ');
     final title = Text(
       question.prompt.isEmpty
@@ -728,6 +759,16 @@ class _EntryTile extends StatelessWidget {
             value: 'meta',
             child: Text(context.tr('Tags, Schwierigkeit und Kategorie')),
           ),
+          if (entry.stats.suggestedDifficulty case final suggested?
+              when difficultyOf(suggested) != entry.difficulty)
+            PopupMenuItem(
+              value: 'suggested',
+              child: Text(
+                context.tr('Vorgeschlagene Schwierigkeit übernehmen: {0}', [
+                  context.tr(difficultyOf(suggested).labelKey),
+                ]),
+              ),
+            ),
           PopupMenuItem(
             value: 'duplicate',
             child: Text(context.tr('Duplizieren')),
@@ -999,4 +1040,31 @@ class _RandomQuizDialogState extends State<_RandomQuizDialog> {
       ),
     ],
   );
+}
+
+/// The pool difficulty of a suggestion.
+PoolDifficulty difficultyOf(SuggestedDifficulty suggested) =>
+    switch (suggested) {
+      SuggestedDifficulty.easy => PoolDifficulty.easy,
+      SuggestedDifficulty.medium => PoolDifficulty.medium,
+      SuggestedDifficulty.hard => PoolDifficulty.hard,
+    };
+
+/// "3 Spiele · 62 % richtig · Ø 12 s · oft falsch: Paris · Vorschlag: Mittel"
+/// for [stats] (#104), `null` before the first game.
+String? statsLine(BuildContext context, QuestionStats stats) {
+  if (stats.isEmpty) return null;
+  return [
+    context.tr('{0} Spiele', [stats.games]),
+    if (stats.hitRate case final rate?)
+      context.tr('{0} % richtig', [(rate * 100).round()]),
+    if (stats.averageTime case final time?)
+      context.tr('Ø {0} s', [(time.inMilliseconds / 1000).toStringAsFixed(1)]),
+    if (stats.mostCommonWrongAnswer case final wrong?)
+      context.tr('oft falsch: {0}', [wrong]),
+    if (stats.suggestedDifficulty case final suggested?)
+      context.tr('Vorschlag: {0}', [
+        context.tr(difficultyOf(suggested).labelKey),
+      ]),
+  ].join(' · ');
 }

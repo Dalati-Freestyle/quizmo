@@ -1896,5 +1896,16 @@
   "Nachricht löschen": "Delete message",
   "{0} stummschalten": "Mute {0}",
   "{0} ist stummgeschaltet": "{0} is muted",
-  "Wieder erlauben": "Allow again"
+  "Wieder erlauben": "Allow again",
+  "Vorgeschlagene Schwierigkeit übernehmen: {0}": "Apply suggested difficulty: {0}",
+  "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?": "Export the question statistics too (hit rate, answer time, most common wrong answers, no names)?",
+  "Ohne Statistik": "Without statistics",
+  "Mit Statistik": "With statistics",
+  "{0} Spiele": "{0} games",
+  "{0} % richtig": "{0} % correct",
+  "Ø {0} s": "avg {0} s",
+  "oft falsch: {0}": "often wrong: {0}",
+  "Vorschlag: {0}": "Suggestion: {0}",
+  "Schwerste Frage des Abends: {0} ({1} % richtig)": "Hardest question of the evening: {0} ({1} % correct)",
+  "Leichteste Frage des Abends: {0} ({1} % richtig)": "Easiest question of the evening: {0} ({1} % correct)"
 }
