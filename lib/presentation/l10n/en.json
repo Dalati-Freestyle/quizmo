@@ -1907,5 +1907,21 @@
   "oft falsch: {0}": "often wrong: {0}",
   "Vorschlag: {0}": "Suggestion: {0}",
   "Schwerste Frage des Abends: {0} ({1} % richtig)": "Hardest question of the evening: {0} ({1} % correct)",
-  "Leichteste Frage des Abends: {0} ({1} % richtig)": "Easiest question of the evening: {0} ({1} % correct)"
+  "Leichteste Frage des Abends: {0} ({1} % richtig)": "Easiest question of the evening: {0} ({1} % correct)",
+  "Rückgängig (Strg+Z)": "Undo (Ctrl+Z)",
+  "Wiederherstellen (Strg+Y)": "Redo (Ctrl+Y)",
+  "Versionsverlauf": "Version history",
+  "{0} neu: {1}": "{0} new: {1}",
+  "{0} geändert: {1}": "{0} changed: {1}",
+  "{0} gelöscht: {1}": "{0} deleted: {1}",
+  "Einstellungen geändert": "Settings changed",
+  "Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).": "No versions yet. Every save creates one (the last 20 are kept).",
+  "aktuell": "current",
+  "Wiederherstellen": "Restore",
+  "Papierkorb": "Trash",
+  "Der Papierkorb ist leer.": "The trash is empty.",
+  "Gelöscht am {0}": "Deleted on {0}",
+  "Endgültig löschen": "Delete for good",
+  "Papierkorb leeren": "Empty trash",
+  "„{0}“ in den Papierkorb verschieben?": "Move “{0}” to the trash?"
 }

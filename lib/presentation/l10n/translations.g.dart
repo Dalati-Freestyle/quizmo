@@ -470,6 +470,7 @@ const englishMessages = <String, String>{
   "Der Name darf nicht leer sein.": "The name must not be empty.",
   "Der Name enthält Zeichen, die zu breit dargestellt werden.":
       "The name contains characters that are displayed too wide.",
+  "Der Papierkorb ist leer.": "The trash is empty.",
   "Der Pool reicht nicht ganz": "The pool is not quite big enough",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "The point deduction of a hint must be between 0 and 1000000.",
@@ -668,6 +669,7 @@ const englishMessages = <String, String>{
       "Betting phase running. The answers follow afterwards.",
   "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
       "Betting phase: close betting in the poker chips panel.",
+  "Einstellungen geändert": "Settings changed",
   "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback":
       "Settings → Sound & vibration → Vibration & haptics → Touch feedback",
   "Einsätze aufdecken": "Reveal stakes",
@@ -697,6 +699,7 @@ const englishMessages = <String, String>{
   "Empfehlungen übernehmen": "Accept recommendations",
   "Empfohlene Wiederholungen (optional)": "Recommended retries (optional)",
   "Empfohlene Wiederholungen erreicht. Vorschlag: Runde beenden. Du kannst trotzdem fortsetzen.": "Recommended retries reached. Suggestion: end the round. You can still continue.",
+  "Endgültig löschen": "Delete for good",
   "Endliche Zahl angeben.": "Enter a finite number.",
   "Endliche Zielzahl angeben.": "Provide a finite target number.",
   "Endstand": "Final standings",
@@ -838,6 +841,7 @@ const englishMessages = <String, String>{
   "Gegenkorrekturen können nicht zurückgenommen werden.":
       "Counter-corrections cannot be undone.",
   "Geht der Einsatz verloren, trägt die Bank den Verlust bis auf {0} Chip(s). In der Einsatzphase spielen.": "If the stake is lost, the bank covers the loss except for {0} chip(s). Play it during betting.",
+  "Gelöscht am {0}": "Deleted on {0}",
   "Gemeinsam bearbeiten …": "Edit together …",
   "Gemeinsame Inhalte wie Fragetext, Medien, Tipps und Wertung bleiben erhalten.":
       "Shared content such as the prompt, media, hints and scoring stays.",
@@ -1273,6 +1277,8 @@ const englishMessages = <String, String>{
       "No layouts saved yet. “Save” keeps the current layout here.",
   "Noch keine Nachrichten.": "No messages yet.",
   "Noch keine Spieler beigetreten.": "No players have joined yet.",
+  "Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).":
+      "No versions yet. Every save creates one (the last 20 are kept).",
   "Noch keine manuellen Korrekturen.": "No manual corrections yet.",
   "Noch verdeckt": "Still hidden",
   "Noch {0} Antworten zu bewerten": "{0} answers still need grading",
@@ -1361,6 +1367,8 @@ const englishMessages = <String, String>{
   "POKERCHIPS · ANTWORTEN": "POKER CHIPS · ANSWERS",
   "POKERCHIPS · EINSÄTZE": "POKER CHIPS · BETTING",
   "Paare – pro Zeile: links = rechts": "Pairs — one per line: left = right",
+  "Papierkorb": "Trash",
+  "Papierkorb leeren": "Empty trash",
   "Password: {0}": "Password: {0}",
   "Pause": "Pause",
   "Pause simulation": "Pause simulation",
@@ -1572,6 +1580,7 @@ const englishMessages = <String, String>{
   "Runde beenden": "End round",
   "Runde beendet.": "Round ended.",
   "Rückgängig": "Undo",
+  "Rückgängig (Strg+Z)": "Undo (Ctrl+Z)",
   "Rücknahme": "Undo",
   "Rücknahme bestätigen": "Confirm undo",
   "SOLUTION": "SOLUTION",
@@ -1965,6 +1974,7 @@ const englishMessages = <String, String>{
   "Version unknown": "Version unknown",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (build {1})",
+  "Versionsverlauf": "Version history",
   "Vibration": "Vibration",
   "Vibration auf diesem Gerät nicht verfügbar.":
       "Vibration is not available on this device.",
@@ -2060,6 +2070,8 @@ const englishMessages = <String, String>{
   "Wiedergabe mit Play starten. Spielstand und TV bleiben unverändert.":
       "Start playback with Play. Game state and TV stay unchanged.",
   "Wiedergabe starten": "Start playback",
+  "Wiederherstellen": "Restore",
+  "Wiederherstellen (Strg+Y)": "Redo (Ctrl+Y)",
   "Wiederholungen dürfen nicht negativ sein.": "Retries must not be negative.",
   "Wiederholungen: {0}": "Retries: {0}",
   "Windows did not provide the Wi-Fi details.":
@@ -2154,6 +2166,7 @@ const englishMessages = <String, String>{
       "Interstitial slides can only be shown between questions.",
   "abgeschickt": "sent",
   "acceptingAnswers": "Answers open",
+  "aktuell": "current",
   "alle": "all",
   "alle Medien geladen": "all media loaded",
   "automatisch": "automatic",
@@ -2247,8 +2260,10 @@ const englishMessages = <String, String>{
       "{0} embedded media file(s) are complete.",
   "{0} eingebettete Mediendatei(en) sind vollständig; {1} Anhang/Anhänge brauchen Internet (YouTube, Karten).": "{0} embedded media file(s) are complete; {1} attachment(s) need internet (YouTube, maps).",
   "{0} falsche Antwortmöglichkeiten: {1}": "{0} wrong answer options: {1}",
+  "{0} gelöscht: {1}": "{0} deleted: {1}",
   "{0} getrennt.": "{0} disconnected.",
   "{0} gewinnt den Knock-out!": "{0} wins the knock-out!",
+  "{0} geändert: {1}": "{0} changed: {1}",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
       "{0} attacks {1}: forced stake of {2} chips.",
   "{0} greift {1} an: Zwangseinsatz.": "{0} attacks {1}: forced stake.",
@@ -2275,6 +2290,7 @@ const englishMessages = <String, String>{
   "{0} nach oben": "Move {0} up",
   "{0} nach unten": "Move {0} down",
   "{0} nach vorne": "Move {0} forward",
+  "{0} neu: {1}": "{0} new: {1}",
   "{0} of {1} answered": "{0} of {1} answered",
   "{0} picks next.": "{0} picks next.",
   "{0} picks the next question": "{0} picks the next question",
@@ -2326,6 +2342,7 @@ const englishMessages = <String, String>{
   "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.":
       "\"No points from\" must be larger than \"full points up to\".",
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "Run “dart run tool/bundle_web_client.dart”, then restart or rebuild the host.",
+  "„{0}“ in den Papierkorb verschieben?": "Move “{0}” to the trash?",
   "„{0}“ löschen": "Delete “{0}”",
   "„{0}“ zusammenlegen": "Merge “{0}”",
   "„{0}“: {1} gewünscht, {2} passende Fragen.":
@@ -2801,6 +2818,7 @@ const germanMessages = <String, String>{
   "Der Name darf nicht leer sein.": "Der Name darf nicht leer sein.",
   "Der Name enthält Zeichen, die zu breit dargestellt werden.":
       "Der Name enthält Zeichen, die zu breit dargestellt werden.",
+  "Der Papierkorb ist leer.": "Der Papierkorb ist leer.",
   "Der Pool reicht nicht ganz": "Der Pool reicht nicht ganz",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
@@ -3000,6 +3018,7 @@ const germanMessages = <String, String>{
       "Einsatzphase läuft. Die Antworten folgen danach.",
   "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
       "Einsatzphase: Einsätze im Pokerchips-Panel schließen.",
+  "Einstellungen geändert": "Einstellungen geändert",
   "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback": "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback",
   "Einsätze aufdecken": "Einsätze aufdecken",
   "Einsätze aufgedeckt.": "Einsätze aufgedeckt.",
@@ -3029,6 +3048,7 @@ const germanMessages = <String, String>{
   "Empfohlene Wiederholungen (optional)":
       "Empfohlene Wiederholungen (optional)",
   "Empfohlene Wiederholungen erreicht. Vorschlag: Runde beenden. Du kannst trotzdem fortsetzen.": "Empfohlene Wiederholungen erreicht. Vorschlag: Runde beenden. Du kannst trotzdem fortsetzen.",
+  "Endgültig löschen": "Endgültig löschen",
   "Endliche Zahl angeben.": "Endliche Zahl angeben.",
   "Endliche Zielzahl angeben.": "Endliche Zielzahl angeben.",
   "Endstand": "Endstand",
@@ -3172,6 +3192,7 @@ const germanMessages = <String, String>{
   "Gegenkorrekturen können nicht zurückgenommen werden.":
       "Gegenkorrekturen können nicht zurückgenommen werden.",
   "Geht der Einsatz verloren, trägt die Bank den Verlust bis auf {0} Chip(s). In der Einsatzphase spielen.": "Geht der Einsatz verloren, trägt die Bank den Verlust bis auf {0} Chip(s). In der Einsatzphase spielen.",
+  "Gelöscht am {0}": "Gelöscht am {0}",
   "Gemeinsam bearbeiten …": "Gemeinsam bearbeiten …",
   "Gemeinsame Inhalte wie Fragetext, Medien, Tipps und Wertung bleiben erhalten.": "Gemeinsame Inhalte wie Fragetext, Medien, Tipps und Wertung bleiben erhalten.",
   "General knowledge": "Allgemeinwissen",
@@ -3607,6 +3628,7 @@ const germanMessages = <String, String>{
   "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.": "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.",
   "Noch keine Nachrichten.": "Noch keine Nachrichten.",
   "Noch keine Spieler beigetreten.": "Noch keine Spieler beigetreten.",
+  "Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).": "Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).",
   "Noch keine manuellen Korrekturen.": "Noch keine manuellen Korrekturen.",
   "Noch verdeckt": "Noch verdeckt",
   "Noch {0} Antworten zu bewerten": "Noch {0} Antworten zu bewerten",
@@ -3695,6 +3717,8 @@ const germanMessages = <String, String>{
   "POKERCHIPS · ANTWORTEN": "POKERCHIPS · ANTWORTEN",
   "POKERCHIPS · EINSÄTZE": "POKERCHIPS · EINSÄTZE",
   "Paare – pro Zeile: links = rechts": "Paare – pro Zeile: links = rechts",
+  "Papierkorb": "Papierkorb",
+  "Papierkorb leeren": "Papierkorb leeren",
   "Password: {0}": "Passwort: {0}",
   "Pause": "Pause",
   "Pause simulation": "Simulation pausieren",
@@ -3905,6 +3929,7 @@ const germanMessages = <String, String>{
   "Runde beenden": "Runde beenden",
   "Runde beendet.": "Runde beendet.",
   "Rückgängig": "Rückgängig",
+  "Rückgängig (Strg+Z)": "Rückgängig (Strg+Z)",
   "Rücknahme": "Rücknahme",
   "Rücknahme bestätigen": "Rücknahme bestätigen",
   "SOLUTION": "LÖSUNG",
@@ -4298,6 +4323,7 @@ const germanMessages = <String, String>{
   "Version unknown": "Version unbekannt",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (Build {1})",
+  "Versionsverlauf": "Versionsverlauf",
   "Vibration": "Vibration",
   "Vibration auf diesem Gerät nicht verfügbar.":
       "Vibration auf diesem Gerät nicht verfügbar.",
@@ -4394,6 +4420,8 @@ const germanMessages = <String, String>{
   "Wiedergabe mit Play starten. Spielstand und TV bleiben unverändert.":
       "Wiedergabe mit Play starten. Spielstand und TV bleiben unverändert.",
   "Wiedergabe starten": "Wiedergabe starten",
+  "Wiederherstellen": "Wiederherstellen",
+  "Wiederherstellen (Strg+Y)": "Wiederherstellen (Strg+Y)",
   "Wiederholungen dürfen nicht negativ sein.":
       "Wiederholungen dürfen nicht negativ sein.",
   "Wiederholungen: {0}": "Wiederholungen: {0}",
@@ -4487,6 +4515,7 @@ const germanMessages = <String, String>{
       "Zwischenfolien gehen nur zwischen den Fragen.",
   "abgeschickt": "abgeschickt",
   "acceptingAnswers": "Antworten offen",
+  "aktuell": "aktuell",
   "alle": "alle",
   "alle Medien geladen": "alle Medien geladen",
   "automatisch": "automatisch",
@@ -4581,8 +4610,10 @@ const germanMessages = <String, String>{
   "{0} eingebettete Mediendatei(en) sind vollständig; {1} Anhang/Anhänge brauchen Internet (YouTube, Karten).": "{0} eingebettete Mediendatei(en) sind vollständig; {1} Anhang/Anhänge brauchen Internet (YouTube, Karten).",
   "{0} falsche Antwortmöglichkeiten: {1}":
       "{0} falsche Antwortmöglichkeiten: {1}",
+  "{0} gelöscht: {1}": "{0} gelöscht: {1}",
   "{0} getrennt.": "{0} getrennt.",
   "{0} gewinnt den Knock-out!": "{0} gewinnt den Knock-out!",
+  "{0} geändert: {1}": "{0} geändert: {1}",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
       "{0} greift {1} an: Zwangseinsatz {2} Chips.",
   "{0} greift {1} an: Zwangseinsatz.": "{0} greift {1} an: Zwangseinsatz.",
@@ -4609,6 +4640,7 @@ const germanMessages = <String, String>{
   "{0} nach oben": "{0} nach oben",
   "{0} nach unten": "{0} nach unten",
   "{0} nach vorne": "{0} nach vorne",
+  "{0} neu: {1}": "{0} neu: {1}",
   "{0} of {1} answered": "{0} von {1} haben geantwortet",
   "{0} picks next.": "{0} wählt als Nächstes.",
   "{0} picks the next question": "{0} wählt die nächste Frage",
@@ -4659,6 +4691,8 @@ const germanMessages = <String, String>{
   "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.":
       "„Keine Punkte ab“ muss größer sein als „volle Punkte bis“.",
   "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.": "„dart run tool/bundle_web_client.dart“ ausführen und den Host danach neu starten oder bauen.",
+  "„{0}“ in den Papierkorb verschieben?":
+      "„{0}“ in den Papierkorb verschieben?",
   "„{0}“ löschen": "„{0}“ löschen",
   "„{0}“ zusammenlegen": "„{0}“ zusammenlegen",
   "„{0}“: {1} gewünscht, {2} passende Fragen.":

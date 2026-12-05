@@ -13,6 +13,8 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
+import 'quiz_history_access.dart';
+import 'trash_dialog.dart';
 import 'quiz_editor_page.dart';
 import 'quiz_file_transfer.dart';
 import 'quiz_library_cubit.dart';
@@ -49,6 +51,7 @@ class QuizLibraryPage extends StatelessWidget {
         repository: repository ?? createQuizRepository(),
         createId: ids,
         now: now,
+        history: historyFor(repository),
       )..load(),
       child: _QuizLibraryView(
         createId: ids,
@@ -115,6 +118,16 @@ class _QuizLibraryView extends StatelessWidget {
                   icon: const Icon(Icons.exit_to_app),
                   label: Text(context.tr("Seite verlassen")),
                 ),
+              IconButton(
+                key: const ValueKey('library-trash'),
+                tooltip: context.tr('Papierkorb'),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) =>
+                      TrashDialog(cubit: context.read<QuizLibraryCubit>()),
+                ),
+                icon: const Icon(Icons.restore_from_trash_outlined),
+              ),
               TextButton.icon(
                 onPressed: state.isBusy ? null : () => _importQuiz(context),
                 icon: const Icon(Icons.file_open_outlined),
@@ -324,7 +337,7 @@ class _QuizLibraryView extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: Text(context.tr("Delete quiz?")),
         content: Text(
-          context.tr("Delete \"{0}\" from this device?", [quiz.name]),
+          context.tr("„{0}“ in den Papierkorb verschieben?", [quiz.name]),
         ),
         actions: [
           TextButton(

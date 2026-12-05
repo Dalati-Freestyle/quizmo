@@ -1907,5 +1907,21 @@
   "oft falsch: {0}": "oft falsch: {0}",
   "Vorschlag: {0}": "Vorschlag: {0}",
   "Schwerste Frage des Abends: {0} ({1} % richtig)": "Schwerste Frage des Abends: {0} ({1} % richtig)",
-  "Leichteste Frage des Abends: {0} ({1} % richtig)": "Leichteste Frage des Abends: {0} ({1} % richtig)"
+  "Leichteste Frage des Abends: {0} ({1} % richtig)": "Leichteste Frage des Abends: {0} ({1} % richtig)",
+  "Rückgängig (Strg+Z)": "Rückgängig (Strg+Z)",
+  "Wiederherstellen (Strg+Y)": "Wiederherstellen (Strg+Y)",
+  "Versionsverlauf": "Versionsverlauf",
+  "{0} neu: {1}": "{0} neu: {1}",
+  "{0} geändert: {1}": "{0} geändert: {1}",
+  "{0} gelöscht: {1}": "{0} gelöscht: {1}",
+  "Einstellungen geändert": "Einstellungen geändert",
+  "Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).": "Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).",
+  "aktuell": "aktuell",
+  "Wiederherstellen": "Wiederherstellen",
+  "Papierkorb": "Papierkorb",
+  "Der Papierkorb ist leer.": "Der Papierkorb ist leer.",
+  "Gelöscht am {0}": "Gelöscht am {0}",
+  "Endgültig löschen": "Endgültig löschen",
+  "Papierkorb leeren": "Papierkorb leeren",
+  "„{0}“ in den Papierkorb verschieben?": "„{0}“ in den Papierkorb verschieben?"
 }
