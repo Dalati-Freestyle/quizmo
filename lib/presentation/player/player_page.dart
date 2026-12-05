@@ -24,6 +24,7 @@ import '../common/reveal_media.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
+import 'social_bar.dart';
 import '../common/joker_texts.dart';
 import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
@@ -685,6 +686,9 @@ class PlayerGameColumn extends StatelessWidget {
                 )
               : notJoined,
         ),
+        // Also on the final page: the chat is open there.
+        if (state.playerId != null && state.game != null)
+          SocialBar(state: state),
       ],
     ),
   );

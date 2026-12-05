@@ -56,6 +56,11 @@ sealed class ClientMessage extends Equatable {
       MediaPreloadStatus.fromJson(json.readObject('status')),
     ),
     DeviceCheckReply._type => DeviceCheckReply(json.readString('checkId')),
+    ReactionMessage.type => ReactionMessage(
+      Reaction.fromName(json.readString('reaction')) ??
+          (throw const JsonContractException('Unknown reaction.')),
+    ),
+    ChatPostMessage.type => ChatPostMessage(json.readString('text')),
     final unknown => throw JsonContractException(
       'Unknown client message "$unknown".',
     ),
@@ -342,6 +347,13 @@ sealed class ServerMessage extends Equatable {
       MediaPreloadManifest.fromJson(json.readObject('manifest')),
     ),
     TeamDraftsMessage._type => TeamDraftsMessage.fromJson(json),
+    ReactionsMessage.type => ReactionsMessage([
+      for (final name in json.readStringList('reactions'))
+        ?Reaction.fromName(name),
+    ]),
+    ChatMessage.type => ChatMessage(
+      json.readList('entries', ChatEntry.fromJson),
+    ),
     ProtocolErrorMessage._type => ProtocolErrorMessage.fromJson(json),
     final unknown => throw JsonContractException(
       'Unknown server message "$unknown".',
@@ -811,4 +823,70 @@ final class DeviceCheckReply extends ClientMessage {
 
   @override
   List<Object?> get props => [checkId];
+}
+
+/// A player sends a live reaction (#106).
+final class ReactionMessage extends ClientMessage {
+  const ReactionMessage(this.reaction);
+
+  static const String type = 'reaction';
+
+  final Reaction reaction;
+
+  @override
+  JsonMap toJson() => {'type': type, 'reaction': reaction.name};
+
+  @override
+  List<Object?> get props => [reaction];
+}
+
+/// A player writes in the chat (#112).
+final class ChatPostMessage extends ClientMessage {
+  const ChatPostMessage(this.text);
+
+  static const String type = 'chatPost';
+
+  final String text;
+
+  @override
+  JsonMap toJson() => {'type': type, 'text': text};
+
+  @override
+  List<Object?> get props => [text];
+}
+
+/// Reactions of the last moment, anonymous, for the TV (#106).
+final class ReactionsMessage extends ServerMessage {
+  const ReactionsMessage(this.reactions);
+
+  static const String type = 'reactions';
+
+  final List<Reaction> reactions;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'reactions': [for (final reaction in reactions) reaction.name],
+  };
+
+  @override
+  List<Object?> get props => [reactions];
+}
+
+/// The chat as it is now (#112): players, and TVs when the host shows it.
+final class ChatMessage extends ServerMessage {
+  const ChatMessage(this.entries);
+
+  static const String type = 'chat';
+
+  final List<ChatEntry> entries;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'entries': [for (final entry in entries) entry.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [entries];
 }

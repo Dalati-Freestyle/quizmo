@@ -359,6 +359,20 @@ the release pipeline does this automatically.
   off) only to connected members of the same team while that team may answer, and `PlayerAnswers.drafts` with each
   snapshot. Never put drafts into `GameState`, the server log or anything other teams or TVs receive.
 
+### Reactions and chat (#106, #112)
+* Both live outside `GameState` in `SocialFeed` (`core/engine/social_feed.dart`, owned by the engine): reactions are
+  anonymous (`Reaction`, fixed emojis), the chat keeps the last 100 messages in memory (`ChatEntry`, plain text through
+  `cleanChatText`, at most 200 characters). Every limit is enforced there (per-player throttles, global reaction rate);
+  the hub answers refusals with `SocialRefusal` codes, which the client keeps apart from session errors.
+* Host settings are in `GameState` (`reactionPolicy`, `chatEnabled`, `chatOnTv`, host-only `mutedPlayerIds`).
+  `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
+  busy (`playersBusy`: answers or buzzer open, poker betting, pending Jeopardy pick or Daily Double wager). Nothing is
+  queued while closed. The host controls both in the shared players section (`SocialHostControls`).
+* Hub: `ReactionsMessage` (bundled every 300 ms) only to TVs, `ChatMessage` (whole history) to players and, with
+  `chatOnTv`, to TVs; the relay uses the same hub. Players show `SocialBar` in `PlayerGameColumn` (chat off by default
+  per device, `ChatSettings`); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
+  the engine's streams.
+
 ### Join requests
 * With "Neue Teilnehmer bestätigen" every waiting request pops up for the host in `AdmissionRequestDialog`, opened by
   `AdmissionRequestHost` (inside `JeopardyPickConfirmation`, so dashboard and preview share it) whether or not the

@@ -33,6 +33,7 @@ import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
 import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
+import 'tv_social.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
@@ -293,6 +294,9 @@ class _TvViewState extends State<_TvView> {
                                   child: TvScreen(
                                     state: state,
                                     joinUri: widget.joinUri,
+                                    reactions: context
+                                        .read<SpectatorSessionCubit>()
+                                        .reactions,
                                   ),
                                 ),
                               ),
@@ -371,7 +375,15 @@ class _TvViewState extends State<_TvView> {
 /// Pure function of its inputs (no networking), which keeps it testable.
 class TvScreen extends StatelessWidget {
   /// Creates the canvas content.
-  const TvScreen({required this.state, this.joinUri, super.key});
+  const TvScreen({
+    required this.state,
+    this.joinUri,
+    this.reactions,
+    super.key,
+  });
+
+  /// Live reactions of the players (#106).
+  final Stream<List<Reaction>>? reactions;
 
   final SpectatorSessionState state;
 
@@ -394,6 +406,14 @@ class TvScreen extends StatelessWidget {
           seek: state.game?.tvMediaSeek,
           child: _content(context),
         ),
+        if (state.game case final game? when game.chatOnTv)
+          Positioned(
+            left: 32,
+            bottom: 32,
+            child: TvChatCorner(game: game, entries: state.chat),
+          ),
+        if (reactions case final stream?)
+          Positioned.fill(child: ReactionOverlay(reactions: stream)),
         if (state.deviceCheckActive)
           Positioned(
             left: 0,

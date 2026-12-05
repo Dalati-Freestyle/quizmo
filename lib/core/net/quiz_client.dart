@@ -19,6 +19,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../models/models.dart';
 import '../protocol/messages.dart';
+import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
 import 'session_uri.dart';
@@ -142,6 +143,31 @@ class QuizClient {
 
   /// Live input of the own team.
   Stream<TeamDraftsMessage> get teamDrafts => _teamDrafts.stream;
+
+  final _reactions = StreamController<List<Reaction>>.broadcast();
+  final _chat = StreamController<List<ChatEntry>>.broadcast();
+  final _socialRefusals = StreamController<String>.broadcast();
+
+  /// Anonymous reactions for the TV (#106).
+  Stream<List<Reaction>> get reactions => _reactions.stream;
+
+  /// The chat whenever it changes (#112).
+  Stream<List<ChatEntry>> get chat => _chat.stream;
+
+  /// Codes of refused reactions and chat messages (`SocialRefusal` names).
+  Stream<String> get socialRefusals => _socialRefusals.stream;
+
+  /// Sends a live reaction.
+  void react(Reaction reaction) {
+    if (_playerId == null) return;
+    _send(ReactionMessage(reaction));
+  }
+
+  /// Writes in the chat.
+  void postChat(String text) {
+    if (_playerId == null) return;
+    _send(ChatPostMessage(text));
+  }
 
   /// Current lifecycle position.
   QuizClientStatus get status => _status;
@@ -480,6 +506,9 @@ class QuizClient {
     await _errors.close();
     await _lobbies.close();
     await _teamDrafts.close();
+    await _reactions.close();
+    await _chat.close();
+    await _socialRefusals.close();
     await _guestWifi.close();
     await _deviceChecks.close();
     await _preloads.close();
@@ -663,6 +692,14 @@ class QuizClient {
         if (!_snapshots.isClosed) _snapshots.add(message);
       case TeamDraftsMessage():
         if (!_teamDrafts.isClosed) _teamDrafts.add(message);
+      case ReactionsMessage(:final reactions):
+        if (!_reactions.isClosed) _reactions.add(reactions);
+      case ChatMessage(:final entries):
+        if (!_chat.isClosed) _chat.add(entries);
+      // A refused reaction or chat message is no join or session error.
+      case ProtocolErrorMessage(:final code)
+          when SocialRefusal.values.any((refusal) => refusal.name == code):
+        if (!_socialRefusals.isClosed) _socialRefusals.add(code);
       case ProtocolErrorMessage():
         _awaitingApproval = false;
         _admissions.add(false);

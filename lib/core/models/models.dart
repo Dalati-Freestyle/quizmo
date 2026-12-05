@@ -36,6 +36,7 @@ export 'round.dart';
 export 'score_chart.dart';
 export 'score.dart';
 export 'snowflake.dart';
+export 'social.dart';
 export 'standings.dart';
 export 'team.dart';
 export 'team_color.dart';

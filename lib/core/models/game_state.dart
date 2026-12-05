@@ -15,6 +15,7 @@ import 'joker.dart';
 import 'knockout.dart';
 import 'media_attachment.dart';
 import 'poker.dart';
+import 'social.dart';
 import 'question.dart';
 import 'round.dart';
 import 'report_round.dart';
@@ -116,6 +117,10 @@ final class GameState extends Equatable {
     this.snowflake,
     this.verbalAnswers = false,
     this.categorySlides = false,
+    this.reactionPolicy = ReactionPolicy.betweenQuestions,
+    this.chatEnabled = true,
+    this.chatOnTv = false,
+    this.mutedPlayerIds = const {},
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
     this.rosterLog = const [],
@@ -204,6 +209,14 @@ final class GameState extends Equatable {
     },
     verbalAnswers: json.readBool('verbalAnswers', orElse: false),
     categorySlides: json.readBool('categorySlides', orElse: false),
+    reactionPolicy: ReactionPolicy.fromName(
+      json.readStringOrNull('reactionPolicy'),
+    ),
+    chatEnabled: json.readBool('chatEnabled', orElse: true),
+    chatOnTv: json.readBool('chatOnTv', orElse: false),
+    mutedPlayerIds: json['mutedPlayerIds'] == null
+        ? const {}
+        : json.readStringList('mutedPlayerIds').toSet(),
     allowTeamRename: json.readBool('allowTeamRename', orElse: true),
     allowTeamCreation: json.readBool('allowTeamCreation', orElse: true),
     rosterLog: json['rosterLog'] == null
@@ -327,6 +340,39 @@ final class GameState extends Equatable {
   /// before the question is revealed. Questions without such a slide start
   /// as before.
   final bool categorySlides;
+
+  /// When players may send live reactions (#106); host setting.
+  final ReactionPolicy reactionPolicy;
+
+  /// Whether the player chat (#112) is on; host setting.
+  final bool chatEnabled;
+
+  /// Whether the TV shows the latest chat messages; host setting.
+  final bool chatOnTv;
+
+  /// Players the host muted in the chat (host only).
+  final Set<String> mutedPlayerIds;
+
+  /// Whether players are busy with the question: answers or a buzzer open,
+  /// the poker betting, or a Jeopardy pick or Daily Double wager waiting.
+  bool get playersBusy =>
+      round.status.acceptsInput ||
+      (poker?.betting ?? false) ||
+      jeopardy?.pendingPickQuestionId != null ||
+      jeopardy?.pendingDailyDoubleId != null;
+
+  /// Whether reactions are accepted right now (#106).
+  bool get reactionsOpen =>
+      !recoveryPaused &&
+      switch (reactionPolicy) {
+        ReactionPolicy.off => false,
+        ReactionPolicy.betweenQuestions => !playersBusy,
+        ReactionPolicy.always => true,
+      };
+
+  /// Whether chat messages are accepted right now (#112): only while
+  /// players have nothing to do. Server and players use this one rule.
+  bool get chatOpen => chatEnabled && !recoveryPaused && !playersBusy;
 
   /// Host setting (#78): whether team members may rename their team. The
   /// host may always rename.
@@ -681,6 +727,7 @@ final class GameState extends Equatable {
     return copyWith(
       corrections: const [],
       rosterLog: const [],
+      mutedPlayerIds: const {},
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
@@ -849,6 +896,10 @@ final class GameState extends Equatable {
     Object? protocol = _unset,
     bool? verbalAnswers,
     bool? categorySlides,
+    ReactionPolicy? reactionPolicy,
+    bool? chatEnabled,
+    bool? chatOnTv,
+    Set<String>? mutedPlayerIds,
     bool? allowTeamRename,
     bool? allowTeamCreation,
     List<RosterChange>? rosterLog,
@@ -856,6 +907,10 @@ final class GameState extends Equatable {
     snowflake: snowflake,
     verbalAnswers: verbalAnswers ?? this.verbalAnswers,
     categorySlides: categorySlides ?? this.categorySlides,
+    reactionPolicy: reactionPolicy ?? this.reactionPolicy,
+    chatEnabled: chatEnabled ?? this.chatEnabled,
+    chatOnTv: chatOnTv ?? this.chatOnTv,
+    mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
     allowTeamRename: allowTeamRename ?? this.allowTeamRename,
     allowTeamCreation: allowTeamCreation ?? this.allowTeamCreation,
     rosterLog: rosterLog ?? this.rosterLog,
@@ -929,6 +984,11 @@ final class GameState extends Equatable {
     if (snowflake != null) 'snowflake': snowflake!.name,
     if (verbalAnswers) 'verbalAnswers': true,
     if (categorySlides) 'categorySlides': true,
+    if (reactionPolicy != ReactionPolicy.betweenQuestions)
+      'reactionPolicy': reactionPolicy.name,
+    if (!chatEnabled) 'chatEnabled': false,
+    if (chatOnTv) 'chatOnTv': true,
+    if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
     if (!allowTeamRename) 'allowTeamRename': false,
     if (!allowTeamCreation) 'allowTeamCreation': false,
     if (rosterLog.isNotEmpty)
@@ -970,6 +1030,10 @@ final class GameState extends Equatable {
     snowflake,
     verbalAnswers,
     categorySlides,
+    reactionPolicy,
+    chatEnabled,
+    chatOnTv,
+    mutedPlayerIds,
     allowTeamRename,
     allowTeamCreation,
     rosterLog,

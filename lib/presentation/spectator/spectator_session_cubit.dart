@@ -31,7 +31,11 @@ final class SpectatorSessionState extends Equatable {
     this.mediaBaseUri,
     this.guestWifi,
     this.deviceCheckActive = false,
+    this.chat = const [],
   });
+
+  /// The chat, sent only while the host shows it on the TV (#112).
+  final List<ChatEntry> chat;
 
   /// Connection lifecycle.
   final QuizClientStatus status;
@@ -117,7 +121,9 @@ final class SpectatorSessionState extends Equatable {
     GuestWifi? guestWifi,
     bool clearGuestWifi = false,
     bool? deviceCheckActive,
+    List<ChatEntry>? chat,
   }) => SpectatorSessionState(
+    chat: chat ?? this.chat,
     deviceCheckActive: deviceCheckActive ?? this.deviceCheckActive,
     guestWifi: clearGuestWifi ? null : guestWifi ?? this.guestWifi,
     extrapolateTime: extrapolateTime ?? this.extrapolateTime,
@@ -142,6 +148,7 @@ final class SpectatorSessionState extends Equatable {
     mediaBaseUri,
     guestWifi,
     deviceCheckActive,
+    chat,
   ];
 }
 
@@ -185,6 +192,12 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
   StreamSubscription<ProtocolErrorMessage>? _errorSubscription;
   StreamSubscription<GuestWifi?>? _guestWifiSubscription;
   StreamSubscription<String?>? _deviceCheckSubscription;
+  StreamSubscription<List<Reaction>>? _reactionSubscription;
+  StreamSubscription<List<ChatEntry>>? _chatSubscription;
+  final _reactions = StreamController<List<Reaction>>.broadcast();
+
+  /// Anonymous live reactions of the players (#106), across reconnects.
+  Stream<List<Reaction>> get reactions => _reactions.stream;
   String? _joinCode;
 
   Future<void> setJoinCode(String code) {
@@ -220,6 +233,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     _retryTimer?.cancel();
     _retryTimer = null;
     await _teardown();
+    await _reactions.close();
     _preloadLink.dispose();
     preloader.dispose();
     return super.close();
@@ -247,6 +261,13 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     _guestWifiSubscription = client.guestWifi.listen((wifi) {
       if (isClosed || _client != client) return;
       emit(state.copyWith(guestWifi: wifi, clearGuestWifi: wifi == null));
+    });
+    _reactionSubscription = client.reactions.listen((reactions) {
+      if (!isClosed && _client == client) _reactions.add(reactions);
+    });
+    _chatSubscription = client.chat.listen((entries) {
+      if (isClosed || _client != client) return;
+      emit(state.copyWith(chat: entries));
     });
     _deviceCheckSubscription = client.deviceChecks.listen((checkId) {
       if (isClosed || _client != client) return;
@@ -317,6 +338,10 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     await _errorSubscription?.cancel();
     await _guestWifiSubscription?.cancel();
     await _deviceCheckSubscription?.cancel();
+    await _reactionSubscription?.cancel();
+    await _chatSubscription?.cancel();
+    _reactionSubscription = null;
+    _chatSubscription = null;
     _deviceCheckSubscription = null;
     _guestWifiSubscription = null;
     _gameSubscription = null;

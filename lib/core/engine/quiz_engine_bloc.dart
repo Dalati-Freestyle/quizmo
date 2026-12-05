@@ -14,6 +14,7 @@ import '../sync/clock.dart';
 import 'media_preload_registry.dart';
 import 'media_screens.dart';
 import 'picture_stages.dart';
+import 'social_feed.dart';
 import 'quiz_engine_event.dart';
 import 'quiz_engine_state.dart';
 import 'scoring_rules.dart';
@@ -23,6 +24,7 @@ export 'media_preload_registry.dart';
 export 'media_screens.dart';
 export 'quiz_engine_event.dart';
 export 'quiz_engine_state.dart';
+export 'social_feed.dart';
 
 part 'engine_drafts.dart';
 part 'engine_roster.dart';
@@ -34,6 +36,7 @@ part 'engine_scoring.dart';
 part 'engine_poker_jokers.dart';
 part 'engine_knockout.dart';
 part 'engine_picture_reveal.dart';
+part 'engine_social.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -183,6 +186,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       throw ArgumentError('Invalid knock-out configuration.');
     }
     on<AdjustLivesEvent>(_onAdjustLives);
+    _registerSocial();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||
             pokerStartingChips != null ||
@@ -546,6 +550,17 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// TVs whose browser refuses to start media with sound.
   final MediaScreens mediaScreens = MediaScreens();
 
+  /// Live reactions and the player chat (#106, #112), outside `GameState`.
+  final SocialFeed social = SocialFeed();
+
+  /// Accepts a reaction of [playerId] or says why not (server side).
+  SocialRefusal? react(String playerId, Reaction reaction) =>
+      social.react(state.game, playerId, reaction, _now());
+
+  /// Posts a chat message of [playerId] or says why not (server side).
+  SocialRefusal? postChat(String playerId, String text) =>
+      social.post(state.game, playerId, text, _now());
+
   /// Handles and keys of the uploads guests preload in the lobby; created
   /// with the first guest, the question bank never changes afterwards.
   late final MediaPreloadRegistry mediaPreload = MediaPreloadRegistry(
@@ -697,6 +712,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     _countdownTimer?.cancel();
     _draftTimer?.cancel();
     unawaited(_draftChanges.close());
+    unawaited(social.close());
     mediaScreens.close();
     mediaPreloadStatuses.close();
     unawaited(access.close());

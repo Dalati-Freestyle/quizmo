@@ -27,6 +27,7 @@ import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
 import 'layout/dashboard_layout.dart';
 import 'session_report_panel.dart';
+import 'social_host_controls.dart';
 import 'team_admin.dart';
 import 'admission_request_host.dart';
 import 'grading_dialog.dart';
@@ -379,53 +380,59 @@ Map<DashboardSection, Widget> _gameSections(
         game: game,
         quizName: quizName,
       ),
-    DashboardSection.players: PlayersPanel(
-      game: game,
-      connectionsAvailable: connectionsAvailable,
-      onSetOrder:
-          engineState.canStartRound &&
-              game.jeopardy?.pendingPickQuestionId == null &&
-              game.jeopardy?.pendingDailyDoubleId == null
-          ? (ids) => engine.add(SetPlayerOrderEvent(ids))
-          : null,
-      onKick: (id) => engine.add(KickPlayerEvent(id)),
-      onBan: (id) => engine.add(KickPlayerEvent(id, ban: true)),
-      onMerge: (source, target) => engine.add(
-        MergePlayersEvent(sourcePlayerId: source, targetPlayerId: target),
-      ),
-      onAssignTeam: (playerId, teamId) =>
-          engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
-      teamAdmin: TeamAdminActions(
-        undoable: engine.undoableRosterChange,
-        onUndo: () => engine.add(const UndoRosterChangeEvent()),
-        canRestructure:
-            engineState.canStartRound &&
-            game.jeopardy?.pendingPickQuestionId == null &&
-            game.jeopardy?.pendingDailyDoubleId == null &&
-            !(game.poker?.betting ?? false),
-        onCreateTeam: (name) => engine.add(CreateTeamEvent(name)),
-        onRenameTeam: (teamId, name) =>
-            engine.add(AdminRenameTeamEvent(teamId: teamId, name: name)),
-        onRecolorTeam: (teamId, color) =>
-            engine.add(RecolorTeamEvent(teamId: teamId, color: color)),
-        onRemoveTeam: (teamId, moveTo) =>
-            engine.add(RemoveTeamEvent(teamId, moveToTeamId: moveTo)),
-        onMergeTeams: (source, target, add) => engine.add(
-          MergeTeamsEvent(
-            sourceTeamId: source,
-            targetTeamId: target,
-            addScores: add,
+    DashboardSection.players: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlayersPanel(
+          game: game,
+          connectionsAvailable: connectionsAvailable,
+          onSetOrder:
+              engineState.canStartRound &&
+                  game.jeopardy?.pendingPickQuestionId == null &&
+                  game.jeopardy?.pendingDailyDoubleId == null
+              ? (ids) => engine.add(SetPlayerOrderEvent(ids))
+              : null,
+          onKick: (id) => engine.add(KickPlayerEvent(id)),
+          onBan: (id) => engine.add(KickPlayerEvent(id, ban: true)),
+          onMerge: (source, target) => engine.add(
+            MergePlayersEvent(sourcePlayerId: source, targetPlayerId: target),
+          ),
+          onAssignTeam: (playerId, teamId) =>
+              engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
+          teamAdmin: TeamAdminActions(
+            undoable: engine.undoableRosterChange,
+            onUndo: () => engine.add(const UndoRosterChangeEvent()),
+            canRestructure:
+                engineState.canStartRound &&
+                game.jeopardy?.pendingPickQuestionId == null &&
+                game.jeopardy?.pendingDailyDoubleId == null &&
+                !(game.poker?.betting ?? false),
+            onCreateTeam: (name) => engine.add(CreateTeamEvent(name)),
+            onRenameTeam: (teamId, name) =>
+                engine.add(AdminRenameTeamEvent(teamId: teamId, name: name)),
+            onRecolorTeam: (teamId, color) =>
+                engine.add(RecolorTeamEvent(teamId: teamId, color: color)),
+            onRemoveTeam: (teamId, moveTo) =>
+                engine.add(RemoveTeamEvent(teamId, moveToTeamId: moveTo)),
+            onMergeTeams: (source, target, add) => engine.add(
+              MergeTeamsEvent(
+                sourceTeamId: source,
+                targetTeamId: target,
+                addScores: add,
+              ),
+            ),
+            onRenamePlayer: (playerId, name) =>
+                engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
+          ),
+          onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
+            SetTeamPolicyEvent(
+              allowTeamRename: allowTeamRename,
+              allowTeamCreation: allowTeamCreation,
+            ),
           ),
         ),
-        onRenamePlayer: (playerId, name) =>
-            engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
-      ),
-      onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
-        SetTeamPolicyEvent(
-          allowTeamRename: allowTeamRename,
-          allowTeamCreation: allowTeamCreation,
-        ),
-      ),
+        SocialHostControls(game: game, engine: engine),
+      ],
     ),
   };
 }

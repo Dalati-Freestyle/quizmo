@@ -15,8 +15,14 @@ class TvCanvas extends StatelessWidget {
     this.joinUri,
     this.serverName,
     this.guestWifi,
+    this.reactions,
+    this.chat = const [],
     super.key,
   });
+
+  /// Live reactions and chat of the preview (#106, #112).
+  final Stream<List<Reaction>>? reactions;
+  final List<ChatEntry> chat;
 
   final GameState game;
   final Uri? joinUri;
@@ -40,8 +46,10 @@ class TvCanvas extends StatelessWidget {
                 game: game,
                 guestWifi: guestWifi,
                 snapshotReceivedAt: DateTime.now(),
+                chat: chat,
               ),
               joinUri: joinUri,
+              reactions: reactions,
             ),
           ),
         ),

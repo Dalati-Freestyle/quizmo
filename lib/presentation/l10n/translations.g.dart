@@ -297,6 +297,15 @@ const englishMessages = <String, String>{
       "Category slides need schemaVersion 19.",
   "Category {0}": "Category {0}",
   "Category {0} needs a name.": "Category {0} needs a name.",
+  "Chat anzeigen": "Show chat",
+  "Chat aus": "Chat off",
+  "Chat ausblenden": "Hide chat",
+  "Chat für Spielende": "Chat for players",
+  "Chat ist während der Frage pausiert.":
+      "The chat is paused during the question.",
+  "Chat offen": "Chat open",
+  "Chat pausiert, solange gespielt wird": "Chat paused while playing",
+  "Chat: {0}: {1}": "Chat: {0}: {1}",
   "Chips": "chips",
   "Chips addieren ({0} + {1})": "Add the chips ({0} + {1})",
   "Chips korrigieren": "Adjust chips",
@@ -540,6 +549,8 @@ const englishMessages = <String, String>{
   "Die Spieler wählen zwischen Wahr und Falsch.":
       "Players choose between true and false.",
   "Die Spielleitung bewertet.": "The host judges.",
+  "Die Spielleitung hat dich im Chat stummgeschaltet.":
+      "The host muted you in the chat.",
   "Die Spielleitung hat eure Antwort schon bewertet. Sie kann nicht mehr geändert werden.":
       "The host already judged your answer. It can no longer be changed.",
   "Die TV-Ansicht antwortet nicht.": "The TV view does not respond.",
@@ -905,6 +916,7 @@ const englishMessages = <String, String>{
       "In the poker chips format hints are always free.",
   "Image optimization failed.": "Image optimization failed.",
   "Image preview unavailable.": "Image preview unavailable.",
+  "Immer (anonym)": "Always (anonymous)",
   "Import": "Import",
   "Import QR code from picture": "Import QR code from picture",
   "Import Quizmo quiz (including media)":
@@ -1065,6 +1077,7 @@ const englishMessages = <String, String>{
   "Leere Mediendatei.": "Empty media file.",
   "Leicht": "Light",
   "Leider falsch": "Incorrect",
+  "Letzte Nachrichten auf dem TV zeigen": "Show the latest messages on the TV",
   "Letzte Änderung zurückgenommen.": "Last change taken back.",
   "Letzten Tipp zurücknehmen": "Take back last hint",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.",
@@ -1072,6 +1085,7 @@ const englishMessages = <String, String>{
   "Limit: {0} s": "Limit: {0} s",
   "Linke Elemente: {0}": "Left items: {0}",
   "Live round": "Live round",
+  "Live-Reaktionen der Spielenden": "Live reactions of the players",
   "Local-first, multi-device quiz platform":
       "Local-first, multi-device quiz platform",
   "Lock buzzer now": "Lock buzzer now",
@@ -1188,6 +1202,8 @@ const englishMessages = <String, String>{
   "Nach jeder Frage": "After each question",
   "Nach oben": "Move up",
   "Nach unten": "Move down",
+  "Nachricht an alle": "Message to everyone",
+  "Nachricht löschen": "Delete message",
   "Name": "Name",
   "Name des Layouts": "Layout name",
   "Name des Orts (optional, Teil der Lösung)":
@@ -1209,6 +1225,7 @@ const englishMessages = <String, String>{
   "Nicht berechtigt": "Not eligible",
   "Nicht erforderlich": "Not required",
   "Nicht prüfbar": "Not checkable",
+  "Nicht so schnell – kurz warten.": "Not so fast – wait a moment.",
   "Nicht unterstütztes Dateiformat.": "Unsupported file format.",
   "Nichts eingetippt (mündliche Antwort)": "Nothing typed (verbal answer)",
   "Nichts zu tun.": "Nothing to do.",
@@ -1250,6 +1267,7 @@ const englishMessages = <String, String>{
   "Noch keine Antworten.": "No answers yet.",
   "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.":
       "No layouts saved yet. “Save” keeps the current layout here.",
+  "Noch keine Nachrichten.": "No messages yet.",
   "Noch keine Spieler beigetreten.": "No players have joined yet.",
   "Noch keine manuellen Korrekturen.": "No manual corrections yet.",
   "Noch verdeckt": "Still hidden",
@@ -1273,7 +1291,10 @@ const englishMessages = <String, String>{
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
   "Nur für den Host · {0} Einträge": "Host only · {0} entries",
   "Nur für dich sichtbar": "Only visible to you",
+  "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.":
+      "Only open while nobody has to answer, buzz, pick a cell or bet.",
   "Nur unbenutzte": "Unused only",
+  "Nur zwischen den Fragen": "Only between questions",
   "Nur Übung": "Practice only",
   "Nächste Kategorie": "Next category",
   "Nächste Lösung": "Next solution",
@@ -1460,6 +1481,8 @@ const englishMessages = <String, String>{
   "Radien und Startausschnitt der Karte": "Radii and start view of the map",
   "Rangliste": "Leaderboard",
   "Reachable": "Reachable",
+  "Reaktion {0} senden": "Send reaction {0}",
+  "Reaktionen und Chat": "Reactions and chat",
   "Rechte Elemente und Paare ergänzen.": "Add the right items and pairs.",
   "Rechte Elemente: {0}": "Right items: {0}",
   "Rechteck": "Rectangle",
@@ -1597,6 +1620,7 @@ const englishMessages = <String, String>{
   "Seltenste Antwort!": "Rarest answer!",
   "Send a join request before submitting.":
       "Send a join request before submitting.",
+  "Senden": "Send",
   "Sending. Waiting for host confirmation...":
       "Sending. Waiting for host confirmation...",
   "Sent…": "Sent…",
@@ -2020,6 +2044,7 @@ const englishMessages = <String, String>{
       "Wi-Fi details removed from this device.",
   "Wi-Fi name (SSID)": "Wi-Fi name (SSID)",
   "Wi-Fi password": "Wi-Fi password",
+  "Wieder erlauben": "Allow again",
   "Wieder prüfen": "Check again",
   "Wiedergabe einmal mit „Testwiedergabe“ ausprobieren; Browser erlauben Ton oft erst nach einem Tippen.": "Try playback once with “Test playback”; browsers often allow sound only after a tap.",
   "Wiedergabe mit Play starten. Spielstand und TV bleiben unverändert.":
@@ -2223,6 +2248,7 @@ const englishMessages = <String, String>{
   "{0} is answering…": "{0} is answering…",
   "{0} is right": "{0} is correct",
   "{0} ist dran.": "It's {0}'s turn.",
+  "{0} ist stummgeschaltet": "{0} is muted",
   "{0} joined.": "{0} joined.",
   "{0} left.": "{0} left.",
   "{0} legt den Einsatz fest.": "{0} places the wager.",
@@ -2247,6 +2273,7 @@ const englishMessages = <String, String>{
   "{0} spielt Antworten reduzieren.": "{0} plays reduce options.",
   "{0} spielt Doppelte Punkte.": "{0} plays double points.",
   "{0} spielt den Kredit-Joker.": "{0} plays the credit joker.",
+  "{0} stummschalten": "Mute {0}",
   "{0} verbunden.": "{0} connected.",
   "{0} verschieben": "Move {0}",
   "{0} von {1} Fragen": "{0} of {1} questions",
@@ -2586,6 +2613,16 @@ const germanMessages = <String, String>{
       "Kategorie-Folien brauchen schemaVersion 19.",
   "Category {0}": "Kategorie {0}",
   "Category {0} needs a name.": "Kategorie {0} benötigt einen Namen.",
+  "Chat anzeigen": "Chat anzeigen",
+  "Chat aus": "Chat aus",
+  "Chat ausblenden": "Chat ausblenden",
+  "Chat für Spielende": "Chat für Spielende",
+  "Chat ist während der Frage pausiert.":
+      "Chat ist während der Frage pausiert.",
+  "Chat offen": "Chat offen",
+  "Chat pausiert, solange gespielt wird":
+      "Chat pausiert, solange gespielt wird",
+  "Chat: {0}: {1}": "Chat: {0}: {1}",
   "Chips": "Chips",
   "Chips addieren ({0} + {1})": "Chips addieren ({0} + {1})",
   "Chips korrigieren": "Chips korrigieren",
@@ -2827,6 +2864,8 @@ const germanMessages = <String, String>{
   "Die Spieler wählen zwischen Wahr und Falsch.":
       "Die Spieler wählen zwischen Wahr und Falsch.",
   "Die Spielleitung bewertet.": "Die Spielleitung bewertet.",
+  "Die Spielleitung hat dich im Chat stummgeschaltet.":
+      "Die Spielleitung hat dich im Chat stummgeschaltet.",
   "Die Spielleitung hat eure Antwort schon bewertet. Sie kann nicht mehr geändert werden.": "Die Spielleitung hat eure Antwort schon bewertet. Sie kann nicht mehr geändert werden.",
   "Die TV-Ansicht antwortet nicht.": "Die TV-Ansicht antwortet nicht.",
   "Die Untergrenze darf nicht über der Obergrenze liegen.":
@@ -3199,6 +3238,7 @@ const germanMessages = <String, String>{
       "Im Pokerchips-Format sind Tipps immer kostenlos.",
   "Image optimization failed.": "Die Bildoptimierung ist fehlgeschlagen.",
   "Image preview unavailable.": "Die Bildvorschau ist nicht verfügbar.",
+  "Immer (anonym)": "Immer (anonym)",
   "Import": "Importieren",
   "Import QR code from picture": "QR-Code aus Bild importieren",
   "Import Quizmo quiz (including media)":
@@ -3355,6 +3395,8 @@ const germanMessages = <String, String>{
   "Leere Mediendatei.": "Leere Mediendatei.",
   "Leicht": "Leicht",
   "Leider falsch": "Leider falsch",
+  "Letzte Nachrichten auf dem TV zeigen":
+      "Letzte Nachrichten auf dem TV zeigen",
   "Letzte Änderung zurückgenommen.": "Letzte Änderung zurückgenommen.",
   "Letzten Tipp zurücknehmen": "Letzten Tipp zurücknehmen",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Hebt die Grenze von 20 MiB pro Datei beim Hinzufügen von Medien zu einem Quiz auf. Große Dateien machen Quizze, Exporte und Downloads auf den Geräten der Spieler langsam und brauchen viel Arbeitsspeicher.",
@@ -3362,6 +3404,7 @@ const germanMessages = <String, String>{
   "Limit: {0} s": "Limit: {0} s",
   "Linke Elemente: {0}": "Linke Elemente: {0}",
   "Live round": "Aktuelle Runde",
+  "Live-Reaktionen der Spielenden": "Live-Reaktionen der Spielenden",
   "Local-first, multi-device quiz platform":
       "Quizplattform für mehrere Geräte – auch ohne Internet",
   "Lock buzzer now": "Buzzer jetzt sperren",
@@ -3478,6 +3521,8 @@ const germanMessages = <String, String>{
   "Nach jeder Frage": "Nach jeder Frage",
   "Nach oben": "Nach oben",
   "Nach unten": "Nach unten",
+  "Nachricht an alle": "Nachricht an alle",
+  "Nachricht löschen": "Nachricht löschen",
   "Name": "Name",
   "Name des Layouts": "Name des Layouts",
   "Name des Orts (optional, Teil der Lösung)":
@@ -3500,6 +3545,7 @@ const germanMessages = <String, String>{
   "Nicht berechtigt": "Nicht berechtigt",
   "Nicht erforderlich": "Nicht erforderlich",
   "Nicht prüfbar": "Nicht prüfbar",
+  "Nicht so schnell – kurz warten.": "Nicht so schnell – kurz warten.",
   "Nicht unterstütztes Dateiformat.": "Nicht unterstütztes Dateiformat.",
   "Nichts eingetippt (mündliche Antwort)":
       "Nichts eingetippt (mündliche Antwort)",
@@ -3541,6 +3587,7 @@ const germanMessages = <String, String>{
       "Noch kein Gäste-WLAN hinterlegt. Bitte in den Einstellungen eintragen.",
   "Noch keine Antworten.": "Noch keine Antworten.",
   "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.": "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.",
+  "Noch keine Nachrichten.": "Noch keine Nachrichten.",
   "Noch keine Spieler beigetreten.": "Noch keine Spieler beigetreten.",
   "Noch keine manuellen Korrekturen.": "Noch keine manuellen Korrekturen.",
   "Noch verdeckt": "Noch verdeckt",
@@ -3564,7 +3611,9 @@ const germanMessages = <String, String>{
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
   "Nur für den Host · {0} Einträge": "Nur für den Host · {0} Einträge",
   "Nur für dich sichtbar": "Nur für dich sichtbar",
+  "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.": "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.",
   "Nur unbenutzte": "Nur unbenutzte",
+  "Nur zwischen den Fragen": "Nur zwischen den Fragen",
   "Nur Übung": "Nur Übung",
   "Nächste Kategorie": "Nächste Kategorie",
   "Nächste Lösung": "Nächste Lösung",
@@ -3755,6 +3804,8 @@ const germanMessages = <String, String>{
       "Radien und Startausschnitt der Karte",
   "Rangliste": "Rangliste",
   "Reachable": "Erreichbar",
+  "Reaktion {0} senden": "Reaktion {0} senden",
+  "Reaktionen und Chat": "Reaktionen und Chat",
   "Rechte Elemente und Paare ergänzen.": "Rechte Elemente und Paare ergänzen.",
   "Rechte Elemente: {0}": "Rechte Elemente: {0}",
   "Rechteck": "Rechteck",
@@ -3888,6 +3939,7 @@ const germanMessages = <String, String>{
   "Seltenste Antwort!": "Seltenste Antwort!",
   "Send a join request before submitting.":
       "Tritt zuerst bei, bevor du eine Antwort sendest.",
+  "Senden": "Senden",
   "Sending. Waiting for host confirmation...":
       "Wird übermittelt. Bestätigung des Hosts steht noch aus ...",
   "Sent…": "Gesendet…",
@@ -4312,6 +4364,7 @@ const germanMessages = <String, String>{
       "WLAN-Daten von diesem Gerät entfernt.",
   "Wi-Fi name (SSID)": "WLAN-Name (SSID)",
   "Wi-Fi password": "WLAN-Passwort",
+  "Wieder erlauben": "Wieder erlauben",
   "Wieder prüfen": "Wieder prüfen",
   "Wiedergabe einmal mit „Testwiedergabe“ ausprobieren; Browser erlauben Ton oft erst nach einem Tippen.": "Wiedergabe einmal mit „Testwiedergabe“ ausprobieren; Browser erlauben Ton oft erst nach einem Tippen.",
   "Wiedergabe mit Play starten. Spielstand und TV bleiben unverändert.":
@@ -4515,6 +4568,7 @@ const germanMessages = <String, String>{
   "{0} is answering…": "{0} antwortet …",
   "{0} is right": "{0} hat recht",
   "{0} ist dran.": "{0} ist dran.",
+  "{0} ist stummgeschaltet": "{0} ist stummgeschaltet",
   "{0} joined.": "{0} ist beigetreten.",
   "{0} left.": "{0} hat die Sitzung verlassen.",
   "{0} legt den Einsatz fest.": "{0} legt den Einsatz fest.",
@@ -4539,6 +4593,7 @@ const germanMessages = <String, String>{
   "{0} spielt Antworten reduzieren.": "{0} spielt Antworten reduzieren.",
   "{0} spielt Doppelte Punkte.": "{0} spielt Doppelte Punkte.",
   "{0} spielt den Kredit-Joker.": "{0} spielt den Kredit-Joker.",
+  "{0} stummschalten": "{0} stummschalten",
   "{0} verbunden.": "{0} verbunden.",
   "{0} verschieben": "{0} verschieben",
   "{0} von {1} Fragen": "{0} von {1} Fragen",

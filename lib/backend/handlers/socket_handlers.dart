@@ -87,6 +87,8 @@ class SocketHub {
     _knownPlayerIds = _engine.state.game.players.keys.toSet();
     _engineSubscription = _engine.stream.listen(_broadcastState);
     _draftSubscription = _engine.draftChanges.listen(_onDraftChanged);
+    _reactionSubscription = _engine.social.reactions.listen(_onReaction);
+    _chatSubscription = _engine.social.chatChanges.listen(_sendChat);
     _accessSubscription = _engine.access.stream.listen(_accessChanged);
     _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
@@ -115,6 +117,14 @@ class SocketHub {
 
   StreamSubscription<QuizEngineState>? _engineSubscription;
   StreamSubscription<String>? _draftSubscription;
+  StreamSubscription<Reaction>? _reactionSubscription;
+  StreamSubscription<List<ChatEntry>>? _chatSubscription;
+
+  /// Reactions collected for the next message to the TVs (#106).
+  final List<Reaction> _pendingReactions = [];
+  Timer? _reactionTimer;
+  static const reactionInterval = Duration(milliseconds: 300);
+  bool _chatOnTv = false;
 
   /// Players whose team still has to learn about a changed draft.
   final Set<String> _changedDrafts = {};
@@ -224,6 +234,9 @@ class SocketHub {
     _engineSubscription = null;
     _draftTimer?.cancel();
     await _draftSubscription?.cancel();
+    await _reactionSubscription?.cancel();
+    await _chatSubscription?.cancel();
+    _reactionTimer?.cancel();
     _draftSubscription = null;
     final connections = _connections.values.toList(growable: false);
     _connections.clear();
@@ -592,6 +605,9 @@ class SocketHub {
         connection.send(_snapshotFor(connection));
         _sendPreload(connection);
         _sendDeviceCheck(connection);
+        if (_engine.social.chat.isNotEmpty) {
+          connection.send(ChatMessage(_engine.social.chat));
+        }
         _log(ServerLogLevel.info, 'Participant $playerId joined.');
 
       case LobbyRequest():
@@ -665,6 +681,9 @@ class SocketHub {
         connection.send(_snapshotFor(connection));
         _sendPreload(connection);
         _sendDeviceCheck(connection);
+        if (_engine.publishedGame.chatOnTv && _engine.social.chat.isNotEmpty) {
+          connection.send(ChatMessage(_engine.social.chat));
+        }
         if (_guestWifi case final guestWifi?) {
           // Also sent when empty, so a reconnecting TV drops a stale code.
           connection.send(GuestWifiMessage(guestWifi.state));
@@ -788,6 +807,29 @@ class SocketHub {
           ),
         );
 
+      case ReactionMessage(:final reaction):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        if (_engine.react(playerId, reaction) case final refusal?) {
+          connection.send(
+            ProtocolErrorMessage(
+              code: refusal.name,
+              message: 'Reaction not accepted.',
+            ),
+          );
+        }
+      case ChatPostMessage(:final text):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        if (_engine.postChat(playerId, text) case final refusal?) {
+          connection.send(
+            ProtocolErrorMessage(
+              code: refusal.name,
+              message: 'Chat message not accepted.',
+            ),
+          );
+        }
+
       case DeviceCheckReply(:final checkId):
         final playerId = connection.playerId;
         final check = _deviceCheck;
@@ -837,7 +879,39 @@ class SocketHub {
     _log(ServerLogLevel.info, 'Socket ${connection.id} disconnected.');
   }
 
+  void _onReaction(Reaction reaction) {
+    _pendingReactions.add(reaction);
+    _reactionTimer ??= Timer(reactionInterval, () {
+      _reactionTimer = null;
+      final reactions = List.of(_pendingReactions);
+      _pendingReactions.clear();
+      // Anonymous and only for the TVs: nothing tells who reacted.
+      for (final connection in _connections.values.toList()) {
+        if (connection.isSpectator) {
+          connection.send(ReactionsMessage(reactions));
+        }
+      }
+    });
+  }
+
+  /// The chat to the players, and to the TVs when the host shows it there.
+  void _sendChat(List<ChatEntry> entries) {
+    final onTv = _engine.state.game.chatOnTv;
+    for (final connection in _connections.values.toList()) {
+      if (connection.isSpectator ? onTv : connection.playerId != null) {
+        connection.send(ChatMessage(entries));
+      }
+    }
+  }
+
   void _broadcastState(QuizEngineState state) {
+    if (state.game.chatOnTv != _chatOnTv) {
+      _chatOnTv = state.game.chatOnTv;
+      final entries = _chatOnTv ? _engine.social.chat : const <ChatEntry>[];
+      for (final connection in _connections.values.toList()) {
+        if (connection.isSpectator) connection.send(ChatMessage(entries));
+      }
+    }
     _pendingPlayerIds.removeWhere(state.game.players.containsKey);
     final removed = _knownPlayerIds.difference(state.game.players.keys.toSet());
     _knownPlayerIds = state.game.players.keys.toSet();

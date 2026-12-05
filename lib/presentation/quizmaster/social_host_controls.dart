@@ -1,0 +1,144 @@
+/// Host controls of live reactions (#106) and the chat (#112), part of the
+/// shared players section (dashboard and preview).
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../core/engine/quiz_engine_bloc.dart';
+import '../../core/models/models.dart';
+import '../l10n/app_localizations.dart';
+
+class SocialHostControls extends StatelessWidget {
+  const SocialHostControls({
+    required this.game,
+    required this.engine,
+    super.key,
+  });
+
+  final GameState game;
+  final QuizEngineBloc engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ExpansionTile(
+      key: const ValueKey('social-host-controls'),
+      tilePadding: EdgeInsets.zero,
+      title: Text(context.tr('Reaktionen und Chat')),
+      subtitle: Text(
+        game.chatOpen
+            ? context.tr('Chat offen')
+            : game.chatEnabled
+            ? context.tr('Chat pausiert, solange gespielt wird')
+            : context.tr('Chat aus'),
+      ),
+      children: [
+        DropdownButtonFormField<ReactionPolicy>(
+          key: const ValueKey('reaction-policy'),
+          initialValue: game.reactionPolicy,
+          decoration: InputDecoration(
+            labelText: context.tr('Live-Reaktionen der Spielenden'),
+          ),
+          items: [
+            DropdownMenuItem(
+              value: ReactionPolicy.off,
+              child: Text(context.tr('Aus')),
+            ),
+            DropdownMenuItem(
+              value: ReactionPolicy.betweenQuestions,
+              child: Text(context.tr('Nur zwischen den Fragen')),
+            ),
+            DropdownMenuItem(
+              value: ReactionPolicy.always,
+              child: Text(context.tr('Immer (anonym)')),
+            ),
+          ],
+          onChanged: (policy) {
+            if (policy != null) engine.add(SetReactionPolicyEvent(policy));
+          },
+        ),
+        SwitchListTile(
+          key: const ValueKey('chat-enabled'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.tr('Chat für Spielende')),
+          subtitle: Text(
+            context.tr(
+              'Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.',
+            ),
+          ),
+          value: game.chatEnabled,
+          onChanged: (value) =>
+              engine.add(SetChatSettingsEvent(enabled: value)),
+        ),
+        SwitchListTile(
+          key: const ValueKey('chat-on-tv'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.tr('Letzte Nachrichten auf dem TV zeigen')),
+          value: game.chatOnTv,
+          onChanged: game.chatEnabled
+              ? (value) => engine.add(SetChatSettingsEvent(onTv: value))
+              : null,
+        ),
+        StreamBuilder<List<ChatEntry>>(
+          stream: engine.social.chatChanges,
+          initialData: engine.social.chat,
+          builder: (context, snapshot) {
+            final entries = (snapshot.data ?? const <ChatEntry>[]).reversed
+                .take(20)
+                .toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (entries.isEmpty)
+                  Text(
+                    context.tr('Noch keine Nachrichten.'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                for (final entry in entries)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${entry.name}: ${entry.text}',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('Nachricht löschen'),
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => engine.add(DeleteChatEvent(entry.id)),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('{0} stummschalten', [entry.name]),
+                        icon: const Icon(Icons.voice_over_off),
+                        onPressed: () => engine.add(
+                          MutePlayerEvent(entry.playerId, muted: true),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            );
+          },
+        ),
+        for (final id in game.mutedPlayerIds)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('{0} ist stummgeschaltet', [
+                    game.players[id]?.name ?? id,
+                  ]),
+                ),
+              ),
+              TextButton(
+                onPressed: () => engine.add(MutePlayerEvent(id, muted: false)),
+                child: Text(context.tr('Wieder erlauben')),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}

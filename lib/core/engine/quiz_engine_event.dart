@@ -815,3 +815,57 @@ final class AdjustLivesEvent extends QuizEngineEvent {
   @override
   List<Object?> get props => [participantId, delta];
 }
+
+/// The host decides when players may send reactions (#106).
+final class SetReactionPolicyEvent extends QuizEngineEvent {
+  const SetReactionPolicyEvent(this.policy);
+  final ReactionPolicy policy;
+  @override
+  List<Object?> get props => [policy];
+}
+
+/// The host switches the chat (#112) or its display on the TV.
+final class SetChatSettingsEvent extends QuizEngineEvent {
+  const SetChatSettingsEvent({this.enabled, this.onTv});
+  final bool? enabled;
+  final bool? onTv;
+  @override
+  List<Object?> get props => [enabled, onTv];
+}
+
+/// The host mutes (and removes the messages of) a player in the chat, or
+/// lets the player write again.
+final class MutePlayerEvent extends QuizEngineEvent {
+  const MutePlayerEvent(this.playerId, {required this.muted});
+  final String playerId;
+  final bool muted;
+  @override
+  List<Object?> get props => [playerId, muted];
+}
+
+/// The host deletes a chat message.
+final class DeleteChatEvent extends QuizEngineEvent {
+  const DeleteChatEvent(this.entryId);
+  final String entryId;
+  @override
+  List<Object?> get props => [entryId];
+}
+
+/// A player reacts (local path of the preview; the server calls
+/// `QuizEngineBloc.react` directly to answer with a refusal code).
+final class ReactEvent extends QuizEngineEvent {
+  const ReactEvent({required this.playerId, required this.reaction});
+  final String playerId;
+  final Reaction reaction;
+  @override
+  List<Object?> get props => [playerId, reaction];
+}
+
+/// A player writes in the chat (local path of the preview).
+final class PostChatEvent extends QuizEngineEvent {
+  const PostChatEvent({required this.playerId, required this.text});
+  final String playerId;
+  final String text;
+  @override
+  List<Object?> get props => [playerId, text];
+}
