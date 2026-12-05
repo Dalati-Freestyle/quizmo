@@ -7,6 +7,7 @@ extension _ScoringRules on QuizEngineBloc {
   /// Wraps [game] into a state, stamping it with the current host clock.
   QuizEngineState _publish(GameState game, {String? notice}) {
     game = _withValidTeamAnswers(game);
+    game = _withPictureStages(game);
     if (game.round.answerDeadlineMicros != null &&
         (!game.round.status.acceptsInput || !_everyoneAnswered(game))) {
       game = game.copyWith(
@@ -346,7 +347,7 @@ extension _ScoringRules on QuizEngineBloc {
           ),
           // Only the hints visible when the answer was given count.
           round.hintDeductionAt(answer.hostTimestampMicros),
-        ),
+        ).revealed(round.revealPointShareAt(answer.hostTimestampMicros)),
         game.jokers?.coveringJoker(game.players[answer.playerId]?.teamId ?? ''),
       );
       if (isCorrect) correctRank++;

@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **22**
+Quizmo-Schema-Version dieser Anleitung: **23**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 22,              // immer genau 22
+  "schemaVersion": 23,              // immer genau 23
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -223,6 +223,7 @@ eine Folie, sonst warnt der Editor.
   "media": [],                  // Anhänge zur Frage (Abschnitt 6)
   "solutionMedia": [],          // Anhänge, die erst mit der Lösung erscheinen
   "hints": [],                  // optional, Tipps (siehe unten)
+  "pictureReveal": null,        // optional, Bild schrittweise aufdecken (siehe unten)
   "scoringRule": { … }          // Wertung, siehe unten
 }
 ```
@@ -256,6 +257,21 @@ Falsche Antworten bleiben unverändert. Auf einem Jeopardy-Board zählt der Abzu
 gegen die Punkte der Zeile bzw. den Daily-Double-Einsatz, wähle ihn passend; im
 Pokerformat sind Tipps immer kostenlos. Ordne Tipps von vage nach deutlich, und
 nimm nie die Lösung selbst als Tipp.
+
+**Bild schrittweise aufdecken (`pictureReveal`, optional, ab Schema 23):** Das
+**erste Bild** in `media` (JPEG, PNG oder WebP, kein SVG) startet verdeckt und wird
+bis zum Ende sichtbar – mit jeder Frageart und in jedem Format:
+
+```text
+"pictureReveal": {"mode": "pixelate", "durationMs": null, "steps": 8, "deductPoints": true}
+```
+
+`mode`: `pixelate` (verpixelt), `blur` (unscharf), `tiles` (Kacheln erscheinen
+nach und nach) oder `zoom` (ein Ausschnitt in der Mitte wird zum ganzen Bild).
+`durationMs`: Dauer in Millisekunden (2 s bis 30 min) oder `null` = Zeitlimit der
+Frage (ohne Zeitlimit 30 s). `steps`: Zahl der verdeckten Stufen vor dem Original
+(2–20). `deductPoints: true`: Je mehr beim Antworten zu sehen war, desto weniger
+Punkte (bis auf ein Viertel). Ohne Aufdecken das Feld weglassen.
 
 **Formatierung (Markdown):** `prompt`, `adminNotes`, der `text` von Tipps und von
 Folien dürfen Markdown enthalten: `**fett**`, `*kursiv*`, `~~durchgestrichen~~`,
@@ -343,7 +359,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 22` steht ganz oben.
+- [ ] `"schemaVersion": 23` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -373,7 +389,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -574,7 +590,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -644,7 +660,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -691,7 +707,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -735,7 +751,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

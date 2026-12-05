@@ -13,6 +13,7 @@ import '../models/models.dart';
 import '../sync/clock.dart';
 import 'media_preload_registry.dart';
 import 'media_screens.dart';
+import 'picture_stages.dart';
 import 'quiz_engine_event.dart';
 import 'quiz_engine_state.dart';
 import 'scoring_rules.dart';
@@ -32,6 +33,7 @@ part 'engine_jeopardy.dart';
 part 'engine_scoring.dart';
 part 'engine_poker_jokers.dart';
 part 'engine_knockout.dart';
+part 'engine_picture_reveal.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -526,6 +528,10 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
 
   /// The last draft of every player in the running round.
   final Map<String, AnswerDraft> _drafts = {};
+
+  /// Hidden stages of revealed pictures (#100) per picture and settings, so
+  /// that they are computed once.
+  final Map<String, List<MediaAsset>> _stagesByPicture = {};
 
   /// Set while the host waits for drafts of a closed round.
   _DraftWait? _draftWait;

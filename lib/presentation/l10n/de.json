@@ -1855,5 +1855,22 @@
   "Markierter Bereich": "Markierter Bereich",
   "Zielbereiche: {0}": "Zielbereiche: {0}",
   "Teilpunkte nach Abstand": "Teilpunkte nach Abstand",
-  "Markierte Bereiche": "Markierte Bereiche"
+  "Markierte Bereiche": "Markierte Bereiche",
+  "Verpixelt": "Verpixelt",
+  "Unscharf": "Unscharf",
+  "Kacheln": "Kacheln",
+  "Ausschnitt (Zoom)": "Ausschnitt (Zoom)",
+  "Bild schrittweise aufdecken": "Bild schrittweise aufdecken",
+  "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.": "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.",
+  "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.": "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.",
+  "Aufdecken": "Aufdecken",
+  "Dauer in Sekunden": "Dauer in Sekunden",
+  "Leer = Zeitlimit der Frage": "Leer = Zeitlimit der Frage",
+  "Stufen: {0}": "Stufen: {0}",
+  "Früher antworten bringt mehr Punkte": "Früher antworten bringt mehr Punkte",
+  "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).": "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).",
+  "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.": "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.",
+  "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.": "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
+  "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.": "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.",
+  "Schrittweise aufdecken braucht ein Bild unter den Fragemedien.": "Schrittweise aufdecken braucht ein Bild unter den Fragemedien."
 }

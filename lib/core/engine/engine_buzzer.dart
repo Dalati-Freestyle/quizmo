@@ -233,7 +233,7 @@ extension _BuzzerRules on QuizEngineBloc {
           ),
         ),
         round.hintDeductionAt(atHostMicros),
-      ),
+      ).revealed(round.revealPointShareAt(atHostMicros)),
       game.jokers?.coveringJoker(game.players[activeId]?.teamId ?? ''),
     );
     final scores = game.scores.apply(

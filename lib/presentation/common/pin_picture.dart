@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
+import 'host_clock.dart';
 import 'question_media_view.dart';
 
 /// A spot shown on the picture.
@@ -37,8 +38,12 @@ class PinPicture extends StatelessWidget {
     this.maxHeight,
     this.markSize = 28,
     this.fontSize = 13,
+    this.revealRound,
     super.key,
   });
+
+  /// The round on stage, for a picture that is uncovered step by step.
+  final RoundState? revealRound;
 
   final ImagePinQuestion question;
   final Uri? baseUri;
@@ -51,7 +56,17 @@ class PinPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = question.picture;
+    final round = revealRound;
+    if (round != null && question.pictureReveal != null) {
+      return PictureRevealBuilder(
+        round: round,
+        builder: (context, picture) => _build(context, picture),
+      );
+    }
+    return _build(context, question.picture);
+  }
+
+  Widget _build(BuildContext context, ImageAttachment? image) {
     if (image == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return LoadedImage(

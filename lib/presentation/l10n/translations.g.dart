@@ -160,6 +160,7 @@ const englishMessages = <String, String>{
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Open the TV address on the TV (QR code in the “Server” section) or mark the check as not required.",
   "Auf diesem Gerät nicht verfügbar": "Not available on this device",
   "Auf iOS nicht verfügbar": "Not available on iOS",
+  "Aufdecken": "Reveal",
   "Aufgelöst: Spieler sehen die Lösung.": "Revealed: players see the solution.",
   "Auflösung": "Solution reveal",
   "Aus": "Off",
@@ -174,6 +175,7 @@ const englishMessages = <String, String>{
       "Out · You may keep guessing for fun but lose no more lives.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Awarded chips have already been spent. Undo is blocked.",
+  "Ausschnitt (Zoom)": "Section (zoom)",
   "Auswahl aufheben": "Clear selection",
   "Auswahl löschen": "Clear selection",
   "Automatic / solo": "Automatic / solo",
@@ -229,6 +231,7 @@ const englishMessages = <String, String>{
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake compares the answers; verbal answers are not possible.",
   "Bild hochladen": "Upload image",
   "Bild konnte nicht geladen werden.": "The image could not be loaded.",
+  "Bild schrittweise aufdecken": "Reveal picture step by step",
   "Bilder per Tipp vergrößern": "Enlarge pictures with a tap",
   "Bildformat erwartet.": "An image format is required.",
   "Bitte Eingaben prüfen: {0}": "Please check your input: {0}",
@@ -366,6 +369,8 @@ const englishMessages = <String, String>{
   "Daily Double! {0} places a wager.": "Daily Double! {0} places a wager.",
   "Daily Double: Einsatz (1–{0})": "Daily Double: wager (1–{0})",
   "Danach noch ausfüllen": "Still to fill in afterwards",
+  "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
+      "The reveal takes between 2 seconds and 30 minutes.",
   "Das Layout konnte nicht exportiert werden.":
       "The layout could not be exported.",
   "Das Protokoll wird nicht gespeichert. Sobald der Spielleiter die Sitzung geschlossen hat, ist es nach dem Neuladen oder Schließen dieser Seite weg. Lade es vorher herunter, wenn du es behalten möchtest.": "The protocol is not stored. Once the quizmaster has closed the session, it is gone after reloading or closing this page. Download it first if you want to keep it.",
@@ -376,13 +381,17 @@ const englishMessages = <String, String>{
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "The team whose turn it is can select a cell. Stars mark Daily Doubles — only you can see them.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "The team is already covered by a joker in this question.",
+  "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.": "The first image of the question media starts hidden and is uncovered until the time is up, on every device at once. The original cannot be fetched before.",
   "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "The first image under “Question media” is the picture players mark on. Tap the picture to move the selected target area there (without a selection a new one is created).",
+  "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.":
+      "Revealing step by step needs 2 to 20 steps.",
   "Datei zu groß (maximal 20 MiB). Größere Dateien lassen sich unter Einstellungen → Erweiterte Einstellungen erlauben.": "File too large (maximum 20 MiB). Larger files can be allowed under Settings → Advanced settings.",
   "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet.": "Files: no size limit (advanced settings). Maps and YouTube require internet.",
   "Dateien: maximal 20 MiB. Karten und YouTube benötigen Internet.":
       "Files: maximum 20 MiB. Maps and YouTube require internet.",
   "Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.":
       "File content does not match its media format or contains unsafe SVG.",
+  "Dauer in Sekunden": "Duration in seconds",
   "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.":
       "In between the points drop evenly. The great-circle distance counts.",
   "Dein Punktestand: {0}": "Your score: {0}",
@@ -613,6 +622,7 @@ const englishMessages = <String, String>{
       "One press locks in your answer.",
   "Ein Druck sendet die Antwort für dein Team.":
       "One press sends the answer for your team.",
+  "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.": "Add a JPEG, PNG or WebP picture as the first image of the question media.",
   "Ein Joker muss 1 bis 99 Mal pro Team einsetzbar sein.":
       "A joker must be usable 1 to 99 times per team.",
   "Ein Leben abziehen": "Take a life",
@@ -797,6 +807,7 @@ const englishMessages = <String, String>{
   "Fragt GitHub nach neuen Versionen im Kanal {0}. Es werden keine Daten über dich gesendet.": "Asks GitHub for new versions in the {0} channel. No data about you is sent.",
   "Freitext": "Short answer",
   "Freitext-Fragen": "Free text questions",
+  "Früher antworten bringt mehr Punkte": "Answering earlier earns more points",
   "Frühere Antworten ({0})": "Earlier answers ({0})",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "A tolerance needs a lower and an upper limit.",
@@ -938,6 +949,7 @@ const englishMessages = <String, String>{
   "Invitation": "Invitation",
   "Isolated preview: unsaved draft, no room, no saved scores.":
       "Isolated preview: unsaved draft, no room, no saved scores.",
+  "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).": "The more of the picture was visible when answering, the fewer points (down to a quarter).",
   "Jede Kategorie kann nur eine Kategorie-Folie haben.":
       "Each category can only have one category slide.",
   "Jede Zwischenfolie braucht eine eigene ID.":
@@ -969,6 +981,7 @@ const englishMessages = <String, String>{
   "Joker zurückgenommen.": "Joker taken back.",
   "Just watch (TV view)": "Just watch (TV view)",
   "KI-Anleitung speichern": "Save AI guide",
+  "Kacheln": "Tiles",
   "Kacheln am Griff auf eine andere Kachel ziehen, um sie umzuordnen. Farbe und Sichtbarkeit direkt an der Kachel ändern.": "Drag a tile by its handle onto another tile to reorder. Change colour and visibility right on the tile.",
   "Kartenausschnitt": "Map section",
   "Kategorie": "Category",
@@ -1043,6 +1056,7 @@ const englishMessages = <String, String>{
   "Layout importiert.": "Layout imported.",
   "Leave": "Leave",
   "Leben pro Team (1–99)": "Lives per team (1–99)",
+  "Leer = Zeitlimit der Frage": "Empty = time limit of the question",
   "Leer = kein Limit": "Empty = no limit",
   "Leer lassen, um die Kategorie nicht zu ändern.":
       "Leave empty to keep the category.",
@@ -1551,6 +1565,10 @@ const englishMessages = <String, String>{
   "Scan to join with your phone": "Scan to join with your phone",
   "Schiefergrau": "Slate",
   "Schließen": "Close",
+  "Schrittweise aufdecken braucht ein Bild unter den Fragemedien.":
+      "Step by step reveal needs a picture among the question media.",
+  "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.":
+      "Step by step reveal only works with JPEG, PNG or WebP pictures.",
   "Schwer": "Hard",
   "Schwierigkeit": "Difficulty",
   "Schätz die Zeit und gib sie als {0} ein.":
@@ -1670,6 +1688,7 @@ const englishMessages = <String, String>{
   "Stelle auf dem Bild": "Spot on the picture",
   "Step +1 s": "Step +1 s",
   "Stop server": "Stop server",
+  "Stufen: {0}": "Steps: {0}",
   "Stummschalten": "Mute",
   "Submission targets a stale round.": "Submission targets a stale round.",
   "Submission timestamp is outside the current round. Resync your clock.":
@@ -1883,6 +1902,7 @@ const englishMessages = <String, String>{
   "Unnamed": "Unnamed",
   "Unreachable - check host or firewall":
       "Unreachable - check host or firewall",
+  "Unscharf": "Blurred",
   "Unsupported local library schemaVersion {0}. Expected {1}.":
       "Unsupported local library schemaVersion {0}. Expected {1}.",
   "Unsupported quiz schemaVersion {0}. Expected {1}.":
@@ -1910,6 +1930,7 @@ const englishMessages = <String, String>{
   "Verlauf der {0}": "Progress of the {0}",
   "Verlauf der {0} pro Frage": "Progress of the {0} per question",
   "Verlustfaktor bei Falsch": "Loss factor when wrong",
+  "Verpixelt": "Pixelated",
   "Version unknown": "Version unknown",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (build {1})",
@@ -2432,6 +2453,7 @@ const germanMessages = <String, String>{
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.",
   "Auf diesem Gerät nicht verfügbar": "Auf diesem Gerät nicht verfügbar",
   "Auf iOS nicht verfügbar": "Auf iOS nicht verfügbar",
+  "Aufdecken": "Aufdecken",
   "Aufgelöst: Spieler sehen die Lösung.":
       "Aufgelöst: Spieler sehen die Lösung.",
   "Auflösung": "Auflösung",
@@ -2445,6 +2467,7 @@ const germanMessages = <String, String>{
   "Ausgeschieden · Ihr könnt zum Spaß weiterraten, verliert aber keine Leben mehr.": "Ausgeschieden · Ihr könnt zum Spaß weiterraten, verliert aber keine Leben mehr.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.",
+  "Ausschnitt (Zoom)": "Ausschnitt (Zoom)",
   "Auswahl aufheben": "Auswahl aufheben",
   "Auswahl löschen": "Auswahl löschen",
   "Automatic / solo": "Automatisch / Solo",
@@ -2499,6 +2522,7 @@ const germanMessages = <String, String>{
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.",
   "Bild hochladen": "Bild hochladen",
   "Bild konnte nicht geladen werden.": "Bild konnte nicht geladen werden.",
+  "Bild schrittweise aufdecken": "Bild schrittweise aufdecken",
   "Bilder per Tipp vergrößern": "Bilder per Tipp vergrößern",
   "Bildformat erwartet.": "Bildformat erwartet.",
   "Bitte Eingaben prüfen: {0}": "Bitte Eingaben prüfen: {0}",
@@ -2635,6 +2659,8 @@ const germanMessages = <String, String>{
       "Daily Double! {0} legt einen Einsatz fest.",
   "Daily Double: Einsatz (1–{0})": "Daily Double: Einsatz (1–{0})",
   "Danach noch ausfüllen": "Danach noch ausfüllen",
+  "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
+      "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
   "Das Layout konnte nicht exportiert werden.":
       "Das Layout konnte nicht exportiert werden.",
   "Das Protokoll wird nicht gespeichert. Sobald der Spielleiter die Sitzung geschlossen hat, ist es nach dem Neuladen oder Schließen dieser Seite weg. Lade es vorher herunter, wenn du es behalten möchtest.": "Das Protokoll wird nicht gespeichert. Sobald der Spielleiter die Sitzung geschlossen hat, ist es nach dem Neuladen oder Schließen dieser Seite weg. Lade es vorher herunter, wenn du es behalten möchtest.",
@@ -2645,13 +2671,17 @@ const germanMessages = <String, String>{
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "Das Team am Zug kann ein Feld auswählen. Sterne markieren Daily Doubles – nur du kannst sie sehen.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "Das Team ist in dieser Frage schon von einem Joker belegt.",
+  "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.": "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.",
   "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).",
+  "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.":
+      "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.",
   "Datei zu groß (maximal 20 MiB). Größere Dateien lassen sich unter Einstellungen → Erweiterte Einstellungen erlauben.": "Datei zu groß (maximal 20 MiB). Größere Dateien lassen sich unter Einstellungen → Erweiterte Einstellungen erlauben.",
   "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet.": "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet.",
   "Dateien: maximal 20 MiB. Karten und YouTube benötigen Internet.":
       "Dateien: maximal 20 MiB. Karten und YouTube benötigen Internet.",
   "Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.":
       "Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.",
+  "Dauer in Sekunden": "Dauer in Sekunden",
   "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.": "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.",
   "Dein Punktestand: {0}": "Dein Punktestand: {0}",
   "Dein Team": "Dein Team",
@@ -2881,6 +2911,7 @@ const germanMessages = <String, String>{
       "Ein Druck loggt deine Antwort verbindlich ein.",
   "Ein Druck sendet die Antwort für dein Team.":
       "Ein Druck sendet die Antwort für dein Team.",
+  "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.": "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.",
   "Ein Joker muss 1 bis 99 Mal pro Team einsetzbar sein.":
       "Ein Joker muss 1 bis 99 Mal pro Team einsetzbar sein.",
   "Ein Leben abziehen": "Ein Leben abziehen",
@@ -3067,6 +3098,7 @@ const germanMessages = <String, String>{
   "Fragt GitHub nach neuen Versionen im Kanal {0}. Es werden keine Daten über dich gesendet.": "Fragt GitHub nach neuen Versionen im Kanal {0}. Es werden keine Daten über dich gesendet.",
   "Freitext": "Freitext",
   "Freitext-Fragen": "Freitext-Fragen",
+  "Früher antworten bringt mehr Punkte": "Früher antworten bringt mehr Punkte",
   "Frühere Antworten ({0})": "Frühere Antworten ({0})",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "Für die Toleranz Unter- und Obergrenze angeben.",
@@ -3210,6 +3242,7 @@ const germanMessages = <String, String>{
   "Invalid saved quiz.": "Ungültiges gespeichertes Quiz.",
   "Invitation": "Einladung",
   "Isolated preview: unsaved draft, no room, no saved scores.": "Isolierte Vorschau: ungespeicherter Entwurf, kein Raum, keine gespeicherten Ergebnisse.",
+  "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).": "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).",
   "Jede Kategorie kann nur eine Kategorie-Folie haben.":
       "Jede Kategorie kann nur eine Kategorie-Folie haben.",
   "Jede Zwischenfolie braucht eine eigene ID.":
@@ -3242,6 +3275,7 @@ const germanMessages = <String, String>{
   "Joker zurückgenommen.": "Joker zurückgenommen.",
   "Just watch (TV view)": "Nur zuschauen (TV-Ansicht)",
   "KI-Anleitung speichern": "KI-Anleitung speichern",
+  "Kacheln": "Kacheln",
   "Kacheln am Griff auf eine andere Kachel ziehen, um sie umzuordnen. Farbe und Sichtbarkeit direkt an der Kachel ändern.": "Kacheln am Griff auf eine andere Kachel ziehen, um sie umzuordnen. Farbe und Sichtbarkeit direkt an der Kachel ändern.",
   "Kartenausschnitt": "Kartenausschnitt",
   "Kategorie": "Kategorie",
@@ -3313,6 +3347,7 @@ const germanMessages = <String, String>{
   "Layout importiert.": "Layout importiert.",
   "Leave": "Verlassen",
   "Leben pro Team (1–99)": "Leben pro Team (1–99)",
+  "Leer = Zeitlimit der Frage": "Leer = Zeitlimit der Frage",
   "Leer = kein Limit": "Leer = kein Limit",
   "Leer lassen, um die Kategorie nicht zu ändern.":
       "Leer lassen, um die Kategorie nicht zu ändern.",
@@ -3821,6 +3856,10 @@ const germanMessages = <String, String>{
   "Scan to join with your phone": "Scannen und mit dem Handy beitreten",
   "Schiefergrau": "Schiefergrau",
   "Schließen": "Schließen",
+  "Schrittweise aufdecken braucht ein Bild unter den Fragemedien.":
+      "Schrittweise aufdecken braucht ein Bild unter den Fragemedien.",
+  "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.":
+      "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.",
   "Schwer": "Schwer",
   "Schwierigkeit": "Schwierigkeit",
   "Schätz die Zeit und gib sie als {0} ein.":
@@ -3940,6 +3979,7 @@ const germanMessages = <String, String>{
   "Stelle auf dem Bild": "Stelle auf dem Bild",
   "Step +1 s": "Schritt +1 s",
   "Stop server": "Server stoppen",
+  "Stufen: {0}": "Stufen: {0}",
   "Stummschalten": "Stummschalten",
   "Submission targets a stale round.":
       "Die Antwort gehört zu einer früheren Runde.",
@@ -4150,6 +4190,7 @@ const germanMessages = <String, String>{
   "Unnamed": "Unbenannt",
   "Unreachable - check host or firewall":
       "Nicht erreichbar - Host oder Firewall prüfen",
+  "Unscharf": "Unscharf",
   "Unsupported local library schemaVersion {0}. Expected {1}.":
       "Nicht unterstützte Bibliotheksversion {0}. Erwartet wird {1}.",
   "Unsupported quiz schemaVersion {0}. Expected {1}.":
@@ -4180,6 +4221,7 @@ const germanMessages = <String, String>{
   "Verlauf der {0}": "Verlauf der {0}",
   "Verlauf der {0} pro Frage": "Verlauf der {0} pro Frage",
   "Verlustfaktor bei Falsch": "Verlustfaktor bei Falsch",
+  "Verpixelt": "Verpixelt",
   "Version unknown": "Version unbekannt",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (Build {1})",

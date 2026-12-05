@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 
 import 'answer.dart';
 import 'json.dart';
+import 'media_attachment.dart';
 import '../engine/scoring_rules.dart';
 import 'question.dart';
 import 'question_hint.dart';
@@ -63,6 +64,7 @@ final class RoundState extends Equatable {
     this.answerDeadlineMicros,
     this.adoptedPlayerIds = const {},
     this.showsQuestionMedia = false,
+    this.revealStages = const [],
   });
 
   /// Restores a round from [json].
@@ -80,6 +82,9 @@ final class RoundState extends Equatable {
         ? const {}
         : json.readStringList('adoptedPlayerIds').toSet(),
     showsQuestionMedia: json.readBool('showsQuestionMedia', orElse: false),
+    revealStages: json['revealStages'] == null
+        ? const []
+        : json.readList('revealStages', MediaAsset.fromJson),
     snowflake: switch (json.readStringOrNull('snowflake')) {
       final name? => SnowflakeScoring.fromName(name),
       null => null,
@@ -180,6 +185,36 @@ final class RoundState extends Equatable {
   /// After the reveal the TV shows the solution media; the host may switch
   /// back to the media of the question. Public, reset with every question.
   final bool showsQuestionMedia;
+
+  /// Hidden stages of the question's picture (#100), most hidden first. The
+  /// host keeps their bytes; guest snapshots only references
+  /// (`GameState.redactedForPlayers`). Empty without a step by step reveal.
+  final List<MediaAsset> revealStages;
+
+  /// Share of the points an answer given at host instant [hostMicros] keeps
+  /// under a picture reveal with `deductPoints` (#100); 1 otherwise.
+  double revealPointShareAt(int hostMicros) {
+    final reveal = question?.pictureReveal;
+    if (reveal == null || question?.ownPicture == null) return 1;
+    return reveal.pointShareAt(
+      timerElapsedAt(hostMicros),
+      reveal.totalFor(question!.timeLimit),
+    );
+  }
+
+  /// Stage of the picture reveal at host instant [hostMicros]: 0 (most
+  /// hidden) to `steps` (the original); `null` without a reveal. After the
+  /// reveal of the round the original is shown.
+  int? revealStageAt(int hostMicros) {
+    final reveal = question?.pictureReveal;
+    if (reveal == null || question?.ownPicture == null) return null;
+    if (status == RoundStatus.revealed) return reveal.steps;
+    if (timerStartedAtHostMicros == null) return 0;
+    return reveal.stageAt(
+      timerElapsedAt(hostMicros),
+      reveal.totalFor(question!.timeLimit),
+    );
+  }
 
   /// Answers of the round that a team replaced, in no particular order.
   /// Host only: guests never receive them in a snapshot.
@@ -370,9 +405,11 @@ final class RoundState extends Equatable {
     Object? answerDeadlineMicros = _unset,
     Set<String>? adoptedPlayerIds,
     bool? showsQuestionMedia,
+    List<MediaAsset>? revealStages,
   }) => RoundState(
     adoptedPlayerIds: adoptedPlayerIds ?? this.adoptedPlayerIds,
     showsQuestionMedia: showsQuestionMedia ?? this.showsQuestionMedia,
+    revealStages: revealStages ?? this.revealStages,
     replacedAnswers: replacedAnswers ?? this.replacedAnswers,
     answerDeadlineMicros: identical(answerDeadlineMicros, _unset)
         ? this.answerDeadlineMicros
@@ -439,6 +476,11 @@ final class RoundState extends Equatable {
     if (answerDeadlineMicros != null)
       'answerDeadlineMicros': answerDeadlineMicros,
     if (showsQuestionMedia) 'showsQuestionMedia': true,
+    if (revealStages.isNotEmpty)
+      'revealStages': [
+        for (final stage in revealStages)
+          {...stage.toJson(), 'aspectRatio': ?stage.aspectRatio},
+      ],
   };
 
   @override
@@ -466,5 +508,6 @@ final class RoundState extends Equatable {
     answerDeadlineMicros,
     adoptedPlayerIds,
     showsQuestionMedia,
+    revealStages,
   ];
 }

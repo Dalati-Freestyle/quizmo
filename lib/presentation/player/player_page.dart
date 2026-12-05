@@ -25,6 +25,7 @@ import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
 import '../common/joker_texts.dart';
+import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
 import '../common/pin_picture.dart';
 import '../common/adaptive_layout.dart';
@@ -657,7 +658,12 @@ class PlayerGameColumn extends StatelessWidget {
   final Widget notJoined;
 
   @override
-  Widget build(BuildContext context) => YourTurnSignal(
+  Widget build(BuildContext context) => HostClock(
+    nowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
+    child: _column(context),
+  );
+
+  Widget _column(BuildContext context) => YourTurnSignal(
     state: state,
     child: Column(
       children: [
@@ -1018,6 +1024,7 @@ class _QuestionStage extends StatelessWidget {
         team: team,
         question: question,
         baseUri: cubit.mediaBaseUri,
+        revealRound: state.game?.round,
         enabled: enabled,
         submitted: submitted,
         onChanged: (x, y) => cubit.updateDraft(
@@ -1141,6 +1148,7 @@ class _QuestionStage extends StatelessWidget {
               if (visible.question) ...[
                 QuestionMediaView(
                   media: question.stageMedia,
+                  revealRound: state.game?.round,
                   baseUri: cubit.mediaBaseUri,
                   playback: MediaPlayback.onDevice(
                     state.game,
@@ -1680,6 +1688,7 @@ class _PokerWagerViewState extends State<PokerWagerView> {
           if (question.stageMedia.isNotEmpty)
             QuestionMediaView(
               media: question.stageMedia,
+              revealRound: state.game?.round,
               baseUri: context.read<PlayerSessionCubit>().mediaBaseUri,
               playback: MediaPlayback.stopped,
             ),

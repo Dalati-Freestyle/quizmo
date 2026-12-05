@@ -8,6 +8,7 @@ import 'jeopardy.dart';
 import 'info_slide.dart';
 import 'joker.dart';
 import 'json.dart';
+import 'picture_reveal.dart';
 import 'question.dart';
 import 'question_hint.dart';
 import 'quiz_format.dart';
@@ -48,7 +49,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 22;
+  static const int currentSchemaVersion = 23;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -87,6 +88,7 @@ final class Quiz extends Equatable {
       20 => Quiz._fromJsonV20(json),
       21 => Quiz._fromJsonV21(json),
       22 => Quiz._fromJsonV22(json),
+      23 => Quiz._fromJsonV23(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -312,7 +314,19 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV22(json);
   }
 
+  /// Schema 22 has no step by step picture reveal; everything else is equal.
   factory Quiz._fromJsonV22(JsonMap json) {
+    for (final question in json.readList('questions', (q) => q)) {
+      if (question['pictureReveal'] != null) {
+        throw const JsonContractException(
+          'Revealing a picture step by step needs schemaVersion 23.',
+        );
+      }
+    }
+    return Quiz._fromJsonV23(json);
+  }
+
+  factory Quiz._fromJsonV23(JsonMap json) {
     // Files written before formats existed have no entry: plain quiz.
     final format = switch (json.readObjectOrNull('format')) {
       final JsonMap value => QuizFormat.fromJson(value),
@@ -683,6 +697,17 @@ List<String> _questionValidationErrors(
     'Question "${question.id}" needs a time limit for the speed bonus.',
   if (question.media.length + question.solutionMedia.length > 10)
     'Maximal zehn Medien pro Frage.',
+  if (question.pictureReveal case final reveal?)
+    ...[
+      ...reveal.validationErrors,
+      if (question.ownPicture case final picture?)
+        if (!revealablePictureTypes.contains(picture.asset.mimeType))
+          'Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.'
+        else
+          null
+      else
+        'Schrittweise aufdecken braucht ein Bild unter den Fragemedien.',
+    ].nonNulls,
   for (final media in [...question.media, ...question.solutionMedia]) ...[
     ...media.validationErrors,
     if (media.asset != null && media.asset!.data == null)

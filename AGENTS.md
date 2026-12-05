@@ -166,6 +166,18 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `PinPicture` (`common/pin_picture.dart`) shows it with marks and areas. Serving, preloading and redaction keep using
   `media`. Keyboard path: a 5 × 5 grid (`pinSpotLabel`, A1 = top left). Results: `ImagePinResultView`.
 
+### Step by step picture reveal (#100, schema 23)
+* `Question.pictureReveal` (`PictureReveal`: mode, duration or the time limit, steps, `deductPoints`) belongs to the
+  base class, so every kind and format has it; it uncovers `Question.ownPicture` (the first image of `media`).
+* The host computes the hidden stages once (`picture_stages.dart`, package:image, JPEG ≤ 720 px) and puts them into
+  `RoundState.revealStages`; guests get references only. `visibleGuestMedia(game, hostNowMicros:)` serves the
+  stages up to one ahead of the current one and the original only after the reveal is over (or the round revealed),
+  so the original can never be fetched early. Stages follow the host clock from the answer clock's start
+  (`RoundState.revealStageAt`); views read it through `HostClock` (player cubit, TV estimate, engine on the host) in
+  `PictureRevealBuilder`, used by `QuestionMediaView(revealRound:)` and `PinPicture`.
+* `deductPoints` scales positive points by `RoundState.revealPointShareAt` of the answer's host timestamp (down to a
+  quarter), like the hint deduction.
+
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
 the LAN address — no install, no second web server.

@@ -29,6 +29,7 @@ import '../common/reveal_media.dart';
 import '../common/hint_views.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_texts.dart';
+import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
 import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
@@ -380,6 +381,12 @@ class TvScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return HostClock(nowMicros: _hostNow, child: _stack(context, scheme));
+  }
+
+  int _hostNow() => state.hostNowMicros(DateTime.now());
+
+  Widget _stack(BuildContext context, ColorScheme scheme) {
     return Stack(
       children: [
         // Jumps of the host in a medium; still pictures never follow.
@@ -1716,6 +1723,7 @@ class _QuestionStage extends StatelessWidget {
                                     'question-media-${question.id}',
                                   ),
                                   media: question.stageMedia,
+                                  revealRound: round,
                                   fill: true,
                                   playback: _playback(
                                     silent: latestHintPlays(round),
@@ -1786,7 +1794,7 @@ class _QuestionStage extends StatelessWidget {
                               question: current,
                               large: true,
                             )
-                          : PinPicture(question: current),
+                          : PinPicture(question: current, revealRound: round),
                     LocationQuestion() when isRevealed => _ShrinkToFit(
                       minHeight: hasMedia ? 520 : _ShrinkToFit.defaultMinHeight,
                       child: LocationResultView(

@@ -459,6 +459,7 @@ QuestionConversion convertQuestion(
         'solutionMedia',
         'scoringRule',
         'hints',
+        'pictureReveal',
       }.contains(key),
     );
   final typeOfKind = kind.toJson()['type'];
@@ -488,6 +489,7 @@ Question withSharedFields(Question kindSpecific, Question current) {
         'solutionMedia',
         'scoringRule',
         'hints',
+        'pictureReveal',
       }.contains(key),
     );
   return Question.fromJson({...kindSpecific.toJson(), ...shared});

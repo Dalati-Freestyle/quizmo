@@ -37,7 +37,10 @@ Response serveMedia(
   final preload = engine.mediaPreload.byHandle(id);
   final asset =
       preload?.asset ??
-      visibleGuestMedia(engine.publishedGame)
+      visibleGuestMedia(
+            engine.publishedGame,
+            hostNowMicros: engine.hostNowMicros,
+          )
           .map((m) => m.asset)
           .whereType<MediaAsset>()
           .where((a) => a.id == id)

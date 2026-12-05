@@ -1475,6 +1475,7 @@ class LiveRoundPanel extends StatelessWidget {
                 ).question)
                   QuestionMediaView(
                     media: question.stageMedia,
+                    revealRound: round,
                     playback: MediaPlayback.onDevice(
                       game,
                       stopped: latestHintPlays(round),

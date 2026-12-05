@@ -300,6 +300,21 @@ ScoreDelta applyHintDeduction(ScoreDelta delta, int deduction) {
   );
 }
 
+/// Positive points of an answer scaled to [share] (step by step picture
+/// reveal, #100: the more was visible, the less it earns). Penalties stay.
+ScoreDelta applyRevealShare(ScoreDelta delta, double share) {
+  if (delta.points <= 0 || share >= 1) return delta;
+  return ScoreDelta(
+    (delta.points * share).round(),
+    reason: '${delta.reason}, ${(share * 100).round()}% picture',
+  );
+}
+
+/// [applyRevealShare] as a method, for chains of deductions.
+extension RevealShare on ScoreDelta {
+  ScoreDelta revealed(double share) => applyRevealShare(this, share);
+}
+
 /// The points of a team's answer under the joker [covering] it (schema 20):
 /// a [DoublePointsJoker] doubles positive points and, with `doublePenalty`,
 /// penalties too. Every other joker leaves the points alone.

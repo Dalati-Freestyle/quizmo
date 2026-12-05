@@ -17,6 +17,7 @@ import '../common/media_timeline.dart';
 import 'media_preload_status_view.dart';
 import '../common/adaptive_layout.dart';
 import '../common/joker_play_form.dart';
+import '../common/host_clock.dart';
 import '../common/joker_texts.dart';
 import '../common/elimination_label.dart';
 import '../common/knockout_texts.dart';
@@ -45,6 +46,33 @@ Map<DashboardSection, Widget> buildGameSections(
   List<Widget> startExtras = const [],
   Uri? tvJoinUri,
   GuestWifi? guestWifi,
+}) {
+  // The host shows revealed pictures by its own clock (#100).
+  int hostNow() => engine.hostNowMicros;
+  return {
+    for (final MapEntry(:key, :value) in _gameSections(
+      context,
+      engine: engine,
+      engineState: engineState,
+      quizName: quizName,
+      connectionsAvailable: connectionsAvailable,
+      startExtras: startExtras,
+      tvJoinUri: tvJoinUri,
+      guestWifi: guestWifi,
+    ).entries)
+      key: HostClock(nowMicros: hostNow, child: value),
+  };
+}
+
+Map<DashboardSection, Widget> _gameSections(
+  BuildContext context, {
+  required QuizEngineBloc engine,
+  required QuizEngineState engineState,
+  required String quizName,
+  required bool connectionsAvailable,
+  required List<Widget> startExtras,
+  required Uri? tvJoinUri,
+  required GuestWifi? guestWifi,
 }) {
   final game = engineState.game;
   return {

@@ -12,17 +12,28 @@ import '../net/chacha20.dart';
 /// Every attachment guests may see in [game] right now: the active slide,
 /// the question with its shown hints, the solution after the reveal and the
 /// final review. Both the plain media route and the preload keys use it.
-List<MediaAttachment> visibleGuestMedia(GameState game) {
+///
+/// While the picture of a step by step reveal (#100) is still hidden
+/// ([hostNowMicros], default: the time of the snapshot), guests get its
+/// hidden stages up to one ahead of the current one, never the original.
+List<MediaAttachment> visibleGuestMedia(GameState game, {int? hostNowMicros}) {
   final round = game.round;
   // In the category phase of Pokerchips guests do not know the question
   // yet, so neither may they fetch its media.
   final question = (game.poker?.questionHidden ?? false)
       ? null
       : round.question;
+  final stage = round.revealStageAt(hostNowMicros ?? game.hostTimeMicros);
+  final steps = question?.pictureReveal?.steps;
+  final hidden = stage != null && steps != null && stage < steps;
   return [
     ...?game.activeSlide?.media,
     if (question != null) ...[
-      ...question.media,
+      for (final attachment in question.media)
+        if (!hidden || !identical(attachment, question.ownPicture)) attachment,
+      if (stage != null)
+        for (final (index, asset) in round.revealStages.indexed)
+          if (index <= stage + 1) ImageAttachment(asset: asset),
       for (final hint in round.shownHints) ...hint.media,
       if (round.status == RoundStatus.revealed && !game.resultsHidden)
         ...question.solutionMedia,

@@ -646,9 +646,11 @@ class ImagePinQuestionView extends StatefulWidget {
     this.submitted = false,
     this.team,
     this.onChanged,
+    this.revealRound,
     super.key,
   });
   final ImagePinQuestion question;
+  final RoundState? revealRound;
   final bool enabled;
   final void Function(double x, double y) onSubmit;
   final Uri? baseUri;
@@ -699,6 +701,7 @@ class _ImagePinQuestionViewState extends State<ImagePinQuestionView> {
         PinPicture(
           question: widget.question,
           baseUri: widget.baseUri,
+          revealRound: widget.revealRound,
           maxHeight: height,
           marks: [
             if (current != null)

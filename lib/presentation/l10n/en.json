@@ -1855,5 +1855,22 @@
   "Markierter Bereich": "Marked area",
   "Zielbereiche: {0}": "Target areas: {0}",
   "Teilpunkte nach Abstand": "Partial points by distance",
-  "Markierte Bereiche": "Marked areas"
+  "Markierte Bereiche": "Marked areas",
+  "Verpixelt": "Pixelated",
+  "Unscharf": "Blurred",
+  "Kacheln": "Tiles",
+  "Ausschnitt (Zoom)": "Section (zoom)",
+  "Bild schrittweise aufdecken": "Reveal picture step by step",
+  "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.": "The first image of the question media starts hidden and is uncovered until the time is up, on every device at once. The original cannot be fetched before.",
+  "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.": "Add a JPEG, PNG or WebP picture as the first image of the question media.",
+  "Aufdecken": "Reveal",
+  "Dauer in Sekunden": "Duration in seconds",
+  "Leer = Zeitlimit der Frage": "Empty = time limit of the question",
+  "Stufen: {0}": "Steps: {0}",
+  "Früher antworten bringt mehr Punkte": "Answering earlier earns more points",
+  "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).": "The more of the picture was visible when answering, the fewer points (down to a quarter).",
+  "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.": "Revealing step by step needs 2 to 20 steps.",
+  "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.": "The reveal takes between 2 seconds and 30 minutes.",
+  "Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.": "Step by step reveal only works with JPEG, PNG or WebP pictures.",
+  "Schrittweise aufdecken braucht ein Bild unter den Fragemedien.": "Step by step reveal needs a picture among the question media."
 }

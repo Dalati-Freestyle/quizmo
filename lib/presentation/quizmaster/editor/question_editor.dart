@@ -16,6 +16,7 @@ import 'media_editor.dart';
 import 'selection_dropdown.dart';
 import 'markdown_field.dart';
 import 'image_pin_question_fields.dart';
+import 'picture_reveal_editor.dart';
 import 'location_question_fields.dart';
 
 enum _ScoringRuleKind { fixed, speedBonus, firstBuzzer }
@@ -419,6 +420,7 @@ class _QuestionFormState extends State<_QuestionForm> {
   late List<MediaAttachment> _media;
   late List<MediaAttachment> _solutionMedia;
   late List<QuestionHint> _hints;
+  late PictureReveal? _pictureReveal = widget.question.pictureReveal;
   late final TextEditingController _notesController;
   late final TextEditingController _promptController;
   late final TextEditingController _categoryController;
@@ -713,6 +715,14 @@ class _QuestionFormState extends State<_QuestionForm> {
               onChanged: (media) => setState(() => _media = media),
               title: context.tr("Fragemedien"),
               hideDetailsByDefault: true,
+            ),
+            PictureRevealEditor(
+              value: _pictureReveal,
+              hasPicture: _media.whereType<ImageAttachment>().any(
+                (image) =>
+                    revealablePictureTypes.contains(image.asset.mimeType),
+              ),
+              onChanged: (value) => setState(() => _pictureReveal = value),
             ),
             MediaEditor(
               media: _solutionMedia,
@@ -1105,6 +1115,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       'solutionMedia': _solutionMedia.map((m) => m.toJson()).toList(),
       'adminNotes': _notesController.text,
       'hints': _hints.map((hint) => hint.toJson()).toList(),
+      'pictureReveal': _pictureReveal?.toJson(),
     });
     if (widget.hidesSolution) question = question.withoutSolution();
     return question;

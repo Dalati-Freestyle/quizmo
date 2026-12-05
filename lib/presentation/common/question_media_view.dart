@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
+import 'host_clock.dart';
 import 'media_playback.dart';
 import 'media_playback_source.dart';
 import 'media_timeline.dart';
@@ -113,8 +114,13 @@ class QuestionMediaView extends StatelessWidget {
     this.commandRevision = 0,
     this.maxMediaHeight,
     this.fill = false,
+    this.revealRound,
     super.key,
   });
+
+  /// The round on stage: its question's picture is shown in the hidden
+  /// stage of the step by step reveal (#100) that the host time asks for.
+  final RoundState? revealRound;
   final MediaPlayback playback;
   final int playbackRevision;
   final int commandRevision;
@@ -176,6 +182,28 @@ class QuestionMediaView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.isEmpty) return const SizedBox.shrink();
+    final round = revealRound;
+    final picture = round?.question?.ownPicture;
+    if (round != null &&
+        picture != null &&
+        round.question?.pictureReveal != null &&
+        media.contains(picture)) {
+      return PictureRevealBuilder(
+        round: round,
+        builder: (context, current) => QuestionMediaView(
+          media: [
+            for (final attachment in media)
+              attachment == picture ? current ?? attachment : attachment,
+          ],
+          baseUri: baseUri,
+          playback: playback,
+          playbackRevision: playbackRevision,
+          commandRevision: commandRevision,
+          maxMediaHeight: maxMediaHeight,
+          fill: fill,
+        ),
+      );
+    }
     return fill ? _filled(context) : _flow(context);
   }
 

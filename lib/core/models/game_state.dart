@@ -13,6 +13,7 @@ import 'player.dart';
 import 'info_slide.dart';
 import 'joker.dart';
 import 'knockout.dart';
+import 'media_attachment.dart';
 import 'poker.dart';
 import 'question.dart';
 import 'round.dart';
@@ -725,6 +726,16 @@ final class GameState extends Equatable {
             ? const {}
             : round.acceptedElapsedMicros,
         answerVerdicts: keepSolution ? round.answerVerdicts : const {},
+        revealStages: [
+          for (final stage in round.revealStages)
+            includeMediaData
+                ? stage
+                : MediaAsset(
+                    id: stage.id,
+                    mimeType: stage.mimeType,
+                    sentAspectRatio: stage.aspectRatio,
+                  ),
+        ],
         buzzerVerdicts: resultsHidden ? const {} : round.buzzerVerdicts,
         buzzerAnswerCorrect: resultsHidden ? false : round.buzzerAnswerCorrect,
       ),
