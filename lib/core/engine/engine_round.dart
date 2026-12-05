@@ -615,6 +615,7 @@ extension _RoundRules on QuizEngineBloc {
         OrderingQuestion() ||
         MatchingQuestion() ||
         LocationQuestion() ||
+        ImagePinQuestion() ||
         EstimationQuestion() ||
         TrueFalseQuestion() => _scoreAnswers(game, question),
         BuzzerQuestion() => game,

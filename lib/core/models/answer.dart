@@ -29,6 +29,7 @@ bool sameAnswerContent(AnswerSubmission a, AnswerSubmission b) => switch ((
   (final TrueFalseAnswer a, final TrueFalseAnswer b) => a.value == b.value,
   (final LocationAnswer a, final LocationAnswer b) =>
     a.latitude == b.latitude && a.longitude == b.longitude,
+  (final ImagePinAnswer a, final ImagePinAnswer b) => a.x == b.x && a.y == b.y,
   _ => false,
 };
 
@@ -86,6 +87,7 @@ sealed class AnswerSubmission extends Equatable {
         'matching' => MatchingAnswer.fromJson(json),
         'estimation' => EstimationAnswer.fromJson(json),
         'location' => LocationAnswer.fromJson(json),
+        ImagePinAnswer.kind => ImagePinAnswer.fromJson(json),
         'trueFalse' => TrueFalseAnswer.fromJson(json),
         VerbalAnswer._kind => VerbalAnswer.fromJson(json),
         final unknown => throw JsonContractException(
@@ -394,6 +396,58 @@ final class LocationAnswer extends AnswerSubmission {
     clockOffsetMicros,
     latitude,
     longitude,
+  ];
+}
+
+/// A spot marked on the picture of an `ImagePinQuestion` (schema 22): [x]
+/// and [y] run from 0 (left/top) to 1 (right/bottom) of the picture.
+final class ImagePinAnswer extends AnswerSubmission {
+  const ImagePinAnswer({
+    required super.playerId,
+    required super.questionId,
+    required super.clientTimestampMicros,
+    required super.clockOffsetMicros,
+    required this.x,
+    required this.y,
+  });
+
+  /// Wire tag of the submission.
+  static const String kind = 'imagePin';
+
+  final double x;
+  final double y;
+
+  factory ImagePinAnswer.fromJson(JsonMap json) => ImagePinAnswer(
+    playerId: json.readString('playerId'),
+    questionId: json.readString('questionId'),
+    clientTimestampMicros: json.readInt('clientTimestampMicros'),
+    clockOffsetMicros: json.readInt('clockOffsetMicros'),
+    x: readFiniteDouble(json, 'x'),
+    y: readFiniteDouble(json, 'y'),
+  );
+
+  /// Whether the spot lies on the picture.
+  bool get isValid => x >= 0 && x <= 1 && y >= 0 && y <= 1;
+
+  @override
+  ImagePinAnswer withPlayerId(String id) => ImagePinAnswer(
+    playerId: id,
+    questionId: questionId,
+    clientTimestampMicros: clientTimestampMicros,
+    clockOffsetMicros: clockOffsetMicros,
+    x: x,
+    y: y,
+  );
+  @override
+  JsonMap toJson() => {...baseJson(kind), 'x': x, 'y': y};
+  @override
+  List<Object?> get props => [
+    playerId,
+    questionId,
+    clientTimestampMicros,
+    clockOffsetMicros,
+    x,
+    y,
   ];
 }
 

@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **21**
+Quizmo-Schema-Version dieser Anleitung: **22**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 21,              // immer genau 21
+  "schemaVersion": 22,              // immer genau 22
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -278,6 +278,7 @@ Titel, Kategorien) sind reiner Text.
 | `estimation` | `correctValue` (Zahl), `zeroScale` (> 0), `unit`, optional `minAccepted` und `maxAccepted`, optional `toleranceOnly`, optional `valueFormat` | Schätzfrage. Punkte anteilig `max(0, 1 − |Antwort − Ziel| / |Ziel|)`; bei Ziel 0 ersetzt `zeroScale` den Nenner (sonst `1` lassen). Mit `minAccepted`/`maxAccepted` (immer beide, Ziel dazwischen, Grenzen zählen mit) gilt jede Antwort im Bereich als vollständig richtig. Im Pokerformat immer angeben, denn dort zahlt nur eine vollständig richtige Antwort aus. `"toleranceOnly": true` (braucht beide Grenzen) wertet nur richtig/falsch: im Bereich volle Punkte, außerhalb keine. Für Zeiten `"valueFormat": "minutesSeconds"` (mm:ss) oder `"hoursMinutesSeconds"` (h:mm:ss): Alle Zahlen (`correctValue`, Grenzen, `zeroScale`) stehen dann in **Sekunden**, z. B. 33:58 = `2038`; die Spieler geben die Zeit als mm:ss ein. Ohne Angabe sind es normale Zahlen. |
 | `trueFalse` | `correctAnswer` (`true`/`false`) | Wahr/Falsch. |
 | `location` | `target` (`{"latitude","longitude"}`), `targetLabel`, `fullPointsKm`, `zeroPointsKm`, `startCenter` (`{"latitude","longitude"}`), `startZoom` (1–18) | Ort auf der Karte: Die Spieler markieren auf einer Karte, wo der Ort liegt. Bis `fullPointsKm` volle Punkte, ab `zeroPointsKm` (> `fullPointsKm`, höchstens 20000) keine, dazwischen gleichmäßig weniger (Luftlinie). `targetLabel` ist der Name des Orts in der Lösung. Startausschnitt am besten die Weltkarte (`startCenter` 20/0, `startZoom` 1.5), damit er nichts verrät. Nicht im Snowflake-Format. Im Pokerformat zählt nur eine Markierung innerhalb von `fullPointsKm` als richtig. |
+| `imagePin` | `areas` (Liste `{"left","top","right","bottom","shape"}`), `falloff` | Ab Schema 22. Stelle auf einem Bild: Das **erste Bild** in `media` ist das Bild, auf dem die Spieler eine Stelle antippen. `areas` sind die Zielbereiche in Bildkoordinaten von 0 (links/oben) bis 1 (rechts/unten), `left` < `right`, `top` < `bottom`; `shape` ist `rectangle` oder `ellipse` (füllt den Rahmen). Mindestens ein Bereich. Innerhalb eines Bereichs volle Punkte; `falloff` (0–1, Anteil der Bildgröße) > 0 gibt Teilpunkte, die bis zu diesem Abstand zum nächsten Bereich auf 0 sinken; `0` = nur Treffer zählen. Nicht im Snowflake-Format. |
 
 ## 6. Medien
 
@@ -342,7 +343,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 21` steht ganz oben.
+- [ ] `"schemaVersion": 22` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -372,7 +373,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -544,6 +545,22 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
       "zeroPointsKm": 800,
       "startCenter": {"latitude": 20, "longitude": 0},
       "startZoom": 1.5
+    },
+    {
+      "type": "imagePin",
+      "id": "q-bild",
+      "prompt": "Wo ist die Sonne auf dem Bild?",
+      "timeLimitMs": 30000,
+      "softTimeLimit": false,
+      "category": "Bilder",
+      "adminNotes": "",
+      "media": [
+        {"type": "image", "caption": "", "hideDetails": false, "zoom": false, "asset": {"id": "6eac1db9594fa41f49be880b8dd3fa9d0a2c81361a6b2ee54896688adfb9fbbf", "mimeType": "image/svg+xml", "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgODAiPjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iODAiIGZpbGw9IiMxZTg4ZTUiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjQwIiByPSIyNCIgZmlsbD0iI2ZmZWIzYiIvPjwvc3ZnPg=="}}
+      ],
+      "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "areas": [{"left": 0.3, "top": 0.2, "right": 0.7, "bottom": 0.8, "shape": "ellipse"}],
+      "falloff": 0.1
     }
   ],
   "teams": [],
@@ -557,7 +574,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -627,7 +644,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -674,7 +691,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -718,7 +735,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

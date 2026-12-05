@@ -276,6 +276,38 @@ bool get _youtubeOpensBrowser =>
     (defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux);
 
+/// Loads [image] like every other medium of a question (session cache,
+/// preload, embedded data) and builds [builder] with the picture and its
+/// width-to-height ratio, e.g. to draw on top of it (`PinPicture`).
+class LoadedImage extends StatelessWidget {
+  const LoadedImage({
+    required this.image,
+    required this.builder,
+    this.baseUri,
+    super.key,
+  });
+
+  final ImageAttachment image;
+  final Uri? baseUri;
+  final Widget Function(BuildContext context, Widget picture, double ratio)
+  builder;
+
+  @override
+  Widget build(BuildContext context) => _LoadedMedia(
+    attachment: image,
+    baseUri: baseUri,
+    slot: 240,
+    builder: (loaded) {
+      final asset = loaded.asset!;
+      return builder(
+        context,
+        _AttachmentImage(asset: asset),
+        asset.aspectRatio ?? 4 / 3,
+      );
+    },
+  );
+}
+
 class _LoadedMedia extends StatefulWidget {
   const _LoadedMedia({
     required this.attachment,

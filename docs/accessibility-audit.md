@@ -30,6 +30,7 @@ Stand: Quizmo 1.6.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 12 | Jeopardy-Brett im Editor | Fragen werden per Ziehen zwischen Zellen getauscht. | Offen: eine Tastatur-Alternative („Verschieben nach …“) fehlt noch. Nur im Editor des Spielleiters relevant. |
 | 13 | TV | Reine Anzeige ohne Bedienung; Text ≥ 22 px, Lösungen mit Symbolen. | Kein Handlungsbedarf für Bedienung. Kontrast der Teamfarben auf dem TV nicht gemessen (offen). |
 | 14 | Kontraste | Material-3-Farbschema mit hellem und dunklem Modus; einzelne Akzentfarben (Teamfarben, Grün für „richtig“) wurden nicht gegen 4,5:1 gemessen. | Offen: Messung der Teamfarben-Palette. |
+| 15 | Stelle auf Bild (#99) | Antippen eines Punkts auf dem Bild ist eine reine Zeiger-Bedienung. | Umgesetzt: Rasterfeld-Auswahl (5 × 5, A1 = oben links) als Tastatur- und Screenreader-Weg; Markierungen tragen Name und Rasterfeld als Semantik; Zielbereiche haben Umriss und Füllung, nicht nur Farbe. Im Editor setzen Knöpfe und Schieberegler die Bereiche, Antippen ist optional. |
 
 ## Manuelle Prüfung (Checkliste)
 

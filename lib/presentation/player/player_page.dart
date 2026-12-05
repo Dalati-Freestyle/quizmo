@@ -26,6 +26,7 @@ import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
 import '../common/joker_texts.dart';
 import '../common/knockout_texts.dart';
+import '../common/pin_picture.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_logo.dart';
 import '../common/jeopardy_board_view.dart';
@@ -1010,6 +1011,36 @@ class _QuestionStage extends StatelessWidget {
           ),
         ),
       ),
+      ImagePinQuestion() => ImagePinQuestionView(
+        key: ValueKey(
+          '${question.id}-${state.game?.round.startedAtHostMicros}',
+        ),
+        team: team,
+        question: question,
+        baseUri: cubit.mediaBaseUri,
+        enabled: enabled,
+        submitted: submitted,
+        onChanged: (x, y) => cubit.updateDraft(
+          (id, timestamp, offset) => ImagePinAnswer(
+            playerId: id,
+            questionId: question.id,
+            clientTimestampMicros: timestamp,
+            clockOffsetMicros: offset,
+            x: x,
+            y: y,
+          ),
+        ),
+        onSubmit: (x, y) => cubit.submit(
+          (id, timestamp, offset) => ImagePinAnswer(
+            playerId: id,
+            questionId: question.id,
+            clientTimestampMicros: timestamp,
+            clockOffsetMicros: offset,
+            x: x,
+            y: y,
+          ),
+        ),
+      ),
       BuzzerQuestion() => BuzzerQuestionView(
         showButton: !buzzerDocked(state),
         enabled: state.isConnected && state.mayAnswerQuestion,
@@ -1109,7 +1140,7 @@ class _QuestionStage extends StatelessWidget {
               ],
               if (visible.question) ...[
                 QuestionMediaView(
-                  media: question.media,
+                  media: question.stageMedia,
                   baseUri: cubit.mediaBaseUri,
                   playback: MediaPlayback.onDevice(
                     state.game,
@@ -1130,6 +1161,13 @@ class _QuestionStage extends StatelessWidget {
                 else if (question case final LocationQuestion location
                     when state.game != null)
                   LocationResultView(game: state.game!, question: location)
+                else if (question case final ImagePinQuestion pin
+                    when state.game != null)
+                  ImagePinResultView(
+                    game: state.game!,
+                    question: pin,
+                    baseUri: cubit.mediaBaseUri,
+                  )
                 else if (question is! MultipleChoiceQuestion &&
                     question is! BuzzerQuestion)
                   RevealedSolution(
@@ -1639,9 +1677,9 @@ class _PokerWagerViewState extends State<PokerWagerView> {
             game: state.game!,
             highlightPlayerId: state.playerId,
           ),
-          if (question.media.isNotEmpty)
+          if (question.stageMedia.isNotEmpty)
             QuestionMediaView(
-              media: question.media,
+              media: question.stageMedia,
               baseUri: context.read<PlayerSessionCubit>().mediaBaseUri,
               playback: MediaPlayback.stopped,
             ),

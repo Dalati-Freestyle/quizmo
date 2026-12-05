@@ -732,6 +732,7 @@ class QuestionBankPanel extends StatelessWidget {
                         EstimationQuestion() => Icons.numbers,
                         TrueFalseQuestion() => Icons.rule,
                         LocationQuestion() => Icons.place_outlined,
+                        ImagePinQuestion() => Icons.ads_click,
                       },
                       size: 16,
                       color: theme.colorScheme.primary,
@@ -1473,7 +1474,7 @@ class LiveRoundPanel extends StatelessWidget {
                   questionSide: round.showsQuestionMedia,
                 ).question)
                   QuestionMediaView(
-                    media: question.media,
+                    media: question.stageMedia,
                     playback: MediaPlayback.onDevice(
                       game,
                       stopped: latestHintPlays(round),
@@ -1932,6 +1933,7 @@ class _QuestionContent extends StatelessWidget {
       ],
       ShortAnswerQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() ||
       BuzzerQuestion() => const [],

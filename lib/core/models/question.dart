@@ -5,6 +5,8 @@
 /// is a compile time guided refactor instead of a runtime surprise.
 library;
 
+import 'dart:math' as math;
+
 import 'package:equatable/equatable.dart';
 
 import '../engine/scoring_rules.dart';
@@ -124,6 +126,12 @@ sealed class Question extends Equatable {
   /// Whether answers of this kind can be compared through [uniquenessKey].
   bool get supportsUniqueness => false;
 
+  /// Media shown in the media area of players, TV and host. A kind whose
+  /// answer view shows one of [media] itself (the picture of an
+  /// [ImagePinQuestion]) leaves it out here. Serving and preloading always
+  /// use [media].
+  List<MediaAttachment> get stageMedia => media;
+
   /// Whether every participant is expected to answer. `false` when only
   /// those who win the floor answer (buzzer): there a format that punishes
   /// missing answers (knock-out) only counts the attempts that were made.
@@ -204,6 +212,7 @@ sealed class Question extends Equatable {
     'estimation' => EstimationQuestion.fromJson(json),
     'trueFalse' => TrueFalseQuestion.fromJson(json),
     'location' => LocationQuestion.fromJson(json),
+    ImagePinQuestion.type => ImagePinQuestion.fromJson(json),
     final unknown => throw JsonContractException(
       'Unknown question type "$unknown".',
     ),
@@ -1390,3 +1399,226 @@ List<String> optionErrors(List<AnswerOption> items) => [
       items.map((i) => i.id).toSet().length != items.length)
     'Elemente brauchen eindeutige IDs und Beschriftungen.',
 ];
+
+/// "B3": the cell of a 5 × 5 grid (columns A–E, rows 1–5) that holds the
+/// spot ([x], [y]) of a picture. Also the keyboard alternative of players.
+String pinSpotLabel(double x, double y) {
+  int cell(double v) => (v * 5).floor().clamp(0, 4);
+  return '${String.fromCharCode(65 + cell(x))}${cell(y) + 1}';
+}
+
+/// Shape of a target area on a picture.
+enum PinShape {
+  rectangle,
+  ellipse;
+
+  static PinShape fromName(String name) => values.firstWhere(
+    (shape) => shape.name == name,
+    orElse: () => throw JsonContractException('Unknown pin shape "$name".'),
+  );
+}
+
+/// A target area of an [ImagePinQuestion] in picture coordinates (0–1 from
+/// the left/top edge). An ellipse fills its bounds.
+final class PinArea extends Equatable {
+  const PinArea({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    this.shape = PinShape.rectangle,
+  });
+
+  factory PinArea.fromJson(JsonMap json) => PinArea(
+    left: readFiniteDouble(json, 'left'),
+    top: readFiniteDouble(json, 'top'),
+    right: readFiniteDouble(json, 'right'),
+    bottom: readFiniteDouble(json, 'bottom'),
+    shape: PinShape.fromName(json.readStringOrNull('shape') ?? 'rectangle'),
+  );
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+  final PinShape shape;
+
+  bool get isValid =>
+      [left, top, right, bottom].every((v) => v.isFinite && v >= 0 && v <= 1) &&
+      left < right &&
+      top < bottom;
+
+  double get centerX => (left + right) / 2;
+  double get centerY => (top + bottom) / 2;
+
+  /// Distance of ([x], [y]) to the area in picture coordinates; 0 inside.
+  double distanceTo(double x, double y) {
+    switch (shape) {
+      case PinShape.rectangle:
+        final dx = x < left ? left - x : (x > right ? x - right : 0.0);
+        final dy = y < top ? top - y : (y > bottom ? y - bottom : 0.0);
+        return math.sqrt(dx * dx + dy * dy);
+      case PinShape.ellipse:
+        final rx = (right - left) / 2;
+        final ry = (bottom - top) / 2;
+        final dx = x - centerX;
+        final dy = y - centerY;
+        final scaled = math.sqrt((dx / rx) * (dx / rx) + (dy / ry) * (dy / ry));
+        if (scaled <= 1) return 0;
+        // Distance to the rim along the line to the centre.
+        return math.sqrt(dx * dx + dy * dy) * (1 - 1 / scaled);
+    }
+  }
+
+  JsonMap toJson() => {
+    'left': left,
+    'top': top,
+    'right': right,
+    'bottom': bottom,
+    'shape': shape.name,
+  };
+
+  @override
+  List<Object?> get props => [left, top, right, bottom, shape];
+}
+
+/// "Stelle auf einem Bild markieren" (quiz schema 22, #99): players tap a
+/// spot on the picture, the first image of [media]. Inside one of the target
+/// [areas] the answer earns all points; with [falloff] above 0 the points
+/// fall linearly with the distance to the nearest area and reach 0 at
+/// [falloff] (a share of the picture size).
+final class ImagePinQuestion extends Question {
+  const ImagePinQuestion({
+    required super.id,
+    required super.prompt,
+    super.category,
+    super.timeLimit,
+    super.softTimeLimit,
+    super.scoringRule,
+    super.media,
+    super.solutionMedia,
+    super.adminNotes,
+    super.hints,
+    this.areas,
+    this.falloff = 0,
+  });
+
+  /// Wire tag of the kind.
+  static const String type = 'imagePin';
+
+  /// Target areas; `null` in guest snapshots until the reveal.
+  final List<PinArea>? areas;
+
+  /// Distance (share of the picture) at which the points reach 0; 0 = only
+  /// answers inside an area score.
+  final double falloff;
+
+  factory ImagePinQuestion.fromJson(JsonMap json) => ImagePinQuestion(
+    id: json.readString('id'),
+    prompt: json.readString('prompt'),
+    category: json.readStringOrNull('category'),
+    adminNotes: json.readStringOrNull('adminNotes') ?? '',
+    timeLimit: json.readDurationMs('timeLimitMs'),
+    softTimeLimit: json.readBool('softTimeLimit', orElse: false),
+    scoringRule: ScoringRule.fromJson(json.readObject('scoringRule')),
+    media: readMedia(json, 'media'),
+    solutionMedia: readMedia(json, 'solutionMedia'),
+    hints: readHints(json),
+    areas: json['areas'] == null
+        ? null
+        : json.readList('areas', PinArea.fromJson),
+    falloff: json['falloff'] == null ? 0 : readFiniteDouble(json, 'falloff'),
+  );
+
+  /// The picture players mark a spot on.
+  ImageAttachment? get picture =>
+      media.whereType<ImageAttachment>().firstOrNull;
+
+  @override
+  List<MediaAttachment> get stageMedia => [
+    for (final attachment in media)
+      if (!identical(attachment, picture)) attachment,
+  ];
+
+  /// Distance of [answer] to the nearest target area, if known.
+  double? distanceOf(AnswerSubmission answer) {
+    final targets = areas;
+    if (answer is! ImagePinAnswer || targets == null || targets.isEmpty) {
+      return null;
+    }
+    return targets
+        .map((area) => area.distanceTo(answer.x, answer.y))
+        .reduce(math.min);
+  }
+
+  @override
+  bool get hasSolution => areas != null;
+  @override
+  String get kindLabel => 'Stelle auf Bild';
+  @override
+  bool get supportsDrafts => true;
+  @override
+  bool accepts(AnswerSubmission answer) =>
+      answer is ImagePinAnswer && answer.isValid;
+  @override
+  double accuracy(AnswerSubmission answer) {
+    final distance = distanceOf(answer);
+    if (distance == null || !accepts(answer)) return 0;
+    if (distance <= 0) return 1;
+    if (falloff <= 0 || distance >= falloff) return 0;
+    return math.min(1 - distance / falloff, 0.999999);
+  }
+
+  @override
+  String get solutionLabel => switch (areas?.length) {
+    null || 0 => '',
+    1 => 'Markierter Bereich',
+    _ => 'Markierte Bereiche',
+  };
+  @override
+  List<String> get structureErrors => [
+    if (picture == null) 'Ein Bild als Medium der Frage hinzufügen.',
+    if (!falloff.isFinite || falloff < 0 || falloff > 1)
+      'Der Abstand für 0 Punkte muss zwischen 0 und 100 % liegen.',
+  ];
+  @override
+  List<String> get solutionErrors => [
+    if (areas == null || areas!.isEmpty)
+      'Mindestens einen Zielbereich auf dem Bild markieren.',
+    if (areas != null && areas!.any((area) => !area.isValid))
+      'Ungültiger Zielbereich.',
+  ];
+  @override
+  ImagePinQuestion redacted() => ImagePinQuestion(
+    id: id,
+    prompt: prompt,
+    category: category,
+    timeLimit: timeLimit,
+    softTimeLimit: softTimeLimit,
+    scoringRule: scoringRule,
+    media: media,
+    hints: concealedHints,
+    falloff: falloff,
+  );
+  @override
+  JsonMap toJson() => {
+    ...baseJson(type),
+    'areas': areas?.map((area) => area.toJson()).toList(growable: false),
+    'falloff': falloff,
+  };
+  @override
+  List<Object?> get props => [
+    id,
+    prompt,
+    category,
+    timeLimit,
+    softTimeLimit,
+    scoringRule,
+    media,
+    solutionMedia,
+    adminNotes,
+    hints,
+    areas,
+    falloff,
+  ];
+}

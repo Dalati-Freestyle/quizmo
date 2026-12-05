@@ -724,6 +724,7 @@ class SocketHub {
               OrderingAnswer() ||
               MatchingAnswer() ||
               LocationAnswer() ||
+              ImagePinAnswer() ||
               EstimationAnswer() ||
               TrueFalseAnswer():
             _engine.add(SubmitAnswerEvent(trusted));

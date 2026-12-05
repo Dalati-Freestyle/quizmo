@@ -169,6 +169,13 @@ TvInstruction? tvInstruction(InstructionTr tr, GameState game) {
               'Markier den Ort auf der Karte auf deinem Gerät.',
             ),
           ),
+          ImagePinQuestion() => (
+            icon: Icons.ads_click,
+            text: say(
+              'Markiert die Stelle auf dem Bild auf eurem Gerät.',
+              'Markier die Stelle auf dem Bild auf deinem Gerät.',
+            ),
+          ),
           BuzzerQuestion() => (
             icon: Icons.bolt,
             text: say(

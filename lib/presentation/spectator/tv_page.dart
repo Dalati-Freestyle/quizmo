@@ -30,6 +30,7 @@ import '../common/hint_views.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_texts.dart';
 import '../common/knockout_texts.dart';
+import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
@@ -1545,6 +1546,8 @@ class _QuestionStage extends StatelessWidget {
           OrderingQuestion() ||
           MatchingQuestion() => true,
           BuzzerQuestion() => round.buzzerQueue.isNotEmpty,
+          // The picture is the question: it is always on stage.
+          ImagePinQuestion() => true,
           ShortAnswerQuestion() ||
           LocationQuestion() ||
           EstimationQuestion() ||
@@ -1712,7 +1715,7 @@ class _QuestionStage extends StatelessWidget {
                                   key: ValueKey(
                                     'question-media-${question.id}',
                                   ),
-                                  media: question.media,
+                                  media: question.stageMedia,
                                   fill: true,
                                   playback: _playback(
                                     silent: latestHintPlays(round),
@@ -1776,6 +1779,14 @@ class _QuestionStage extends StatelessWidget {
                           chosenColor: Color(picker?.colorValue ?? 0xff1565c0),
                         ),
                       ),
+                    ImagePinQuestion() =>
+                      isRevealed
+                          ? ImagePinResultView(
+                              game: game,
+                              question: current,
+                              large: true,
+                            )
+                          : PinPicture(question: current),
                     LocationQuestion() when isRevealed => _ShrinkToFit(
                       minHeight: hasMedia ? 520 : _ShrinkToFit.defaultMinHeight,
                       child: LocationResultView(

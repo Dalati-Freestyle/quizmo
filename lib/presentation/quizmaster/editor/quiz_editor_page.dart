@@ -656,6 +656,7 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                   MatchingQuestion() => Icons.compare_arrows,
                   EstimationQuestion() => Icons.numbers,
                   LocationQuestion() => Icons.place_outlined,
+                  ImagePinQuestion() => Icons.ads_click,
                   TrueFalseQuestion() => Icons.rule,
                 }),
                 title: Text(

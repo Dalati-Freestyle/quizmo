@@ -147,7 +147,7 @@ _Essence _essenceOf(Question question) => switch (question) {
     correctOptions: {if (correctAnswer != null) correctAnswer ? 0 : 1},
     answers: [if (correctAnswer != null) correctAnswer ? 'Wahr' : 'Falsch'],
   ),
-  LocationQuestion() => _Essence(),
+  LocationQuestion() || ImagePinQuestion() => _Essence(),
 };
 
 /// [from] as a question of the kind of [kind] (any question of that kind,
@@ -329,6 +329,18 @@ QuestionConversion convertQuestion(
           }.contains(key),
         );
       if (withSolution) todo.add(_t('Gültigen Zielort angeben.'));
+    case ImagePinQuestion():
+      specific = {
+        'areas': withSolution ? const <Object?>[] : null,
+        'falloff': 0,
+      };
+      if (ImagePinQuestion(id: '', prompt: '', media: from.media).picture ==
+          null) {
+        todo.add(_t('Ein Bild als Medium der Frage hinzufügen.'));
+      }
+      if (withSolution) {
+        todo.add(_t('Mindestens einen Zielbereich auf dem Bild markieren.'));
+      }
   }
 
   // Losses of the old kind that the new one does not take over.
@@ -380,7 +392,8 @@ QuestionConversion convertQuestion(
             kind is BuzzerQuestion ||
             kind is EstimationQuestion ||
             kind is TrueFalseQuestion ||
-            kind is LocationQuestion,
+            kind is LocationQuestion ||
+            kind is ImagePinQuestion,
         'Elemente: {0}',
         [list(essence.items)],
       );
@@ -416,7 +429,8 @@ QuestionConversion convertQuestion(
             (kind is OrderingQuestion ||
                 kind is MatchingQuestion ||
                 kind is EstimationQuestion ||
-                kind is LocationQuestion),
+                kind is LocationQuestion ||
+                kind is ImagePinQuestion),
         'Die Lösung ({0})',
         [correctAnswer! ? 'Wahr' : 'Falsch'],
       );
@@ -425,6 +439,11 @@ QuestionConversion convertQuestion(
         targetLabel.isEmpty ? target?.label : targetLabel,
       ]);
       lose(true, 'Radien und Startausschnitt der Karte');
+    case ImagePinQuestion(:final areas, :final falloff):
+      lose(withSolution && (areas?.isNotEmpty ?? false), 'Zielbereiche: {0}', [
+        areas?.length,
+      ]);
+      lose(falloff > 0, 'Teilpunkte nach Abstand');
   }
 
   final base = from.toJson()

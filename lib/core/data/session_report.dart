@@ -610,6 +610,12 @@ String reportAnswerLabel(
       if (location.distanceOf(answer) case final km?)
         '${km.toStringAsFixed(3)} km',
   ].join(' '),
+  ImagePinAnswer(:final x, :final y) => [
+    '${x.toStringAsFixed(3)},${y.toStringAsFixed(3)}',
+    if (question case final ImagePinQuestion pin)
+      if (pin.distanceOf(answer) case final distance?)
+        distance.toStringAsFixed(3),
+  ].join(' '),
   TrueFalseAnswer(:final value) => value ? 'true' : 'false',
   MultipleChoiceAnswer(:final selectedOptionIds) => jsonEncode([
     for (final id in selectedOptionIds)

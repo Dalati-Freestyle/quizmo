@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **21**
+Quizmo schema version of this guide: **22**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 21,              // always exactly 21
+  "schemaVersion": 22,              // always exactly 22
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -275,6 +275,7 @@ To show a character such as `*` literally, write `\*`. All other fields
 | `estimation` | `correctValue` (number), `zeroScale` (> 0), `unit`, optional `minAccepted` and `maxAccepted`, optional `toleranceOnly`, optional `valueFormat` | Estimation. Proportional points `max(0, 1 − |answer − target| / |target|)`; with target 0, `zeroScale` replaces the denominator (otherwise leave it at `1`). With `minAccepted`/`maxAccepted` (always both, target in between, limits included) every answer in the range counts as fully correct. Always set them in the poker format, because only a fully correct answer pays out there. `"toleranceOnly": true` (needs both limits) only scores right/wrong: full points in the range, none outside. For times use `"valueFormat": "minutesSeconds"` (mm:ss) or `"hoursMinutesSeconds"` (h:mm:ss): all numbers (`correctValue`, limits, `zeroScale`) are then **seconds**, e.g. 33:58 = `2038`; players enter the time as mm:ss. Without it the values are plain numbers. |
 | `trueFalse` | `correctAnswer` (`true`/`false`) | True/false. |
 | `location` | `target` (`{"latitude","longitude"}`), `targetLabel`, `fullPointsKm`, `zeroPointsKm`, `startCenter` (`{"latitude","longitude"}`), `startZoom` (1–18) | Place on the map: players mark on a map where the place is. Full points up to `fullPointsKm`, none from `zeroPointsKm` (> `fullPointsKm`, at most 20000) on, evenly fewer in between (great-circle distance). `targetLabel` names the place in the solution. Best start with the world map (`startCenter` 20/0, `startZoom` 1.5) so the view tells nothing. Not in the snowflake format. In the poker format only a mark within `fullPointsKm` counts as correct. |
+| `imagePin` | `areas` (list of `{"left","top","right","bottom","shape"}`), `falloff` | Since schema 22. Spot on a picture: the **first image** in `media` is the picture players tap a spot on. `areas` are the target areas in picture coordinates from 0 (left/top) to 1 (right/bottom), `left` < `right`, `top` < `bottom`; `shape` is `rectangle` or `ellipse` (fills its bounds). At least one area. Inside an area full points; `falloff` (0–1, share of the picture size) > 0 gives partial points that fall to 0 at this distance to the nearest area; `0` = only hits count. Not in the snowflake format. |
 
 ## 6. Media
 
@@ -339,7 +340,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 21` is at the very top.
+- [ ] `"schemaVersion": 22` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -368,7 +369,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -540,6 +541,22 @@ The following files are valid and import unchanged.
       "zeroPointsKm": 800,
       "startCenter": {"latitude": 20, "longitude": 0},
       "startZoom": 1.5
+    },
+    {
+      "type": "imagePin",
+      "id": "q-bild",
+      "prompt": "Where is the sun in the picture?",
+      "timeLimitMs": 30000,
+      "softTimeLimit": false,
+      "category": "Pictures",
+      "adminNotes": "",
+      "media": [
+        {"type": "image", "caption": "", "hideDetails": false, "zoom": false, "asset": {"id": "6eac1db9594fa41f49be880b8dd3fa9d0a2c81361a6b2ee54896688adfb9fbbf", "mimeType": "image/svg+xml", "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgODAiPjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iODAiIGZpbGw9IiMxZTg4ZTUiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjQwIiByPSIyNCIgZmlsbD0iI2ZmZWIzYiIvPjwvc3ZnPg=="}}
+      ],
+      "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "areas": [{"left": 0.3, "top": 0.2, "right": 0.7, "bottom": 0.8, "shape": "ellipse"}],
+      "falloff": 0.1
     }
   ],
   "teams": [],
@@ -553,7 +570,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -623,7 +640,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -670,7 +687,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -714,7 +731,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 21,
+  "schemaVersion": 22,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

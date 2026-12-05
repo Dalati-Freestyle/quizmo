@@ -102,6 +102,14 @@ void main() {
                   latitude: q.target?.latitude ?? 0,
                   longitude: q.target?.longitude ?? 0,
                 ),
+                ImagePinQuestion() => ImagePinAnswer(
+                  playerId: id,
+                  questionId: q.id,
+                  clientTimestampMicros: timestamp,
+                  clockOffsetMicros: offset,
+                  x: 0.5,
+                  y: 0.5,
+                ),
                 OrderingQuestion() => OrderingAnswer(
                   playerId: id,
                   questionId: q.id,

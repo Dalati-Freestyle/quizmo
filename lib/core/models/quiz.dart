@@ -48,7 +48,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 21;
+  static const int currentSchemaVersion = 22;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -86,6 +86,7 @@ final class Quiz extends Equatable {
       19 => Quiz._fromJsonV19(json),
       20 => Quiz._fromJsonV20(json),
       21 => Quiz._fromJsonV21(json),
+      22 => Quiz._fromJsonV22(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -299,7 +300,19 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV21(json);
   }
 
+  /// Schema 21 has no picture questions; everything else is equal.
   factory Quiz._fromJsonV21(JsonMap json) {
+    for (final question in json.readList('questions', (q) => q)) {
+      if (question['type'] == ImagePinQuestion.type) {
+        throw const JsonContractException(
+          'Picture questions need schemaVersion 22.',
+        );
+      }
+    }
+    return Quiz._fromJsonV22(json);
+  }
+
+  factory Quiz._fromJsonV22(JsonMap json) {
     // Files written before formats existed have no entry: plain quiz.
     final format = switch (json.readObjectOrNull('format')) {
       final JsonMap value => QuizFormat.fromJson(value),
@@ -705,6 +718,7 @@ List<String> _questionValidationErrors(
     OrderingQuestion() ||
     MatchingQuestion() ||
     LocationQuestion() ||
+    ImagePinQuestion() ||
     EstimationQuestion() ||
     TrueFalseQuestion() => [
       ..._baseQuestionValidationErrors(

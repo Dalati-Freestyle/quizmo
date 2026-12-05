@@ -15,6 +15,7 @@ import 'hints_editor.dart';
 import 'media_editor.dart';
 import 'selection_dropdown.dart';
 import 'markdown_field.dart';
+import 'image_pin_question_fields.dart';
 import 'location_question_fields.dart';
 
 enum _ScoringRuleKind { fixed, speedBonus, firstBuzzer }
@@ -127,6 +128,16 @@ final List<QuestionTemplate> kQuestionTemplates = [
     icon: Icons.place_outlined,
     create: (id) =>
         LocationQuestion(id: id, timeLimit: Duration.zero, prompt: ''),
+  ),
+  QuestionTemplate(
+    label: 'Stelle auf Bild',
+    icon: Icons.ads_click,
+    create: (id) => ImagePinQuestion(
+      id: id,
+      timeLimit: Duration.zero,
+      prompt: '',
+      areas: const [],
+    ),
   ),
   QuestionTemplate(
     label: 'Fast buzzer',
@@ -457,6 +468,7 @@ class _QuestionFormState extends State<_QuestionForm> {
         OrderingQuestion() ||
         MatchingQuestion() ||
         LocationQuestion() ||
+        ImagePinQuestion() ||
         EstimationQuestion() ||
         TrueFalseQuestion() => '',
         BuzzerQuestion(:final expectedAnswer) => expectedAnswer ?? '',
@@ -471,6 +483,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => [],
     };
@@ -481,6 +494,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => null,
     };
@@ -494,6 +508,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => true,
       BuzzerQuestion(:final lockOutOnMiss) => lockOutOnMiss,
@@ -548,6 +563,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => false,
     };
@@ -667,6 +683,12 @@ class _QuestionFormState extends State<_QuestionForm> {
                 question: location,
                 onChanged: (fields) => _contentFields = fields,
               ),
+              final ImagePinQuestion pin => ImagePinQuestionFields(
+                question: pin,
+                media: _media,
+                showSolution: !widget.hidesSolution,
+                onChanged: (fields) => _contentFields = fields,
+              ),
               MultipleChoiceQuestion() => _multipleChoicePanel(),
               BuzzerQuestion() => _buzzerPanel(),
               ShortAnswerQuestion() ||
@@ -687,7 +709,8 @@ class _QuestionFormState extends State<_QuestionForm> {
             ),
             MediaEditor(
               media: _media,
-              onChanged: (media) => _media = media,
+              // The picture of a picture question comes from here.
+              onChanged: (media) => setState(() => _media = media),
               title: context.tr("Fragemedien"),
               hideDetailsByDefault: true,
             ),
@@ -1053,6 +1076,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => Question.fromJson({
         ...widget.question.toJson(),

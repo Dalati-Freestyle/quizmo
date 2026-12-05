@@ -295,6 +295,12 @@ String protocolAnswerLabel(AnswerSubmission answer, Question question) {
       if (question case final LocationQuestion location)
         if (location.distanceOf(answer) case final km?) formatDistance(km),
     ].join(' · '),
+    ImagePinAnswer(:final x, :final y) => [
+      pinSpotLabel(x, y),
+      if (question case final ImagePinQuestion pin)
+        if (pin.distanceOf(answer) case final distance?)
+          distance <= 0 ? 'Treffer' : '${(distance * 100).round()} %',
+    ].join(' · '),
     BuzzerPress() => 'Buzzer',
     VerbalAnswer() => 'Mündlich beantwortet',
   };

@@ -205,6 +205,8 @@ const englishMessages = <String, String>{
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "With manual grading, this tolerance only affects the recommendation. The host decides.",
   "Beim Start nach Updates suchen": "Check for updates on start",
   "Beitrittsanfragen": "Join requests",
+  "Bereich entfernen": "Remove area",
+  "Bereich {0} · {1}": "Area {0} · {1}",
   "Bericht kopieren": "Copy report",
   "Bericht kopiert.": "Report copied.",
   "Beschriftung (optional)": "Caption (optional)",
@@ -244,6 +246,7 @@ const englishMessages = <String, String>{
       "Board cleared — check the standings!",
   "Bot: {0}% · {1}–{2} ms": "Bot: {0}% · {1}–{2} ms",
   "Braun": "Brown",
+  "Breite": "Width",
   "Breitengrad": "Latitude",
   "Bring die Elemente auf deinem Gerät in die richtige Reihenfolge.":
       "Put the items in the right order on your device.",
@@ -373,6 +376,7 @@ const englishMessages = <String, String>{
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "The team whose turn it is can select a cell. Stars mark Daily Doubles — only you can see them.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "The team is already covered by a joker in this question.",
+  "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "The first image under “Question media” is the picture players mark on. Tap the picture to move the selected target area there (without a selection a new one is created).",
   "Datei zu groß (maximal 20 MiB). Größere Dateien lassen sich unter Einstellungen → Erweiterte Einstellungen erlauben.": "File too large (maximum 20 MiB). Larger files can be allowed under Settings → Advanced settings.",
   "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet.": "Files: no size limit (advanced settings). Maps and YouTube require internet.",
   "Dateien: maximal 20 MiB. Karten und YouTube benötigen Internet.":
@@ -603,6 +607,8 @@ const englishMessages = <String, String>{
   "Edit team": "Edit team",
   "Edit {0}": "Edit {0}",
   "Edit {0} question": "Edit {0} question",
+  "Ein Bild als Medium der Frage hinzufügen.":
+      "Add a picture as a medium of the question.",
   "Ein Druck loggt deine Antwort verbindlich ein.":
       "One press locks in your answer.",
   "Ein Druck sendet die Antwort für dein Team.":
@@ -659,6 +665,7 @@ const englishMessages = <String, String>{
   "Elemente – pro Zeile: links = rechts (die Zuordnung wird nicht gespeichert)":
       "Items — per line: left = right (the pairing is not stored)",
   "Elemente: {0}": "Items: {0}",
+  "Ellipse": "Ellipse",
   "Embedded server": "Embedded server",
   "Empfehlung: Fast richtig, vermutlich ein Tippfehler.":
       "Recommendation: Almost correct, probably a typo.",
@@ -877,6 +884,7 @@ const englishMessages = <String, String>{
   "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.":
       "At most every 30 seconds and not while answers are open.",
   "Höchstens vorladen": "Preload at most",
+  "Höhe": "Height",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Identity reassignment could not be saved. Ask the host to retry before continuing.",
   "If the LAN address times out, try:": "If the LAN address times out, try:",
   "Ihr habt noch {0} ♥ Leben.": "You have {0} ♥ lives left.",
@@ -1080,8 +1088,14 @@ const englishMessages = <String, String>{
   "Manuelle Bewertung": "Manual grading",
   "Markier den Ort auf der Karte auf deinem Gerät.":
       "Mark the place on the map on your device.",
+  "Markier die Stelle auf dem Bild auf deinem Gerät.":
+      "Mark the spot on the picture on your device.",
   "Markiert den Ort auf der Karte auf eurem Gerät.":
       "Mark the place on the map on your device.",
+  "Markiert die Stelle auf dem Bild auf eurem Gerät.":
+      "Mark the spot on the picture on your device.",
+  "Markierte Bereiche": "Marked areas",
+  "Markierter Bereich": "Marked area",
   "Markierung bestätigen": "Confirm marker",
   "Matching": "Matching",
   "Max. Bonus": "Max. bonus",
@@ -1118,6 +1132,8 @@ const englishMessages = <String, String>{
       "Enter at least one accepted answer.",
   "Mindestens eine richtige Antwort wÃ¤hlen.":
       "Select at least one correct answer.",
+  "Mindestens einen Zielbereich auf dem Bild markieren.":
+      "Mark at least one target area on the picture.",
   "Mindestens zwei Elemente angeben.": "Enter at least two items.",
   "Minimiert": "Minimised",
   "Minimum delay (ms)": "Minimum delay (ms)",
@@ -1251,6 +1267,8 @@ const englishMessages = <String, String>{
   "OPEN": "OPEN",
   "Obergrenze": "Upper limit",
   "Ocker": "Ochre",
+  "Oder Rasterfeld wählen (A1 = oben links)":
+      "Or pick a grid cell (A1 = top left)",
   "Offen": "Open",
   "Ohne Begründung anwenden": "Apply without reason",
   "Ohne Begründung zurücknehmen": "Undo without reason",
@@ -1366,6 +1384,8 @@ const englishMessages = <String, String>{
   "Punkte falsch": "Points when wrong",
   "Punkte korrigieren": "Adjust points",
   "Punkte nach Entfernung": "Points by distance",
+  "Punkte nur für Markierungen im Zielbereich.":
+      "Points only for marks inside a target area.",
   "Punkte richtig": "Points when correct",
   "Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.":
       "Points and chips are awarded only after your assessment and reveal.",
@@ -1428,6 +1448,7 @@ const englishMessages = <String, String>{
   "Reachable": "Reachable",
   "Rechte Elemente und Paare ergänzen.": "Add the right items and pairs.",
   "Rechte Elemente: {0}": "Right items: {0}",
+  "Rechteck": "Rectangle",
   "Recovered game resumed. Media stays paused.":
       "Recovered game resumed. Media stays paused.",
   "Recovery checksum failed. The saved game was not changed.":
@@ -1645,6 +1666,8 @@ const englishMessages = <String, String>{
   "Steal! Your team may answer now.": "Steal! Your team may answer now.",
   "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.":
       "Sudden death: all remaining teams missed at once, nobody went out.",
+  "Stelle auf Bild": "Spot on picture",
+  "Stelle auf dem Bild": "Spot on the picture",
   "Step +1 s": "Step +1 s",
   "Stop server": "Stop server",
   "Stummschalten": "Mute",
@@ -1716,6 +1739,8 @@ const englishMessages = <String, String>{
   "Technikcheck: Dieser TV ist verbunden.": "Tech check: this TV is connected.",
   "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.":
       "Tech check: tap the button so the host sees that your device works.",
+  "Teilpunkte bis Abstand": "Partial points up to",
+  "Teilpunkte nach Abstand": "Partial points by distance",
   "Teilweise richtig": "Partly correct",
   "Test participants": "Test participants",
   "Testen": "Test",
@@ -1810,6 +1835,8 @@ const englishMessages = <String, String>{
   "Tipp zurückgenommen.": "Hint taken back.",
   "Tipp {0}": "Hint {0}",
   "Tipp: {0}": "Hint: {0}",
+  "Tippe auf das Bild, um deine Markierung zu setzen.":
+      "Tap the picture to place your mark.",
   "Tippe auf die Karte, um deine Markierung zu setzen.":
       "Tap the map to place your marker.",
   "Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.":
@@ -1824,6 +1851,7 @@ const englishMessages = <String, String>{
   "Ton einschalten": "Sound on",
   "Too many code attempts. Wait one minute and reconnect.":
       "Too many code attempts. Wait one minute and reconnect.",
+  "Treffer": "Hit",
   "Tritt einem bestehenden Team bei oder erstelle dein eigenes.":
       "Join an existing team or create your own.",
   "Tritt einem bestehenden Team bei.": "Join an existing team.",
@@ -1900,6 +1928,7 @@ const englishMessages = <String, String>{
       "Video cannot be played on this device.",
   "Video konnte nicht geladen werden.": "Video could not be loaded.",
   "Volle Punkte bis (km)": "Full points up to (km)",
+  "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.": "Full points inside a target area, then fewer down to 0 points at a distance of {0} % of the picture size.",
   "Vollständige eindeutige Zuordnung angeben.":
       "Provide a complete, unique matching.",
   "Von": "By",
@@ -2032,6 +2061,8 @@ const englishMessages = <String, String>{
   "Zeitlimit": "Time limit",
   "Zeitlimits, Kategorie, Wertung, Medien und weitere Einstellungen für viele Fragen auf einmal setzen. Fragetext und Lösungen bleiben unverändert; jede Frage lässt sich danach weiter einzeln anpassen.": "Set time limits, category, scoring, media and further settings for many questions at once. Question texts and solutions stay unchanged; every question can still be adjusted on its own afterwards.",
   "Ziel": "Target",
+  "Zielbereich hinzufügen": "Add target area",
+  "Zielbereiche: {0}": "Target areas: {0}",
   "Zielort": "Target place",
   "Zielort: {0}": "Target place: {0}",
   "Zielzahl: {0}": "Target number: {0}",
@@ -2120,6 +2151,7 @@ const englishMessages = <String, String>{
   "von Hand durch die Spielleitung": "by hand by the host",
   "zeigen": "show",
   "zählt": "counts",
+  "{0} % daneben": "{0} % off",
   "{0} / {1} Antworten": "{0} / {1} answers",
   "{0} / {1} Teams": "{0} / {1} teams",
   "{0} Beitrittsanfragen": "{0} join requests",
@@ -2443,6 +2475,8 @@ const germanMessages = <String, String>{
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.",
   "Beim Start nach Updates suchen": "Beim Start nach Updates suchen",
   "Beitrittsanfragen": "Beitrittsanfragen",
+  "Bereich entfernen": "Bereich entfernen",
+  "Bereich {0} · {1}": "Bereich {0} · {1}",
   "Bericht kopieren": "Bericht kopieren",
   "Bericht kopiert.": "Bericht kopiert.",
   "Beschriftung (optional)": "Beschriftung (optional)",
@@ -2482,6 +2516,7 @@ const germanMessages = <String, String>{
       "Spielfeld abgeschlossen – schau in die Rangliste!",
   "Bot: {0}% · {1}–{2} ms": "Bot: {0}% · {1}–{2} ms",
   "Braun": "Braun",
+  "Breite": "Breite",
   "Breitengrad": "Breitengrad",
   "Bring die Elemente auf deinem Gerät in die richtige Reihenfolge.":
       "Bring die Elemente auf deinem Gerät in die richtige Reihenfolge.",
@@ -2610,6 +2645,7 @@ const germanMessages = <String, String>{
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "Das Team am Zug kann ein Feld auswählen. Sterne markieren Daily Doubles – nur du kannst sie sehen.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "Das Team ist in dieser Frage schon von einem Joker belegt.",
+  "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).",
   "Datei zu groß (maximal 20 MiB). Größere Dateien lassen sich unter Einstellungen → Erweiterte Einstellungen erlauben.": "Datei zu groß (maximal 20 MiB). Größere Dateien lassen sich unter Einstellungen → Erweiterte Einstellungen erlauben.",
   "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet.": "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet.",
   "Dateien: maximal 20 MiB. Karten und YouTube benötigen Internet.":
@@ -2839,6 +2875,8 @@ const germanMessages = <String, String>{
   "Edit team": "Team bearbeiten",
   "Edit {0}": "{0} bearbeiten",
   "Edit {0} question": "{0}-Frage bearbeiten",
+  "Ein Bild als Medium der Frage hinzufügen.":
+      "Ein Bild als Medium der Frage hinzufügen.",
   "Ein Druck loggt deine Antwort verbindlich ein.":
       "Ein Druck loggt deine Antwort verbindlich ein.",
   "Ein Druck sendet die Antwort für dein Team.":
@@ -2895,6 +2933,7 @@ const germanMessages = <String, String>{
   "Elemente – eines pro Zeile": "Elemente – eines pro Zeile",
   "Elemente – pro Zeile: links = rechts (die Zuordnung wird nicht gespeichert)": "Elemente – pro Zeile: links = rechts (die Zuordnung wird nicht gespeichert)",
   "Elemente: {0}": "Elemente: {0}",
+  "Ellipse": "Ellipse",
   "Embedded server": "Integrierter Server",
   "Empfehlung: Fast richtig, vermutlich ein Tippfehler.":
       "Empfehlung: Fast richtig, vermutlich ein Tippfehler.",
@@ -3117,6 +3156,7 @@ const germanMessages = <String, String>{
   "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.":
       "Höchstens alle 30 Sekunden und nicht, solange Antworten offen sind.",
   "Höchstens vorladen": "Höchstens vorladen",
+  "Höhe": "Höhe",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Die neue Zuordnung konnte nicht gesichert werden. Bitte den Host vor dem Fortsetzen um einen erneuten Versuch.",
   "If the LAN address times out, try:":
       "Wenn die LAN-Adresse nicht erreichbar ist, versuche Folgendes:",
@@ -3317,8 +3357,14 @@ const germanMessages = <String, String>{
   "Manuelle Bewertung": "Manuelle Bewertung",
   "Markier den Ort auf der Karte auf deinem Gerät.":
       "Markier den Ort auf der Karte auf deinem Gerät.",
+  "Markier die Stelle auf dem Bild auf deinem Gerät.":
+      "Markier die Stelle auf dem Bild auf deinem Gerät.",
   "Markiert den Ort auf der Karte auf eurem Gerät.":
       "Markiert den Ort auf der Karte auf eurem Gerät.",
+  "Markiert die Stelle auf dem Bild auf eurem Gerät.":
+      "Markiert die Stelle auf dem Bild auf eurem Gerät.",
+  "Markierte Bereiche": "Markierte Bereiche",
+  "Markierter Bereich": "Markierter Bereich",
   "Markierung bestätigen": "Markierung bestätigen",
   "Matching": "Zuordnung",
   "Max. Bonus": "Max. Bonus",
@@ -3354,6 +3400,8 @@ const germanMessages = <String, String>{
       "Mindestens eine akzeptierte Antwort angeben.",
   "Mindestens eine richtige Antwort wÃ¤hlen.":
       "Mindestens eine richtige Antwort wählen.",
+  "Mindestens einen Zielbereich auf dem Bild markieren.":
+      "Mindestens einen Zielbereich auf dem Bild markieren.",
   "Mindestens zwei Elemente angeben.": "Mindestens zwei Elemente angeben.",
   "Minimiert": "Minimiert",
   "Minimum delay (ms)": "Minimale Verzögerung (ms)",
@@ -3489,6 +3537,8 @@ const germanMessages = <String, String>{
   "OPEN": "OFFEN",
   "Obergrenze": "Obergrenze",
   "Ocker": "Ocker",
+  "Oder Rasterfeld wählen (A1 = oben links)":
+      "Oder Rasterfeld wählen (A1 = oben links)",
   "Offen": "Offen",
   "Ohne Begründung anwenden": "Ohne Begründung anwenden",
   "Ohne Begründung zurücknehmen": "Ohne Begründung zurücknehmen",
@@ -3605,6 +3655,8 @@ const germanMessages = <String, String>{
   "Punkte falsch": "Punkte falsch",
   "Punkte korrigieren": "Punkte korrigieren",
   "Punkte nach Entfernung": "Punkte nach Entfernung",
+  "Punkte nur für Markierungen im Zielbereich.":
+      "Punkte nur für Markierungen im Zielbereich.",
   "Punkte richtig": "Punkte richtig",
   "Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.": "Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.",
   "Punkten": "Punkten",
@@ -3670,6 +3722,7 @@ const germanMessages = <String, String>{
   "Reachable": "Erreichbar",
   "Rechte Elemente und Paare ergänzen.": "Rechte Elemente und Paare ergänzen.",
   "Rechte Elemente: {0}": "Rechte Elemente: {0}",
+  "Rechteck": "Rechteck",
   "Recovered game resumed. Media stays paused.":
       "Wiederhergestelltes Spiel fortgesetzt. Medien bleiben pausiert.",
   "Recovery checksum failed. The saved game was not changed.": "Die Prüfsumme des Spielstands stimmt nicht. Der gespeicherte Stand wurde nicht verändert.",
@@ -3883,6 +3936,8 @@ const germanMessages = <String, String>{
   "Steal! Your team may answer now.":
       "Abstauben! Dein Team darf jetzt antworten.",
   "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.": "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.",
+  "Stelle auf Bild": "Stelle auf Bild",
+  "Stelle auf dem Bild": "Stelle auf dem Bild",
   "Step +1 s": "Schritt +1 s",
   "Stop server": "Server stoppen",
   "Stummschalten": "Stummschalten",
@@ -3955,6 +4010,8 @@ const germanMessages = <String, String>{
   "Technikcheck: Dieser TV ist verbunden.":
       "Technikcheck: Dieser TV ist verbunden.",
   "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.": "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.",
+  "Teilpunkte bis Abstand": "Teilpunkte bis Abstand",
+  "Teilpunkte nach Abstand": "Teilpunkte nach Abstand",
   "Teilweise richtig": "Teilweise richtig",
   "Test participants": "Testteilnehmer",
   "Testen": "Testen",
@@ -4045,6 +4102,8 @@ const germanMessages = <String, String>{
   "Tipp zurückgenommen.": "Tipp zurückgenommen.",
   "Tipp {0}": "Tipp {0}",
   "Tipp: {0}": "Tipp: {0}",
+  "Tippe auf das Bild, um deine Markierung zu setzen.":
+      "Tippe auf das Bild, um deine Markierung zu setzen.",
   "Tippe auf die Karte, um deine Markierung zu setzen.":
       "Tippe auf die Karte, um deine Markierung zu setzen.",
   "Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.": "Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.",
@@ -4058,6 +4117,7 @@ const germanMessages = <String, String>{
   "Ton einschalten": "Ton einschalten",
   "Too many code attempts. Wait one minute and reconnect.":
       "Zu viele Codeversuche. Bitte eine Minute warten und erneut verbinden.",
+  "Treffer": "Treffer",
   "Tritt einem bestehenden Team bei oder erstelle dein eigenes.":
       "Tritt einem bestehenden Team bei oder erstelle dein eigenes.",
   "Tritt einem bestehenden Team bei.": "Tritt einem bestehenden Team bei.",
@@ -4138,6 +4198,7 @@ const germanMessages = <String, String>{
       "Video kann auf diesem Gerät nicht abgespielt werden.",
   "Video konnte nicht geladen werden.": "Video konnte nicht geladen werden.",
   "Volle Punkte bis (km)": "Volle Punkte bis (km)",
+  "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.": "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.",
   "Vollständige eindeutige Zuordnung angeben.":
       "Vollständige eindeutige Zuordnung angeben.",
   "Von": "Von",
@@ -4270,6 +4331,8 @@ const germanMessages = <String, String>{
   "Zeitlimit": "Zeitlimit",
   "Zeitlimits, Kategorie, Wertung, Medien und weitere Einstellungen für viele Fragen auf einmal setzen. Fragetext und Lösungen bleiben unverändert; jede Frage lässt sich danach weiter einzeln anpassen.": "Zeitlimits, Kategorie, Wertung, Medien und weitere Einstellungen für viele Fragen auf einmal setzen. Fragetext und Lösungen bleiben unverändert; jede Frage lässt sich danach weiter einzeln anpassen.",
   "Ziel": "Ziel",
+  "Zielbereich hinzufügen": "Zielbereich hinzufügen",
+  "Zielbereiche: {0}": "Zielbereiche: {0}",
   "Zielort": "Zielort",
   "Zielort: {0}": "Zielort: {0}",
   "Zielzahl: {0}": "Zielzahl: {0}",
@@ -4358,6 +4421,7 @@ const germanMessages = <String, String>{
   "von Hand durch die Spielleitung": "von Hand durch die Spielleitung",
   "zeigen": "zeigen",
   "zählt": "zählt",
+  "{0} % daneben": "{0} % daneben",
   "{0} / {1} Antworten": "{0} / {1} Antworten",
   "{0} / {1} Teams": "{0} / {1} Teams",
   "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",

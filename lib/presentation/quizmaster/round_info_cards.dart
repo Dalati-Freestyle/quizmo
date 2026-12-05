@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../core/engine/quiz_engine_event.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
+import '../common/pin_picture.dart';
 import '../common/hint_views.dart';
 import '../common/question_media_view.dart';
 import '../common/question_result_view.dart';
@@ -287,6 +288,11 @@ class SolutionCard extends StatelessWidget {
                 if (question case final LocationQuestion location) ...[
                   const SizedBox(height: 8),
                   LocationResultView(game: game, question: location),
+                ],
+                // Likewise the target areas and every spot on the picture.
+                if (question case final ImagePinQuestion pin) ...[
+                  const SizedBox(height: 8),
+                  ImagePinResultView(game: game, question: pin),
                 ],
               ],
             ),

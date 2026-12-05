@@ -158,6 +158,14 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   result (`LocationResultView`); a tap only sets a marker, the button sends. The place search (`PlaceSearch`,
   Nominatim) runs in the editor only, on an explicit search, with nothing but the search words.
 
+### Picture questions (#99, schema 22)
+* `ImagePinQuestion`: the first `ImageAttachment` of `media` is the picture (`picture`); target `areas` (`PinArea`,
+  rectangle or ellipse in picture coordinates 0–1) are the solution and redacted; `falloff` gives partial points by
+  the distance to the nearest area. Answers are `ImagePinAnswer(x, y)`.
+* `Question.stageMedia` is what media areas show (players, TV, host); the picture is left out there because
+  `PinPicture` (`common/pin_picture.dart`) shows it with marks and areas. Serving, preloading and redaction keep using
+  `media`. Keyboard path: a 5 × 5 grid (`pinSpotLabel`, A1 = top left). Results: `ImagePinResultView`.
+
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
 the LAN address — no install, no second web server.

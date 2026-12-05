@@ -28,6 +28,7 @@ final class QuestionBulkEdit {
     this.hostEndsRound,
     this.fullPointsKm,
     this.zeroPointsKm,
+    this.pinFalloff,
   });
 
   /// New time limit; [Duration.zero] removes it.
@@ -67,6 +68,10 @@ final class QuestionBulkEdit {
   final double? fullPointsKm;
   final double? zeroPointsKm;
 
+  /// Picture questions: distance (share of the picture) at which the points
+  /// reach 0.
+  final double? pinFalloff;
+
   /// Whether the edit changes anything at all.
   bool get isEmpty => [
     timeLimit,
@@ -82,6 +87,7 @@ final class QuestionBulkEdit {
     hostEndsRound,
     fullPointsKm,
     zeroPointsKm,
+    pinFalloff,
   ].every((value) => value == null);
 
   /// Returns [question] with this edit applied.
@@ -103,6 +109,7 @@ final class QuestionBulkEdit {
         if (fullPointsKm != null) 'fullPointsKm': fullPointsKm,
         if (zeroPointsKm != null) 'zeroPointsKm': zeroPointsKm,
       },
+      ImagePinQuestion() => {if (pinFalloff != null) 'falloff': pinFalloff},
       MultipleChoiceQuestion() ||
       OrderingQuestion() ||
       MatchingQuestion() ||
