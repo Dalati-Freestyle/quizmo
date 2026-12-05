@@ -91,6 +91,15 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * The picking team answers first; with `allowSteal` a miss (or an unanswered question) restarts the question for the *other* teams (`JeopardyState.isStealRound`). The last answer of a team counts (see *Team answers*).
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 
+### Engine layout (#109)
+* `QuizEngineBloc` (`core/engine/quiz_engine_bloc.dart`) keeps only the constructor (event registration), fields,
+  public API and recovery. Its rules live in `part` files as private extensions on the bloc, one theme each:
+  `engine_round.dart` (start, answers, grading, end, reveal, reset), `engine_buzzer.dart`, `engine_drafts.dart`,
+  `engine_roster.dart` (lobby, teams, players, roster undo), `engine_corrections.dart`, `engine_jeopardy.dart`,
+  `engine_poker_jokers.dart` (betting, jokers, hints), `engine_scoring.dart` (`_publish`, scoring, report).
+  New formats or features get their own part file; no engine file grows beyond ~1,000 lines.
+  Static members of the bloc must be qualified (`QuizEngineBloc._x`) inside the extensions.
+
 ### Adding Scoring Rules / Team Modes
 * Implement rules inside `lib/core/engine/scoring_rules.dart`.
 * Always write unit tests under `test/core/engine/` for any new scoring rule or team aggregation logic before connecting it to UI components.
