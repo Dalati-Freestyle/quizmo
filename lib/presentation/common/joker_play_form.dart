@@ -101,7 +101,10 @@ class _JokerPlayFormState extends State<JokerPlayForm> {
                   CreditJoker() => teamId != null && hasChips(teamId),
                   ForcedStakeJoker(:final cost) =>
                     teamId != null && (poker?.chips[teamId] ?? 0) >= cost,
-                  DoublePointsJoker() || ReduceOptionsJoker() =>
+                  DoublePointsJoker() ||
+                  ReduceOptionsJoker() ||
+                  ExtraTimeJoker() ||
+                  AudienceJoker() =>
                     teamId != null &&
                         game.answeringJokerProblem(joker, teamId) == null,
                 };

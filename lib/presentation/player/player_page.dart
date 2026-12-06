@@ -491,6 +491,7 @@ class _GameBoard extends StatelessWidget {
                         hostNowMicros: context
                             .read<PlayerSessionCubit>()
                             .hostNowMicros,
+                        teamId: state.me?.teamId,
                       ),
                     ),
                 ],
@@ -1291,6 +1292,9 @@ class _QuestionStage extends StatelessWidget {
                   Text(line, style: theme.textTheme.bodyMedium),
               for (final line in jokerPlayLines(context, state.game!))
                 Text(line, style: theme.textTheme.titleSmall),
+              // The audience of the own team's joker (only this team gets it).
+              if (state.game?.jokers?.audienceFor(teamId) case final audience?)
+                AudienceView(audience: audience),
               if (state.roundStatus.acceptsInput &&
                   teamId != null &&
                   state.game?.jokers != null)

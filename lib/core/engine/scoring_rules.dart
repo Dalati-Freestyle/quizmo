@@ -355,7 +355,11 @@ int pokerSettlement({
   return switch (covering) {
     CreditJoker(:final maxLoss) => wager - (maxLoss < wager ? maxLoss : wager),
     ForcedStakeJoker(:final lossFactor) => -wager * (lossFactor - 1),
-    DoublePointsJoker() || ReduceOptionsJoker() || null => payout,
+    DoublePointsJoker() ||
+    ReduceOptionsJoker() ||
+    ExtraTimeJoker() ||
+    AudienceJoker() ||
+    null => payout,
   };
 }
 

@@ -50,9 +50,12 @@ extension _ScoringRules on QuizEngineBloc {
         !round.hasSoftTimer &&
         round.status.acceptsInput &&
         !(game.poker?.betting ?? false)) {
+      // A team with extra time (joker) keeps the round open; the others
+      // are refused at their own limit.
       final remaining =
           round.timerStartedAtHostMicros! +
-          question.timeLimit.inMicroseconds -
+          question.timeLimit.inMicroseconds +
+          (game.jokers?.maxExtraTime.inMicroseconds ?? 0) -
           _now();
       _roundTimer = _createTimer(
         Duration(microseconds: remaining < 0 ? 0 : remaining),
@@ -253,7 +256,12 @@ extension _ScoringRules on QuizEngineBloc {
     if (question.hasTimeLimit &&
         !round.hasSoftTimer &&
         !(state.game.poker?.betting ?? false) &&
-        round.timerElapsedAt(_now()) >= question.timeLimit) {
+        round.timerElapsedAt(_now()) >=
+            question.timeLimit +
+                (state.game.jokers?.extraTimeFor(
+                      state.game.players[playerId]?.teamId,
+                    ) ??
+                    Duration.zero)) {
       return 'Zeit abgelaufen. Antworten sind geschlossen.';
     }
     if (state.game.players[playerId]?.isConnected != true) {

@@ -884,6 +884,14 @@ final class GameState extends Equatable {
     return switch (joker) {
       ReduceOptionsJoker() when !question.reducible =>
         'Diese Frage lässt sich nicht reduzieren.',
+      ExtraTimeJoker() when !question.hasTimeLimit || question.softTimeLimit =>
+        'Zusatzzeit geht nur bei Fragen mit festem Zeitlimit.',
+      ExtraTimeJoker()
+          when (round.timerStartedAtHostMicros == null ||
+              round.timerElapsedAt(hostTimeMicros) >= question.timeLimit) =>
+        'Die Zeit ist schon abgelaufen.',
+      AudienceJoker() when !question.supportsUniqueness =>
+        'Bei dieser Frage gibt es keine Verteilung der Antworten.',
       _ => null,
     };
   }

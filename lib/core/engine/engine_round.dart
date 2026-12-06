@@ -252,7 +252,9 @@ extension _RoundRules on QuizEngineBloc {
     final question = round.question!;
     if (!question.hasTimeLimit || round.hasSoftTimer) return end;
     final limit =
-        round.timerStartedAtHostMicros! + question.timeLimit.inMicroseconds;
+        round.timerStartedAtHostMicros! +
+        question.timeLimit.inMicroseconds +
+        (state.game.jokers?.maxExtraTime.inMicroseconds ?? 0);
     return limit < end ? limit : end;
   }
 

@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **24**
+Quizmo-Schema-Version dieser Anleitung: **25**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 24,              // immer genau 24
+  "schemaVersion": 25,              // immer genau 25
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -150,6 +150,8 @@ noch nicht geantwortet hat):
 | Angriffs-Joker (Zwangseinsatz) | `{"type": "forcedStake", "usesPerTeam": 1, "stake": 3, "cost": 2, "lossFactor": 2}` | Zwingt ein anderes Team, `stake` Chips zu setzen (all-in, wenn es weniger hat). Richtig = übliche Auszahlung, falsch = `lossFactor` × Einsatz weg. Kostet den Angreifer `cost` Chips. |
 | Doppelte Punkte | `{"type": "doublePoints", "usesPerTeam": 1, "doublePenalty": false}` | Die Punkte des Teams für diese Frage zählen doppelt; mit `doublePenalty: true` auch Abzüge. Nicht bei einem Daily Double. |
 | Antworten reduzieren | `{"type": "reduceOptions", "usesPerTeam": 1}` | Blendet für das eigene Team einen Teil der falschen Optionen aus (bei 1 richtigen und 3 falschen Optionen bleiben 2 übrig). Geht nur bei Multiple-Choice-Fragen mit mindestens zwei falschen Optionen. |
+| Zusatzzeit | `{"type": "extraTime", "usesPerTeam": 1, "seconds": 15}` | Ab Schema 25. Das eigene Team hat `seconds` (5–300) Sekunden länger Zeit, die anderen nicht. Nur bei Fragen mit festem Zeitlimit. Standard, Jeopardy, Knock-out. |
+| Publikumsjoker | `{"type": "audience", "usesPerTeam": 1}` | Ab Schema 25. Das eigene Team sieht, wie die anderen bisher geantwortet haben (ohne Namen). Nur bei `multipleChoice`, `trueFalse`, `ordering`, `matching`. Standard, Jeopardy, Knock-out. |
 
 Ist ein Joker dabei, der **vor dem Aufdecken** gespielt wird (`forcedStake`),
 beginnt jede Poker-Frage mit einer Kategorie-Phase: Spieler und TV sehen nur
@@ -360,7 +362,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 24` steht ganz oben.
+- [ ] `"schemaVersion": 25` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -390,7 +392,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -605,7 +607,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -675,7 +677,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -722,7 +724,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -766,7 +768,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

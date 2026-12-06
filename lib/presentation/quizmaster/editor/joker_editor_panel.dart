@@ -117,6 +117,11 @@ class _JokerTile extends StatelessWidget {
                     doublePenalty: doublePenalty,
                   ),
                   ReduceOptionsJoker() => ReduceOptionsJoker(usesPerTeam: uses),
+                  ExtraTimeJoker(:final seconds) => ExtraTimeJoker(
+                    usesPerTeam: uses,
+                    seconds: seconds,
+                  ),
+                  AudienceJoker() => AudienceJoker(usesPerTeam: uses),
                 }),
               ),
               ...switch (joker) {
@@ -194,7 +199,17 @@ class _JokerTile extends StatelessWidget {
                     ),
                   ),
                 ],
-                ReduceOptionsJoker() => const <Widget>[],
+                ReduceOptionsJoker() || AudienceJoker() => const <Widget>[],
+                ExtraTimeJoker(:final usesPerTeam, :final seconds) => [
+                  _NumberField(
+                    fieldKey: '${joker.id}-seconds',
+                    label: context.tr("Zusätzliche Sekunden"),
+                    value: seconds,
+                    onChanged: (value) => onSet(
+                      ExtraTimeJoker(usesPerTeam: usesPerTeam, seconds: value),
+                    ),
+                  ),
+                ],
               },
             ],
           ),

@@ -2010,5 +2010,16 @@
   "Mach ein Foto und gib es auf deinem Gerät ab.": "Mach ein Foto und gib es auf deinem Gerät ab.",
   "Bild": "Bild",
   "Abstimmung läuft: {0} Stimme(n)": "Abstimmung läuft: {0} Stimme(n)",
-  "Abstimmung der Spielenden": "Abstimmung der Spielenden"
+  "Abstimmung der Spielenden": "Abstimmung der Spielenden",
+  "Zusatzzeit": "Zusatzzeit",
+  "Publikumsjoker": "Publikumsjoker",
+  "Vor der Antwort spielen: Euer Team hat {0} Sekunden länger Zeit, die anderen nicht. Nur bei Fragen mit festem Zeitlimit.": "Vor der Antwort spielen: Euer Team hat {0} Sekunden länger Zeit, die anderen nicht. Nur bei Fragen mit festem Zeitlimit.",
+  "Vor der Antwort spielen: Euer Team sieht, wie die anderen bisher geantwortet haben (ohne Namen). Nur bei Fragen mit festen Antworten (Auswahl, Wahr/Falsch, Reihenfolge, Zuordnung).": "Vor der Antwort spielen: Euer Team sieht, wie die anderen bisher geantwortet haben (ohne Namen). Nur bei Fragen mit festen Antworten (Auswahl, Wahr/Falsch, Reihenfolge, Zuordnung).",
+  "{0} spielt Zusatzzeit: {1} s länger.": "{0} spielt Zusatzzeit: {1} s länger.",
+  "{0} fragt das Publikum.": "{0} fragt das Publikum.",
+  "Zusätzliche Sekunden": "Zusätzliche Sekunden",
+  "Publikum ({0} Antworten)": "Publikum ({0} Antworten)",
+  "Zusatzzeit geht nur bei Fragen mit festem Zeitlimit.": "Zusatzzeit geht nur bei Fragen mit festem Zeitlimit.",
+  "Die Zeit ist schon abgelaufen.": "Die Zeit ist schon abgelaufen.",
+  "Bei dieser Frage gibt es keine Verteilung der Antworten.": "Bei dieser Frage gibt es keine Verteilung der Antworten."
 }

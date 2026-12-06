@@ -418,7 +418,10 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     if (jokers.any(
       (joker) => switch (joker) {
         CreditJoker() || ForcedStakeJoker() => pokerStartingChips == null,
-        DoublePointsJoker() || ReduceOptionsJoker() =>
+        DoublePointsJoker() ||
+        ReduceOptionsJoker() ||
+        ExtraTimeJoker() ||
+        AudienceJoker() =>
           pokerStartingChips != null || snowflakeScoring != null,
       },
     )) {
@@ -507,7 +510,8 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       }
       final end =
           round.timerStartedAtHostMicros! +
-          round.question!.timeLimit.inMicroseconds;
+          round.question!.timeLimit.inMicroseconds +
+          (game.jokers?.maxExtraTime.inMicroseconds ?? 0);
       if (_waitsForDrafts(game, end, event, emit)) return;
       _expire(_settleDrafts(game, end), emit);
     });

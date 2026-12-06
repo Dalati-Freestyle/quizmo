@@ -2010,5 +2010,16 @@
   "Mach ein Foto und gib es auf deinem Gerät ab.": "Take a photo and hand it in on your device.",
   "Bild": "Picture",
   "Abstimmung läuft: {0} Stimme(n)": "Vote running: {0} vote(s)",
-  "Abstimmung der Spielenden": "Players' vote"
+  "Abstimmung der Spielenden": "Players' vote",
+  "Zusatzzeit": "Extra time",
+  "Publikumsjoker": "Ask the audience",
+  "Vor der Antwort spielen: Euer Team hat {0} Sekunden länger Zeit, die anderen nicht. Nur bei Fragen mit festem Zeitlimit.": "Play before answering: your team gets {0} seconds more, the others do not. Only for questions with a fixed time limit.",
+  "Vor der Antwort spielen: Euer Team sieht, wie die anderen bisher geantwortet haben (ohne Namen). Nur bei Fragen mit festen Antworten (Auswahl, Wahr/Falsch, Reihenfolge, Zuordnung).": "Play before answering: your team sees how the others answered so far (without names). Only for questions with fixed answers (choice, true/false, ordering, matching).",
+  "{0} spielt Zusatzzeit: {1} s länger.": "{0} plays extra time: {1} s longer.",
+  "{0} fragt das Publikum.": "{0} asks the audience.",
+  "Zusätzliche Sekunden": "Extra seconds",
+  "Publikum ({0} Antworten)": "Audience ({0} answers)",
+  "Zusatzzeit geht nur bei Fragen mit festem Zeitlimit.": "Extra time only works with a fixed time limit.",
+  "Die Zeit ist schon abgelaufen.": "The time is already up.",
+  "Bei dieser Frage gibt es keine Verteilung der Antworten.": "This question has no distribution of answers."
 }

@@ -461,6 +461,10 @@ the release pipeline does this automatically.
   Daily Double; `GameState.answeringJokerProblem` is the one rule (engine, host and player buttons). Which options
   disappear is the question's business (`Question.reducible` / `reducibleOptionIds` / `withoutOptions`); the hidden
   ids travel in `JokerPlay.hiddenOptionIds` and only to the playing team (`JokerState.forGuests`, `personalizedFor`).
+  `ExtraTimeJoker` (schema 25) extends the answer time of the playing team only: the round's timer runs to the
+  longest extra time (`JokerState.maxExtraTime`), every other team is refused at its own limit (`_rejectSubmission`,
+  drafts, `remainingAnswerTime(teamId:)`). `AudienceJoker` (schema 25) stores the anonymous distribution of the other
+  teams' answers so far in `JokerPlay.audience`, only for the playing team (like hidden options).
   The host plays and takes them back in `DashboardSection.extras` (`HostJokerControls`, shared with the poker section).
 * Category phase: with a joker that has `beforeReveal`, every poker question starts with
   `PokerState.questionHidden` (guest snapshots carry no question, only `PokerState.category`). Order:

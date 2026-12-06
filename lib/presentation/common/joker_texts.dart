@@ -16,6 +16,8 @@ const List<Joker> kJokerTemplates = [
   ForcedStakeJoker(),
   DoublePointsJoker(),
   ReduceOptionsJoker(),
+  ExtraTimeJoker(),
+  AudienceJoker(),
 ];
 
 /// Display name of [joker].
@@ -24,6 +26,8 @@ String jokerName(BuildContext context, Joker joker) => switch (joker) {
   ForcedStakeJoker() => context.tr("Angriffs-Joker (Zwangseinsatz)"),
   DoublePointsJoker() => context.tr("Doppelte Punkte"),
   ReduceOptionsJoker() => context.tr("Antworten reduzieren"),
+  ExtraTimeJoker() => context.tr("Zusatzzeit"),
+  AudienceJoker() => context.tr("Publikumsjoker"),
 };
 
 /// Icon of [joker].
@@ -32,6 +36,8 @@ IconData jokerIcon(Joker joker) => switch (joker) {
   ForcedStakeJoker() => Icons.flash_on_outlined,
   DoublePointsJoker() => Icons.exposure_plus_2,
   ReduceOptionsJoker() => Icons.filter_alt_outlined,
+  ExtraTimeJoker() => Icons.more_time,
+  AudienceJoker() => Icons.groups_outlined,
 };
 
 /// One-sentence rule of [joker] with its configured numbers.
@@ -51,6 +57,13 @@ String jokerRule(BuildContext context, Joker joker) => switch (joker) {
   ),
   ReduceOptionsJoker() => context.tr(
     "Vor der Antwort spielen: Für euer Team verschwindet ein Teil der falschen Antworten. Nur bei Multiple-Choice-Fragen mit einer richtigen Antwort und mindestens drei Optionen.",
+  ),
+  ExtraTimeJoker(:final seconds) => context.tr(
+    "Vor der Antwort spielen: Euer Team hat {0} Sekunden länger Zeit, die anderen nicht. Nur bei Fragen mit festem Zeitlimit.",
+    [seconds],
+  ),
+  AudienceJoker() => context.tr(
+    "Vor der Antwort spielen: Euer Team sieht, wie die anderen bisher geantwortet haben (ohne Namen). Nur bei Fragen mit festen Antworten (Auswahl, Wahr/Falsch, Reihenfolge, Zuordnung).",
   ),
 };
 
@@ -85,6 +98,65 @@ List<String> jokerPlayLines(BuildContext context, GameState game) {
             "{0} spielt Antworten reduzieren.",
             [team(play.teamId)],
           ),
+          ExtraTimeJoker(:final seconds) => context.tr(
+            "{0} spielt Zusatzzeit: {1} s länger.",
+            [team(play.teamId), seconds],
+          ),
+          AudienceJoker() => context.tr("{0} fragt das Publikum.", [
+            team(play.teamId),
+          ]),
         },
   ];
+}
+
+/// The answers of the others so far, for the team that asked the audience.
+class AudienceView extends StatelessWidget {
+  const AudienceView({required this.audience, super.key});
+
+  final Map<String, int> audience;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = audience.values.fold(0, (a, b) => a + b);
+    final entries = audience.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.tr('Publikum ({0} Antworten)', [total]),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            for (final entry in entries)
+              if (total > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Expanded(flex: 2, child: Text(entry.key)),
+                      Expanded(
+                        flex: 3,
+                        child: LinearProgressIndicator(
+                          value: entry.value / total,
+                          semanticsLabel: entry.key,
+                          semanticsValue: '${entry.value}',
+                        ),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          ' ${(entry.value * 100 / total).round()} %',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
 }

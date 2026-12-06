@@ -133,7 +133,10 @@ extension _PokerJokerHintRules on QuizEngineBloc {
       );
     }
     switch (joker) {
-      case DoublePointsJoker() || ReduceOptionsJoker():
+      case DoublePointsJoker() ||
+          ReduceOptionsJoker() ||
+          ExtraTimeJoker() ||
+          AudienceJoker():
         if (game.answeringJokerProblem(joker, teamId) case final problem?) {
           return reject(problem);
         }
@@ -145,6 +148,9 @@ extension _PokerJokerHintRules on QuizEngineBloc {
                 JokerPlay(
                   jokerId: joker.id,
                   teamId: teamId,
+                  audience: joker is AudienceJoker
+                      ? _audienceOf(game, teamId)
+                      : const {},
                   hiddenOptionIds: joker is ReduceOptionsJoker
                       ? round.question!.reducibleOptionIds(
                               '${round.startedAtHostMicros}|$teamId',
@@ -208,6 +214,47 @@ extension _PokerJokerHintRules on QuizEngineBloc {
           ),
         );
     }
+  }
+
+  /// How the answers of the other teams given so far are distributed
+  /// (anonymous labels → counts), for an [AudienceJoker] of [teamId].
+  Map<String, int> _audienceOf(GameState game, String teamId) {
+    final round = game.round;
+    final question = round.question!;
+    final counts = <String, int>{};
+    for (final answer in round.answers.values) {
+      if (game.players[answer.playerId]?.teamId == teamId) continue;
+      if (question.uniquenessKey(answer) == null) continue;
+      final label = _audienceLabel(question, answer);
+      counts[label] = (counts[label] ?? 0) + 1;
+    }
+    // Shown even without answers yet, so the team knows the joker worked.
+    return counts.isEmpty ? {'–': 0} : counts;
+  }
+
+  String _audienceLabel(Question question, AnswerSubmission answer) {
+    String label(List<AnswerOption> items, String id) =>
+        items.where((item) => item.id == id).firstOrNull?.label ?? id;
+    return switch ((question, answer)) {
+      (
+        MultipleChoiceQuestion(:final options),
+        MultipleChoiceAnswer(:final selectedOptionIds),
+      ) =>
+        [for (final id in selectedOptionIds) label(options, id)].join(', '),
+      (_, TrueFalseAnswer(:final value)) => value ? 'Wahr' : 'Falsch',
+      (OrderingQuestion(:final items), OrderingAnswer(:final itemIds)) => [
+        for (final id in itemIds) label(items, id),
+      ].join(' → '),
+      (
+        MatchingQuestion(:final leftItems, :final rightItems),
+        MatchingAnswer(:final pairs),
+      ) =>
+        [
+          for (final entry in pairs.entries)
+            '${label(leftItems, entry.key)} → ${label(rightItems, entry.value)}',
+        ].join('; '),
+      _ => '?',
+    };
   }
 
   /// Whether new poker questions start with the category phase: only when

@@ -49,7 +49,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 24;
+  static const int currentSchemaVersion = 25;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -90,6 +90,7 @@ final class Quiz extends Equatable {
       22 => Quiz._fromJsonV22(json),
       23 => Quiz._fromJsonV23(json),
       24 => Quiz._fromJsonV24(json),
+      25 => Quiz._fromJsonV25(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -339,7 +340,22 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV24(json);
   }
 
+  /// Schema 24 has no extra time and audience jokers; everything else is
+  /// equal.
   factory Quiz._fromJsonV24(JsonMap json) {
+    if (json['jokers'] case final List<Object?> jokers) {
+      for (final joker in jokers) {
+        if (joker is Map && Joker.schema25Types.contains(joker['type'])) {
+          throw const JsonContractException(
+            'Extra time and audience jokers need schemaVersion 25.',
+          );
+        }
+      }
+    }
+    return Quiz._fromJsonV25(json);
+  }
+
+  factory Quiz._fromJsonV25(JsonMap json) {
     // Files written before formats existed have no entry: plain quiz.
     final format = switch (json.readObjectOrNull('format')) {
       final JsonMap value => QuizFormat.fromJson(value),

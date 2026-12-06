@@ -46,7 +46,12 @@ extension _DraftRules on QuizEngineBloc {
     final end = wait != null
         ? wait.endMicros
         : question.hasTimeLimit && !round.hasSoftTimer
-        ? round.timerStartedAtHostMicros! + question.timeLimit.inMicroseconds
+        ? round.timerStartedAtHostMicros! +
+              question.timeLimit.inMicroseconds +
+              (game.jokers
+                      ?.extraTimeFor(game.players[draft.playerId]?.teamId)
+                      .inMicroseconds ??
+                  0)
         : null;
     final time = draft.hostTimestampMicros;
     if ((wait == null && !round.status.acceptsInput) ||

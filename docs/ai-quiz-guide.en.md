@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **24**
+Quizmo schema version of this guide: **25**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 24,              // always exactly 24
+  "schemaVersion": 25,              // always exactly 25
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -147,6 +147,8 @@ it (1–99). A team can be covered by only one joker per question. `credit` and
 | Attack joker (forced stake) | `{"type": "forcedStake", "usesPerTeam": 1, "stake": 3, "cost": 2, "lossFactor": 2}` | Forces another team to bet `stake` chips (all-in if it has fewer). Correct = the usual payout, wrong = `lossFactor` × the stake lost. Costs the attacker `cost` chips. |
 | Double points | `{"type": "doublePoints", "usesPerTeam": 1, "doublePenalty": false}` | The team's points for this question count twice; with `doublePenalty: true` penalties too. Not on a Daily Double. |
 | Reduce options | `{"type": "reduceOptions", "usesPerTeam": 1}` | Hides part of the wrong options for the own team (with 1 correct and 3 wrong options, 2 remain). Only for multiple choice questions with at least two wrong options. |
+| Extra time | `{"type": "extraTime", "usesPerTeam": 1, "seconds": 15}` | Since schema 25. The own team gets `seconds` (5–300) more seconds, the others do not. Only for questions with a fixed time limit. Standard, Jeopardy, Knock-out. |
+| Audience | `{"type": "audience", "usesPerTeam": 1}` | Since schema 25. The own team sees how the others answered so far (without names). Only for `multipleChoice`, `trueFalse`, `ordering`, `matching`. Standard, Jeopardy, Knock-out. |
 
 With a joker that is played **before the reveal** (`forcedStake`), every poker
 question starts with a category phase: players and TV only see the question's
@@ -357,7 +359,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 24` is at the very top.
+- [ ] `"schemaVersion": 25` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -386,7 +388,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -601,7 +603,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -671,7 +673,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -718,7 +720,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -762,7 +764,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",
