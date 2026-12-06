@@ -120,6 +120,20 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Deleting a quiz moves it to the trash first (`QuizLibraryCubit.delete`, `restoreTrashed`, `purgeTrash`); a restored
   quiz whose id is taken gets a new one. `historyFor` uses an in-memory history for in-memory libraries (tests).
 
+### Editing together (#93)
+* Local first: the owner's editor shares the open quiz ("Gemeinsam bearbeiten", `CollabOwner`). The app serves it in
+  the LAN (`backend/collab/collab_server_io.dart`, port 8090, web editor + socket + media ranges), the browser opens a
+  room on its own internet relay (`CollabRelay`); the link (`?view=collab&collab=<token>`) ends with the session when
+  the owner stops or leaves the editor. Collaborators open the normal `QuizEditorPage` in the browser
+  (`CollabEditorPage`, deferred) with every right except ending the session; the owner's app saves (valid states
+  right away, one version when sharing ends).
+* `core/collab/`: `CollabSession` (authoritative quiz, locks per question with a 2-minute grace after a disconnect,
+  once-only change ids), `CollabOp` (`diffQuiz` / `applyOp`: replace, insert, remove, reorder, settings with the
+  `settingsHash` they started from), `CollabHub` (token, frames, chunked uploads, media), `CollabClient` (resends
+  unconfirmed changes, holds back states while own changes are under way). A question opened in the editor is locked
+  (`QuizEditorCubit.beginQuestionEdit`); refusals are shown, never silently overwritten. Quiz files are unchanged.
+  Simultaneous typing in the same field (CRDT) is not implemented.
+
 ### Quiz file versions and compatibility
 * Every change to the quiz model MUST increase the integer `schemaVersion`, including additions or changes to question types, related data types, scoring, media, format rules, serialized fields, or the meaning of saved values. Pure UI changes or error handling that do not change quiz content or its interpretation do not require a schema bump.
 * Every exported quiz file MUST include its explicit integer `schemaVersion`. Select the matching importer at the deserialization boundary; never guess a version when it is missing or silently truncate a fractional version.

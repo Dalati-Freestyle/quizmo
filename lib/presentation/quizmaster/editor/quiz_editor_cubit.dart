@@ -1,12 +1,15 @@
 /// State management for editing one quiz definition.
 library;
 
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/data/quiz_history.dart';
 import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
+import 'editor_link.dart';
 
 /// Snapshot of the quiz editor.
 final class QuizEditorState extends Equatable {
@@ -17,7 +20,11 @@ final class QuizEditorState extends Equatable {
     this.error,
     this.canUndo = false,
     this.canRedo = false,
+    this.lockedBy = const {},
   });
+
+  /// Questions somebody else edits right now (#93): id → name.
+  final Map<String, String> lockedBy;
 
   /// Whether a change can be taken back or restored (#108).
   final bool canUndo;
@@ -40,7 +47,9 @@ final class QuizEditorState extends Equatable {
     bool clearError = false,
     bool? canUndo,
     bool? canRedo,
+    Map<String, String>? lockedBy,
   }) => QuizEditorState(
+    lockedBy: lockedBy ?? this.lockedBy,
     draft: draft ?? this.draft,
     isSaving: isSaving ?? this.isSaving,
     error: clearError ? null : error ?? this.error,
@@ -49,7 +58,14 @@ final class QuizEditorState extends Equatable {
   );
 
   @override
-  List<Object?> get props => [draft, isSaving, error, canUndo, canRedo];
+  List<Object?> get props => [
+    draft,
+    isSaving,
+    error,
+    canUndo,
+    canRedo,
+    lockedBy,
+  ];
 }
 
 /// Edits and saves a quiz without exposing persistence to widgets.
@@ -60,10 +76,59 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     required Quiz quiz,
     DateTime Function()? now,
     QuizHistoryRepository? history,
+    EditorLink? link,
   }) : _repository = repository,
        history = history ?? QuizHistoryRepository.memory(),
        _now = now ?? DateTime.now,
-       super(QuizEditorState(draft: quiz));
+       super(QuizEditorState(draft: quiz)) {
+    if (link != null) attachLink(link);
+  }
+
+  /// Connects (or with `null` disconnects) a shared editing session (#93).
+  void attachLink(EditorLink? link) {
+    for (final subscription in _linkSubscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _linkSubscriptions.clear();
+    this.link = link;
+    if (link == null) {
+      if (!isClosed) emit(state.copyWith(lockedBy: const {}));
+      return;
+    }
+    _linkSubscriptions.add(
+      link.remoteDrafts.listen((quiz) {
+        if (isClosed || quiz == state.draft) return;
+        // Undo would revert the others' work: start afresh.
+        _undo.clear();
+        _redo.clear();
+        emit(state.copyWith(draft: quiz, canUndo: false, canRedo: false));
+      }),
+    );
+    _linkSubscriptions.add(
+      link.lockHolders.listen((locks) {
+        if (!isClosed) emit(state.copyWith(lockedBy: locks));
+      }),
+    );
+  }
+
+  /// Shared editing session (#93), if any.
+  EditorLink? link;
+  final List<StreamSubscription<Object?>> _linkSubscriptions = [];
+
+  /// Asks to edit question [id] in a shared session: `null` when granted,
+  /// else who edits it now.
+  Future<String?> beginQuestionEdit(String id) async =>
+      link == null ? null : await link!.lockQuestion(id);
+
+  void endQuestionEdit(String id) => link?.unlockQuestion(id);
+
+  @override
+  Future<void> close() async {
+    for (final subscription in _linkSubscriptions) {
+      await subscription.cancel();
+    }
+    return super.close();
+  }
 
   final QuizRepository _repository;
   final DateTime Function() _now;
@@ -86,6 +151,7 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
   /// Takes the last change back.
   void undo() {
     if (_undo.isEmpty) return;
+    final before = state.draft;
     _redo.add(state.draft);
     _lastKind = null;
     emit(
@@ -96,11 +162,13 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
         clearError: true,
       ),
     );
+    link?.draftChanged(before, state.draft);
   }
 
   /// Restores the last change that was taken back.
   void redo() {
     if (_redo.isEmpty) return;
+    final before = state.draft;
     _undo.add(state.draft);
     _lastKind = null;
     emit(
@@ -111,6 +179,7 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
         clearError: true,
       ),
     );
+    link?.draftChanged(before, state.draft);
   }
 
   /// Replaces the whole draft (e.g. with a restored version, #108); it can be
@@ -565,6 +634,8 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
 
   /// Validates and stores the current draft, returning the saved quiz on success.
   Future<Quiz?> save() async {
+    // A collaborator's changes are saved by the owner's app (#93).
+    if (link?.isRemote ?? false) return state.draft;
     emit(state.copyWith(isSaving: true, clearError: true));
     final savedQuiz = state.draft.copyWith(updatedAt: _now().toUtc());
     try {
@@ -630,7 +701,9 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     _redo.clear();
     _lastKind = kind;
     _lastChangeAt = now;
+    final before = state.draft;
     _emitDraft(draft);
+    link?.draftChanged(before, state.draft);
   }
 
   void _emitDraft(Quiz draft) => emit(

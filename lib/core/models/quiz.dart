@@ -356,6 +356,15 @@ final class Quiz extends Equatable {
   }
 
   factory Quiz._fromJsonV25(JsonMap json) {
+    final quiz = Quiz.draftFromJson(json);
+    quiz.validate();
+    return quiz;
+  }
+
+  /// A quiz of the current schema without validation: an editor draft that
+  /// may still be incomplete (shared editing, #93). Files go through
+  /// [Quiz.fromJson].
+  factory Quiz.draftFromJson(JsonMap json) {
     // Files written before formats existed have no entry: plain quiz.
     final format = switch (json.readObjectOrNull('format')) {
       final JsonMap value => QuizFormat.fromJson(value),
@@ -390,7 +399,6 @@ final class Quiz extends Equatable {
         isUtc: true,
       ),
     );
-    quiz.validate();
     return quiz;
   }
 

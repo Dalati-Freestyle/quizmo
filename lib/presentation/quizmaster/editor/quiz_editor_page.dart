@@ -16,6 +16,8 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/data/quiz_history.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import 'collab_owner.dart';
+import 'editor_link.dart';
 import 'quiz_history_access.dart';
 import 'quiz_versions_dialog.dart';
 import 'jeopardy_board_editor.dart';
@@ -38,8 +40,12 @@ class QuizEditorPage extends StatelessWidget {
     required this.repository,
     required this.quiz,
     required this.createId,
+    this.link,
     super.key,
   });
+
+  /// A collaborator's connection to the owner's session (#93).
+  final EditorLink? link;
 
   /// Persistent local library receiving the saved quiz.
   final QuizRepository repository;
@@ -56,15 +62,17 @@ class QuizEditorPage extends StatelessWidget {
       repository: repository,
       quiz: quiz,
       history: historyFor(repository),
+      link: link,
     ),
-    child: _QuizEditorView(createId: createId),
+    child: _QuizEditorView(createId: createId, repository: repository),
   );
 }
 
 class _QuizEditorView extends StatefulWidget {
-  const _QuizEditorView({required this.createId});
+  const _QuizEditorView({required this.createId, required this.repository});
 
   final String Function() createId;
+  final QuizRepository repository;
 
   @override
   State<_QuizEditorView> createState() => _QuizEditorViewState();
@@ -84,6 +92,32 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
     _categoryController = TextEditingController(text: quiz.category);
     // Category fields also offer the categories of the question pool.
     unawaited(PoolCategories.load());
+  }
+
+  /// Sharing this quiz for editing together (#93), while it runs.
+  CollabOwner? _sharing;
+
+  Future<void> _share(BuildContext context) async {
+    final cubit = context.read<QuizEditorCubit>();
+    final owner = _sharing ??= CollabOwner(
+      cubit: cubit,
+      repository: widget.repository,
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (_) => CollabShareDialog(owner: owner, onStop: _stopSharing),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _stopSharing() async {
+    final owner = _sharing;
+    _sharing = null;
+    if (owner == null) return;
+    await owner.stop();
+    // One version for everything the others changed.
+    if (mounted) await context.read<QuizEditorCubit>().save();
+    if (mounted) setState(() {});
   }
 
   /// The text fields follow an undone or restored draft.
@@ -128,6 +162,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
 
   @override
   void dispose() {
+    unawaited(_sharing?.stop());
     _nameController.dispose();
     _descriptionController.dispose();
     _categoryController.dispose();
@@ -147,6 +182,16 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         SnowflakeFormat() => _QuizFormatKind.snowflake,
         KnockoutFormat() => _QuizFormatKind.knockout,
       };
+      // Changes of the others in a shared session reach the text fields too.
+      if (cubit.link != null &&
+          (_nameController.text != state.draft.name ||
+              _descriptionController.text != state.draft.description ||
+              _categoryController.text != state.draft.category)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncFields(cubit.state.draft);
+        });
+      }
+
       void undo() {
         cubit.undo();
         _syncFields(cubit.state.draft);
@@ -189,6 +234,15 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                 onPressed: state.canRedo ? redo : null,
                 icon: const Icon(Icons.redo),
               ),
+              if (!(cubit.link?.isRemote ?? false))
+                IconButton(
+                  key: const ValueKey('editor-share'),
+                  tooltip: context.tr('Gemeinsam bearbeiten'),
+                  isSelected: _sharing?.running ?? false,
+                  onPressed: () => _share(context),
+                  icon: const Icon(Icons.group_add_outlined),
+                  selectedIcon: const Icon(Icons.groups),
+                ),
               IconButton(
                 key: const ValueKey('editor-versions'),
                 tooltip: context.tr('Versionsverlauf'),
@@ -535,6 +589,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                 SnowflakeFormat() ||
                 KnockoutFormat() => _QuestionsPanel(
                   questions: state.draft.questions,
+                  lockedBy: state.lockedBy,
                   format: state.draft.format,
                   onAddTemplate: (template) => _editQuestion(
                     cubit,
@@ -585,7 +640,19 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
   );
 
   Future<void> _saveQuiz() async {
-    final savedQuiz = await context.read<QuizEditorCubit>().save();
+    final cubit = context.read<QuizEditorCubit>();
+    // A collaborator's changes are already with the owner (#93).
+    if (cubit.link?.isRemote ?? false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr('Deine Änderungen speichert die App des Besitzers.'),
+          ),
+        ),
+      );
+      return;
+    }
+    final savedQuiz = await cubit.save();
     if (!mounted || savedQuiz == null) return;
     Navigator.of(context).pop(savedQuiz);
   }
@@ -595,6 +662,40 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
     Question question, {
     bool isNew = false,
   }) async {
+    // In a shared session only one person edits a question at a time (#93).
+    if (!isNew) {
+      final holder = await cubit.beginQuestionEdit(question.id);
+      if (holder != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                context.tr('{0} bearbeitet diese Frage gerade.', [holder]),
+              ),
+            ),
+          );
+        }
+        return;
+      }
+    }
+    final Question? edited;
+    try {
+      edited = await _openQuestionEditor(cubit, question);
+    } finally {
+      if (!isNew) cubit.endQuestionEdit(question.id);
+    }
+    if (edited == null || !mounted) return;
+    if (isNew) {
+      cubit.addQuestion(edited);
+    } else {
+      cubit.updateQuestion(edited);
+    }
+  }
+
+  Future<Question?> _openQuestionEditor(
+    QuizEditorCubit cubit,
+    Question question,
+  ) async {
     final edited = await Navigator.of(context).push<Question>(
       MaterialPageRoute<Question>(
         builder: (_) => QuestionEditorPage(
@@ -604,12 +705,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         ),
       ),
     );
-    if (edited == null || !mounted) return;
-    if (isNew) {
-      cubit.addQuestion(edited);
-    } else {
-      cubit.updateQuestion(edited);
-    }
+    return edited;
   }
 
   Future<void> _editTeam(QuizEditorCubit cubit, [Team? team]) async {
@@ -679,6 +775,7 @@ class _TeamsPanel extends StatelessWidget {
 class _QuestionsPanel extends StatefulWidget {
   const _QuestionsPanel({
     required this.questions,
+    this.lockedBy = const {},
     required this.format,
     required this.onAddTemplate,
     required this.onEdit,
@@ -688,6 +785,9 @@ class _QuestionsPanel extends StatefulWidget {
   });
 
   final List<Question> questions;
+
+  /// Questions somebody else edits right now (#93).
+  final Map<String, String> lockedBy;
   final QuizFormat format;
   final ValueChanged<QuestionTemplate> onAddTemplate;
   final ValueChanged<Question> onEdit;
@@ -774,23 +874,28 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                       : markdownToPlain(question.prompt),
                 ),
                 subtitle: Text(
-                  context.tr("{0} · {1} · {2}", [
-                    context.tr(question.kindLabel),
-                    question.hasTimeLimit
-                        ? "${question.timeLimit.inSeconds}s"
-                        : context.tr("Ohne Zeitlimit"),
-                    switch (widget.format) {
-                      StandardFormat() ||
-                      SnowflakeFormat() ||
-                      KnockoutFormat() => context.tr(
-                        question.scoringRule.label,
-                      ),
-                      PokerFormat() => context.tr(
-                        "Gewinn abhängig vom Einsatz",
-                      ),
-                      JeopardyFormat() => context.tr("Punkte aus der Zeile"),
-                    },
-                  ]),
+                  (widget.lockedBy[question.id] == null
+                          ? ''
+                          : '🔒 ${context.tr('{0} bearbeitet gerade', [widget.lockedBy[question.id]])} · ') +
+                      context.tr("{0} · {1} · {2}", [
+                        context.tr(question.kindLabel),
+                        question.hasTimeLimit
+                            ? "${question.timeLimit.inSeconds}s"
+                            : context.tr("Ohne Zeitlimit"),
+                        switch (widget.format) {
+                          StandardFormat() ||
+                          SnowflakeFormat() ||
+                          KnockoutFormat() => context.tr(
+                            question.scoringRule.label,
+                          ),
+                          PokerFormat() => context.tr(
+                            "Gewinn abhängig vom Einsatz",
+                          ),
+                          JeopardyFormat() => context.tr(
+                            "Punkte aus der Zeile",
+                          ),
+                        },
+                      ]),
                 ),
                 onTap: () => widget.onEdit(question),
                 // The text takes the whole width, also on phones; the
