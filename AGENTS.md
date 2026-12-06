@@ -449,7 +449,20 @@ the release pipeline does this automatically.
   `answeredByEveryone == false`, verbal mode) are skipped (`autopilotPlays`); when only those are left the quiz
   finishes early. Jeopardy cells are taken row by row through `SelectJeopardyCellEvent`, Daily Doubles wager the row.
 * The switch and the pauses are in the live round section (`AutopilotPanel`), shared by dashboard and preview.
-  Self-paced play without a running host (asynchronous mode) is not implemented yet.
+  Self-paced play without a running host is the self-paced mode (#113) below.
+
+### Self-paced mode (#113)
+* The owner publishes a quiz with a deadline from the library ("Im Selbstlernmodus veröffentlichen",
+  `SelfPacedPublishDialog`); `SelfPacedClient.publish` uploads it in pieces over `selfpaced/publish` (only from the
+  server's own origin: browsers send it, apps set it through `connectWithOrigin`). The relay keeps the run
+  (`SelfPacedHost`, `core/selfpaced/self_paced.dart`) and saves it to `QUIZMO_DATA_DIR` (`/data`, volume
+  `quizmo_data`); the host needs not stay online.
+* Players open `?view=selfpaced&run=<id>` (`SelfPacedPage`, deferred), join with a name and a device key
+  (one participation per device and name) and get the questions one by one. Only questions that resolve without a
+  host are played (`Question.resolvesItself`); the clock runs on the relay (`selfPacedGrace`), late answers count
+  as missed, solutions and later media stay on the relay (`SelfPacedRun.mayLoad`) until the deadline.
+* After the deadline everybody sees leaderboard and solutions (`SelfPacedResultsView`); before it only the owner
+  key gets the progress (no answers). Owner keys stay on the publishing device (`SelfPacedStore`).
 
 ### Grading by the host
 * Answers the host judges (manual free text, verbal rounds) are graded together in `GradingDialog`. `GradingHost` opens it

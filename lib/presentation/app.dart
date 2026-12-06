@@ -15,6 +15,8 @@ import '../backend/collab/collab_server_contract.dart';
 import 'cohost/cohost_launch.dart';
 import 'collab/collab_editor_page.dart' deferred as collab;
 import 'cohost/cohost_page.dart' deferred as cohost;
+import 'selfpaced/self_paced_page.dart' deferred as selfpaced;
+import '../core/net/self_paced_client.dart' show selfPacedRunOf;
 import 'common/role_selection_page.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/locale_cubit.dart';
@@ -124,6 +126,19 @@ class _QuizmoAppState extends State<QuizmoApp> {
                 builder: (context, snapshot) =>
                     snapshot.connectionState == ConnectionState.done
                     ? collab.CollabEditorPage(
+                        launchUri: widget.launchUri ?? Uri.base,
+                      )
+                    : const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      ),
+              )
+            : selfPacedRunOf(widget.launchUri ?? Uri.base) != null
+            // Self-paced play (#113), loaded only when asked for.
+            ? FutureBuilder<void>(
+                future: selfpaced.loadLibrary(),
+                builder: (context, snapshot) =>
+                    snapshot.connectionState == ConnectionState.done
+                    ? selfpaced.SelfPacedPage(
                         launchUri: widget.launchUri ?? Uri.base,
                       )
                     : const Scaffold(

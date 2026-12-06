@@ -13,6 +13,7 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
+import '../../selfpaced/self_paced_publish_dialog.dart';
 import 'quiz_history_access.dart';
 import 'trash_dialog.dart';
 import 'quiz_editor_page.dart';
@@ -381,6 +382,7 @@ class _QuizCard extends StatelessWidget {
       onSelected: (action) => switch (action) {
         _QuizAction.edit => onEdit(),
         _QuizAction.export => onExport(),
+        _QuizAction.selfPaced => showSelfPacedPublishDialog(context, quiz),
         _QuizAction.delete => onDelete(),
       },
       itemBuilder: (_) => [
@@ -388,6 +390,10 @@ class _QuizCard extends StatelessWidget {
         PopupMenuItem(
           value: _QuizAction.export,
           child: Text(context.tr("Export file")),
+        ),
+        PopupMenuItem(
+          value: _QuizAction.selfPaced,
+          child: Text(context.tr('Im Selbstlernmodus veröffentlichen')),
         ),
         PopupMenuItem(
           value: _QuizAction.delete,
@@ -444,6 +450,6 @@ class _QuizCard extends StatelessWidget {
   );
 }
 
-enum _QuizAction { edit, export, delete }
+enum _QuizAction { edit, export, selfPaced, delete }
 
 String _newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);

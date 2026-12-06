@@ -6,6 +6,8 @@ import 'dart:io';
 import '../../lib/backend/internet_server.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/web_client_bundle_io.dart';
+// ignore: avoid_relative_lib_imports
+import '../../lib/backend/self_paced_host.dart';
 
 Future<void> main() async {
   final origin = Platform.environment['PUBLIC_ORIGIN'];
@@ -13,9 +15,20 @@ Future<void> main() async {
     throw ArgumentError('Set PUBLIC_ORIGIN=https://quiz.example.com');
   }
   final accessKey = Platform.environment['QUIZMO_ACCESS_KEY'];
+  // Self-paced runs (#113) survive restarts in this directory (a volume).
+  final dataDir = Platform.environment['QUIZMO_DATA_DIR'];
+  final selfPaced = SelfPacedHost(
+    directory: dataDir == null || dataDir.isEmpty ? null : Directory(dataDir),
+    accessKey: accessKey == null || accessKey.isEmpty ? null : accessKey,
+  );
+  await selfPaced.load();
+  if (dataDir == null || dataDir.isEmpty) {
+    stdout.writeln('QUIZMO_DATA_DIR not set: self-paced runs live in memory.');
+  }
   final server = InternetServer(
     publicOrigin: Uri.parse(origin),
     accessKey: accessKey == null || accessKey.isEmpty ? null : accessKey,
+    selfPaced: selfPaced,
     webClient: DirectoryWebClientBundle(
       Directory(Platform.environment['WEB_ROOT'] ?? 'build/web'),
     ),
@@ -30,6 +43,7 @@ Future<void> main() async {
     for (final subscription in subscriptions) {
       await subscription.cancel();
     }
+    await selfPaced.flush();
     await server.close();
   }
 

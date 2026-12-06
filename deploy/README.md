@@ -63,6 +63,12 @@ from `Caddyfile`. Bind the backend's published port only on loopback or the
 private interface used by that proxy. Never expose an unprotected HTTP port
 directly to the internet. The backend health endpoint is `/api/health`.
 
+## Self-paced runs
+
+Quizzes published for self-paced play live on the server until 30 days after
+their deadline. They are stored in `QUIZMO_DATA_DIR` (`/data` in the image);
+keep the `quizmo_data` volume of `compose.yaml` so runs survive updates.
+
 ## Basic Auth with QR access links (optional)
 
 To keep a deployment private, use `Caddyfile.basic-auth` instead of

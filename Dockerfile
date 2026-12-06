@@ -24,7 +24,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 COPY --from=build /app/quizmo-server ./quizmo-server
 COPY --from=build /app/build/web ./web
+# Self-paced runs (#113) are kept here; mount a volume to survive updates.
+RUN mkdir -p /data && chown 10001:10001 /data
 USER 10001:10001
-ENV WEB_ROOT=/app/web BIND_ADDRESS=0.0.0.0 PORT=8080
+ENV WEB_ROOT=/app/web BIND_ADDRESS=0.0.0.0 PORT=8080 QUIZMO_DATA_DIR=/data
+VOLUME /data
 EXPOSE 8080
 ENTRYPOINT ["/app/quizmo-server"]
