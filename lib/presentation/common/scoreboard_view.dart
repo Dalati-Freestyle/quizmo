@@ -63,6 +63,23 @@ class _PlayerStandings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (game.knockout != null) {
+      return Column(
+        children: [
+          for (final (player, place) in rankPlayers(game).take(maxEntries))
+            _ScoreRow(
+              rank: place,
+              label: player.name,
+              points: game.scores.scoreOf(player.id),
+              isHighlighted: player.id == highlightPlayerId,
+              accent: _teamColor(game, player.id),
+              detail:
+                  livesLabel(context.tr, game, player.id) ??
+                  eliminationLabel(context.tr, game, player.id),
+            ),
+        ],
+      );
+    }
     final ranking = game.scores.ranking
         .where((entry) => game.players.containsKey(entry.key))
         .take(maxEntries)
@@ -130,7 +147,8 @@ class _TeamStandings extends StatelessWidget {
             accent: Color(team.colorValue),
             detail: switch ([
               ?stakeLabel(context.tr, TeamStake.of(game, team.id)),
-              ?eliminationLabel(context.tr, game.poker, team.id),
+              ?livesLabel(context.tr, game, team.id),
+              ?eliminationLabel(context.tr, game, team.id),
             ]) {
               final lines when lines.isEmpty => null,
               final lines => lines.join(' · '),

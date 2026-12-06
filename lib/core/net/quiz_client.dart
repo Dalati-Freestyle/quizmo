@@ -13,12 +13,15 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../models/models.dart';
 import '../protocol/messages.dart';
+import '../engine/co_host.dart';
+import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
 import 'session_uri.dart';
@@ -142,6 +145,112 @@ class QuizClient {
 
   /// Live input of the own team.
   Stream<TeamDraftsMessage> get teamDrafts => _teamDrafts.stream;
+
+  final _reactions = StreamController<List<Reaction>>.broadcast();
+  final _chat = StreamController<List<ChatEntry>>.broadcast();
+  final _socialRefusals = StreamController<String>.broadcast();
+
+  /// Anonymous reactions for the TV (#106).
+  Stream<List<Reaction>> get reactions => _reactions.stream;
+
+  /// The chat whenever it changes (#112).
+  Stream<List<ChatEntry>> get chat => _chat.stream;
+
+  /// Codes of refused reactions and chat messages (`SocialRefusal` names).
+  Stream<String> get socialRefusals => _socialRefusals.stream;
+
+  final _coHostSnapshots = StreamController<CoHostSnapshotMessage>.broadcast();
+  CoHostRights? _coHostRights;
+
+  /// Host view of the game for an accepted co-host (#98).
+  Stream<CoHostSnapshotMessage> get coHostSnapshots => _coHostSnapshots.stream;
+
+  /// Rights of this device as a co-host, `null` before it is accepted.
+  CoHostRights? get coHostRights => _coHostRights;
+
+  /// Connects as a remote control of the host with [token] (#98).
+  Future<void> coHost({
+    required String token,
+    Duration joinTimeout = const Duration(seconds: 10),
+  }) async {
+    await disconnect();
+    _emitStatus(QuizClientStatus.connecting);
+    _lastError = null;
+    try {
+      await _openSocket();
+      final accepted = Completer<void>();
+      _joinCompleter = accepted;
+      _send(CoHostRequest(token));
+      await accepted.future.timeout(joinTimeout);
+      _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
+    } on Object catch (error) {
+      _lastError = error;
+      await disconnect();
+      _emitStatus(QuizClientStatus.failed);
+      rethrow;
+    }
+  }
+
+  /// Sends a remote control command (only for an accepted co-host).
+  void sendCoHost(CoHostCommand command) {
+    if (_coHostRights == null) return;
+    _send(CoHostCommandMessage(command));
+  }
+
+  final Map<String, Completer<String?>> _uploads = {};
+  var _uploadCount = 0;
+
+  /// Sends a picture of a creative task in pieces (#101) and returns its id
+  /// on the host, or `null` when the host refused it.
+  Future<String?> uploadPicture(Uint8List bytes, String mimeType) async {
+    if (_playerId == null) return null;
+    final id = 'u${DateTime.now().microsecondsSinceEpoch}-${_uploadCount++}';
+    final data = base64Encode(bytes);
+    final count = (data.length / UploadChunkMessage.chunkChars).ceil();
+    if (count > UploadChunkMessage.maxChunks || count == 0) return null;
+    final done = Completer<String?>();
+    _uploads[id] = done;
+    for (var index = 0; index < count; index++) {
+      final start = index * UploadChunkMessage.chunkChars;
+      final end = start + UploadChunkMessage.chunkChars;
+      _send(
+        UploadChunkMessage(
+          uploadId: id,
+          index: index,
+          count: count,
+          mimeType: mimeType,
+          data: data.substring(start, end < data.length ? end : data.length),
+        ),
+      );
+      // Paced, so the frame limit of the host is never reached.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    }
+    try {
+      return await done.future.timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      return null;
+    } finally {
+      _uploads.remove(id);
+    }
+  }
+
+  /// Votes for a gallery entry of a creative task (#101).
+  void vote(String entryId) {
+    if (_playerId == null) return;
+    _send(VoteMessage(entryId));
+  }
+
+  /// Sends a live reaction.
+  void react(Reaction reaction) {
+    if (_playerId == null) return;
+    _send(ReactionMessage(reaction));
+  }
+
+  /// Writes in the chat.
+  void postChat(String text) {
+    if (_playerId == null) return;
+    _send(ChatPostMessage(text));
+  }
 
   /// Current lifecycle position.
   QuizClientStatus get status => _status;
@@ -480,6 +589,10 @@ class QuizClient {
     await _errors.close();
     await _lobbies.close();
     await _teamDrafts.close();
+    await _reactions.close();
+    await _chat.close();
+    await _socialRefusals.close();
+    await _coHostSnapshots.close();
     await _guestWifi.close();
     await _deviceChecks.close();
     await _preloads.close();
@@ -619,6 +732,16 @@ class QuizClient {
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);
+      case UploadDoneMessage(:final uploadId, :final assetId):
+        final done = _uploads[uploadId];
+        if (done != null && !done.isCompleted) done.complete(assetId);
+      case CoHostAcceptedMessage(:final rights):
+        _coHostRights = rights;
+        _joinCompleter?.complete();
+        _joinCompleter = null;
+        _emitStatus(QuizClientStatus.connected);
+      case CoHostSnapshotMessage():
+        if (!_coHostSnapshots.isClosed) _coHostSnapshots.add(message);
       case WatchAcceptedMessage(:final accessToken):
         _accessToken = accessToken;
         _joinCompleter?.complete();
@@ -663,6 +786,14 @@ class QuizClient {
         if (!_snapshots.isClosed) _snapshots.add(message);
       case TeamDraftsMessage():
         if (!_teamDrafts.isClosed) _teamDrafts.add(message);
+      case ReactionsMessage(:final reactions):
+        if (!_reactions.isClosed) _reactions.add(reactions);
+      case ChatMessage(:final entries):
+        if (!_chat.isClosed) _chat.add(entries);
+      // A refused reaction or chat message is no join or session error.
+      case ProtocolErrorMessage(:final code)
+          when SocialRefusal.values.any((refusal) => refusal.name == code):
+        if (!_socialRefusals.isClosed) _socialRefusals.add(code);
       case ProtocolErrorMessage():
         _awaitingApproval = false;
         _admissions.add(false);

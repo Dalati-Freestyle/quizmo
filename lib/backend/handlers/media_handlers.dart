@@ -37,12 +37,16 @@ Response serveMedia(
   final preload = engine.mediaPreload.byHandle(id);
   final asset =
       preload?.asset ??
-      visibleGuestMedia(engine.publishedGame)
+      visibleGuestMedia(
+            engine.publishedGame,
+            hostNowMicros: engine.hostNowMicros,
+          )
           .map((m) => m.asset)
           .whereType<MediaAsset>()
           .where((a) => a.id == id)
           .firstOrNull;
-  final bytes = asset?.bytes;
+  // Pictures of creative tasks stay with the engine, not in the quiz.
+  final bytes = asset?.bytes ?? engine.creativeUploads[id]?.bytes;
   if (asset == null || bytes == null) return Response.notFound('Unknown asset');
   Uint8List body(int start, int end) => preload == null
       ? bytes.sublist(start, end + 1)

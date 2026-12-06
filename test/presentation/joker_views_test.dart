@@ -59,7 +59,10 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Joker (optional)'), findsNothing);
+    // Standard quizzes offer the answering jokers (schema 20).
+    expect(find.text('Joker (optional)'), findsOneWidget);
+    expect(find.text('Doppelte Punkte'), findsOneWidget);
+    expect(find.text('Kredit-Joker'), findsNothing);
     await tester.tap(
       find.byWidgetPredicate((widget) => widget is DropdownButton).first,
     );

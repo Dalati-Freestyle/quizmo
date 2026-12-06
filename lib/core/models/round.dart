@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 
 import 'answer.dart';
 import 'json.dart';
+import 'media_attachment.dart';
 import '../engine/scoring_rules.dart';
 import 'question.dart';
 import 'question_hint.dart';
@@ -63,6 +64,9 @@ final class RoundState extends Equatable {
     this.answerDeadlineMicros,
     this.adoptedPlayerIds = const {},
     this.showsQuestionMedia = false,
+    this.revealStages = const [],
+    this.gallery = const [],
+    this.votes = const {},
   });
 
   /// Restores a round from [json].
@@ -80,6 +84,18 @@ final class RoundState extends Equatable {
         ? const {}
         : json.readStringList('adoptedPlayerIds').toSet(),
     showsQuestionMedia: json.readBool('showsQuestionMedia', orElse: false),
+    gallery: json['gallery'] == null
+        ? const []
+        : json.readList('gallery', GalleryEntry.fromJson),
+    votes: json['votes'] == null
+        ? const {}
+        : {
+            for (final entry in json.readObject('votes').entries)
+              entry.key: entry.value! as String,
+          },
+    revealStages: json['revealStages'] == null
+        ? const []
+        : json.readList('revealStages', MediaAsset.fromJson),
     snowflake: switch (json.readStringOrNull('snowflake')) {
       final name? => SnowflakeScoring.fromName(name),
       null => null,
@@ -180,6 +196,60 @@ final class RoundState extends Equatable {
   /// After the reveal the TV shows the solution media; the host may switch
   /// back to the media of the question. Public, reset with every question.
   final bool showsQuestionMedia;
+
+  /// The submissions of a creative task in a mixed order (#101), set when
+  /// the answers close. Guests get them without the authors until the
+  /// reveal.
+  final List<GalleryEntry> gallery;
+
+  /// Votes of a creative task judged by vote: voter (team or player) →
+  /// gallery entry. Guests only get them with the reveal.
+  final Map<String, String> votes;
+
+  /// Whether the players vote right now.
+  bool get voting =>
+      status == RoundStatus.locked &&
+      (question?.judgedByVote ?? false) &&
+      gallery.isNotEmpty;
+
+  /// Votes per gallery entry.
+  Map<String, int> get voteCounts {
+    final counts = <String, int>{};
+    for (final target in votes.values) {
+      counts[target] = (counts[target] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// Hidden stages of the question's picture (#100), most hidden first. The
+  /// host keeps their bytes; guest snapshots only references
+  /// (`GameState.redactedForPlayers`). Empty without a step by step reveal.
+  final List<MediaAsset> revealStages;
+
+  /// Share of the points an answer given at host instant [hostMicros] keeps
+  /// under a picture reveal with `deductPoints` (#100); 1 otherwise.
+  double revealPointShareAt(int hostMicros) {
+    final reveal = question?.pictureReveal;
+    if (reveal == null || question?.ownPicture == null) return 1;
+    return reveal.pointShareAt(
+      timerElapsedAt(hostMicros),
+      reveal.totalFor(question!.timeLimit),
+    );
+  }
+
+  /// Stage of the picture reveal at host instant [hostMicros]: 0 (most
+  /// hidden) to `steps` (the original); `null` without a reveal. After the
+  /// reveal of the round the original is shown.
+  int? revealStageAt(int hostMicros) {
+    final reveal = question?.pictureReveal;
+    if (reveal == null || question?.ownPicture == null) return null;
+    if (status == RoundStatus.revealed) return reveal.steps;
+    if (timerStartedAtHostMicros == null) return 0;
+    return reveal.stageAt(
+      timerElapsedAt(hostMicros),
+      reveal.totalFor(question!.timeLimit),
+    );
+  }
 
   /// Answers of the round that a team replaced, in no particular order.
   /// Host only: guests never receive them in a snapshot.
@@ -299,6 +369,16 @@ final class RoundState extends Equatable {
       }
       return null;
     }
+    if (current.judgedByVote) {
+      // The share of the votes, the most voted submission scores fully.
+      final counts = voteCounts;
+      final most = counts.values.fold(0, (a, b) => a > b ? a : b);
+      final entry = gallery
+          .where((entry) => entry.playerId == answer.playerId)
+          .firstOrNull;
+      if (entry == null || most == 0) return 0;
+      return (counts[entry.id] ?? 0) / most;
+    }
     return manualGrading
         ? answerVerdicts[answer.playerId]?.toDouble()
         : current.accuracy(answer);
@@ -370,9 +450,15 @@ final class RoundState extends Equatable {
     Object? answerDeadlineMicros = _unset,
     Set<String>? adoptedPlayerIds,
     bool? showsQuestionMedia,
+    List<MediaAsset>? revealStages,
+    List<GalleryEntry>? gallery,
+    Map<String, String>? votes,
   }) => RoundState(
     adoptedPlayerIds: adoptedPlayerIds ?? this.adoptedPlayerIds,
     showsQuestionMedia: showsQuestionMedia ?? this.showsQuestionMedia,
+    revealStages: revealStages ?? this.revealStages,
+    gallery: gallery ?? this.gallery,
+    votes: votes ?? this.votes,
     replacedAnswers: replacedAnswers ?? this.replacedAnswers,
     answerDeadlineMicros: identical(answerDeadlineMicros, _unset)
         ? this.answerDeadlineMicros
@@ -439,6 +525,14 @@ final class RoundState extends Equatable {
     if (answerDeadlineMicros != null)
       'answerDeadlineMicros': answerDeadlineMicros,
     if (showsQuestionMedia) 'showsQuestionMedia': true,
+    if (gallery.isNotEmpty)
+      'gallery': [for (final entry in gallery) entry.toJson()],
+    if (votes.isNotEmpty) 'votes': votes,
+    if (revealStages.isNotEmpty)
+      'revealStages': [
+        for (final stage in revealStages)
+          {...stage.toJson(), 'aspectRatio': ?stage.aspectRatio},
+      ],
   };
 
   @override
@@ -466,5 +560,79 @@ final class RoundState extends Equatable {
     answerDeadlineMicros,
     adoptedPlayerIds,
     showsQuestionMedia,
+    revealStages,
+    gallery,
+    votes,
+  ];
+}
+
+/// One submission of a creative task in the gallery (#101).
+final class GalleryEntry extends Equatable {
+  const GalleryEntry({
+    required this.id,
+    this.playerId,
+    this.assetId,
+    this.mimeType = 'image/jpeg',
+    this.text = '',
+    this.aspectRatio,
+  });
+
+  factory GalleryEntry.fromJson(JsonMap json) => GalleryEntry(
+    id: json.readString('id'),
+    playerId: json.readStringOrNull('playerId'),
+    assetId: json.readStringOrNull('assetId'),
+    mimeType: json.readStringOrNull('mimeType') ?? 'image/jpeg',
+    text: json.readStringOrNull('text') ?? '',
+    aspectRatio: (json['aspectRatio'] as num?)?.toDouble(),
+  );
+
+  /// Anonymous id, the target of a vote.
+  final String id;
+
+  /// Author; `null` for guests until the reveal.
+  final String? playerId;
+
+  /// The picture (served like other media while the gallery is on).
+  final String? assetId;
+  final String mimeType;
+  final String text;
+  final double? aspectRatio;
+
+  /// The picture as a media reference (bytes stay on the host).
+  ImageAttachment? get picture => assetId == null
+      ? null
+      : ImageAttachment(
+          asset: MediaAsset(
+            id: assetId!,
+            mimeType: mimeType,
+            sentAspectRatio: aspectRatio,
+          ),
+        );
+
+  GalleryEntry anonymous() => GalleryEntry(
+    id: id,
+    assetId: assetId,
+    mimeType: mimeType,
+    text: text,
+    aspectRatio: aspectRatio,
+  );
+
+  JsonMap toJson() => {
+    'id': id,
+    if (playerId != null) 'playerId': playerId,
+    if (assetId != null) 'assetId': assetId,
+    if (assetId != null) 'mimeType': mimeType,
+    if (text.isNotEmpty) 'text': text,
+    if (aspectRatio != null) 'aspectRatio': aspectRatio,
+  };
+
+  @override
+  List<Object?> get props => [
+    id,
+    playerId,
+    assetId,
+    mimeType,
+    text,
+    aspectRatio,
   ];
 }

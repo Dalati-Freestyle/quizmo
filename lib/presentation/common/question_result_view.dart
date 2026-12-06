@@ -198,6 +198,21 @@ String answerLabel(
     if (question case final LocationQuestion location)
       if (location.distanceOf(answer) case final km?) formatDistance(km),
   ].join(' · '),
+  CreativeAnswer(:final assetId, :final text) =>
+    text.isNotEmpty
+        ? text
+        : assetId == null
+        ? ''
+        : (context?.tr('Bild') ?? 'Bild'),
+  ImagePinAnswer(:final x, :final y) => [
+    pinSpotLabel(x, y),
+    if (question case final ImagePinQuestion pin)
+      if (pin.distanceOf(answer) case final distance?)
+        distance <= 0
+            ? (context?.tr('Treffer') ?? 'Treffer')
+            : (context?.tr('{0} % daneben', [(distance * 100).round()]) ??
+                  '${(distance * 100).round()} %'),
+  ].join(' · '),
   TrueFalseAnswer(:final value) =>
     value
         ? (context?.tr("Wahr") ?? 'Wahr')

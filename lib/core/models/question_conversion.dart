@@ -147,7 +147,7 @@ _Essence _essenceOf(Question question) => switch (question) {
     correctOptions: {if (correctAnswer != null) correctAnswer ? 0 : 1},
     answers: [if (correctAnswer != null) correctAnswer ? 'Wahr' : 'Falsch'],
   ),
-  LocationQuestion() => _Essence(),
+  LocationQuestion() || ImagePinQuestion() || CreativeQuestion() => _Essence(),
 };
 
 /// [from] as a question of the kind of [kind] (any question of that kind,
@@ -329,6 +329,25 @@ QuestionConversion convertQuestion(
           }.contains(key),
         );
       if (withSolution) todo.add(_t('Gültigen Zielort angeben.'));
+    case CreativeQuestion():
+      specific = {'creativeKind': 'drawing', 'judging': 'host'};
+      lose(
+        withSolution && essence.answers.isNotEmpty,
+        'Die richtige Antwort ({0})',
+        [list(essence.answers)],
+      );
+    case ImagePinQuestion():
+      specific = {
+        'areas': withSolution ? const <Object?>[] : null,
+        'falloff': 0,
+      };
+      if (ImagePinQuestion(id: '', prompt: '', media: from.media).picture ==
+          null) {
+        todo.add(_t('Ein Bild als Medium der Frage hinzufügen.'));
+      }
+      if (withSolution) {
+        todo.add(_t('Mindestens einen Zielbereich auf dem Bild markieren.'));
+      }
   }
 
   // Losses of the old kind that the new one does not take over.
@@ -380,7 +399,8 @@ QuestionConversion convertQuestion(
             kind is BuzzerQuestion ||
             kind is EstimationQuestion ||
             kind is TrueFalseQuestion ||
-            kind is LocationQuestion,
+            kind is LocationQuestion ||
+            kind is ImagePinQuestion,
         'Elemente: {0}',
         [list(essence.items)],
       );
@@ -416,7 +436,8 @@ QuestionConversion convertQuestion(
             (kind is OrderingQuestion ||
                 kind is MatchingQuestion ||
                 kind is EstimationQuestion ||
-                kind is LocationQuestion),
+                kind is LocationQuestion ||
+                kind is ImagePinQuestion),
         'Die Lösung ({0})',
         [correctAnswer! ? 'Wahr' : 'Falsch'],
       );
@@ -425,6 +446,13 @@ QuestionConversion convertQuestion(
         targetLabel.isEmpty ? target?.label : targetLabel,
       ]);
       lose(true, 'Radien und Startausschnitt der Karte');
+    case CreativeQuestion(:final judging):
+      lose(judging == CreativeJudging.vote, 'Abstimmung der Spielenden');
+    case ImagePinQuestion(:final areas, :final falloff):
+      lose(withSolution && (areas?.isNotEmpty ?? false), 'Zielbereiche: {0}', [
+        areas?.length,
+      ]);
+      lose(falloff > 0, 'Teilpunkte nach Abstand');
   }
 
   final base = from.toJson()
@@ -440,6 +468,7 @@ QuestionConversion convertQuestion(
         'solutionMedia',
         'scoringRule',
         'hints',
+        'pictureReveal',
       }.contains(key),
     );
   final typeOfKind = kind.toJson()['type'];
@@ -469,6 +498,7 @@ Question withSharedFields(Question kindSpecific, Question current) {
         'solutionMedia',
         'scoringRule',
         'hints',
+        'pictureReveal',
       }.contains(key),
     );
   return Question.fromJson({...kindSpecific.toJson(), ...shared});

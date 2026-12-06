@@ -7,10 +7,13 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/engine/quiz_engine_event.dart';
+import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
+import '../common/creative_gallery.dart';
+import '../common/pin_picture.dart';
 import '../common/hint_views.dart';
 import '../common/question_media_view.dart';
 import '../common/question_result_view.dart';
@@ -287,6 +290,35 @@ class SolutionCard extends StatelessWidget {
                 if (question case final LocationQuestion location) ...[
                   const SizedBox(height: 8),
                   LocationResultView(game: game, question: location),
+                ],
+                // The gallery of a creative task with authors and votes.
+                if (question is CreativeQuestion &&
+                    game.round.gallery.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  if (game.round.voting)
+                    Text(
+                      context.tr('Abstimmung läuft: {0} Stimme(n)', [
+                        game.round.votes.length,
+                      ]),
+                    ),
+                  CreativeGallery(
+                    game: game,
+                    resolve: (id) {
+                      // Dashboard and preview both provide the engine.
+                      try {
+                        return context
+                            .read<QuizEngineBloc>()
+                            .creativeUploads[id];
+                      } on Object {
+                        return null;
+                      }
+                    },
+                  ),
+                ],
+                // Likewise the target areas and every spot on the picture.
+                if (question case final ImagePinQuestion pin) ...[
+                  const SizedBox(height: 8),
+                  ImagePinResultView(game: game, question: pin),
                 ],
               ],
             ),

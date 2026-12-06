@@ -57,6 +57,7 @@ sealed class QuizFormat extends Equatable {
     SnowflakeFormat._type => SnowflakeFormat(
       scoring: SnowflakeScoring.fromName(json.readString('scoring')),
     ),
+    KnockoutFormat.type => KnockoutFormat(lives: json.readInt('lives')),
     final unknown => throw JsonContractException(
       'Unknown quiz format "$unknown".',
     ),
@@ -163,4 +164,28 @@ final class SnowflakeFormat extends QuizFormat {
 
   @override
   List<Object?> get props => [scoring];
+}
+
+/// "Knock-out" (quiz schema 21, #102): every team starts with [lives]; a
+/// wrong or missing answer costs one, the last team in the game wins. Every
+/// question kind can be played; the questions keep their own points, which
+/// only order teams that went out at the same time.
+final class KnockoutFormat extends QuizFormat {
+  /// Creates the format.
+  const KnockoutFormat({this.lives = 3});
+
+  /// Wire tag of the format.
+  static const String type = 'knockout';
+
+  /// Lives every team starts with (1–99).
+  final int lives;
+
+  @override
+  String get label => 'Knock-out';
+
+  @override
+  JsonMap toJson() => {'type': type, 'lives': lives};
+
+  @override
+  List<Object?> get props => [lives];
 }

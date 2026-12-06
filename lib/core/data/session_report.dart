@@ -285,7 +285,9 @@ final class SessionReport {
         meanElapsedMicros: metrics.meanElapsedMicros,
         connected: connected,
         inRoster: inRoster,
-        eliminatedAt: isTeam ? game.poker?.eliminations[id] : null,
+        eliminatedAt: isTeam || game.knockout != null
+            ? game.eliminatedAt(id)
+            : null,
       );
     }
 
@@ -608,6 +610,14 @@ String reportAnswerLabel(
       if (location.distanceOf(answer) case final km?)
         '${km.toStringAsFixed(3)} km',
   ].join(' '),
+  ImagePinAnswer(:final x, :final y) => [
+    '${x.toStringAsFixed(3)},${y.toStringAsFixed(3)}',
+    if (question case final ImagePinQuestion pin)
+      if (pin.distanceOf(answer) case final distance?)
+        distance.toStringAsFixed(3),
+  ].join(' '),
+  CreativeAnswer(:final assetId, :final text) =>
+    text.isNotEmpty ? text : 'image:${assetId ?? ''}',
   TrueFalseAnswer(:final value) => value ? 'true' : 'false',
   MultipleChoiceAnswer(:final selectedOptionIds) => jsonEncode([
     for (final id in selectedOptionIds)

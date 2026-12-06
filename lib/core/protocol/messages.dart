@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
+import '../engine/co_host.dart';
 import '../models/models.dart';
 
 /// A message sent from a client to the embedded host.
@@ -56,6 +57,23 @@ sealed class ClientMessage extends Equatable {
       MediaPreloadStatus.fromJson(json.readObject('status')),
     ),
     DeviceCheckReply._type => DeviceCheckReply(json.readString('checkId')),
+    ReactionMessage.type => ReactionMessage(
+      Reaction.fromName(json.readString('reaction')) ??
+          (throw const JsonContractException('Unknown reaction.')),
+    ),
+    ChatPostMessage.type => ChatPostMessage(json.readString('text')),
+    CoHostRequest.type => CoHostRequest(json.readString('token')),
+    VoteMessage.type => VoteMessage(json.readString('entryId')),
+    UploadChunkMessage.type => UploadChunkMessage(
+      uploadId: json.readString('uploadId'),
+      index: json.readInt('index'),
+      count: json.readInt('count'),
+      mimeType: json.readString('mimeType'),
+      data: json.readString('data'),
+    ),
+    CoHostCommandMessage.type => CoHostCommandMessage(
+      CoHostCommand.fromJson(json.readObject('command')),
+    ),
     final unknown => throw JsonContractException(
       'Unknown client message "$unknown".',
     ),
@@ -342,6 +360,24 @@ sealed class ServerMessage extends Equatable {
       MediaPreloadManifest.fromJson(json.readObject('manifest')),
     ),
     TeamDraftsMessage._type => TeamDraftsMessage.fromJson(json),
+    ReactionsMessage.type => ReactionsMessage([
+      for (final name in json.readStringList('reactions'))
+        ?Reaction.fromName(name),
+    ]),
+    ChatMessage.type => ChatMessage(
+      json.readList('entries', ChatEntry.fromJson),
+    ),
+    UploadDoneMessage.type => UploadDoneMessage(
+      uploadId: json.readString('uploadId'),
+      assetId: json.readStringOrNull('assetId'),
+    ),
+    CoHostAcceptedMessage.type => CoHostAcceptedMessage(
+      CoHostRights.fromName(json.readStringOrNull('rights')),
+    ),
+    CoHostSnapshotMessage.type => CoHostSnapshotMessage(
+      game: GameState.fromJson(json.readObject('game')),
+      notice: json.readStringOrNull('notice'),
+    ),
     ProtocolErrorMessage._type => ProtocolErrorMessage.fromJson(json),
     final unknown => throw JsonContractException(
       'Unknown server message "$unknown".',
@@ -811,4 +847,213 @@ final class DeviceCheckReply extends ClientMessage {
 
   @override
   List<Object?> get props => [checkId];
+}
+
+/// A player sends a live reaction (#106).
+final class ReactionMessage extends ClientMessage {
+  const ReactionMessage(this.reaction);
+
+  static const String type = 'reaction';
+
+  final Reaction reaction;
+
+  @override
+  JsonMap toJson() => {'type': type, 'reaction': reaction.name};
+
+  @override
+  List<Object?> get props => [reaction];
+}
+
+/// A player writes in the chat (#112).
+final class ChatPostMessage extends ClientMessage {
+  const ChatPostMessage(this.text);
+
+  static const String type = 'chatPost';
+
+  final String text;
+
+  @override
+  JsonMap toJson() => {'type': type, 'text': text};
+
+  @override
+  List<Object?> get props => [text];
+}
+
+/// Reactions of the last moment, anonymous, for the TV (#106).
+final class ReactionsMessage extends ServerMessage {
+  const ReactionsMessage(this.reactions);
+
+  static const String type = 'reactions';
+
+  final List<Reaction> reactions;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'reactions': [for (final reaction in reactions) reaction.name],
+  };
+
+  @override
+  List<Object?> get props => [reactions];
+}
+
+/// The chat as it is now (#112): players, and TVs when the host shows it.
+final class ChatMessage extends ServerMessage {
+  const ChatMessage(this.entries);
+
+  static const String type = 'chat';
+
+  final List<ChatEntry> entries;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'entries': [for (final entry in entries) entry.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [entries];
+}
+
+/// A device asks to remote-control the game with the host's token (#98).
+final class CoHostRequest extends ClientMessage {
+  const CoHostRequest(this.token);
+
+  static const String type = 'coHost';
+
+  final String token;
+
+  @override
+  JsonMap toJson() => {'type': type, 'token': token};
+
+  @override
+  List<Object?> get props => [token];
+}
+
+/// A remote control command of a co-host.
+final class CoHostCommandMessage extends ClientMessage {
+  const CoHostCommandMessage(this.command);
+
+  static const String type = 'coHostCommand';
+
+  final CoHostCommand command;
+
+  @override
+  JsonMap toJson() => {'type': type, 'command': command.toJson()};
+
+  @override
+  List<Object?> get props => [jsonEncode(command.toJson())];
+}
+
+/// The host accepted a co-host with [rights].
+final class CoHostAcceptedMessage extends ServerMessage {
+  const CoHostAcceptedMessage(this.rights);
+
+  static const String type = 'coHostAccepted';
+
+  final CoHostRights rights;
+
+  @override
+  JsonMap toJson() => {'type': type, 'rights': rights.name};
+
+  @override
+  List<Object?> get props => [rights];
+}
+
+/// The game as the host sees it (without media bytes), only for co-hosts.
+final class CoHostSnapshotMessage extends ServerMessage {
+  const CoHostSnapshotMessage({required this.game, this.notice});
+
+  static const String type = 'coHostSnapshot';
+
+  final GameState game;
+
+  /// Last notice of the engine (e.g. why a command was refused).
+  final String? notice;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'game': game.toJson(),
+    if (notice != null) 'notice': notice,
+  };
+
+  @override
+  List<Object?> get props => [game, notice];
+}
+
+/// One piece of a picture of a creative task (#101). Pictures travel in
+/// pieces because a frame may carry at most 64 KB.
+final class UploadChunkMessage extends ClientMessage {
+  const UploadChunkMessage({
+    required this.uploadId,
+    required this.index,
+    required this.count,
+    required this.mimeType,
+    required this.data,
+  });
+
+  static const String type = 'uploadChunk';
+
+  /// Base64 characters per piece.
+  static const chunkChars = 48000;
+
+  /// Most pieces of one picture.
+  static const maxChunks = 20;
+
+  final String uploadId;
+  final int index;
+  final int count;
+  final String mimeType;
+
+  /// Base64 of this piece of the bytes.
+  final String data;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'uploadId': uploadId,
+    'index': index,
+    'count': count,
+    'mimeType': mimeType,
+    'data': data,
+  };
+
+  @override
+  List<Object?> get props => [uploadId, index, count, mimeType, data];
+}
+
+/// The host stored a picture ([assetId]) or refused it (`null`).
+final class UploadDoneMessage extends ServerMessage {
+  const UploadDoneMessage({required this.uploadId, this.assetId});
+
+  static const String type = 'uploadDone';
+
+  final String uploadId;
+  final String? assetId;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'uploadId': uploadId,
+    if (assetId != null) 'assetId': assetId,
+  };
+
+  @override
+  List<Object?> get props => [uploadId, assetId];
+}
+
+/// A player votes for a gallery entry of a creative task (#101).
+final class VoteMessage extends ClientMessage {
+  const VoteMessage(this.entryId);
+
+  static const String type = 'vote';
+
+  final String entryId;
+
+  @override
+  JsonMap toJson() => {'type': type, 'entryId': entryId};
+
+  @override
+  List<Object?> get props => [entryId];
 }

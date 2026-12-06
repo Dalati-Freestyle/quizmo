@@ -5,6 +5,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/data/quiz_import_export.dart';
+import '../../../core/data/quiz_history.dart';
 import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
 
@@ -69,12 +70,17 @@ final class QuizLibraryCubit extends Cubit<QuizLibraryState> {
     required QuizRepository repository,
     String Function()? createId,
     DateTime Function()? now,
+    QuizHistoryRepository? history,
   }) : _repository = repository,
+       history = history ?? QuizHistoryRepository.memory(),
        _createId = createId ?? _newId,
        _now = now ?? DateTime.now,
        super(const QuizLibraryState());
 
   final QuizRepository _repository;
+
+  /// Versions and trash of the library (#108).
+  final QuizHistoryRepository history;
   final String Function() _createId;
   final DateTime Function() _now;
 
@@ -150,6 +156,8 @@ final class QuizLibraryCubit extends Cubit<QuizLibraryState> {
   Future<void> delete(Quiz quiz) async {
     emit(state.copyWith(isBusy: true, clearError: true));
     try {
+      // Deleted quizzes go to the trash first (#108).
+      await history.update((h) => h.withTrashed(quiz, _now().toUtc()));
       await _repository.delete(quiz.id);
       var quizzes = await _repository.loadAll();
       if (quizzes.isEmpty) {
@@ -160,6 +168,37 @@ final class QuizLibraryCubit extends Cubit<QuizLibraryState> {
       emit(state.copyWith(isBusy: false, error: _errorMessage(error)));
     }
   }
+
+  /// Brings [entry] back from the trash; a quiz with the same id that was
+  /// created meanwhile is kept, the restored one gets a new id.
+  Future<void> restoreTrashed(TrashedQuiz entry) async {
+    emit(state.copyWith(isBusy: true, clearError: true));
+    try {
+      final current = await history.load();
+      var quiz = current.restoreTrashed(entry);
+      final existing = await _repository.loadAll();
+      if (existing.any((other) => other.id == quiz.id)) {
+        quiz = quiz.copyWith(id: _createId());
+      }
+      await _repository.save(quiz);
+      await history.save(current.withoutTrashed(entry.id));
+      emit(
+        QuizLibraryState(
+          quizzes: await _repository.loadAll(),
+          isLoading: false,
+        ),
+      );
+    } on Object catch (error) {
+      emit(state.copyWith(isBusy: false, error: _errorMessage(error)));
+    }
+  }
+
+  /// Deletes [entry] (or with `null` the whole trash) for good.
+  Future<void> purgeTrash([TrashedQuiz? entry]) => history.update(
+    (h) => entry == null
+        ? h.emptiedTrash()
+        : h.withoutTrashed(entry.id, forget: true),
+  );
 
   Future<List<Quiz>> _saveExamples() async {
     await _repository.recreateExamples(_now());

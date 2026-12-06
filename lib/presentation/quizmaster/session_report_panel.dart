@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data/game_protocol_builder.dart';
 import '../../core/data/session_report.dart';
+import '../../core/data/question_stats_builder.dart';
 import '../../core/models/game_state.dart';
 import '../common/adaptive_layout.dart';
 import '../l10n/app_localizations.dart';
@@ -83,6 +84,29 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
         icon: const Icon(Icons.download),
         label: Text(context.tr('CSV export')),
       ),
+      // The hardest and the easiest question of the evening (#104).
+      if (extremeQuestions(questionStatsOfGame(widget.game))
+          case final extremes?) ...[
+        const SizedBox(height: 16),
+        for (final (label, id) in [
+          ('Schwerste Frage des Abends: {0} ({1} % richtig)', extremes.hardest),
+          (
+            'Leichteste Frage des Abends: {0} ({1} % richtig)',
+            extremes.easiest,
+          ),
+        ])
+          Text(
+            context.tr(label, [
+              report.answers
+                      .where((answer) => answer.questionId == id)
+                      .firstOrNull
+                      ?.question ??
+                  id,
+              ((questionStatsOfGame(widget.game)[id]?.hitRate ?? 0) * 100)
+                  .round(),
+            ]),
+          ),
+      ],
       const SizedBox(height: 16),
       Text(
         context.tr('Final standings'),

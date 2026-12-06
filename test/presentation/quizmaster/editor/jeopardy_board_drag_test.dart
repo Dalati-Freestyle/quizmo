@@ -18,7 +18,8 @@ void main() {
     JeopardyFormat(:final board) => board,
     StandardFormat() ||
     PokerFormat() ||
-    SnowflakeFormat() => throw StateError('Not a Jeopardy quiz.'),
+    SnowflakeFormat() ||
+    KnockoutFormat() => throw StateError('Not a Jeopardy quiz.'),
   };
 
   Future<void> pumpBoard(WidgetTester tester) async {

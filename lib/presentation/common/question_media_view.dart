@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
+import 'host_clock.dart';
+import 'location_map.dart';
 import 'media_playback.dart';
 import 'media_playback_source.dart';
 import 'media_timeline.dart';
@@ -113,8 +115,13 @@ class QuestionMediaView extends StatelessWidget {
     this.commandRevision = 0,
     this.maxMediaHeight,
     this.fill = false,
+    this.revealRound,
     super.key,
   });
+
+  /// The round on stage: its question's picture is shown in the hidden
+  /// stage of the step by step reveal (#100) that the host time asks for.
+  final RoundState? revealRound;
   final MediaPlayback playback;
   final int playbackRevision;
   final int commandRevision;
@@ -176,6 +183,28 @@ class QuestionMediaView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.isEmpty) return const SizedBox.shrink();
+    final round = revealRound;
+    final picture = round?.question?.ownPicture;
+    if (round != null &&
+        picture != null &&
+        round.question?.pictureReveal != null &&
+        media.contains(picture)) {
+      return PictureRevealBuilder(
+        round: round,
+        builder: (context, current) => QuestionMediaView(
+          media: [
+            for (final attachment in media)
+              attachment == picture ? current ?? attachment : attachment,
+          ],
+          baseUri: baseUri,
+          playback: playback,
+          playbackRevision: playbackRevision,
+          commandRevision: commandRevision,
+          maxMediaHeight: maxMediaHeight,
+          fill: fill,
+        ),
+      );
+    }
     return fill ? _filled(context) : _flow(context);
   }
 
@@ -275,6 +304,38 @@ bool get _youtubeOpensBrowser =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux);
+
+/// Loads [image] like every other medium of a question (session cache,
+/// preload, embedded data) and builds [builder] with the picture and its
+/// width-to-height ratio, e.g. to draw on top of it (`PinPicture`).
+class LoadedImage extends StatelessWidget {
+  const LoadedImage({
+    required this.image,
+    required this.builder,
+    this.baseUri,
+    super.key,
+  });
+
+  final ImageAttachment image;
+  final Uri? baseUri;
+  final Widget Function(BuildContext context, Widget picture, double ratio)
+  builder;
+
+  @override
+  Widget build(BuildContext context) => _LoadedMedia(
+    attachment: image,
+    baseUri: baseUri,
+    slot: 240,
+    builder: (loaded) {
+      final asset = loaded.asset!;
+      return builder(
+        context,
+        _AttachmentImage(asset: asset),
+        asset.aspectRatio ?? 4 / 3,
+      );
+    },
+  );
+}
 
 class _LoadedMedia extends StatefulWidget {
   const _LoadedMedia({
@@ -615,16 +676,7 @@ class _ReadyMediaView extends QuestionMediaView {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'quizmo',
         ),
-        RichAttributionWidget(
-          attributions: [
-            TextSourceAttribution(
-              'OpenStreetMap contributors',
-              onTap: () => launchUrl(
-                Uri.parse('https://www.openstreetmap.org/copyright'),
-              ),
-            ),
-          ],
-        ),
+        const OsmAttribution(),
       ],
     ),
   );

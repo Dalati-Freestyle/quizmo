@@ -18,7 +18,11 @@ final class TvStanding extends Equatable {
     this.isOnline = true,
     this.id,
     this.stake = const StakeNone(),
+    this.lives,
   });
+
+  /// Lives left in a knock-out session, `null` otherwise or when out.
+  final int? lives;
 
   /// The poker stake of a team for the question on stage (public view).
   final TeamStake stake;
@@ -56,6 +60,7 @@ final class TvStanding extends Equatable {
     isOnline,
     id,
     stake,
+    lives,
   ];
 }
 
@@ -93,35 +98,27 @@ TvStandings buildTvStandings(GameState game, {int maxEntries = 8}) {
   );
 }
 
-List<TvStanding> _playerRows(GameState game) {
-  final players = game.players.values.toList(growable: false)
-    ..sort((a, b) {
-      final byScore = game.scores
-          .scoreOf(b.id)
-          .compareTo(game.scores.scoreOf(a.id));
-      return byScore != 0
-          ? byScore
-          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-
-  return _ranked([
-    for (final player in players)
-      (
-        points: game.scores.scoreOf(player.id),
-        build: (int rank) => TvStanding(
-          id: player.id,
-          rank: rank,
-          label: player.name,
-          points: game.scores.scoreOf(player.id),
-          colorValue: switch (game.teams[player.teamId]) {
-            final Team team => team.colorValue,
-            null => null,
-          },
-          isOnline: player.isConnected,
+List<TvStanding> _playerRows(GameState game) => [
+  for (final (player, place) in rankPlayers(game))
+    TvStanding(
+      id: player.id,
+      rank: place,
+      label: player.name,
+      points: game.scores.scoreOf(player.id),
+      colorValue: switch (game.teams[player.teamId]) {
+        final Team team => team.colorValue,
+        null => null,
+      },
+      isOnline: player.isConnected,
+      eliminatedAt: game.knockout == null ? null : game.eliminatedAt(player.id),
+      lives: switch (game.knockout) {
+        final knockout? when !knockout.isOut(player.id) => knockout.livesOf(
+          player.id,
         ),
-      ),
-  ]);
-}
+        _ => null,
+      },
+    ),
+];
 
 List<TvStanding> _teamRows(GameState game) {
   final totals = game.teamScores;
@@ -141,25 +138,15 @@ List<TvStanding> _teamRows(GameState game) {
               ? null
               : members.map((player) => player.name).join(' · '),
           isOnline: members.any((player) => player.isConnected),
-          eliminatedAt: game.poker?.eliminations[team.id],
+          eliminatedAt: game.eliminatedAt(team.id),
+          lives: switch (game.knockout) {
+            final knockout? when !knockout.isOut(team.id) => knockout.livesOf(
+              team.id,
+            ),
+            _ => null,
+          },
           stake: TeamStake.of(game, team.id),
         );
       }(),
   ];
-}
-
-/// Assigns competition ranks (1, 1, 3, …) to rows that are already sorted.
-List<TvStanding> _ranked(
-  List<({int points, TvStanding Function(int rank) build})> sorted,
-) {
-  final result = <TvStanding>[];
-  var rank = 0;
-  int? previousPoints;
-  for (var index = 0; index < sorted.length; index++) {
-    final row = sorted[index];
-    if (row.points != previousPoints) rank = index + 1;
-    previousPoints = row.points;
-    result.add(row.build(rank));
-  }
-  return result;
 }

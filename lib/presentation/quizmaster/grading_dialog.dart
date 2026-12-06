@@ -1,6 +1,8 @@
 /// The pop-up in which the host judges all answers of a question together.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -355,6 +357,11 @@ class GradingDialog extends StatelessWidget {
               row: row,
               question: question,
               selection: selection,
+              picture: switch (row.answer) {
+                CreativeAnswer(:final assetId?) =>
+                  engine.creativeUploads[assetId]?.bytes,
+                _ => null,
+              },
             ),
           if (rows.isEmpty)
             Padding(
@@ -517,12 +524,16 @@ class _GradingTile extends StatefulWidget {
     required this.row,
     required this.question,
     required this.selection,
+    this.picture,
     super.key,
   });
 
   final GradingRow row;
   final Question question;
   final GradingSelection selection;
+
+  /// Bytes of a creative task's picture (#101), shown as a preview.
+  final Uint8List? picture;
 
   @override
   State<_GradingTile> createState() => _GradingTileState();
@@ -580,7 +591,9 @@ class _GradingTileState extends State<_GradingTile> {
                 ),
             ],
           ),
-          if (typed)
+          if (widget.picture case final bytes?)
+            Image.memory(bytes, height: 220, fit: BoxFit.contain)
+          else if (typed)
             SelectableText(
               answerLabel(answer, widget.question, context: context),
               style: theme.textTheme.bodyLarge,

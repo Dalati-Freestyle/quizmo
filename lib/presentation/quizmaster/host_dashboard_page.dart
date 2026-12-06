@@ -34,6 +34,9 @@ import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
 import 'layout/dashboard_layout.dart';
 import 'layout/dashboard_section_view.dart';
+import 'cohost_access_panel.dart';
+import 'home_assistant_bridge.dart';
+import 'pool/question_stats_recorder.dart';
 import 'wifi/guest_wifi_toggle.dart';
 
 /// Host facing screen: run the server, drive rounds, judge answers.
@@ -71,29 +74,52 @@ class HostDashboardPage extends StatelessWidget {
               StandardFormat(:final revealMode) => revealMode,
               JeopardyFormat() ||
               PokerFormat() ||
-              SnowflakeFormat() => SolutionRevealMode.afterEachQuestion,
+              SnowflakeFormat() ||
+              KnockoutFormat() => SolutionRevealMode.afterEachQuestion,
             },
             pokerStartingChips: switch (quiz.format) {
               PokerFormat(:final startingChips) => startingChips,
-              StandardFormat() || JeopardyFormat() || SnowflakeFormat() => null,
+              StandardFormat() ||
+              JeopardyFormat() ||
+              SnowflakeFormat() ||
+              KnockoutFormat() => null,
             },
             pokerMinStake: switch (quiz.format) {
               PokerFormat(:final minStake) => minStake,
-              StandardFormat() || JeopardyFormat() || SnowflakeFormat() => 0,
+              StandardFormat() ||
+              JeopardyFormat() ||
+              SnowflakeFormat() ||
+              KnockoutFormat() => 0,
             },
             jokers: quiz.jokers,
             slides: quiz.slides,
             pokerMaxStake: switch (quiz.format) {
               PokerFormat(:final maxStake) => maxStake,
-              StandardFormat() || JeopardyFormat() || SnowflakeFormat() => null,
+              StandardFormat() ||
+              JeopardyFormat() ||
+              SnowflakeFormat() ||
+              KnockoutFormat() => null,
             },
             jeopardyBoard: switch (quiz.format) {
               JeopardyFormat(:final board) => board,
-              StandardFormat() || PokerFormat() || SnowflakeFormat() => null,
+              StandardFormat() ||
+              PokerFormat() ||
+              SnowflakeFormat() ||
+              KnockoutFormat() => null,
             },
             snowflakeScoring: switch (quiz.format) {
               SnowflakeFormat(:final scoring) => scoring,
-              StandardFormat() || JeopardyFormat() || PokerFormat() => null,
+              StandardFormat() ||
+              JeopardyFormat() ||
+              PokerFormat() ||
+              KnockoutFormat() => null,
+            },
+            knockoutLives: switch (quiz.format) {
+              KnockoutFormat(:final lives) => lives,
+              StandardFormat() ||
+              JeopardyFormat() ||
+              PokerFormat() ||
+              SnowflakeFormat() => null,
             },
           ),
         ),
@@ -266,17 +292,28 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
           if (mounted) setState(() {});
         }
       },
-      child: BlocListener<HostServerCubit, HostServerState>(
+      child: BlocListener<QuizEngineBloc, QuizEngineState>(
+        // Every finished game feeds the question statistics (#104).
         listenWhen: (previous, current) =>
-            current.endpoint != null && previous.endpoint != current.endpoint,
-        listener: (context, state) {
-          _recovery!.previousJoinUri = state.endpoint!.lanUri;
-          unawaited(_checkpoint());
-        },
-        child: _HostDashboardView(
-          quizName: widget.quiz.name,
-          recovery: _recovery!,
-          previousJoinUri: widget.checkpoint?.previousJoinUri,
+            !previous.game.isFinished && current.game.isFinished,
+        listener: (context, state) =>
+            unawaited(recordQuestionStats(widget.quiz, state.game)),
+        child: BlocListener<HostServerCubit, HostServerState>(
+          listenWhen: (previous, current) =>
+              current.endpoint != null && previous.endpoint != current.endpoint,
+          listener: (context, state) {
+            _recovery!.previousJoinUri = state.endpoint!.lanUri;
+            unawaited(_checkpoint());
+          },
+          // Events for the smart home (#111); only on the real host.
+          child: HomeAssistantBridge(
+            engine: context.read<QuizEngineBloc>(),
+            child: _HostDashboardView(
+              quizName: widget.quiz.name,
+              recovery: _recovery!,
+              previousJoinUri: widget.checkpoint?.previousJoinUri,
+            ),
+          ),
         ),
       ),
     );
@@ -378,8 +415,16 @@ class _HostDashboardView extends StatelessWidget {
                         OutdatedWebClientBanner(webClientVersion: version),
                     ],
                     sections: {
-                      DashboardSection.sessionAccess: SessionAccessPanel(
-                        access: engine.access,
+                      DashboardSection.sessionAccess: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SessionAccessPanel(access: engine.access),
+                          // Remote controls are host-only (#98).
+                          CoHostAccessPanel(
+                            engine: engine,
+                            joinUri: serverState.endpoint?.lanUri,
+                          ),
+                        ],
                       ),
                       // Guest Wi-Fi only exists for the embedded LAN host;
                       // the browser host plays through the internet relay.

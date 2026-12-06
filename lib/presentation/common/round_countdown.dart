@@ -14,7 +14,12 @@ import '../l10n/app_localizations.dart';
 /// poker betting, or no positive time limit. A restarted clock (Jeopardy
 /// steal round, end of poker betting) counts from its restart. While the host
 /// is paused for recovery the clock stands still at the snapshot time.
-Duration? remainingAnswerTime(GameState game, int hostNowMicros) {
+/// [teamId] adds the extra time of its "Zusatzzeit" joker.
+Duration? remainingAnswerTime(
+  GameState game,
+  int hostNowMicros, {
+  String? teamId,
+}) {
   final round = game.round;
   final question = round.question;
   if (question == null ||
@@ -25,7 +30,10 @@ Duration? remainingAnswerTime(GameState game, int hostNowMicros) {
     return null;
   }
   final now = game.recoveryPaused ? game.hostTimeMicros : hostNowMicros;
-  final remaining = question.timeLimit - round.timerElapsedAt(now);
+  final remaining =
+      question.timeLimit +
+      (game.jokers?.extraTimeFor(teamId) ?? Duration.zero) -
+      round.timerElapsedAt(now);
   return remaining.isNegative ? Duration.zero : remaining;
 }
 
@@ -43,8 +51,12 @@ class RoundCountdown extends StatefulWidget {
     required this.game,
     required this.hostNowMicros,
     this.floating = false,
+    this.teamId,
     super.key,
   });
+
+  /// Team of this device, for the extra time of its joker.
+  final String? teamId;
 
   /// Space a floating countdown covers at the top of the content below it.
   static const floatingHeight = 40.0;
@@ -82,7 +94,11 @@ class _RoundCountdownState extends State<RoundCountdown> {
 
   @override
   Widget build(BuildContext context) {
-    final remaining = remainingAnswerTime(widget.game, widget.hostNowMicros());
+    final remaining = remainingAnswerTime(
+      widget.game,
+      widget.hostNowMicros(),
+      teamId: widget.teamId,
+    );
     if (remaining == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final urgent = remaining <= const Duration(seconds: 5);

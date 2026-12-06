@@ -217,18 +217,40 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
       if (candidate.id == cell.questionId) question = candidate;
     }
 
+    final existing = question != null;
     question ??= await _chooseNewQuestion(context);
     if (question == null || !context.mounted) return;
-
-    final edited = await Navigator.of(context).push<Question>(
-      MaterialPageRoute<Question>(
-        builder: (_) => QuestionEditorPage(
-          question: question!,
-          format: quiz.format,
-          categories: quiz.categories,
+    // In a shared session only one person edits a question at a time (#93).
+    if (existing) {
+      final holder = await cubit.beginQuestionEdit(question.id);
+      if (holder != null) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                context.tr('{0} bearbeitet diese Frage gerade.', [holder]),
+              ),
+            ),
+          );
+        }
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    final Question? edited;
+    try {
+      edited = await Navigator.of(context).push<Question>(
+        MaterialPageRoute<Question>(
+          builder: (_) => QuestionEditorPage(
+            question: question!,
+            format: quiz.format,
+            categories: quiz.categories,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      if (existing) cubit.endQuestionEdit(question.id);
+    }
     if (edited == null) return;
     cubit.saveCellQuestion(category: category, row: row, question: edited);
   }
