@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
+import '../engine/co_host.dart';
 import '../models/models.dart';
 
 /// A message sent from a client to the embedded host.
@@ -61,6 +62,10 @@ sealed class ClientMessage extends Equatable {
           (throw const JsonContractException('Unknown reaction.')),
     ),
     ChatPostMessage.type => ChatPostMessage(json.readString('text')),
+    CoHostRequest.type => CoHostRequest(json.readString('token')),
+    CoHostCommandMessage.type => CoHostCommandMessage(
+      CoHostCommand.fromJson(json.readObject('command')),
+    ),
     final unknown => throw JsonContractException(
       'Unknown client message "$unknown".',
     ),
@@ -353,6 +358,13 @@ sealed class ServerMessage extends Equatable {
     ]),
     ChatMessage.type => ChatMessage(
       json.readList('entries', ChatEntry.fromJson),
+    ),
+    CoHostAcceptedMessage.type => CoHostAcceptedMessage(
+      CoHostRights.fromName(json.readStringOrNull('rights')),
+    ),
+    CoHostSnapshotMessage.type => CoHostSnapshotMessage(
+      game: GameState.fromJson(json.readObject('game')),
+      notice: json.readStringOrNull('notice'),
     ),
     ProtocolErrorMessage._type => ProtocolErrorMessage.fromJson(json),
     final unknown => throw JsonContractException(
@@ -889,4 +901,71 @@ final class ChatMessage extends ServerMessage {
 
   @override
   List<Object?> get props => [entries];
+}
+
+/// A device asks to remote-control the game with the host's token (#98).
+final class CoHostRequest extends ClientMessage {
+  const CoHostRequest(this.token);
+
+  static const String type = 'coHost';
+
+  final String token;
+
+  @override
+  JsonMap toJson() => {'type': type, 'token': token};
+
+  @override
+  List<Object?> get props => [token];
+}
+
+/// A remote control command of a co-host.
+final class CoHostCommandMessage extends ClientMessage {
+  const CoHostCommandMessage(this.command);
+
+  static const String type = 'coHostCommand';
+
+  final CoHostCommand command;
+
+  @override
+  JsonMap toJson() => {'type': type, 'command': command.toJson()};
+
+  @override
+  List<Object?> get props => [jsonEncode(command.toJson())];
+}
+
+/// The host accepted a co-host with [rights].
+final class CoHostAcceptedMessage extends ServerMessage {
+  const CoHostAcceptedMessage(this.rights);
+
+  static const String type = 'coHostAccepted';
+
+  final CoHostRights rights;
+
+  @override
+  JsonMap toJson() => {'type': type, 'rights': rights.name};
+
+  @override
+  List<Object?> get props => [rights];
+}
+
+/// The game as the host sees it (without media bytes), only for co-hosts.
+final class CoHostSnapshotMessage extends ServerMessage {
+  const CoHostSnapshotMessage({required this.game, this.notice});
+
+  static const String type = 'coHostSnapshot';
+
+  final GameState game;
+
+  /// Last notice of the engine (e.g. why a command was refused).
+  final String? notice;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'game': game.toJson(),
+    if (notice != null) 'notice': notice,
+  };
+
+  @override
+  List<Object?> get props => [game, notice];
 }

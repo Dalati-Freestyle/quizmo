@@ -34,6 +34,7 @@ import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
 import 'layout/dashboard_layout.dart';
 import 'layout/dashboard_section_view.dart';
+import 'cohost_access_panel.dart';
 import 'home_assistant_bridge.dart';
 import 'pool/question_stats_recorder.dart';
 import 'wifi/guest_wifi_toggle.dart';
@@ -414,8 +415,16 @@ class _HostDashboardView extends StatelessWidget {
                         OutdatedWebClientBanner(webClientVersion: version),
                     ],
                     sections: {
-                      DashboardSection.sessionAccess: SessionAccessPanel(
-                        access: engine.access,
+                      DashboardSection.sessionAccess: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SessionAccessPanel(access: engine.access),
+                          // Remote controls are host-only (#98).
+                          CoHostAccessPanel(
+                            engine: engine,
+                            joinUri: serverState.endpoint?.lanUri,
+                          ),
+                        ],
                       ),
                       // Guest Wi-Fi only exists for the embedded LAN host;
                       // the browser host plays through the internet relay.

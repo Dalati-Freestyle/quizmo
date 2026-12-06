@@ -14,6 +14,7 @@ import '../sync/clock.dart';
 import 'media_preload_registry.dart';
 import 'media_screens.dart';
 import 'autopilot.dart';
+import 'co_host.dart';
 import 'picture_stages.dart';
 import 'social_feed.dart';
 import 'quiz_engine_event.dart';
@@ -27,6 +28,7 @@ export 'quiz_engine_event.dart';
 export 'quiz_engine_state.dart';
 export 'social_feed.dart';
 export 'autopilot.dart';
+export 'co_host.dart';
 
 part 'engine_drafts.dart';
 part 'engine_roster.dart';
@@ -552,6 +554,9 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// TVs whose browser refuses to start media with sound.
   final MediaScreens mediaScreens = MediaScreens();
 
+  /// Remote controls of the host (#98).
+  final CoHostRegistry coHosts = CoHostRegistry();
+
   /// Plays the quiz without a quizmaster when the host switches it on (#103).
   late final Autopilot autopilot = Autopilot(
     add: add,
@@ -725,6 +730,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     unawaited(_draftChanges.close());
     unawaited(social.close());
     unawaited(autopilot.close());
+    unawaited(coHosts.close());
     mediaScreens.close();
     mediaPreloadStatuses.close();
     unawaited(access.close());

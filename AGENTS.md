@@ -271,6 +271,16 @@ views MUST be checked in both, and the views are shared structurally:
   `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order),
   so players, TV, host and preview show the same order and it never looks like the solution.
 
+### Co-host remote control (#98)
+* The host offers access in the session access section (`CoHostAccessPanel`, host-only): `engine.coHosts`
+  (`CoHostRegistry`) holds one random token and the rights (`flow` or `corrections`); revoking replaces it and the hub
+  disconnects every co-host. The link is the player address with `?view=cohost&cohost=<token>` (keeps `session` and
+  `quizmo_key`), opened by `CoHostPage` (deferred import in `app.dart`).
+* A co-host connects with `CoHostRequest`; only that authorised connection receives `CoHostSnapshotMessage` with
+  `GameState.coHostView()` (host data without media bytes) – never put host data into player or TV snapshots.
+  Commands are the sealed `CoHostCommand` (`core/engine/co_host.dart`), mapped by the hub to the same engine events as
+  the host's buttons (the bloc orders concurrent commands); `PointsCommand` needs the corrections right.
+
 ### Changing the TV (Spectator) Screen
 `http://<host>:8080/tv` is a read-only big-screen view (smart TV browser,
 streaming stick, casted tab). It is a route of the same web bundle, so rebuild

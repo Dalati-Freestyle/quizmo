@@ -19,6 +19,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../models/models.dart';
 import '../protocol/messages.dart';
+import '../engine/co_host.dart';
 import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
@@ -156,6 +157,44 @@ class QuizClient {
 
   /// Codes of refused reactions and chat messages (`SocialRefusal` names).
   Stream<String> get socialRefusals => _socialRefusals.stream;
+
+  final _coHostSnapshots = StreamController<CoHostSnapshotMessage>.broadcast();
+  CoHostRights? _coHostRights;
+
+  /// Host view of the game for an accepted co-host (#98).
+  Stream<CoHostSnapshotMessage> get coHostSnapshots => _coHostSnapshots.stream;
+
+  /// Rights of this device as a co-host, `null` before it is accepted.
+  CoHostRights? get coHostRights => _coHostRights;
+
+  /// Connects as a remote control of the host with [token] (#98).
+  Future<void> coHost({
+    required String token,
+    Duration joinTimeout = const Duration(seconds: 10),
+  }) async {
+    await disconnect();
+    _emitStatus(QuizClientStatus.connecting);
+    _lastError = null;
+    try {
+      await _openSocket();
+      final accepted = Completer<void>();
+      _joinCompleter = accepted;
+      _send(CoHostRequest(token));
+      await accepted.future.timeout(joinTimeout);
+      _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
+    } on Object catch (error) {
+      _lastError = error;
+      await disconnect();
+      _emitStatus(QuizClientStatus.failed);
+      rethrow;
+    }
+  }
+
+  /// Sends a remote control command (only for an accepted co-host).
+  void sendCoHost(CoHostCommand command) {
+    if (_coHostRights == null) return;
+    _send(CoHostCommandMessage(command));
+  }
 
   /// Sends a live reaction.
   void react(Reaction reaction) {
@@ -509,6 +548,7 @@ class QuizClient {
     await _reactions.close();
     await _chat.close();
     await _socialRefusals.close();
+    await _coHostSnapshots.close();
     await _guestWifi.close();
     await _deviceChecks.close();
     await _preloads.close();
@@ -648,6 +688,13 @@ class QuizClient {
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);
+      case CoHostAcceptedMessage(:final rights):
+        _coHostRights = rights;
+        _joinCompleter?.complete();
+        _joinCompleter = null;
+        _emitStatus(QuizClientStatus.connected);
+      case CoHostSnapshotMessage():
+        if (!_coHostSnapshots.isClosed) _coHostSnapshots.add(message);
       case WatchAcceptedMessage(:final accessToken):
         _accessToken = accessToken;
         _joinCompleter?.complete();
