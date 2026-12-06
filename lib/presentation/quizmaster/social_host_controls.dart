@@ -23,7 +23,9 @@ class SocialHostControls extends StatelessWidget {
     final theme = Theme.of(context);
     return ExpansionTile(
       key: const ValueKey('social-host-controls'),
-      tilePadding: EdgeInsets.zero,
+      // Stands below the players card, not inside one: own inset.
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       title: Text(context.tr('Reaktionen und Chat')),
       subtitle: Text(
         game.chatOpen

@@ -322,7 +322,6 @@ class _RunResultsDialog extends StatelessWidget {
     title: Text(run.title),
     content: SizedBox(
       width: 640,
-      height: 520,
       child: FutureBuilder<SelfPacedResults>(
         future: _load(),
         builder: (context, snapshot) {
@@ -335,7 +334,10 @@ class _RunResultsDialog extends StatelessWidget {
           }
           final results = snapshot.data;
           if (results == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            );
           }
           if (results.isProgress) {
             return Text(
@@ -345,7 +347,11 @@ class _RunResultsDialog extends StatelessWidget {
               ),
             );
           }
-          return SelfPacedResultsView(results: results);
+          // Only the full results need the tall, scrolling box.
+          return SizedBox(
+            height: 520,
+            child: SelfPacedResultsView(results: results),
+          );
         },
       ),
     ),
