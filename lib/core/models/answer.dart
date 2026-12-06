@@ -30,6 +30,8 @@ bool sameAnswerContent(AnswerSubmission a, AnswerSubmission b) => switch ((
   (final LocationAnswer a, final LocationAnswer b) =>
     a.latitude == b.latitude && a.longitude == b.longitude,
   (final ImagePinAnswer a, final ImagePinAnswer b) => a.x == b.x && a.y == b.y,
+  (final CreativeAnswer a, final CreativeAnswer b) =>
+    a.assetId == b.assetId && a.text == b.text,
   _ => false,
 };
 
@@ -88,6 +90,7 @@ sealed class AnswerSubmission extends Equatable {
         'estimation' => EstimationAnswer.fromJson(json),
         'location' => LocationAnswer.fromJson(json),
         ImagePinAnswer.kind => ImagePinAnswer.fromJson(json),
+        CreativeAnswer.kind => CreativeAnswer.fromJson(json),
         'trueFalse' => TrueFalseAnswer.fromJson(json),
         VerbalAnswer._kind => VerbalAnswer.fromJson(json),
         final unknown => throw JsonContractException(
@@ -448,6 +451,61 @@ final class ImagePinAnswer extends AnswerSubmission {
     clockOffsetMicros,
     x,
     y,
+  ];
+}
+
+/// The submission of a creative task (#101): an uploaded picture (drawing
+/// or photo, referenced by its SHA-256 id) or, as the keyboard path, a text.
+final class CreativeAnswer extends AnswerSubmission {
+  const CreativeAnswer({
+    required super.playerId,
+    required super.questionId,
+    required super.clientTimestampMicros,
+    required super.clockOffsetMicros,
+    this.assetId,
+    this.text = '',
+  });
+
+  static const String kind = 'creative';
+
+  /// Id of the picture uploaded before (`UploadChunkMessage`).
+  final String? assetId;
+
+  /// Text instead of a picture.
+  final String text;
+
+  factory CreativeAnswer.fromJson(JsonMap json) => CreativeAnswer(
+    playerId: json.readString('playerId'),
+    questionId: json.readString('questionId'),
+    clientTimestampMicros: json.readInt('clientTimestampMicros'),
+    clockOffsetMicros: json.readInt('clockOffsetMicros'),
+    assetId: json.readStringOrNull('assetId'),
+    text: json.readStringOrNull('text') ?? '',
+  );
+
+  @override
+  CreativeAnswer withPlayerId(String id) => CreativeAnswer(
+    playerId: id,
+    questionId: questionId,
+    clientTimestampMicros: clientTimestampMicros,
+    clockOffsetMicros: clockOffsetMicros,
+    assetId: assetId,
+    text: text,
+  );
+  @override
+  JsonMap toJson() => {
+    ...baseJson(kind),
+    if (assetId != null) 'assetId': assetId,
+    if (text.isNotEmpty) 'text': text,
+  };
+  @override
+  List<Object?> get props => [
+    playerId,
+    questionId,
+    clientTimestampMicros,
+    clockOffsetMicros,
+    assetId,
+    text,
   ];
 }
 

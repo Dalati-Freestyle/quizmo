@@ -97,6 +97,10 @@ AnswerSubmission botAnswer(
       'kind': 'trueFalse',
       'value': correct ? question.correctAnswer! : !question.correctAnswer!,
     },
+    CreativeQuestion() => {
+      'kind': CreativeAnswer.kind,
+      'text': correct ? 'Kunstwerk' : 'Gekritzel',
+    },
     ImagePinQuestion(:final areas) => () {
       final area = areas!.first;
       // The corner farthest from every area misses.
@@ -119,6 +123,7 @@ AnswerSubmission botAnswer(
   final result = answer(payload);
   if (!question.accepts(result) ||
       (question is! BuzzerQuestion &&
+          question is! CreativeQuestion &&
           question.accuracy(result) != (correct ? 1 : 0))) {
     throw StateError('Cannot simulate a valid answer for ${question.id}.');
   }
@@ -161,7 +166,8 @@ Map<String, Object?> _freeChoice(Question question, int variant) {
     ShortAnswerQuestion() ||
     EstimationQuestion() ||
     LocationQuestion() ||
-    ImagePinQuestion() => throw StateError(
+    ImagePinQuestion() ||
+    CreativeQuestion() => throw StateError(
       'Cannot pick a free answer for ${question.id}.',
     ),
   };

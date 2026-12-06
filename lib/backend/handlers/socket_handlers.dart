@@ -58,6 +58,9 @@ final class _Connection {
   /// A remote control of the host (#98), accepted with the host's token.
   bool isCoHost = false;
 
+  /// Pictures of creative tasks arriving in pieces (#101).
+  final Map<String, List<String?>> uploads = {};
+
   /// Whether this socket only watches (TV screen); it never owns a player.
   bool isSpectator = false;
   bool isLobby = false;
@@ -673,6 +676,52 @@ class SocketHub {
           'Team ${team.id} renamed by participant ${player.id}.',
         );
 
+      case VoteMessage(:final entryId):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(CastVoteEvent(playerId: playerId, entryId: entryId));
+      case UploadChunkMessage(
+        :final uploadId,
+        :final index,
+        :final count,
+        :final mimeType,
+        :final data,
+      ):
+        final playerId = connection.playerId;
+        if (playerId == null ||
+            count < 1 ||
+            count > UploadChunkMessage.maxChunks ||
+            index < 0 ||
+            index >= count ||
+            data.length > UploadChunkMessage.chunkChars) {
+          return;
+        }
+        if (!connection.uploads.containsKey(uploadId) &&
+            connection.uploads.length >= 2) {
+          connection.uploads.remove(connection.uploads.keys.first);
+        }
+        final pieces = connection.uploads.putIfAbsent(
+          uploadId,
+          () => List<String?>.filled(count, null),
+        );
+        if (pieces.length != count) return;
+        pieces[index] = data;
+        if (pieces.any((piece) => piece == null)) return;
+        connection.uploads.remove(uploadId);
+        MediaAsset? asset;
+        try {
+          asset = _engine.storeCreativeUpload(
+            playerId,
+            base64Decode(pieces.join()),
+            mimeType,
+          );
+        } on FormatException {
+          asset = null;
+        }
+        // Never in the server log: only the id goes back.
+        connection.send(
+          UploadDoneMessage(uploadId: uploadId, assetId: asset?.id),
+        );
       case CoHostRequest(:final token):
         if (connection.playerId != null ||
             connection.isSpectator ||
@@ -805,6 +854,7 @@ class SocketHub {
               MatchingAnswer() ||
               LocationAnswer() ||
               ImagePinAnswer() ||
+              CreativeAnswer() ||
               EstimationAnswer() ||
               TrueFalseAnswer():
             _engine.add(SubmitAnswerEvent(trusted));

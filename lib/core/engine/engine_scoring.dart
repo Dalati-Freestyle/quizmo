@@ -8,6 +8,7 @@ extension _ScoringRules on QuizEngineBloc {
   QuizEngineState _publish(GameState game, {String? notice}) {
     game = _withValidTeamAnswers(game);
     game = _withPictureStages(game);
+    game = _withGallery(game);
     if (game.round.answerDeadlineMicros != null &&
         (!game.round.status.acceptsInput || !_everyoneAnswered(game))) {
       game = game.copyWith(

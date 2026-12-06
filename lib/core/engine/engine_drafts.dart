@@ -11,7 +11,9 @@ extension _DraftRules on QuizEngineBloc {
     // On a board, running out of time is a miss of the picking team: the
     // other teams may steal right away, as after a wrong answer. A round
     // the host judges stays locked until the grades are confirmed.
-    if (locked.jeopardy?.isStealRound == false && !locked.round.manualGrading) {
+    if (locked.jeopardy?.isStealRound == false &&
+        !locked.round.manualGrading &&
+        !(round.question?.judgedByVote ?? false)) {
       final scored = _scoreRound(locked, round.question!);
       if (_canOpenSteal(scored)) {
         emit(

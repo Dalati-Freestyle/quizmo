@@ -5,6 +5,8 @@
 /// frame or from a test.
 library;
 
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 
 import '../models/models.dart';
@@ -868,4 +870,29 @@ final class PostChatEvent extends QuizEngineEvent {
   final String text;
   @override
   List<Object?> get props => [playerId, text];
+}
+
+/// A player votes for a submission of the gallery (#101); a later vote
+/// replaces the earlier one until the host ends the vote.
+final class CastVoteEvent extends QuizEngineEvent {
+  const CastVoteEvent({required this.playerId, required this.entryId});
+  final String playerId;
+  final String entryId;
+  @override
+  List<Object?> get props => [playerId, entryId];
+}
+
+/// A picture of a creative task (local path of the preview; the server
+/// stores uploads directly).
+final class StoreCreativeUploadEvent extends QuizEngineEvent {
+  const StoreCreativeUploadEvent({
+    required this.playerId,
+    required this.bytes,
+    required this.mimeType,
+  });
+  final String playerId;
+  final Uint8List bytes;
+  final String mimeType;
+  @override
+  List<Object?> get props => [playerId, bytes.length, mimeType];
 }

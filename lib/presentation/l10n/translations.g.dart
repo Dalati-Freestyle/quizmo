@@ -28,6 +28,9 @@ const englishMessages = <String, String>{
   "Abspielen": "Play",
   "Abspiellimit in Sekunden (optional)": "Playback limit in seconds (optional)",
   "Abspiellimit muss positiv sein.": "Playback limit must be positive.",
+  "Abstimmung": "Vote",
+  "Abstimmung der Spielenden": "Players' vote",
+  "Abstimmung läuft: {0} Stimme(n)": "Vote running: {0} vote(s)",
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Deviation for 0 points when the target is 0",
   "Abzug falsch": "Penalty when wrong",
@@ -85,6 +88,7 @@ const englishMessages = <String, String>{
       "Everybody once betting is closed",
   "Alle, sofort": "Everybody, right away",
   "Allen Bereichen dieselbe Farbe": "Same colour for all sections",
+  "Alles löschen": "Clear all",
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.",
   "Allow media files of any size": "Allow media files of any size",
   "Allow spectators": "Allow spectators",
@@ -242,6 +246,9 @@ const englishMessages = <String, String>{
   "Bewertung öffnen": "Open grading",
   "Biggest Snowflake": "Biggest Snowflake",
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake compares the answers; verbal answers are not possible.",
+  "Bild": "Picture",
+  "Bild abgeben": "Hand in picture",
+  "Bild ersetzen": "Replace picture",
   "Bild hochladen": "Upload image",
   "Bild konnte nicht geladen werden.": "The image could not be loaded.",
   "Bild schrittweise aufdecken": "Reveal picture step by step",
@@ -385,6 +392,7 @@ const englishMessages = <String, String>{
       "Create quizzes here or join with the invitation link from your host.",
   "Cyan": "Cyan",
   "DAILY DOUBLE": "DAILY DOUBLE",
+  "Dafür stimmen": "Vote for this",
   "Daily Double": "Daily Double",
   "Daily Double! Place the wager on the board panel.":
       "Daily Double! Place the wager on the board panel.",
@@ -397,6 +405,7 @@ const englishMessages = <String, String>{
   "Danach noch ausfüllen": "Still to fill in afterwards",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "The reveal takes between 2 seconds and 30 minutes.",
+  "Das Bild lässt sich nicht lesen.": "The picture cannot be read.",
   "Das Layout konnte nicht exportiert werden.":
       "The layout could not be exported.",
   "Das Protokoll wird nicht gespeichert. Sobald der Spielleiter die Sitzung geschlossen hat, ist es nach dem Neuladen oder Schließen dieser Seite weg. Lade es vorher herunter, wenn du es behalten möchtest.": "The protocol is not stored. Once the quizmaster has closed the session, it is gone after reloading or closing this page. Download it first if you want to keep it.",
@@ -438,6 +447,7 @@ const englishMessages = <String, String>{
   "Deine Schätzung": "Your estimate",
   "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.":
       "Your session was resumed in another window or on another device.",
+  "Deine Stimme": "Your vote",
   "Delay range must satisfy 0 ≤ min ≤ max ≤ 3600000 ms.":
       "Delay range must satisfy 0 ≤ min ≤ max ≤ 3600000 ms.",
   "Delete": "Delete",
@@ -519,6 +529,7 @@ const englishMessages = <String, String>{
   "Details ausblenden": "Hide details",
   "Details der Fragen-Medien": "Details of the question media",
   "Details der Lösungs-Medien": "Details of the solution media",
+  "Dicker Stift": "Thick pen",
   "Die Anleitung konnte nicht gespeichert werden.":
       "The guide could not be saved.",
   "Die Anpassung gilt jetzt, konnte aber nicht dauerhaft gespeichert werden.":
@@ -763,6 +774,7 @@ const englishMessages = <String, String>{
       "There are no teams yet. The host has to create teams first.",
   "Es wurden keine Fragen gespielt.": "No questions were played.",
   "Estimation": "Estimation",
+  "Euer Beitrag": "Your submission",
   "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.":
       "Your team was renamed just now. Please wait a moment.",
   "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.": "Your team was attacked by {0}: forced stake of {1} chips. The stake can no longer be changed.",
@@ -784,6 +796,7 @@ const englishMessages = <String, String>{
   "Externe Erreichbarkeit ungeprüft: Noch kein Gerät ist über den Einladungslink verbunden.": "External reachability unverified: no device has joined through the invitation link yet.",
   "FASTEST": "FASTEST",
   "Falsch": "Wrong",
+  "Farbe": "Colour",
   "Farbe von {0}": "Colour of {0}",
   "Farbe wählen": "Choose colour",
   "Farbe ändern": "Change colour",
@@ -819,6 +832,8 @@ const englishMessages = <String, String>{
   "Folien": "Slides",
   "Forget": "Forget",
   "Format": "Format",
+  "Foto": "Photo",
+  "Foto aufnehmen oder auswählen": "Take or choose a photo",
   "Frage": "Question",
   "Frage abgeschlossen. Die Auflösung folgt am Quizende.":
       "Question complete. Solutions will be revealed at the end of the quiz.",
@@ -1081,6 +1096,7 @@ const englishMessages = <String, String>{
   "Korrektur zurücknehmen?": "Undo correction?",
   "Korrekturverlauf": "Correction history",
   "Kosten für den Angreifer": "Cost for the attacker",
+  "Kreativaufgabe": "Creative task",
   "Kredit-Joker": "Credit joker",
   "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.": "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.",
   "LAN games": "LAN games",
@@ -1120,6 +1136,7 @@ const englishMessages = <String, String>{
   "Leider falsch": "Incorrect",
   "Letzte Nachrichten auf dem TV zeigen": "Show the latest messages on the TV",
   "Letzte Änderung zurückgenommen.": "Last change taken back.",
+  "Letzten Strich entfernen": "Remove last stroke",
   "Letzten Tipp zurücknehmen": "Take back last hint",
   "Licht und Geräte reagieren auf das Quiz":
       "Lights and devices react to the quiz",
@@ -1155,6 +1172,10 @@ const englishMessages = <String, String>{
   "MP4 oder gültige YouTube-ID angeben.":
       "Provide an MP4 file or a valid YouTube ID.",
   "Mach dich bereit zu buzzern!": "Get ready to buzz!",
+  "Mach ein Foto und gib es auf deinem Gerät ab.":
+      "Take a photo and hand it in on your device.",
+  "Macht ein Foto und gebt es auf eurem Gerät ab.":
+      "Take a photo and hand it in on your device.",
   "Make Daily Double": "Make Daily Double",
   "Make sure the TV and the quizmaster are on the same network and the host server is running.": "Make sure the TV and the quizmaster are on the same network and the host server is running.",
   "Manage quiz library": "Manage quiz library",
@@ -1247,6 +1268,8 @@ const englishMessages = <String, String>{
   "Mündliche Antworten aus.": "Verbal answers off.",
   "Nach Abweichung": "By deviation",
   "Nach Fehlversuch gesperrt": "Locked out after a miss",
+  "Nach dem Schließen bewertest du jeden Beitrag (mit Bildvorschau); der TV zeigt die Galerie. Statt eines Bildes kann immer auch Text abgegeben werden.": "After closing you judge every submission (with a picture preview); the TV shows the gallery. Text can always be handed in instead of a picture.",
+  "Nach dem Schließen zeigt der TV alle Beiträge ohne Namen. Jedes Team stimmt für einen fremden Beitrag; die Punkte richten sich nach dem Anteil der Stimmen (der beliebteste bekommt alle). Du beendest die Abstimmung mit „Lösung zeigen“.": "After closing, the TV shows all submissions without names. Every team votes for another submission; points follow the share of the votes (the favourite gets all). You end the vote with “Show solution”.",
   "Nach der letzten Frage": "After the last question",
   "Nach jeder Frage": "After each question",
   "Nach oben": "Move up",
@@ -1360,6 +1383,7 @@ const englishMessages = <String, String>{
   "Ocker": "Ochre",
   "Oder Rasterfeld wählen (A1 = oben links)":
       "Or pick a grid cell (A1 = top left)",
+  "Oder Text statt Bild": "Or text instead of a picture",
   "Offen": "Open",
   "Ohne Begründung anwenden": "Apply without reason",
   "Ohne Begründung zurücknehmen": "Undo without reason",
@@ -1750,6 +1774,7 @@ const englishMessages = <String, String>{
   "Spielleiter": "Host",
   "Spielleitung": "Hosting",
   "Spielleitung beendet die Runde": "Host ends the round",
+  "Spielleitung bewertet": "Host judges",
   "Spielprotokoll": "Game protocol",
   "Spielstand-Sicherung": "Game recovery",
   "Spielt jetzt eure Joker aus.": "Play your jokers now.",
@@ -1781,6 +1806,10 @@ const englishMessages = <String, String>{
   "Stelle auf Bild": "Spot on picture",
   "Stelle auf dem Bild": "Spot on the picture",
   "Step +1 s": "Step +1 s",
+  "Stimm auf deinem Gerät für den besten fremden Beitrag.":
+      "Vote on your device for the best submission of somebody else.",
+  "Stimmt auf eurem Gerät für den besten fremden Beitrag.":
+      "Vote on your device for the best submission of another team.",
   "Stop server": "Stop server",
   "Stufen: {0}": "Steps: {0}",
   "Stummschalten": "Mute",
@@ -1859,6 +1888,7 @@ const englishMessages = <String, String>{
   "Testen": "Test",
   "Testwiedergabe": "Test playback",
   "Text": "Text",
+  "Text abgeben": "Hand in text",
   "That question is not on the board.": "That question is not on the board.",
   "That question was already played.": "That question was already played.",
   "The Jeopardy board needs at least one category.":
@@ -2169,6 +2199,12 @@ const englishMessages = <String, String>{
   "Your team answers.": "Your team answers.",
   "Zahl": "Number",
   "Zahl eingeben, z. B. {0}.": "Enter a number, e.g. {0}.",
+  "Zeichenfläche": "Drawing area",
+  "Zeichne auf deinem Gerät und gib das Bild ab.":
+      "Draw on your device and hand in the picture.",
+  "Zeichnet auf eurem Gerät und gebt das Bild ab.":
+      "Draw on your device and hand in the picture.",
+  "Zeichnung": "Drawing",
   "Zeigen": "Show",
   "Zeit": "Time",
   "Zeit ({0})": "Time ({0})",
@@ -2306,6 +2342,7 @@ const englishMessages = <String, String>{
   "{0} Punkte": "{0} points",
   "{0} Spiele": "{0} games",
   "{0} Startchips pro Team · {1}": "{0} starting chips per team · {1}",
+  "{0} Stimme(n)": "{0} vote(s)",
   "{0} TV-Ansicht(en) verbunden.": "{0} TV view(s) connected.",
   "{0} answers": "{0} answers",
   "{0} answers first": "{0} answers first",
@@ -2439,6 +2476,9 @@ const germanMessages = <String, String>{
   "Abspielen": "Abspielen",
   "Abspiellimit in Sekunden (optional)": "Abspiellimit in Sekunden (optional)",
   "Abspiellimit muss positiv sein.": "Abspiellimit muss positiv sein.",
+  "Abstimmung": "Abstimmung",
+  "Abstimmung der Spielenden": "Abstimmung der Spielenden",
+  "Abstimmung läuft: {0} Stimme(n)": "Abstimmung läuft: {0} Stimme(n)",
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Abweichung für 0 Punkte bei Zielwert 0",
   "Abzug falsch": "Abzug falsch",
@@ -2498,6 +2538,7 @@ const germanMessages = <String, String>{
       "Alle, sobald die Einsätze geschlossen sind",
   "Alle, sofort": "Alle, sofort",
   "Allen Bereichen dieselbe Farbe": "Allen Bereichen dieselbe Farbe",
+  "Alles löschen": "Alles löschen",
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Erlaube den Zugriff auf das lokale Netzwerk in den Systemeinstellungen und aktualisiere die Suche. Alternativ kannst du einen QR-Code, Link oder eine Host-Adresse verwenden.",
   "Allow media files of any size": "Mediendateien beliebiger Größe erlauben",
   "Allow spectators": "Zuschauer zulassen",
@@ -2652,6 +2693,9 @@ const germanMessages = <String, String>{
   "Bewertung öffnen": "Bewertung öffnen",
   "Biggest Snowflake": "Biggest Snowflake",
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.",
+  "Bild": "Bild",
+  "Bild abgeben": "Bild abgeben",
+  "Bild ersetzen": "Bild ersetzen",
   "Bild hochladen": "Bild hochladen",
   "Bild konnte nicht geladen werden.": "Bild konnte nicht geladen werden.",
   "Bild schrittweise aufdecken": "Bild schrittweise aufdecken",
@@ -2794,6 +2838,7 @@ const germanMessages = <String, String>{
   "Create quizzes here or join with the invitation link from your host.": "Erstelle hier Quizzes oder tritt über den Einladungslink deines Spielleiters bei.",
   "Cyan": "Cyan",
   "DAILY DOUBLE": "DAILY DOUBLE",
+  "Dafür stimmen": "Dafür stimmen",
   "Daily Double": "Daily Double",
   "Daily Double! Place the wager on the board panel.":
       "Daily Double! Lege den Einsatz am Spielfeld fest.",
@@ -2807,6 +2852,7 @@ const germanMessages = <String, String>{
   "Danach noch ausfüllen": "Danach noch ausfüllen",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
+  "Das Bild lässt sich nicht lesen.": "Das Bild lässt sich nicht lesen.",
   "Das Layout konnte nicht exportiert werden.":
       "Das Layout konnte nicht exportiert werden.",
   "Das Protokoll wird nicht gespeichert. Sobald der Spielleiter die Sitzung geschlossen hat, ist es nach dem Neuladen oder Schließen dieser Seite weg. Lade es vorher herunter, wenn du es behalten möchtest.": "Das Protokoll wird nicht gespeichert. Sobald der Spielleiter die Sitzung geschlossen hat, ist es nach dem Neuladen oder Schließen dieser Seite weg. Lade es vorher herunter, wenn du es behalten möchtest.",
@@ -2847,6 +2893,7 @@ const germanMessages = <String, String>{
   "Deine Schätzung": "Deine Schätzung",
   "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.":
       "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.",
+  "Deine Stimme": "Deine Stimme",
   "Delay range must satisfy 0 ≤ min ≤ max ≤ 3600000 ms.":
       "Der Bereich muss 0 ≤ min ≤ max ≤ 3600000 ms erfüllen.",
   "Delete": "Löschen",
@@ -2927,6 +2974,7 @@ const germanMessages = <String, String>{
   "Details ausblenden": "Details ausblenden",
   "Details der Fragen-Medien": "Details der Fragen-Medien",
   "Details der Lösungs-Medien": "Details der Lösungs-Medien",
+  "Dicker Stift": "Dicker Stift",
   "Die Anleitung konnte nicht gespeichert werden.":
       "Die Anleitung konnte nicht gespeichert werden.",
   "Die Anpassung gilt jetzt, konnte aber nicht dauerhaft gespeichert werden.": "Die Anpassung gilt jetzt, konnte aber nicht dauerhaft gespeichert werden.",
@@ -3175,6 +3223,7 @@ const germanMessages = <String, String>{
       "Es gibt noch keine Teams. Der Spielleiter muss erst Teams anlegen.",
   "Es wurden keine Fragen gespielt.": "Es wurden keine Fragen gespielt.",
   "Estimation": "Schätzfrage",
+  "Euer Beitrag": "Euer Beitrag",
   "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.":
       "Euer Team wurde gerade erst umbenannt. Bitte kurz warten.",
   "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.": "Euer Team wurde von {0} angegriffen: Zwangseinsatz {1} Chips. Der Einsatz kann nicht mehr geändert werden.",
@@ -3196,6 +3245,7 @@ const germanMessages = <String, String>{
   "Externe Erreichbarkeit ungeprüft: Noch kein Gerät ist über den Einladungslink verbunden.": "Externe Erreichbarkeit ungeprüft: Noch kein Gerät ist über den Einladungslink verbunden.",
   "FASTEST": "SCHNELLSTER",
   "Falsch": "Falsch",
+  "Farbe": "Farbe",
   "Farbe von {0}": "Farbe von {0}",
   "Farbe wählen": "Farbe wählen",
   "Farbe ändern": "Farbe ändern",
@@ -3231,6 +3281,8 @@ const germanMessages = <String, String>{
   "Folien": "Folien",
   "Forget": "Vergessen",
   "Format": "Format",
+  "Foto": "Foto",
+  "Foto aufnehmen oder auswählen": "Foto aufnehmen oder auswählen",
   "Frage": "Frage",
   "Frage abgeschlossen. Die Auflösung folgt am Quizende.":
       "Frage abgeschlossen. Die Auflösung folgt am Quizende.",
@@ -3493,6 +3545,7 @@ const germanMessages = <String, String>{
   "Korrektur zurücknehmen?": "Korrektur zurücknehmen?",
   "Korrekturverlauf": "Korrekturverlauf",
   "Kosten für den Angreifer": "Kosten für den Angreifer",
+  "Kreativaufgabe": "Kreativaufgabe",
   "Kredit-Joker": "Kredit-Joker",
   "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.": "Die LAN-Suche ist fehlgeschlagen. Prüfe WLAN, lokale Netzwerkberechtigungen und Firewall und aktualisiere die Suche. Der manuelle Beitritt bleibt verfügbar.",
   "LAN games": "LAN-Spiele",
@@ -3531,6 +3584,7 @@ const germanMessages = <String, String>{
   "Letzte Nachrichten auf dem TV zeigen":
       "Letzte Nachrichten auf dem TV zeigen",
   "Letzte Änderung zurückgenommen.": "Letzte Änderung zurückgenommen.",
+  "Letzten Strich entfernen": "Letzten Strich entfernen",
   "Letzten Tipp zurücknehmen": "Letzten Tipp zurücknehmen",
   "Licht und Geräte reagieren auf das Quiz":
       "Licht und Geräte reagieren auf das Quiz",
@@ -3566,6 +3620,10 @@ const germanMessages = <String, String>{
   "MP4 oder gültige YouTube-ID angeben.":
       "MP4 oder gültige YouTube-ID angeben.",
   "Mach dich bereit zu buzzern!": "Mach dich bereit zu buzzern!",
+  "Mach ein Foto und gib es auf deinem Gerät ab.":
+      "Mach ein Foto und gib es auf deinem Gerät ab.",
+  "Macht ein Foto und gebt es auf eurem Gerät ab.":
+      "Macht ein Foto und gebt es auf eurem Gerät ab.",
   "Make Daily Double": "Als Daily Double markieren",
   "Make sure the TV and the quizmaster are on the same network and the host server is running.": "Prüfe, ob TV und Spielleiter im selben Netzwerk sind und der Server des Spielleiters läuft.",
   "Manage quiz library": "Quizbibliothek verwalten",
@@ -3658,6 +3716,8 @@ const germanMessages = <String, String>{
   "Mündliche Antworten aus.": "Mündliche Antworten aus.",
   "Nach Abweichung": "Nach Abweichung",
   "Nach Fehlversuch gesperrt": "Nach Fehlversuch gesperrt",
+  "Nach dem Schließen bewertest du jeden Beitrag (mit Bildvorschau); der TV zeigt die Galerie. Statt eines Bildes kann immer auch Text abgegeben werden.": "Nach dem Schließen bewertest du jeden Beitrag (mit Bildvorschau); der TV zeigt die Galerie. Statt eines Bildes kann immer auch Text abgegeben werden.",
+  "Nach dem Schließen zeigt der TV alle Beiträge ohne Namen. Jedes Team stimmt für einen fremden Beitrag; die Punkte richten sich nach dem Anteil der Stimmen (der beliebteste bekommt alle). Du beendest die Abstimmung mit „Lösung zeigen“.": "Nach dem Schließen zeigt der TV alle Beiträge ohne Namen. Jedes Team stimmt für einen fremden Beitrag; die Punkte richten sich nach dem Anteil der Stimmen (der beliebteste bekommt alle). Du beendest die Abstimmung mit „Lösung zeigen“.",
   "Nach der letzten Frage": "Nach der letzten Frage",
   "Nach jeder Frage": "Nach jeder Frage",
   "Nach oben": "Nach oben",
@@ -3770,6 +3830,7 @@ const germanMessages = <String, String>{
   "Ocker": "Ocker",
   "Oder Rasterfeld wählen (A1 = oben links)":
       "Oder Rasterfeld wählen (A1 = oben links)",
+  "Oder Text statt Bild": "Oder Text statt Bild",
   "Offen": "Offen",
   "Ohne Begründung anwenden": "Ohne Begründung anwenden",
   "Ohne Begründung zurücknehmen": "Ohne Begründung zurücknehmen",
@@ -4160,6 +4221,7 @@ const germanMessages = <String, String>{
   "Spielleiter": "Spielleiter",
   "Spielleitung": "Spielleitung",
   "Spielleitung beendet die Runde": "Spielleitung beendet die Runde",
+  "Spielleitung bewertet": "Spielleitung bewertet",
   "Spielprotokoll": "Spielprotokoll",
   "Spielstand-Sicherung": "Spielstand-Sicherung",
   "Spielt jetzt eure Joker aus.": "Spielt jetzt eure Joker aus.",
@@ -4191,6 +4253,10 @@ const germanMessages = <String, String>{
   "Stelle auf Bild": "Stelle auf Bild",
   "Stelle auf dem Bild": "Stelle auf dem Bild",
   "Step +1 s": "Schritt +1 s",
+  "Stimm auf deinem Gerät für den besten fremden Beitrag.":
+      "Stimm auf deinem Gerät für den besten fremden Beitrag.",
+  "Stimmt auf eurem Gerät für den besten fremden Beitrag.":
+      "Stimmt auf eurem Gerät für den besten fremden Beitrag.",
   "Stop server": "Server stoppen",
   "Stufen: {0}": "Stufen: {0}",
   "Stummschalten": "Stummschalten",
@@ -4270,6 +4336,7 @@ const germanMessages = <String, String>{
   "Testen": "Testen",
   "Testwiedergabe": "Testwiedergabe",
   "Text": "Text",
+  "Text abgeben": "Text abgeben",
   "That question is not on the board.":
       "Diese Frage ist nicht auf dem Spielfeld.",
   "That question was already played.": "Diese Frage wurde bereits gespielt.",
@@ -4579,6 +4646,12 @@ const germanMessages = <String, String>{
   "Your team answers.": "Dein Team antwortet.",
   "Zahl": "Zahl",
   "Zahl eingeben, z. B. {0}.": "Zahl eingeben, z. B. {0}.",
+  "Zeichenfläche": "Zeichenfläche",
+  "Zeichne auf deinem Gerät und gib das Bild ab.":
+      "Zeichne auf deinem Gerät und gib das Bild ab.",
+  "Zeichnet auf eurem Gerät und gebt das Bild ab.":
+      "Zeichnet auf eurem Gerät und gebt das Bild ab.",
+  "Zeichnung": "Zeichnung",
   "Zeigen": "Zeigen",
   "Zeit": "Zeit",
   "Zeit ({0})": "Zeit ({0})",
@@ -4716,6 +4789,7 @@ const germanMessages = <String, String>{
   "{0} Punkte": "{0} Punkte",
   "{0} Spiele": "{0} Spiele",
   "{0} Startchips pro Team · {1}": "{0} Startchips pro Team · {1}",
+  "{0} Stimme(n)": "{0} Stimme(n)",
   "{0} TV-Ansicht(en) verbunden.": "{0} TV-Ansicht(en) verbunden.",
   "{0} answers": "{0} antwortet",
   "{0} answers first": "{0} antwortet zuerst",

@@ -198,6 +198,12 @@ String answerLabel(
     if (question case final LocationQuestion location)
       if (location.distanceOf(answer) case final km?) formatDistance(km),
   ].join(' · '),
+  CreativeAnswer(:final assetId, :final text) =>
+    text.isNotEmpty
+        ? text
+        : assetId == null
+        ? ''
+        : (context?.tr('Bild') ?? 'Bild'),
   ImagePinAnswer(:final x, :final y) => [
     pinSpotLabel(x, y),
     if (question case final ImagePinQuestion pin)

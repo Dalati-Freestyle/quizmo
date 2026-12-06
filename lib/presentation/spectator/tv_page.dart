@@ -31,6 +31,7 @@ import '../common/info_slide_view.dart';
 import '../common/joker_texts.dart';
 import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
+import '../common/creative_gallery.dart';
 import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
 import 'tv_social.dart';
@@ -1575,6 +1576,8 @@ class _QuestionStage extends StatelessWidget {
           BuzzerQuestion() => round.buzzerQueue.isNotEmpty,
           // The picture is the question: it is always on stage.
           ImagePinQuestion() => true,
+          // The gallery once the answers closed.
+          CreativeQuestion() => round.gallery.isNotEmpty,
           ShortAnswerQuestion() ||
           LocationQuestion() ||
           EstimationQuestion() ||
@@ -1807,6 +1810,9 @@ class _QuestionStage extends StatelessWidget {
                           chosenColor: Color(picker?.colorValue ?? 0xff1565c0),
                         ),
                       ),
+                    CreativeQuestion() => _FitDown(
+                      child: CreativeGallery(game: game, large: true),
+                    ),
                     ImagePinQuestion() =>
                       isRevealed
                           ? ImagePinResultView(

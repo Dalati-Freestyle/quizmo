@@ -197,6 +197,17 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * `deductPoints` scales positive points by `RoundState.revealPointShareAt` of the answer's host timestamp (down to a
   quarter), like the hint deduction.
 
+### Creative tasks (#101, schema 24)
+* `CreativeQuestion` (`creativeKind` drawing/photo, `judging` host/vote) has no solution; text is always accepted
+  instead of a picture (keyboard path). Pictures are uploaded in ≤ 48,000-character pieces (`UploadChunkMessage`,
+  frames stay below 64 KB) and stored only in memory for the round on stage (`engine.creativeUploads`, PNG/JPEG,
+  ≤ 600 KB, never logged, not in report or recovery); a `CreativeAnswer` may only reference its author's upload.
+* When the answers close, `_withGallery` builds `RoundState.gallery` (mixed order); guests get it without authors
+  and without `votes` until the reveal, and `visibleGuestMedia` serves its pictures from then on. With `vote`
+  closing starts the vote (`RoundState.voting`, `CastVoteEvent`, one vote per team or player, never for the own
+  entry); the host's reveal ends it and `accuracyFor` gives the share of votes. `host` judging uses the grading
+  dialog with a picture preview. Drafts are not supported (only handed in pictures count).
+
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
 the LAN address — no install, no second web server.

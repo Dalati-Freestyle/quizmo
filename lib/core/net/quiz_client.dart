@@ -13,6 +13,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -194,6 +195,49 @@ class QuizClient {
   void sendCoHost(CoHostCommand command) {
     if (_coHostRights == null) return;
     _send(CoHostCommandMessage(command));
+  }
+
+  final Map<String, Completer<String?>> _uploads = {};
+  var _uploadCount = 0;
+
+  /// Sends a picture of a creative task in pieces (#101) and returns its id
+  /// on the host, or `null` when the host refused it.
+  Future<String?> uploadPicture(Uint8List bytes, String mimeType) async {
+    if (_playerId == null) return null;
+    final id = 'u${DateTime.now().microsecondsSinceEpoch}-${_uploadCount++}';
+    final data = base64Encode(bytes);
+    final count = (data.length / UploadChunkMessage.chunkChars).ceil();
+    if (count > UploadChunkMessage.maxChunks || count == 0) return null;
+    final done = Completer<String?>();
+    _uploads[id] = done;
+    for (var index = 0; index < count; index++) {
+      final start = index * UploadChunkMessage.chunkChars;
+      final end = start + UploadChunkMessage.chunkChars;
+      _send(
+        UploadChunkMessage(
+          uploadId: id,
+          index: index,
+          count: count,
+          mimeType: mimeType,
+          data: data.substring(start, end < data.length ? end : data.length),
+        ),
+      );
+      // Paced, so the frame limit of the host is never reached.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    }
+    try {
+      return await done.future.timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      return null;
+    } finally {
+      _uploads.remove(id);
+    }
+  }
+
+  /// Votes for a gallery entry of a creative task (#101).
+  void vote(String entryId) {
+    if (_playerId == null) return;
+    _send(VoteMessage(entryId));
   }
 
   /// Sends a live reaction.
@@ -688,6 +732,9 @@ class QuizClient {
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);
+      case UploadDoneMessage(:final uploadId, :final assetId):
+        final done = _uploads[uploadId];
+        if (done != null && !done.isCompleted) done.complete(assetId);
       case CoHostAcceptedMessage(:final rights):
         _coHostRights = rights;
         _joinCompleter?.complete();

@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
 
@@ -15,6 +16,7 @@ import 'media_preload_registry.dart';
 import 'media_screens.dart';
 import 'autopilot.dart';
 import 'co_host.dart';
+import 'creative_uploads.dart';
 import 'picture_stages.dart';
 import 'social_feed.dart';
 import 'quiz_engine_event.dart';
@@ -29,6 +31,7 @@ export 'quiz_engine_state.dart';
 export 'social_feed.dart';
 export 'autopilot.dart';
 export 'co_host.dart';
+export 'creative_uploads.dart';
 
 part 'engine_drafts.dart';
 part 'engine_roster.dart';
@@ -41,6 +44,7 @@ part 'engine_poker_jokers.dart';
 part 'engine_knockout.dart';
 part 'engine_picture_reveal.dart';
 part 'engine_social.dart';
+part 'engine_creative.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -191,6 +195,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     }
     on<AdjustLivesEvent>(_onAdjustLives);
     _registerSocial();
+    _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||
             pokerStartingChips != null ||
@@ -553,6 +558,30 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
 
   /// TVs whose browser refuses to start media with sound.
   final MediaScreens mediaScreens = MediaScreens();
+
+  /// Pictures of creative tasks of the round on stage (#101).
+  final CreativeUploads creativeUploads = CreativeUploads();
+
+  /// Stores a picture of [playerId] for the round on stage (server side);
+  /// `null` when it is refused.
+  MediaAsset? storeCreativeUpload(
+    String playerId,
+    Uint8List bytes,
+    String mimeType,
+  ) {
+    final round = state.game.round;
+    if (round.question is! CreativeQuestion ||
+        !round.status.acceptsInput ||
+        !state.game.players.containsKey(playerId)) {
+      return null;
+    }
+    return creativeUploads.store(
+      playerId,
+      round.startedAtHostMicros ?? 0,
+      bytes,
+      mimeType,
+    );
+  }
 
   /// Remote controls of the host (#98).
   final CoHostRegistry coHosts = CoHostRegistry();

@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **23**
+Quizmo schema version of this guide: **24**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 23,              // always exactly 23
+  "schemaVersion": 24,              // always exactly 24
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -292,6 +292,7 @@ To show a character such as `*` literally, write `\*`. All other fields
 | `trueFalse` | `correctAnswer` (`true`/`false`) | True/false. |
 | `location` | `target` (`{"latitude","longitude"}`), `targetLabel`, `fullPointsKm`, `zeroPointsKm`, `startCenter` (`{"latitude","longitude"}`), `startZoom` (1–18) | Place on the map: players mark on a map where the place is. Full points up to `fullPointsKm`, none from `zeroPointsKm` (> `fullPointsKm`, at most 20000) on, evenly fewer in between (great-circle distance). `targetLabel` names the place in the solution. Best start with the world map (`startCenter` 20/0, `startZoom` 1.5) so the view tells nothing. Not in the snowflake format. In the poker format only a mark within `fullPointsKm` counts as correct. |
 | `imagePin` | `areas` (list of `{"left","top","right","bottom","shape"}`), `falloff` | Since schema 22. Spot on a picture: the **first image** in `media` is the picture players tap a spot on. `areas` are the target areas in picture coordinates from 0 (left/top) to 1 (right/bottom), `left` < `right`, `top` < `bottom`; `shape` is `rectangle` or `ellipse` (fills its bounds). At least one area. Inside an area full points; `falloff` (0–1, share of the picture size) > 0 gives partial points that fall to 0 at this distance to the nearest area; `0` = only hits count. Not in the snowflake format. |
+| `creative` | `creativeKind` (`drawing` or `photo`), `judging` (`host` or `vote`) | Since schema 24. Creative task: players draw on their device or take a photo (text is always accepted instead of a picture). There is no solution. `host`: the host judges every submission; `vote`: after closing, the TV shows a gallery without names, every team votes for another submission, points follow the share of the votes. Choose a generous time limit (e.g. 90 s). Not in the snowflake format. |
 
 ## 6. Media
 
@@ -356,7 +357,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 23` is at the very top.
+- [ ] `"schemaVersion": 24` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -385,7 +386,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -573,6 +574,20 @@ The following files are valid and import unchanged.
       "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
       "areas": [{"left": 0.3, "top": 0.2, "right": 0.7, "bottom": 0.8, "shape": "ellipse"}],
       "falloff": 0.1
+    },
+    {
+      "type": "creative",
+      "id": "q-kreativ",
+      "prompt": "Draw a unicorn!",
+      "timeLimitMs": 90000,
+      "softTimeLimit": false,
+      "category": "Party",
+      "adminNotes": "",
+      "media": [],
+      "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "creativeKind": "drawing",
+      "judging": "vote"
     }
   ],
   "teams": [],
@@ -586,7 +601,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -656,7 +671,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -703,7 +718,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -747,7 +762,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

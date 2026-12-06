@@ -63,6 +63,14 @@ sealed class ClientMessage extends Equatable {
     ),
     ChatPostMessage.type => ChatPostMessage(json.readString('text')),
     CoHostRequest.type => CoHostRequest(json.readString('token')),
+    VoteMessage.type => VoteMessage(json.readString('entryId')),
+    UploadChunkMessage.type => UploadChunkMessage(
+      uploadId: json.readString('uploadId'),
+      index: json.readInt('index'),
+      count: json.readInt('count'),
+      mimeType: json.readString('mimeType'),
+      data: json.readString('data'),
+    ),
     CoHostCommandMessage.type => CoHostCommandMessage(
       CoHostCommand.fromJson(json.readObject('command')),
     ),
@@ -358,6 +366,10 @@ sealed class ServerMessage extends Equatable {
     ]),
     ChatMessage.type => ChatMessage(
       json.readList('entries', ChatEntry.fromJson),
+    ),
+    UploadDoneMessage.type => UploadDoneMessage(
+      uploadId: json.readString('uploadId'),
+      assetId: json.readStringOrNull('assetId'),
     ),
     CoHostAcceptedMessage.type => CoHostAcceptedMessage(
       CoHostRights.fromName(json.readStringOrNull('rights')),
@@ -968,4 +980,80 @@ final class CoHostSnapshotMessage extends ServerMessage {
 
   @override
   List<Object?> get props => [game, notice];
+}
+
+/// One piece of a picture of a creative task (#101). Pictures travel in
+/// pieces because a frame may carry at most 64 KB.
+final class UploadChunkMessage extends ClientMessage {
+  const UploadChunkMessage({
+    required this.uploadId,
+    required this.index,
+    required this.count,
+    required this.mimeType,
+    required this.data,
+  });
+
+  static const String type = 'uploadChunk';
+
+  /// Base64 characters per piece.
+  static const chunkChars = 48000;
+
+  /// Most pieces of one picture.
+  static const maxChunks = 20;
+
+  final String uploadId;
+  final int index;
+  final int count;
+  final String mimeType;
+
+  /// Base64 of this piece of the bytes.
+  final String data;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'uploadId': uploadId,
+    'index': index,
+    'count': count,
+    'mimeType': mimeType,
+    'data': data,
+  };
+
+  @override
+  List<Object?> get props => [uploadId, index, count, mimeType, data];
+}
+
+/// The host stored a picture ([assetId]) or refused it (`null`).
+final class UploadDoneMessage extends ServerMessage {
+  const UploadDoneMessage({required this.uploadId, this.assetId});
+
+  static const String type = 'uploadDone';
+
+  final String uploadId;
+  final String? assetId;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'uploadId': uploadId,
+    if (assetId != null) 'assetId': assetId,
+  };
+
+  @override
+  List<Object?> get props => [uploadId, assetId];
+}
+
+/// A player votes for a gallery entry of a creative task (#101).
+final class VoteMessage extends ClientMessage {
+  const VoteMessage(this.entryId);
+
+  static const String type = 'vote';
+
+  final String entryId;
+
+  @override
+  JsonMap toJson() => {'type': type, 'entryId': entryId};
+
+  @override
+  List<Object?> get props => [entryId];
 }

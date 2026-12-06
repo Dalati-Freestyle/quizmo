@@ -147,7 +147,7 @@ _Essence _essenceOf(Question question) => switch (question) {
     correctOptions: {if (correctAnswer != null) correctAnswer ? 0 : 1},
     answers: [if (correctAnswer != null) correctAnswer ? 'Wahr' : 'Falsch'],
   ),
-  LocationQuestion() || ImagePinQuestion() => _Essence(),
+  LocationQuestion() || ImagePinQuestion() || CreativeQuestion() => _Essence(),
 };
 
 /// [from] as a question of the kind of [kind] (any question of that kind,
@@ -329,6 +329,13 @@ QuestionConversion convertQuestion(
           }.contains(key),
         );
       if (withSolution) todo.add(_t('Gültigen Zielort angeben.'));
+    case CreativeQuestion():
+      specific = {'creativeKind': 'drawing', 'judging': 'host'};
+      lose(
+        withSolution && essence.answers.isNotEmpty,
+        'Die richtige Antwort ({0})',
+        [list(essence.answers)],
+      );
     case ImagePinQuestion():
       specific = {
         'areas': withSolution ? const <Object?>[] : null,
@@ -439,6 +446,8 @@ QuestionConversion convertQuestion(
         targetLabel.isEmpty ? target?.label : targetLabel,
       ]);
       lose(true, 'Radien und Startausschnitt der Karte');
+    case CreativeQuestion(:final judging):
+      lose(judging == CreativeJudging.vote, 'Abstimmung der Spielenden');
     case ImagePinQuestion(:final areas, :final falloff):
       lose(withSolution && (areas?.isNotEmpty ?? false), 'Zielbereiche: {0}', [
         areas?.length,

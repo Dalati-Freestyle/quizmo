@@ -301,6 +301,8 @@ String protocolAnswerLabel(AnswerSubmission answer, Question question) {
         if (pin.distanceOf(answer) case final distance?)
           distance <= 0 ? 'Treffer' : '${(distance * 100).round()} %',
     ].join(' · '),
+    CreativeAnswer(:final assetId, :final text) =>
+      text.isNotEmpty ? text : (assetId == null ? '' : 'Bild'),
     BuzzerPress() => 'Buzzer',
     VerbalAnswer() => 'Mündlich beantwortet',
   };

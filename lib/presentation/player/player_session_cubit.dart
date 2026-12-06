@@ -5,8 +5,10 @@ import '../../core/net/media_preloader.dart';
 import '../settings/media_preload_settings.dart';
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
+import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../core/models/models.dart';
@@ -941,6 +943,66 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   }
 
   /// Plays [jokerId] for the own team (aimed at [targetTeamId]).
+  /// The entry this device voted for in the current gallery (#101).
+  String? votedEntryId;
+
+  /// Votes for a gallery entry of a creative task.
+  void vote(String entryId) {
+    final id = state.playerId;
+    if (!state.isConnected ||
+        id == null ||
+        !(state.game?.round.voting ?? false)) {
+      return;
+    }
+    votedEntryId = entryId;
+    if (_localSend case final send?) {
+      send(CastVoteEvent(playerId: id, entryId: entryId));
+    } else {
+      _client?.vote(entryId);
+    }
+    emit(state.copyWith(socialRefusal: null));
+  }
+
+  /// Hands in a creative task (#101): a picture is uploaded in pieces first,
+  /// then the answer references it; text goes as it is.
+  Future<void> submitCreative({
+    required String questionId,
+    Uint8List? bytes,
+    String mimeType = 'image/png',
+    String text = '',
+  }) async {
+    final id = state.playerId;
+    if (id == null) return;
+    String? assetId;
+    if (bytes != null) {
+      if (_localSend case final send?) {
+        send(
+          StoreCreativeUploadEvent(
+            playerId: id,
+            bytes: bytes,
+            mimeType: mimeType,
+          ),
+        );
+        assetId = sha256.convert(bytes).toString();
+      } else {
+        assetId = await _client?.uploadPicture(bytes, mimeType);
+      }
+      if (assetId == null) {
+        throw StateError('Das Bild wurde nicht angenommen (zu groß?).');
+      }
+    }
+    submit(
+      (playerId, timestamp, offset) => CreativeAnswer(
+        playerId: playerId,
+        questionId: questionId,
+        clientTimestampMicros: timestamp,
+        clockOffsetMicros: offset,
+        assetId: assetId,
+        text: bytes == null ? text : '',
+      ),
+    );
+  }
+
   /// Sends a live reaction (#106).
   void react(Reaction reaction) {
     final id = state.playerId;

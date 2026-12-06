@@ -773,6 +773,12 @@ final class GameState extends Equatable {
             ? const {}
             : round.acceptedElapsedMicros,
         answerVerdicts: keepSolution ? round.answerVerdicts : const {},
+        // The gallery of a creative task shows no authors and no votes
+        // before the reveal (#101).
+        gallery: keepSolution
+            ? round.gallery
+            : [for (final entry in round.gallery) entry.anonymous()],
+        votes: keepSolution ? round.votes : const {},
         revealStages: [
           for (final stage in round.revealStages)
             includeMediaData

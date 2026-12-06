@@ -25,6 +25,8 @@ import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
 import 'social_bar.dart';
+import 'questions/creative_question_view.dart';
+import '../common/creative_gallery.dart';
 import '../common/joker_texts.dart';
 import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
@@ -1021,6 +1023,30 @@ class _QuestionStage extends StatelessWidget {
           ),
         ),
       ),
+      CreativeQuestion() =>
+        state.game?.round.gallery.isNotEmpty ?? false
+            ? CreativeGallery(
+                game: state.game!,
+                baseUri: cubit.mediaBaseUri,
+                onVote: state.game!.round.voting ? cubit.vote : null,
+                votedEntryId: cubit.votedEntryId,
+                ownEntryId: _ownGalleryEntry(state),
+              )
+            : CreativeQuestionView(
+                key: ValueKey(
+                  '${question.id}-${state.game?.round.startedAtHostMicros}',
+                ),
+                question: question,
+                enabled: enabled,
+                submitted: submitted || myAnswer != null,
+                onSubmit: ({bytes, mimeType = 'image/png', text = ''}) =>
+                    cubit.submitCreative(
+                      questionId: question.id,
+                      bytes: bytes,
+                      mimeType: mimeType,
+                      text: text,
+                    ),
+              ),
       ImagePinQuestion() => ImagePinQuestionView(
         key: ValueKey(
           '${question.id}-${state.game?.round.startedAtHostMicros}',
@@ -1831,4 +1857,18 @@ class DeviceCheckBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The gallery entry of this device's team (or player), found by the own
+/// answer, so that nobody votes for it (#101).
+String? _ownGalleryEntry(PlayerSessionState state) {
+  final own = state.answers?.valid ?? state.answers?.own;
+  if (own is! CreativeAnswer) return null;
+  for (final entry in state.game?.round.gallery ?? const <GalleryEntry>[]) {
+    if (entry.assetId == own.assetId &&
+        (own.assetId != null || entry.text == own.text)) {
+      return entry.id;
+    }
+  }
+  return null;
 }

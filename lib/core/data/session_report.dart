@@ -616,6 +616,8 @@ String reportAnswerLabel(
       if (pin.distanceOf(answer) case final distance?)
         distance.toStringAsFixed(3),
   ].join(' '),
+  CreativeAnswer(:final assetId, :final text) =>
+    text.isNotEmpty ? text : 'image:${assetId ?? ''}',
   TrueFalseAnswer(:final value) => value ? 'true' : 'false',
   MultipleChoiceAnswer(:final selectedOptionIds) => jsonEncode([
     for (final id in selectedOptionIds)

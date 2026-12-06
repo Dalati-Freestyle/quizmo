@@ -109,6 +109,7 @@ final class QuestionBulkEdit {
         if (fullPointsKm != null) 'fullPointsKm': fullPointsKm,
         if (zeroPointsKm != null) 'zeroPointsKm': zeroPointsKm,
       },
+      CreativeQuestion() => const {},
       ImagePinQuestion() => {if (pinFalloff != null) 'falloff': pinFalloff},
       MultipleChoiceQuestion() ||
       OrderingQuestion() ||

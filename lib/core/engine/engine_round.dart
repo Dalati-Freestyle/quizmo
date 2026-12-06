@@ -7,6 +7,7 @@ extension _RoundRules on QuizEngineBloc {
     final question = game.round.question;
     if (question == null ||
         game.round.status == RoundStatus.revealed ||
+        game.round.voting ||
         (game.poker?.betting ?? false)) {
       return;
     }
@@ -17,6 +18,7 @@ extension _RoundRules on QuizEngineBloc {
 
   void _endRound(GameState game, Emitter<QuizEngineState> emit) {
     final question = game.round.question!;
+    if (_closesForVote(game, emit)) return;
     if (_closesForGrading(game, emit)) return;
     if (_awaitManualGrades(game, emit)) return;
     final scored = question is BuzzerQuestion
@@ -157,7 +159,8 @@ extension _RoundRules on QuizEngineBloc {
       return;
     }
     if (round.question is BuzzerQuestion ||
-        !(round.question?.accepts(answer) ?? false)) {
+        !(round.question?.accepts(answer) ?? false) ||
+        !creativeUploads.allows(answer, round.startedAtHostMicros)) {
       emit(state.copyWith(notice: 'Invalid answer for this question.'));
       return;
     }
@@ -230,6 +233,7 @@ extension _RoundRules on QuizEngineBloc {
 
   /// Closes the answers of a round that everybody answered.
   void _closeAnswered(GameState game, Emitter<QuizEngineState> emit) {
+    if (_closesForVote(game, emit)) return;
     if (!game.round.manualGrading) {
       emit(_publish(game));
       add(const RevealRoundEvent());
@@ -442,6 +446,23 @@ extension _RoundRules on QuizEngineBloc {
   }
 
   /// Closes the answers of a round the host still has to judge.
+  /// A creative task judged by vote (#101): closing the answers starts the
+  /// vote on the gallery; the host's reveal ends it.
+  bool _closesForVote(GameState game, Emitter<QuizEngineState> emit) {
+    final round = game.round;
+    if (!(round.question?.judgedByVote ?? false) ||
+        !round.status.acceptsInput) {
+      return false;
+    }
+    emit(
+      _publish(
+        game.copyWith(round: round.copyWith(status: RoundStatus.locked)),
+        notice: 'Antworten sind geschlossen. Jetzt wird abgestimmt.',
+      ),
+    );
+    return true;
+  }
+
   bool _closesForGrading(GameState game, Emitter<QuizEngineState> emit) {
     final round = game.round;
     if (!round.manualGrading ||
@@ -585,6 +606,7 @@ extension _RoundRules on QuizEngineBloc {
 
   void _revealRound(GameState game, Emitter<QuizEngineState> emit) {
     final question = game.round.question!;
+    if (_closesForVote(game, emit)) return;
     if (_closesForGrading(game, emit)) return;
     if (_awaitManualGrades(game, emit)) return;
 
@@ -616,6 +638,7 @@ extension _RoundRules on QuizEngineBloc {
         MatchingQuestion() ||
         LocationQuestion() ||
         ImagePinQuestion() ||
+        CreativeQuestion() ||
         EstimationQuestion() ||
         TrueFalseQuestion() => _scoreAnswers(game, question),
         BuzzerQuestion() => game,

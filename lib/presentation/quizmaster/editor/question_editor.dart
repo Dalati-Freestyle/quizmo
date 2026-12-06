@@ -15,6 +15,7 @@ import 'hints_editor.dart';
 import 'media_editor.dart';
 import 'selection_dropdown.dart';
 import 'markdown_field.dart';
+import 'creative_question_fields.dart';
 import 'image_pin_question_fields.dart';
 import 'picture_reveal_editor.dart';
 import 'location_question_fields.dart';
@@ -138,6 +139,15 @@ final List<QuestionTemplate> kQuestionTemplates = [
       timeLimit: Duration.zero,
       prompt: '',
       areas: const [],
+    ),
+  ),
+  QuestionTemplate(
+    label: 'Kreativaufgabe',
+    icon: Icons.brush_outlined,
+    create: (id) => CreativeQuestion(
+      id: id,
+      timeLimit: const Duration(seconds: 90),
+      prompt: '',
     ),
   ),
   QuestionTemplate(
@@ -471,6 +481,7 @@ class _QuestionFormState extends State<_QuestionForm> {
         MatchingQuestion() ||
         LocationQuestion() ||
         ImagePinQuestion() ||
+        CreativeQuestion() ||
         EstimationQuestion() ||
         TrueFalseQuestion() => '',
         BuzzerQuestion(:final expectedAnswer) => expectedAnswer ?? '',
@@ -486,6 +497,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       MatchingQuestion() ||
       LocationQuestion() ||
       ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => [],
     };
@@ -497,6 +509,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       MatchingQuestion() ||
       LocationQuestion() ||
       ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => null,
     };
@@ -511,6 +524,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       MatchingQuestion() ||
       LocationQuestion() ||
       ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => true,
       BuzzerQuestion(:final lockOutOnMiss) => lockOutOnMiss,
@@ -566,6 +580,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       MatchingQuestion() ||
       LocationQuestion() ||
       ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => false,
     };
@@ -683,6 +698,10 @@ class _QuestionFormState extends State<_QuestionForm> {
             switch (widget.question) {
               final LocationQuestion location => LocationQuestionFields(
                 question: location,
+                onChanged: (fields) => _contentFields = fields,
+              ),
+              final CreativeQuestion creative => CreativeQuestionFields(
+                question: creative,
                 onChanged: (fields) => _contentFields = fields,
               ),
               final ImagePinQuestion pin => ImagePinQuestionFields(
@@ -1087,6 +1106,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       MatchingQuestion() ||
       LocationQuestion() ||
       ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => Question.fromJson({
         ...widget.question.toJson(),

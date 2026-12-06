@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **23**
+Quizmo-Schema-Version dieser Anleitung: **24**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 23,              // immer genau 23
+  "schemaVersion": 24,              // immer genau 24
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -295,6 +295,7 @@ Titel, Kategorien) sind reiner Text.
 | `trueFalse` | `correctAnswer` (`true`/`false`) | Wahr/Falsch. |
 | `location` | `target` (`{"latitude","longitude"}`), `targetLabel`, `fullPointsKm`, `zeroPointsKm`, `startCenter` (`{"latitude","longitude"}`), `startZoom` (1–18) | Ort auf der Karte: Die Spieler markieren auf einer Karte, wo der Ort liegt. Bis `fullPointsKm` volle Punkte, ab `zeroPointsKm` (> `fullPointsKm`, höchstens 20000) keine, dazwischen gleichmäßig weniger (Luftlinie). `targetLabel` ist der Name des Orts in der Lösung. Startausschnitt am besten die Weltkarte (`startCenter` 20/0, `startZoom` 1.5), damit er nichts verrät. Nicht im Snowflake-Format. Im Pokerformat zählt nur eine Markierung innerhalb von `fullPointsKm` als richtig. |
 | `imagePin` | `areas` (Liste `{"left","top","right","bottom","shape"}`), `falloff` | Ab Schema 22. Stelle auf einem Bild: Das **erste Bild** in `media` ist das Bild, auf dem die Spieler eine Stelle antippen. `areas` sind die Zielbereiche in Bildkoordinaten von 0 (links/oben) bis 1 (rechts/unten), `left` < `right`, `top` < `bottom`; `shape` ist `rectangle` oder `ellipse` (füllt den Rahmen). Mindestens ein Bereich. Innerhalb eines Bereichs volle Punkte; `falloff` (0–1, Anteil der Bildgröße) > 0 gibt Teilpunkte, die bis zu diesem Abstand zum nächsten Bereich auf 0 sinken; `0` = nur Treffer zählen. Nicht im Snowflake-Format. |
+| `creative` | `creativeKind` (`drawing` oder `photo`), `judging` (`host` oder `vote`) | Ab Schema 24. Kreativaufgabe: Die Spieler zeichnen auf ihrem Gerät oder machen ein Foto (statt eines Bildes geht immer auch Text). Es gibt keine Lösung. `host`: die Spielleitung bewertet jeden Beitrag; `vote`: nach dem Schließen zeigt der TV eine Galerie ohne Namen, jedes Team stimmt für einen fremden Beitrag, die Punkte richten sich nach dem Anteil der Stimmen. Großzügiges Zeitlimit wählen (z. B. 90 s). Nicht im Snowflake-Format. |
 
 ## 6. Medien
 
@@ -359,7 +360,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 23` steht ganz oben.
+- [ ] `"schemaVersion": 24` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -389,7 +390,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -577,6 +578,20 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
       "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
       "areas": [{"left": 0.3, "top": 0.2, "right": 0.7, "bottom": 0.8, "shape": "ellipse"}],
       "falloff": 0.1
+    },
+    {
+      "type": "creative",
+      "id": "q-kreativ",
+      "prompt": "Zeichnet ein Einhorn!",
+      "timeLimitMs": 90000,
+      "softTimeLimit": false,
+      "category": "Party",
+      "adminNotes": "",
+      "media": [],
+      "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "creativeKind": "drawing",
+      "judging": "vote"
     }
   ],
   "teams": [],
@@ -590,7 +605,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -660,7 +675,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -707,7 +722,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -751,7 +766,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

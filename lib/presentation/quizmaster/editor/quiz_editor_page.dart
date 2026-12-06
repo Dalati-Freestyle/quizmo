@@ -765,6 +765,7 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                   EstimationQuestion() => Icons.numbers,
                   LocationQuestion() => Icons.place_outlined,
                   ImagePinQuestion() => Icons.ads_click,
+                  CreativeQuestion() => Icons.brush_outlined,
                   TrueFalseQuestion() => Icons.rule,
                 }),
                 title: Text(

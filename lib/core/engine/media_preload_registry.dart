@@ -31,6 +31,8 @@ List<MediaAttachment> visibleGuestMedia(GameState game, {int? hostNowMicros}) {
     if (question != null) ...[
       for (final attachment in question.media)
         if (!hidden || !identical(attachment, question.ownPicture)) attachment,
+      // The gallery of a creative task (#101), once the answers closed.
+      for (final entry in round.gallery) ?entry.picture,
       if (stage != null)
         for (final (index, asset) in round.revealStages.indexed)
           if (index <= stage + 1) ImageAttachment(asset: asset),

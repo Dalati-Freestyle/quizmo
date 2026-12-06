@@ -160,6 +160,13 @@ sealed class Question extends Equatable {
   /// missing answers (knock-out) only counts the attempts that were made.
   bool get answeredByEveryone => true;
 
+  /// Whether the answers are judged by a vote of the players (#101) instead
+  /// of a solution or the host.
+  bool get judgedByVote => false;
+
+  /// Whether a round of this kind ends without the host (autopilot, #103).
+  bool get resolvesItself => !requiresManualGrading && answeredByEveryone;
+
   /// Option ids a "reduce options" joker hides for one team (schema 20), or
   /// `null` when this question cannot be reduced. Needs the solution, so the
   /// host decides; [seed] makes the choice the same on every run.
@@ -236,6 +243,7 @@ sealed class Question extends Equatable {
     'trueFalse' => TrueFalseQuestion.fromJson(json),
     'location' => LocationQuestion.fromJson(json),
     ImagePinQuestion.type => ImagePinQuestion.fromJson(json),
+    CreativeQuestion.type => CreativeQuestion.fromJson(json),
     final unknown => throw JsonContractException(
       'Unknown question type "$unknown".',
     ),
@@ -1680,5 +1688,121 @@ final class ImagePinQuestion extends Question {
     pictureReveal,
     areas,
     falloff,
+  ];
+}
+
+/// What players hand in for a creative task.
+enum CreativeKind {
+  /// Drawn on the device (finger, stylus, mouse).
+  drawing,
+
+  /// Taken with the camera or chosen from the device.
+  photo;
+
+  static CreativeKind fromName(String? name) =>
+      values.firstWhere((kind) => kind.name == name, orElse: () => drawing);
+}
+
+/// Who decides about a creative task.
+enum CreativeJudging {
+  /// The host, in the grading dialog with a preview of every picture.
+  host,
+
+  /// The players: every team (or player) votes for one submission of
+  /// another; the points follow the share of the votes.
+  vote;
+
+  static CreativeJudging fromName(String? name) =>
+      values.firstWhere((judging) => judging.name == name, orElse: () => host);
+}
+
+/// "Kreativaufgabe" (quiz schema 24, #101): draw or photograph something.
+/// There is no stored solution: the host judges, or the players vote after
+/// a gallery of all submissions. Text is always accepted instead of a picture
+/// (keyboard path).
+final class CreativeQuestion extends Question {
+  const CreativeQuestion({
+    required super.id,
+    required super.prompt,
+    super.category,
+    super.timeLimit,
+    super.softTimeLimit,
+    super.scoringRule,
+    super.media,
+    super.solutionMedia,
+    super.adminNotes,
+    super.hints,
+    super.pictureReveal,
+    this.creativeKind = CreativeKind.drawing,
+    this.judging = CreativeJudging.host,
+  });
+
+  static const String type = 'creative';
+
+  /// Largest uploaded picture.
+  static const maxUploadBytes = 600 * 1024;
+
+  final CreativeKind creativeKind;
+  final CreativeJudging judging;
+
+  factory CreativeQuestion.fromJson(JsonMap json) => CreativeQuestion(
+    id: json.readString('id'),
+    prompt: json.readString('prompt'),
+    category: json.readStringOrNull('category'),
+    adminNotes: json.readStringOrNull('adminNotes') ?? '',
+    timeLimit: json.readDurationMs('timeLimitMs'),
+    softTimeLimit: json.readBool('softTimeLimit', orElse: false),
+    scoringRule: ScoringRule.fromJson(json.readObject('scoringRule')),
+    media: readMedia(json, 'media'),
+    solutionMedia: readMedia(json, 'solutionMedia'),
+    hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
+    creativeKind: CreativeKind.fromName(json.readStringOrNull('creativeKind')),
+    judging: CreativeJudging.fromName(json.readStringOrNull('judging')),
+  );
+
+  @override
+  bool get hasSolution => true;
+  @override
+  String get kindLabel => 'Kreativaufgabe';
+  @override
+  bool get requiresManualGrading => judging == CreativeJudging.host;
+  @override
+  bool get judgedByVote => judging == CreativeJudging.vote;
+  @override
+  bool get resolvesItself => false;
+  @override
+  bool accepts(AnswerSubmission answer) =>
+      answer is CreativeAnswer &&
+      (answer.assetId != null || answer.text.trim().isNotEmpty);
+
+  /// Without a vote or a verdict nothing is right yet.
+  @override
+  double accuracy(AnswerSubmission answer) => 0;
+  @override
+  String get solutionLabel => '';
+  @override
+  CreativeQuestion redacted() => this;
+  @override
+  JsonMap toJson() => {
+    ...baseJson(type),
+    'creativeKind': creativeKind.name,
+    'judging': judging.name,
+  };
+  @override
+  List<Object?> get props => [
+    id,
+    prompt,
+    category,
+    timeLimit,
+    softTimeLimit,
+    scoringRule,
+    media,
+    solutionMedia,
+    adminNotes,
+    hints,
+    pictureReveal,
+    creativeKind,
+    judging,
   ];
 }

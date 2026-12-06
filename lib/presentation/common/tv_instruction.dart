@@ -169,6 +169,23 @@ TvInstruction? tvInstruction(InstructionTr tr, GameState game) {
               'Markier den Ort auf der Karte auf deinem Gerät.',
             ),
           ),
+          CreativeQuestion(:final creativeKind) => (
+            icon: Icons.brush_outlined,
+            text: switch ((creativeKind, round.voting)) {
+              (_, true) => say(
+                'Stimmt auf eurem Gerät für den besten fremden Beitrag.',
+                'Stimm auf deinem Gerät für den besten fremden Beitrag.',
+              ),
+              (CreativeKind.drawing, false) => say(
+                'Zeichnet auf eurem Gerät und gebt das Bild ab.',
+                'Zeichne auf deinem Gerät und gib das Bild ab.',
+              ),
+              (CreativeKind.photo, false) => say(
+                'Macht ein Foto und gebt es auf eurem Gerät ab.',
+                'Mach ein Foto und gib es auf deinem Gerät ab.',
+              ),
+            },
+          ),
           ImagePinQuestion() => (
             icon: Icons.ads_click,
             text: say(

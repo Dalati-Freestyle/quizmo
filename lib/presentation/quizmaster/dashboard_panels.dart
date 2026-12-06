@@ -733,6 +733,7 @@ class QuestionBankPanel extends StatelessWidget {
                         TrueFalseQuestion() => Icons.rule,
                         LocationQuestion() => Icons.place_outlined,
                         ImagePinQuestion() => Icons.ads_click,
+                        CreativeQuestion() => Icons.brush_outlined,
                       },
                       size: 16,
                       color: theme.colorScheme.primary,
@@ -1935,6 +1936,7 @@ class _QuestionContent extends StatelessWidget {
       ShortAnswerQuestion() ||
       LocationQuestion() ||
       ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() ||
       BuzzerQuestion() => const [],
