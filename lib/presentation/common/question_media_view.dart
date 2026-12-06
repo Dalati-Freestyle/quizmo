@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import 'host_clock.dart';
+import 'location_map.dart';
 import 'media_playback.dart';
 import 'media_playback_source.dart';
 import 'media_timeline.dart';
@@ -675,16 +676,7 @@ class _ReadyMediaView extends QuestionMediaView {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'quizmo',
         ),
-        RichAttributionWidget(
-          attributions: [
-            TextSourceAttribution(
-              'OpenStreetMap contributors',
-              onTap: () => launchUrl(
-                Uri.parse('https://www.openstreetmap.org/copyright'),
-              ),
-            ),
-          ],
-        ),
+        const OsmAttribution(),
       ],
     ),
   );
