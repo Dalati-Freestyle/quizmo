@@ -12,6 +12,7 @@ import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../core/models/models.dart';
+import '../../core/engine/meme_action_events.dart';
 import '../../core/engine/quiz_engine_event.dart';
 import '../../core/sync/clock.dart';
 import '../../core/net/quiz_client.dart';
@@ -961,6 +962,18 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       _client?.vote(entryId);
     }
     emit(state.copyWith(socialRefusal: null));
+  }
+
+  /// A Meme-Party action of this player (#116): reroll, caption, rating or
+  /// the sets this device holds.
+  void meme(MemeAction action) {
+    final id = state.playerId;
+    if (!state.isConnected || id == null || state.game?.meme == null) return;
+    if (_localSend case final send?) {
+      send(memeEventOf(id, action));
+    } else {
+      _client?.sendMeme(action);
+    }
   }
 
   /// Hands in a creative task (#101): a picture is uploaded in pieces first,
