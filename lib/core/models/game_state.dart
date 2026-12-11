@@ -13,6 +13,7 @@ import 'player.dart';
 import 'info_slide.dart';
 import 'joker.dart';
 import 'knockout.dart';
+import 'meme_game.dart';
 import 'media_attachment.dart';
 import 'poker.dart';
 import 'social.dart';
@@ -111,6 +112,7 @@ final class GameState extends Equatable {
     this.jeopardy,
     this.poker,
     this.knockout,
+    this.meme,
     this.jokers,
     this.slides = const [],
     this.design = QuizDesign.none,
@@ -185,6 +187,10 @@ final class GameState extends Equatable {
     },
     poker: switch (json.readObjectOrNull('poker')) {
       final JsonMap value => PokerState.fromJson(value),
+      null => null,
+    },
+    meme: switch (json.readObjectOrNull('meme')) {
+      final JsonMap value => MemeState.fromJson(value),
       null => null,
     },
     knockout: switch (json.readObjectOrNull('knockout')) {
@@ -310,6 +316,10 @@ final class GameState extends Equatable {
 
   /// Lives of a knock-out session (schema 21), else `null`. Public.
   final KnockoutState? knockout;
+
+  /// Live state of a Meme-Party (#116); guests get [MemeState.forGuests],
+  /// each player [MemeState.personalizedFor].
+  final MemeState? meme;
 
   /// Jokers of the session, `null` when the quiz has none. Public: every
   /// guest may see which jokers are left and who played one.
@@ -742,6 +752,7 @@ final class GameState extends Equatable {
       questionBank: const [],
       slides: const [],
       design: design.forGuests(),
+      meme: meme?.forGuests(),
       activeSlide: activeSlide?.forWire(includeMediaData: includeMediaData),
       totalQuestionCount: questionBank.isEmpty
           ? totalQuestionCount
@@ -826,6 +837,9 @@ final class GameState extends Equatable {
   /// [guest] (a public guest snapshot of this state) with the poker view of
   /// [playerId]'s team, which sees its own stake.
   GameState personalizedFor(GameState guest, String? playerId) {
+    if (meme case final meme? when playerId != null) {
+      guest = guest.copyWith(meme: meme.personalizedFor(playerId));
+    }
     final teamId = players[playerId]?.teamId;
     if (teamId == null || (poker == null && jokers == null)) return guest;
     return guest.copyWith(
@@ -921,6 +935,7 @@ final class GameState extends Equatable {
     Object? jeopardy = _unset,
     Object? poker = _unset,
     Object? knockout = _unset,
+    Object? meme = _unset,
     Object? jokers = _unset,
     List<InfoSlide>? slides,
     QuizDesign? design,
@@ -979,6 +994,7 @@ final class GameState extends Equatable {
     knockout: identical(knockout, _unset)
         ? this.knockout
         : knockout as KnockoutState?,
+    meme: identical(meme, _unset) ? this.meme : meme as MemeState?,
     jokers: identical(jokers, _unset) ? this.jokers : jokers as JokerState?,
     slides: slides ?? this.slides,
     design: design ?? this.design,
@@ -1022,6 +1038,7 @@ final class GameState extends Equatable {
     'jeopardy': jeopardy?.toJson(),
     'poker': poker?.toJson(),
     if (knockout != null) 'knockout': knockout!.toJson(),
+    if (meme != null) 'meme': meme!.toJson(),
     if (jokers != null) 'jokers': jokers!.toJson(),
     if (slides.isNotEmpty)
       'slides': slides.map((slide) => slide.toJson()).toList(growable: false),
@@ -1071,6 +1088,7 @@ final class GameState extends Equatable {
     jeopardy,
     poker,
     knockout,
+    meme,
     jokers,
     slides,
     design,

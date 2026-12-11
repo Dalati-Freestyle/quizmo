@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
@@ -13,6 +14,7 @@ import 'package:bloc/bloc.dart';
 import '../models/models.dart';
 import '../sync/clock.dart';
 import 'media_preload_registry.dart';
+import 'meme_rules.dart';
 import 'media_screens.dart';
 import 'autopilot.dart';
 import 'co_host.dart';
@@ -45,6 +47,7 @@ part 'engine_knockout.dart';
 part 'engine_picture_reveal.dart';
 part 'engine_social.dart';
 part 'engine_creative.dart';
+part 'engine_meme.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -80,6 +83,8 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     List<Joker> jokers = const [],
     List<InfoSlide> slides = const [],
     QuizDesign design = QuizDesign.none,
+    MemeState? meme,
+    math.Random? random,
     SnowflakeScoring? snowflakeScoring,
     int? knockoutLives,
     SolutionRevealMode revealMode = SolutionRevealMode.afterEachQuestion,
@@ -101,6 +106,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
          restoredGame?.players.keys ?? const <String>[],
        ),
        _initialBank = questionBank,
+       _memeRandom = random ?? math.Random(),
        _initialBoard = jeopardyBoard,
        super(
          QuizEngineState(
@@ -129,6 +135,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
                  jokers: jokers.isEmpty ? null : JokerState(jokers: jokers),
                  slides: slides,
                  design: design,
+                 meme: meme,
                  hostTimeMicros: now(),
                  revealMode: revealMode,
                ),
@@ -196,6 +203,16 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       throw ArgumentError('Invalid knock-out configuration.');
     }
     on<AdjustLivesEvent>(_onAdjustLives);
+    on<StartMemeRoundEvent>(_onStartMemeRound);
+    on<RerollMemeEvent>(_onRerollMeme);
+    on<SubmitMemeEvent>(_onSubmitMeme);
+    on<CloseMemeWritingEvent>(_onCloseMemeWriting);
+    on<RateMemeEvent>(_onRateMeme);
+    on<NextMemeEvent>(_onNextMeme);
+    on<MemeDeadlineEvent>(_onMemeDeadline);
+    on<SetMemeScoringEvent>(_onSetMemeScoring);
+    on<SetMemeNoTimeLimitsEvent>(_onSetMemeNoTimeLimits);
+    on<ReportMemeSetsEvent>(_onReportMemeSets);
     _registerSocial();
     _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
@@ -555,6 +572,16 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// Set while the host waits for drafts of a closed round.
   _DraftWait? _draftWait;
   Timer? _draftTimer;
+
+  /// Ends the current Meme-Party phase (#116).
+  Timer? _memeTimer;
+
+  /// Captions in progress of the Meme-Party round, the last one per player;
+  /// outside [GameState] like the answer drafts.
+  final Map<String, MemeEntry> _memeDrafts = {};
+
+  /// Draws templates and the voting order of the Meme-Party.
+  final math.Random _memeRandom;
   final StreamController<String> _draftChanges = StreamController.broadcast(
     sync: true,
   );
@@ -762,6 +789,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     _roundTimer?.cancel();
     _countdownTimer?.cancel();
     _draftTimer?.cancel();
+    _memeTimer?.cancel();
     unawaited(_draftChanges.close());
     unawaited(social.close());
     unawaited(autopilot.close());

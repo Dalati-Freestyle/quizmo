@@ -7,6 +7,7 @@ import 'package:equatable/equatable.dart';
 
 import 'json.dart';
 import 'meme.dart';
+import 'quiz_format.dart';
 
 /// Phases of a Meme-Party round.
 enum MemePhase {
@@ -514,6 +515,38 @@ final class MemeState extends Equatable {
 
   static const _unset = Object();
 
+  /// The state before the first round: settings, sets, templates and the
+  /// devices' readiness stay, everything played is gone.
+  MemeState reset() => MemeState(
+    sets: sets,
+    templates: templates,
+    rounds: rounds,
+    writeSeconds: writeSeconds,
+    voteSeconds: voteSeconds,
+    rerolls: rerolls,
+    extraTexts: extraTexts,
+    scoring: scoring,
+    noTimeLimits: noTimeLimits,
+    missingSets: missingSets,
+  );
+
+  /// The lobby state of [format] with the playable [templates] (without
+  /// bytes).
+  factory MemeState.start(
+    MemeFormat format,
+    Iterable<MemeImage> templates,
+  ) => MemeState(
+    sets: format.sets,
+    templates: {
+      for (final template in templates) template.id: template.withoutData(),
+    },
+    rounds: format.rounds,
+    writeSeconds: format.writeSeconds,
+    voteSeconds: format.voteSeconds,
+    rerolls: format.rerolls,
+    extraTexts: format.extraTexts,
+  );
+
   /// What a TV may see: the meme on stage without its author, the results
   /// once revealed; no assignments, captions in progress, ratings or counts.
   MemeState forGuests() {
@@ -539,15 +572,20 @@ final class MemeState extends Equatable {
       noTimeLimits: noTimeLimits,
       phase: phase,
       round: round,
-      // Who handed in (not what) for the status lines.
-      entries: {
-        for (final author in entries.keys)
-          author: switch (currentAuthorId) {
-            final current? when current == author =>
-              entries[author]!.withAuthor(null),
-            _ => const MemeEntry(imageId: ''),
-          },
-      },
+      // While writing: who handed in (not what), for the status lines. In
+      // the vote the memes sit in anonymous slots; only the one on stage is
+      // filled.
+      entries: phase == MemePhase.voting
+          ? {
+              for (var i = 0; i < votingOrder.length; i++)
+                '$i': i == votingIndex
+                    ? entries[votingOrder[i]]!.withAuthor(null)
+                    : const MemeEntry(imageId: ''),
+            }
+          : {
+              for (final author in entries.keys)
+                author: const MemeEntry(imageId: ''),
+            },
       votingOrder: [
         // Anonymous slots; the order itself would reveal the authors.
         for (var i = 0; i < votingOrder.length; i++) '$i',

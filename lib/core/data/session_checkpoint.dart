@@ -596,6 +596,7 @@ final class SessionCheckpoint {
               game.poker == null &&
               game.snowflake == null &&
               game.knockout == null &&
+              game.meme != null &&
               game.mode is SoloMode,
           'Meme-Party.',
         );
