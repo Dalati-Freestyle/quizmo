@@ -22,6 +22,7 @@ import 'quiz_history_access.dart';
 import 'quiz_versions_dialog.dart';
 import 'jeopardy_board_editor.dart';
 import 'bulk_edit_dialog.dart';
+import 'design_editor_panel.dart';
 import 'joker_editor_panel.dart';
 import 'slides_editor_panel.dart';
 import 'question_editor.dart';
@@ -571,6 +572,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                 onSave: cubit.saveSlide,
                 onRemove: cubit.removeSlide,
               ),
+              DesignEditorPanel(quiz: state.draft, onChanged: cubit.setDesign),
               if (JokerEditorPanel.offersJokers(state.draft.format))
                 JokerEditorPanel(
                   quiz: state.draft,

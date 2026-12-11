@@ -276,7 +276,11 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     ),
   );
 
-  /// Adds an interstitial slide or replaces the one with the same id.
+  /// Replaces the logo, colours and font of the quiz (#97).
+  void setDesign(QuizDesign design) =>
+      _replaceDraft(state.draft.copyWith(design: design));
+
+  /// Adds [slide] or replaces the slide with the same id.
   void saveSlide(InfoSlide slide) {
     final slides = [...state.draft.slides];
     final index = slides.indexWhere((existing) => existing.id == slide.id);
