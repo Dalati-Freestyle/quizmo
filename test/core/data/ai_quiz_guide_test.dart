@@ -61,6 +61,7 @@ void main() {
           JeopardyFormat,
           PokerFormat,
           SnowflakeFormat,
+          KnockoutFormat,
         });
         final kinds = {
           for (final quiz in quizzes)
@@ -74,9 +75,11 @@ void main() {
                 EstimationQuestion() => 'estimation',
                 TrueFalseQuestion() => 'trueFalse',
                 LocationQuestion() => 'location',
+                ImagePinQuestion() => 'imagePin',
+                CreativeQuestion() => 'creative',
               },
         };
-        expect(kinds, hasLength(8));
+        expect(kinds, hasLength(10));
         for (final kind in kinds) {
           expect(guide, contains('`$kind`'), reason: 'type table lists $kind');
         }

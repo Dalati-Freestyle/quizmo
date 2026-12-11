@@ -9,6 +9,7 @@ import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'handlers/static_handlers.dart';
+import 'self_paced_host.dart';
 import 'web_client_bundle.dart';
 
 final class _Room {
@@ -33,7 +34,11 @@ final class InternetServer {
     this.maxGuests = 128,
     this.roomLifetime = const Duration(hours: 12),
     this.accessKey,
+    this.selfPaced,
   });
+
+  /// Self-paced runs (#113), stored by the relay; `null` disables them.
+  final SelfPacedHost? selfPaced;
 
   final Uri publicOrigin;
   final WebClientBundle webClient;
@@ -154,6 +159,26 @@ final class InternetServer {
           } finally {
             _pendingHosts--;
           }
+        } else if (path == 'selfpaced/publish' &&
+            request.method == 'GET' &&
+            selfPaced != null) {
+          if (origin != publicOrigin.origin) {
+            return Response.forbidden('Origin required');
+          }
+          if (!_allowUpgrade(request, host: true)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await selfPaced!.publishHandler(request);
+        } else if (selfPaced != null && path.startsWith('selfpaced/')) {
+          response =
+              await selfPaced!.handle(request) ??
+              Response.notFound('Not found');
+        } else if (request.url.pathSegments
+            case ['rooms', final id, 'api', 'media', final asset]
+            when selfPaced != null && id.startsWith('sp-')) {
+          response =
+              selfPaced!.media(request, id, asset) ??
+              Response.notFound('Not found');
         } else if (request.url.pathSegments case ['rooms', final id, 'status']
             when request.method == 'GET') {
           response = Response(

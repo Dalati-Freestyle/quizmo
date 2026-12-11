@@ -130,16 +130,7 @@ class _LocationMapState extends State<LocationMap> {
                   ),
               ],
             ),
-            RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution(
-                  'OpenStreetMap contributors',
-                  onTap: () => launchUrl(
-                    Uri.parse('https://www.openstreetmap.org/copyright'),
-                  ),
-                ),
-              ],
-            ),
+            const OsmAttribution(),
           ],
         ),
         if (_failed)
@@ -318,4 +309,21 @@ class LocationResultView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The required OpenStreetMap attribution (flutter_map's expandable layer).
+class OsmAttribution extends StatelessWidget {
+  const OsmAttribution({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExpandableAttributionLayer(
+    expandedBuilder: (context) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: InkWell(
+        onTap: () =>
+            launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+        child: const Text('© OpenStreetMap contributors'),
+      ),
+    ),
+  );
 }

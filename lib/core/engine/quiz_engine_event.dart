@@ -5,6 +5,8 @@
 /// frame or from a test.
 library;
 
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 
 import '../models/models.dart';
@@ -801,4 +803,96 @@ final class TakeBackHintEvent extends QuizEngineEvent {
 
   @override
   List<Object?> get props => [questionId, shownHints];
+}
+
+/// The host corrects the lives of a knock-out participant (#102). Only while
+/// no answers are open; a participant with lives again is back in the game.
+final class AdjustLivesEvent extends QuizEngineEvent {
+  /// Gives [participantId] [delta] lives more (negative: fewer).
+  const AdjustLivesEvent(this.participantId, this.delta);
+
+  final String participantId;
+  final int delta;
+
+  @override
+  List<Object?> get props => [participantId, delta];
+}
+
+/// The host decides when players may send reactions (#106).
+final class SetReactionPolicyEvent extends QuizEngineEvent {
+  const SetReactionPolicyEvent(this.policy);
+  final ReactionPolicy policy;
+  @override
+  List<Object?> get props => [policy];
+}
+
+/// The host switches the chat (#112) or its display on the TV.
+final class SetChatSettingsEvent extends QuizEngineEvent {
+  const SetChatSettingsEvent({this.enabled, this.onTv});
+  final bool? enabled;
+  final bool? onTv;
+  @override
+  List<Object?> get props => [enabled, onTv];
+}
+
+/// The host mutes (and removes the messages of) a player in the chat, or
+/// lets the player write again.
+final class MutePlayerEvent extends QuizEngineEvent {
+  const MutePlayerEvent(this.playerId, {required this.muted});
+  final String playerId;
+  final bool muted;
+  @override
+  List<Object?> get props => [playerId, muted];
+}
+
+/// The host deletes a chat message.
+final class DeleteChatEvent extends QuizEngineEvent {
+  const DeleteChatEvent(this.entryId);
+  final String entryId;
+  @override
+  List<Object?> get props => [entryId];
+}
+
+/// A player reacts (local path of the preview; the server calls
+/// `QuizEngineBloc.react` directly to answer with a refusal code).
+final class ReactEvent extends QuizEngineEvent {
+  const ReactEvent({required this.playerId, required this.reaction});
+  final String playerId;
+  final Reaction reaction;
+  @override
+  List<Object?> get props => [playerId, reaction];
+}
+
+/// A player writes in the chat (local path of the preview).
+final class PostChatEvent extends QuizEngineEvent {
+  const PostChatEvent({required this.playerId, required this.text});
+  final String playerId;
+  final String text;
+  @override
+  List<Object?> get props => [playerId, text];
+}
+
+/// A player votes for a submission of the gallery (#101); a later vote
+/// replaces the earlier one until the host ends the vote.
+final class CastVoteEvent extends QuizEngineEvent {
+  const CastVoteEvent({required this.playerId, required this.entryId});
+  final String playerId;
+  final String entryId;
+  @override
+  List<Object?> get props => [playerId, entryId];
+}
+
+/// A picture of a creative task (local path of the preview; the server
+/// stores uploads directly).
+final class StoreCreativeUploadEvent extends QuizEngineEvent {
+  const StoreCreativeUploadEvent({
+    required this.playerId,
+    required this.bytes,
+    required this.mimeType,
+  });
+  final String playerId;
+  final Uint8List bytes;
+  final String mimeType;
+  @override
+  List<Object?> get props => [playerId, bytes.length, mimeType];
 }

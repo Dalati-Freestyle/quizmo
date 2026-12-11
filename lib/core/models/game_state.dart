@@ -12,7 +12,10 @@ import 'manual_correction.dart';
 import 'player.dart';
 import 'info_slide.dart';
 import 'joker.dart';
+import 'knockout.dart';
+import 'media_attachment.dart';
 import 'poker.dart';
+import 'social.dart';
 import 'question.dart';
 import 'round.dart';
 import 'report_round.dart';
@@ -106,6 +109,7 @@ final class GameState extends Equatable {
     this.completedQuestionIds = const {},
     this.jeopardy,
     this.poker,
+    this.knockout,
     this.jokers,
     this.slides = const [],
     this.activeSlide,
@@ -113,6 +117,10 @@ final class GameState extends Equatable {
     this.snowflake,
     this.verbalAnswers = false,
     this.categorySlides = false,
+    this.reactionPolicy = ReactionPolicy.betweenQuestions,
+    this.chatEnabled = true,
+    this.chatOnTv = false,
+    this.mutedPlayerIds = const {},
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
     this.rosterLog = const [],
@@ -177,6 +185,10 @@ final class GameState extends Equatable {
       final JsonMap value => PokerState.fromJson(value),
       null => null,
     },
+    knockout: switch (json.readObjectOrNull('knockout')) {
+      final JsonMap value => KnockoutState.fromJson(value),
+      null => null,
+    },
     jokers: switch (json.readObjectOrNull('jokers')) {
       final JsonMap value => JokerState.fromJson(value),
       null => null,
@@ -197,6 +209,14 @@ final class GameState extends Equatable {
     },
     verbalAnswers: json.readBool('verbalAnswers', orElse: false),
     categorySlides: json.readBool('categorySlides', orElse: false),
+    reactionPolicy: ReactionPolicy.fromName(
+      json.readStringOrNull('reactionPolicy'),
+    ),
+    chatEnabled: json.readBool('chatEnabled', orElse: true),
+    chatOnTv: json.readBool('chatOnTv', orElse: false),
+    mutedPlayerIds: json['mutedPlayerIds'] == null
+        ? const {}
+        : json.readStringList('mutedPlayerIds').toSet(),
     allowTeamRename: json.readBool('allowTeamRename', orElse: true),
     allowTeamCreation: json.readBool('allowTeamCreation', orElse: true),
     rosterLog: json['rosterLog'] == null
@@ -282,6 +302,9 @@ final class GameState extends Equatable {
 
   final PokerState? poker;
 
+  /// Lives of a knock-out session (schema 21), else `null`. Public.
+  final KnockoutState? knockout;
+
   /// Jokers of the session, `null` when the quiz has none. Public: every
   /// guest may see which jokers are left and who played one.
   final JokerState? jokers;
@@ -317,6 +340,39 @@ final class GameState extends Equatable {
   /// before the question is revealed. Questions without such a slide start
   /// as before.
   final bool categorySlides;
+
+  /// When players may send live reactions (#106); host setting.
+  final ReactionPolicy reactionPolicy;
+
+  /// Whether the player chat (#112) is on; host setting.
+  final bool chatEnabled;
+
+  /// Whether the TV shows the latest chat messages; host setting.
+  final bool chatOnTv;
+
+  /// Players the host muted in the chat (host only).
+  final Set<String> mutedPlayerIds;
+
+  /// Whether players are busy with the question: answers or a buzzer open,
+  /// the poker betting, or a Jeopardy pick or Daily Double wager waiting.
+  bool get playersBusy =>
+      round.status.acceptsInput ||
+      (poker?.betting ?? false) ||
+      jeopardy?.pendingPickQuestionId != null ||
+      jeopardy?.pendingDailyDoubleId != null;
+
+  /// Whether reactions are accepted right now (#106).
+  bool get reactionsOpen =>
+      !recoveryPaused &&
+      switch (reactionPolicy) {
+        ReactionPolicy.off => false,
+        ReactionPolicy.betweenQuestions => !playersBusy,
+        ReactionPolicy.always => true,
+      };
+
+  /// Whether chat messages are accepted right now (#112): only while
+  /// players have nothing to do. Server and players use this one rule.
+  bool get chatOpen => chatEnabled && !recoveryPaused && !playersBusy;
 
   /// Host setting (#78): whether team members may rename their team. The
   /// host may always rename.
@@ -671,6 +727,7 @@ final class GameState extends Equatable {
     return copyWith(
       corrections: const [],
       rosterLog: const [],
+      mutedPlayerIds: const {},
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
@@ -680,6 +737,7 @@ final class GameState extends Equatable {
           : questionBank.length,
       jeopardy: jeopardy?.redacted(),
       poker: pokerForGuests(),
+      jokers: jokers?.forGuests(),
       scores: resultsHidden ? const ScoreState() : scores,
       roundHistory: showFinalReview
           ? [
@@ -715,6 +773,22 @@ final class GameState extends Equatable {
             ? const {}
             : round.acceptedElapsedMicros,
         answerVerdicts: keepSolution ? round.answerVerdicts : const {},
+        // The gallery of a creative task shows no authors and no votes
+        // before the reveal (#101).
+        gallery: keepSolution
+            ? round.gallery
+            : [for (final entry in round.gallery) entry.anonymous()],
+        votes: keepSolution ? round.votes : const {},
+        revealStages: [
+          for (final stage in round.revealStages)
+            includeMediaData
+                ? stage
+                : MediaAsset(
+                    id: stage.id,
+                    mimeType: stage.mimeType,
+                    sentAspectRatio: stage.aspectRatio,
+                  ),
+        ],
         buzzerVerdicts: resultsHidden ? const {} : round.buzzerVerdicts,
         buzzerAnswerCorrect: resultsHidden ? false : round.buzzerAnswerCorrect,
       ),
@@ -742,8 +816,84 @@ final class GameState extends Equatable {
   /// [playerId]'s team, which sees its own stake.
   GameState personalizedFor(GameState guest, String? playerId) {
     final teamId = players[playerId]?.teamId;
-    if (poker == null || teamId == null) return guest;
-    return guest.copyWith(poker: pokerForGuests(teamId));
+    if (teamId == null || (poker == null && jokers == null)) return guest;
+    return guest.copyWith(
+      poker: poker == null ? guest.poker : pokerForGuests(teamId),
+      jokers: jokers == null ? guest.jokers : jokers!.forGuests(teamId),
+    );
+  }
+
+  /// The game as a co-host sees it (#98): everything the host sees, but
+  /// without media bytes (the co-host loads media like a player, if at all).
+  /// Only for the authorised co-host connection.
+  GameState coHostView() =>
+      GameState.fromJson(_withoutMediaData(toJson()) as JsonMap);
+
+  static Object? _withoutMediaData(Object? value) => switch (value) {
+    final List<Object?> list => [
+      for (final item in list) _withoutMediaData(item),
+    ],
+    final Map<String, Object?> map => {
+      for (final entry in map.entries)
+        if (!(entry.key == 'data' &&
+            map['id'] is String &&
+            map['mimeType'] is String))
+          entry.key: _withoutMediaData(entry.value),
+    },
+    _ => value,
+  };
+
+  /// Number of the played question after which participant [id] went out
+  /// (poker without chips, knock-out without lives; 0 = unknown), `null`
+  /// while it is in the game.
+  int? eliminatedAt(String id) =>
+      poker?.eliminations[id] ??
+      switch (knockout) {
+        final knockout? when knockout.isOut(id) =>
+          knockout.eliminations[id] ?? 0,
+        _ => null,
+      };
+
+  /// Why [teamId] cannot play [joker], a joker played while the answers are
+  /// open (standard and Jeopardy, schema 20), right now; `null` when it can.
+  ///
+  /// Shared by the engine and the joker buttons of host and players. On a
+  /// guest snapshot the answers of the team may be hidden; the engine checks
+  /// again with the full state.
+  String? answeringJokerProblem(Joker joker, String teamId) {
+    final question = round.question;
+    if (!joker.playedWhileAnswering ||
+        poker != null ||
+        question == null ||
+        recoveryPaused ||
+        !round.status.acceptsInput) {
+      return 'Dieser Joker geht nur, solange die Antworten offen sind.';
+    }
+    if (jeopardy case final board? when board.activeIsDailyDouble) {
+      return 'Bei einem Daily Double gibt es keine Joker.';
+    }
+    if (jeopardy case final board?
+        when !round.buzzerOpenForAll && !board.mayAnswer(teamId)) {
+      return 'Das Team ist bei dieser Frage gerade nicht dran.';
+    }
+    bool ofTeam(String playerId) => players[playerId]?.teamId == teamId;
+    if (round.answers.values.any((answer) => ofTeam(answer.playerId)) ||
+        round.buzzerQueue.any((press) => ofTeam(press.playerId))) {
+      return 'Das Team hat schon geantwortet.';
+    }
+    return switch (joker) {
+      ReduceOptionsJoker() when !question.reducible =>
+        'Diese Frage lässt sich nicht reduzieren.',
+      ExtraTimeJoker() when !question.hasTimeLimit || question.softTimeLimit =>
+        'Zusatzzeit geht nur bei Fragen mit festem Zeitlimit.',
+      ExtraTimeJoker()
+          when (round.timerStartedAtHostMicros == null ||
+              round.timerElapsedAt(hostTimeMicros) >= question.timeLimit) =>
+        'Die Zeit ist schon abgelaufen.',
+      AudienceJoker() when !question.supportsUniqueness =>
+        'Bei dieser Frage gibt es keine Verteilung der Antworten.',
+      _ => null,
+    };
   }
 
   /// Returns a copy with the given fields replaced.
@@ -759,6 +909,7 @@ final class GameState extends Equatable {
     Set<String>? completedQuestionIds,
     Object? jeopardy = _unset,
     Object? poker = _unset,
+    Object? knockout = _unset,
     Object? jokers = _unset,
     List<InfoSlide>? slides,
     Object? activeSlide = _unset,
@@ -779,6 +930,10 @@ final class GameState extends Equatable {
     Object? protocol = _unset,
     bool? verbalAnswers,
     bool? categorySlides,
+    ReactionPolicy? reactionPolicy,
+    bool? chatEnabled,
+    bool? chatOnTv,
+    Set<String>? mutedPlayerIds,
     bool? allowTeamRename,
     bool? allowTeamCreation,
     List<RosterChange>? rosterLog,
@@ -786,6 +941,10 @@ final class GameState extends Equatable {
     snowflake: snowflake,
     verbalAnswers: verbalAnswers ?? this.verbalAnswers,
     categorySlides: categorySlides ?? this.categorySlides,
+    reactionPolicy: reactionPolicy ?? this.reactionPolicy,
+    chatEnabled: chatEnabled ?? this.chatEnabled,
+    chatOnTv: chatOnTv ?? this.chatOnTv,
+    mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
     allowTeamRename: allowTeamRename ?? this.allowTeamRename,
     allowTeamCreation: allowTeamCreation ?? this.allowTeamCreation,
     rosterLog: rosterLog ?? this.rosterLog,
@@ -805,6 +964,9 @@ final class GameState extends Equatable {
         ? this.jeopardy
         : jeopardy as JeopardyState?,
     poker: identical(poker, _unset) ? this.poker : poker as PokerState?,
+    knockout: identical(knockout, _unset)
+        ? this.knockout
+        : knockout as KnockoutState?,
     jokers: identical(jokers, _unset) ? this.jokers : jokers as JokerState?,
     slides: slides ?? this.slides,
     activeSlide: identical(activeSlide, _unset)
@@ -846,6 +1008,7 @@ final class GameState extends Equatable {
     'completedQuestionIds': completedQuestionIds.toList(growable: false),
     'jeopardy': jeopardy?.toJson(),
     'poker': poker?.toJson(),
+    if (knockout != null) 'knockout': knockout!.toJson(),
     if (jokers != null) 'jokers': jokers!.toJson(),
     if (slides.isNotEmpty)
       'slides': slides.map((slide) => slide.toJson()).toList(growable: false),
@@ -855,6 +1018,11 @@ final class GameState extends Equatable {
     if (snowflake != null) 'snowflake': snowflake!.name,
     if (verbalAnswers) 'verbalAnswers': true,
     if (categorySlides) 'categorySlides': true,
+    if (reactionPolicy != ReactionPolicy.betweenQuestions)
+      'reactionPolicy': reactionPolicy.name,
+    if (!chatEnabled) 'chatEnabled': false,
+    if (chatOnTv) 'chatOnTv': true,
+    if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
     if (!allowTeamRename) 'allowTeamRename': false,
     if (!allowTeamCreation) 'allowTeamCreation': false,
     if (rosterLog.isNotEmpty)
@@ -888,6 +1056,7 @@ final class GameState extends Equatable {
     completedQuestionIds,
     jeopardy,
     poker,
+    knockout,
     jokers,
     slides,
     activeSlide,
@@ -895,6 +1064,10 @@ final class GameState extends Equatable {
     snowflake,
     verbalAnswers,
     categorySlides,
+    reactionPolicy,
+    chatEnabled,
+    chatOnTv,
+    mutedPlayerIds,
     allowTeamRename,
     allowTeamCreation,
     rosterLog,

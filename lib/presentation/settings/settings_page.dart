@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
 import '../common/app_update.dart';
+import 'home_assistant_settings.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
@@ -212,6 +213,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   await guest_wifi.loadLibrary();
                   return guest_wifi.GuestWifiSettingsPage();
                 }),
+              ),
+            // Smart home events (#111): only the host device in the LAN.
+            if (!kIsWeb)
+              ListTile(
+                key: const ValueKey('settings-home-assistant'),
+                leading: const Icon(Icons.lightbulb_outline),
+                title: const Text('Home Assistant'),
+                subtitle: Text(
+                  context.tr('Licht und Geräte reagieren auf das Quiz'),
+                ),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const HomeAssistantDialog(),
+                ),
               ),
             ListTile(
               key: const ValueKey('settings-ai-guide'),

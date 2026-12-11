@@ -24,7 +24,13 @@ import '../common/reveal_media.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
+import 'social_bar.dart';
+import 'questions/creative_question_view.dart';
+import '../common/creative_gallery.dart';
 import '../common/joker_texts.dart';
+import '../common/host_clock.dart';
+import '../common/knockout_texts.dart';
+import '../common/pin_picture.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_logo.dart';
 import '../common/jeopardy_board_view.dart';
@@ -485,6 +491,7 @@ class _GameBoard extends StatelessWidget {
                         hostNowMicros: context
                             .read<PlayerSessionCubit>()
                             .hostNowMicros,
+                        teamId: state.me?.teamId,
                       ),
                     ),
                 ],
@@ -655,7 +662,12 @@ class PlayerGameColumn extends StatelessWidget {
   final Widget notJoined;
 
   @override
-  Widget build(BuildContext context) => YourTurnSignal(
+  Widget build(BuildContext context) => HostClock(
+    nowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
+    child: _column(context),
+  );
+
+  Widget _column(BuildContext context) => YourTurnSignal(
     state: state,
     child: Column(
       children: [
@@ -677,6 +689,9 @@ class PlayerGameColumn extends StatelessWidget {
                 )
               : notJoined,
         ),
+        // Also on the final page: the chat is open there.
+        if (state.playerId != null && state.game != null)
+          SocialBar(state: state),
       ],
     ),
   );
@@ -1009,6 +1024,61 @@ class _QuestionStage extends StatelessWidget {
           ),
         ),
       ),
+      CreativeQuestion() =>
+        state.game?.round.gallery.isNotEmpty ?? false
+            ? CreativeGallery(
+                game: state.game!,
+                baseUri: cubit.mediaBaseUri,
+                onVote: state.game!.round.voting ? cubit.vote : null,
+                votedEntryId: cubit.votedEntryId,
+                ownEntryId: _ownGalleryEntry(state),
+              )
+            : CreativeQuestionView(
+                key: ValueKey(
+                  '${question.id}-${state.game?.round.startedAtHostMicros}',
+                ),
+                question: question,
+                enabled: enabled,
+                submitted: submitted || myAnswer != null,
+                onSubmit: ({bytes, mimeType = 'image/png', text = ''}) =>
+                    cubit.submitCreative(
+                      questionId: question.id,
+                      bytes: bytes,
+                      mimeType: mimeType,
+                      text: text,
+                    ),
+              ),
+      ImagePinQuestion() => ImagePinQuestionView(
+        key: ValueKey(
+          '${question.id}-${state.game?.round.startedAtHostMicros}',
+        ),
+        team: team,
+        question: question,
+        baseUri: cubit.mediaBaseUri,
+        revealRound: state.game?.round,
+        enabled: enabled,
+        submitted: submitted,
+        onChanged: (x, y) => cubit.updateDraft(
+          (id, timestamp, offset) => ImagePinAnswer(
+            playerId: id,
+            questionId: question.id,
+            clientTimestampMicros: timestamp,
+            clockOffsetMicros: offset,
+            x: x,
+            y: y,
+          ),
+        ),
+        onSubmit: (x, y) => cubit.submit(
+          (id, timestamp, offset) => ImagePinAnswer(
+            playerId: id,
+            questionId: question.id,
+            clientTimestampMicros: timestamp,
+            clockOffsetMicros: offset,
+            x: x,
+            y: y,
+          ),
+        ),
+      ),
       BuzzerQuestion() => BuzzerQuestionView(
         showButton: !buzzerDocked(state),
         enabled: state.isConnected && state.mayAnswerQuestion,
@@ -1108,7 +1178,8 @@ class _QuestionStage extends StatelessWidget {
               ],
               if (visible.question) ...[
                 QuestionMediaView(
-                  media: question.media,
+                  media: question.stageMedia,
+                  revealRound: state.game?.round,
                   baseUri: cubit.mediaBaseUri,
                   playback: MediaPlayback.onDevice(
                     state.game,
@@ -1129,6 +1200,13 @@ class _QuestionStage extends StatelessWidget {
                 else if (question case final LocationQuestion location
                     when state.game != null)
                   LocationResultView(game: state.game!, question: location)
+                else if (question case final ImagePinQuestion pin
+                    when state.game != null)
+                  ImagePinResultView(
+                    game: state.game!,
+                    question: pin,
+                    baseUri: cubit.mediaBaseUri,
+                  )
                 else if (question is! MultipleChoiceQuestion &&
                     question is! BuzzerQuestion)
                   RevealedSolution(
@@ -1182,13 +1260,69 @@ class _QuestionStage extends StatelessWidget {
         ],
       );
     }
-    if (jeopardy == null || !jeopardy.hasActiveQuestion) return view;
+    // Jokers of standard and Jeopardy games are played while answering.
+    final teamId = state.me?.teamId;
+    final ownLine = state.game == null
+        ? null
+        : knockoutOwnLine(
+            context,
+            state.game!,
+            state.game!.participantId(state.me),
+          );
+    final jokerControls =
+        (state.game?.jokers == null || teamId == null) && ownLine == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (ownLine != null)
+                Text(
+                  ownLine,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color:
+                        state.game!.knockout!.isOut(
+                          state.game!.participantId(state.me)!,
+                        )
+                        ? theme.colorScheme.error
+                        : null,
+                  ),
+                ),
+              if (state.game case final game? when game.knockout != null)
+                for (final line in knockoutLines(context, game))
+                  Text(line, style: theme.textTheme.bodyMedium),
+              for (final line in jokerPlayLines(context, state.game!))
+                Text(line, style: theme.textTheme.titleSmall),
+              // The audience of the own team's joker (only this team gets it).
+              if (state.game?.jokers?.audienceFor(teamId) case final audience?)
+                AudienceView(audience: audience),
+              if (state.roundStatus.acceptsInput &&
+                  teamId != null &&
+                  state.game?.jokers != null)
+                JokerPlayForm(
+                  game: state.game!,
+                  teamId: teamId,
+                  onUse: (jokerId, _, target) =>
+                      cubit.useJoker(jokerId, targetTeamId: target),
+                ),
+            ],
+          );
+    if (jeopardy == null || !jeopardy.hasActiveQuestion) {
+      if (jokerControls == null) return view;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [view, const SizedBox(height: 16), jokerControls],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PlayerJeopardyBanner(state: state, jeopardy: jeopardy),
         const SizedBox(height: 16),
         view,
+        if (jokerControls != null) ...[
+          const SizedBox(height: 16),
+          jokerControls,
+        ],
         if (state.roundStatus == RoundStatus.revealed) ...[
           const SizedBox(height: 24),
           _PlayerBoard(state: state, jeopardy: jeopardy),
@@ -1585,9 +1719,10 @@ class _PokerWagerViewState extends State<PokerWagerView> {
             game: state.game!,
             highlightPlayerId: state.playerId,
           ),
-          if (question.media.isNotEmpty)
+          if (question.stageMedia.isNotEmpty)
             QuestionMediaView(
-              media: question.media,
+              media: question.stageMedia,
+              revealRound: state.game?.round,
               baseUri: context.read<PlayerSessionCubit>().mediaBaseUri,
               playback: MediaPlayback.stopped,
             ),
@@ -1726,4 +1861,18 @@ class DeviceCheckBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The gallery entry of this device's team (or player), found by the own
+/// answer, so that nobody votes for it (#101).
+String? _ownGalleryEntry(PlayerSessionState state) {
+  final own = state.answers?.valid ?? state.answers?.own;
+  if (own is! CreativeAnswer) return null;
+  for (final entry in state.game?.round.gallery ?? const <GalleryEntry>[]) {
+    if (entry.assetId == own.assetId &&
+        (own.assetId != null || entry.text == own.text)) {
+      return entry.id;
+    }
+  }
+  return null;
 }

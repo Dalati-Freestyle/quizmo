@@ -1,11 +1,15 @@
 /// State management for editing one quiz definition.
 library;
 
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../core/data/quiz_history.dart';
 import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
+import 'editor_link.dart';
 
 /// Snapshot of the quiz editor.
 final class QuizEditorState extends Equatable {
@@ -14,7 +18,17 @@ final class QuizEditorState extends Equatable {
     required this.draft,
     this.isSaving = false,
     this.error,
+    this.canUndo = false,
+    this.canRedo = false,
+    this.lockedBy = const {},
   });
+
+  /// Questions somebody else edits right now (#93): id → name.
+  final Map<String, String> lockedBy;
+
+  /// Whether a change can be taken back or restored (#108).
+  final bool canUndo;
+  final bool canRedo;
 
   /// Mutable-by-replacement quiz definition shown in the editor.
   final Quiz draft;
@@ -31,14 +45,27 @@ final class QuizEditorState extends Equatable {
     bool? isSaving,
     String? error,
     bool clearError = false,
+    bool? canUndo,
+    bool? canRedo,
+    Map<String, String>? lockedBy,
   }) => QuizEditorState(
+    lockedBy: lockedBy ?? this.lockedBy,
     draft: draft ?? this.draft,
     isSaving: isSaving ?? this.isSaving,
     error: clearError ? null : error ?? this.error,
+    canUndo: canUndo ?? this.canUndo,
+    canRedo: canRedo ?? this.canRedo,
   );
 
   @override
-  List<Object?> get props => [draft, isSaving, error];
+  List<Object?> get props => [
+    draft,
+    isSaving,
+    error,
+    canUndo,
+    canRedo,
+    lockedBy,
+  ];
 }
 
 /// Edits and saves a quiz without exposing persistence to widgets.
@@ -48,12 +75,116 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     required QuizRepository repository,
     required Quiz quiz,
     DateTime Function()? now,
+    QuizHistoryRepository? history,
+    EditorLink? link,
   }) : _repository = repository,
+       history = history ?? QuizHistoryRepository.memory(),
        _now = now ?? DateTime.now,
-       super(QuizEditorState(draft: quiz));
+       super(QuizEditorState(draft: quiz)) {
+    if (link != null) attachLink(link);
+  }
+
+  /// Connects (or with `null` disconnects) a shared editing session (#93).
+  void attachLink(EditorLink? link) {
+    for (final subscription in _linkSubscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _linkSubscriptions.clear();
+    this.link = link;
+    if (link == null) {
+      if (!isClosed) emit(state.copyWith(lockedBy: const {}));
+      return;
+    }
+    _linkSubscriptions.add(
+      link.remoteDrafts.listen((quiz) {
+        if (isClosed || quiz == state.draft) return;
+        // Undo would revert the others' work: start afresh.
+        _undo.clear();
+        _redo.clear();
+        emit(state.copyWith(draft: quiz, canUndo: false, canRedo: false));
+      }),
+    );
+    _linkSubscriptions.add(
+      link.lockHolders.listen((locks) {
+        if (!isClosed) emit(state.copyWith(lockedBy: locks));
+      }),
+    );
+  }
+
+  /// Shared editing session (#93), if any.
+  EditorLink? link;
+  final List<StreamSubscription<Object?>> _linkSubscriptions = [];
+
+  /// Asks to edit question [id] in a shared session: `null` when granted,
+  /// else who edits it now.
+  Future<String?> beginQuestionEdit(String id) async =>
+      link == null ? null : await link!.lockQuestion(id);
+
+  void endQuestionEdit(String id) => link?.unlockQuestion(id);
+
+  @override
+  Future<void> close() async {
+    for (final subscription in _linkSubscriptions) {
+      await subscription.cancel();
+    }
+    return super.close();
+  }
 
   final QuizRepository _repository;
   final DateTime Function() _now;
+
+  /// Every save adds a version (#108).
+  final QuizHistoryRepository history;
+
+  /// Earlier drafts for undo, newest last, and undone ones for redo (#108).
+  final List<Quiz> _undo = [];
+  final List<Quiz> _redo = [];
+
+  /// Most changes kept for undo.
+  static const undoLimit = 100;
+
+  /// Typing in the same field within this time is one step.
+  static const _coalesce = Duration(milliseconds: 1200);
+  String? _lastKind;
+  DateTime? _lastChangeAt;
+
+  /// Takes the last change back.
+  void undo() {
+    if (_undo.isEmpty) return;
+    final before = state.draft;
+    _redo.add(state.draft);
+    _lastKind = null;
+    emit(
+      state.copyWith(
+        draft: _undo.removeLast(),
+        canUndo: _undo.isNotEmpty,
+        canRedo: true,
+        clearError: true,
+      ),
+    );
+    link?.draftChanged(before, state.draft);
+  }
+
+  /// Restores the last change that was taken back.
+  void redo() {
+    if (_redo.isEmpty) return;
+    final before = state.draft;
+    _undo.add(state.draft);
+    _lastKind = null;
+    emit(
+      state.copyWith(
+        draft: _redo.removeLast(),
+        canUndo: true,
+        canRedo: _redo.isNotEmpty,
+        clearError: true,
+      ),
+    );
+    link?.draftChanged(before, state.draft);
+  }
+
+  /// Replaces the whole draft (e.g. with a restored version, #108); it can be
+  /// taken back like every other change.
+  void replaceDraft(Quiz draft) => _replaceDraft(draft);
 
   /// Replaces the general metadata while retaining questions and teams.
   void updateMetadata({
@@ -66,6 +197,7 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
       description: description,
       category: category,
     ),
+    kind: 'metadata',
   );
 
   /// Adds [team] to the end of the team list.
@@ -217,6 +349,18 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     );
   }
 
+  /// Switches to the knock-out format (#102) or changes its lives.
+  void useKnockoutFormat({int? lives}) {
+    if (_board case final board?) _stashedBoard = board;
+    final current = switch (state.draft.format) {
+      KnockoutFormat(:final lives) => lives,
+      _ => 3,
+    };
+    _replaceDraft(
+      state.draft.copyWith(format: KnockoutFormat(lives: lives ?? current)),
+    );
+  }
+
   /// Switches to the poker format or changes its settings.
   ///
   /// Settings left out keep their current value; [clearMaxStake] removes the
@@ -232,7 +376,8 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
       final PokerFormat poker => poker,
       StandardFormat() ||
       JeopardyFormat() ||
-      SnowflakeFormat() => const PokerFormat(),
+      SnowflakeFormat() ||
+      KnockoutFormat() => const PokerFormat(),
     };
     _replaceDraft(
       state.draft.copyWith(
@@ -423,7 +568,10 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
 
   JeopardyBoard? get _board => switch (state.draft.format) {
     JeopardyFormat(:final board) => board,
-    StandardFormat() || PokerFormat() || SnowflakeFormat() => null,
+    StandardFormat() ||
+    PokerFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() => null,
   };
 
   JeopardyBoard? _stashedBoard;
@@ -486,12 +634,25 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
 
   /// Validates and stores the current draft, returning the saved quiz on success.
   Future<Quiz?> save() async {
+    // A collaborator's changes are saved by the owner's app (#93).
+    if (link?.isRemote ?? false) return state.draft;
     emit(state.copyWith(isSaving: true, clearError: true));
     final savedQuiz = state.draft.copyWith(updatedAt: _now().toUtc());
     try {
       savedQuiz.validate();
       await _repository.save(savedQuiz);
-      emit(QuizEditorState(draft: savedQuiz));
+      try {
+        await history.update((h) => h.withVersion(savedQuiz, _now().toUtc()));
+      } on Object {
+        // The quiz is saved; only this version is missing in the history.
+      }
+      emit(
+        QuizEditorState(
+          draft: savedQuiz,
+          canUndo: _undo.isNotEmpty,
+          canRedo: _redo.isNotEmpty,
+        ),
+      );
       return savedQuiz;
     } on Object catch (error) {
       emit(state.copyWith(isSaving: false, error: _errorMessage(error)));
@@ -523,8 +684,32 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
 
   // Jokers the new format cannot play are dropped, e.g. when switching from
   // poker to a standard quiz.
-  void _replaceDraft(Quiz draft) => emit(
+  void _replaceDraft(Quiz draft, {String? kind}) {
+    if (draft == state.draft) return;
+    final now = _now();
+    // Typing in one field is one step, not one per key.
+    final merges =
+        kind != null &&
+        kind == _lastKind &&
+        _lastChangeAt != null &&
+        now.difference(_lastChangeAt!) < _coalesce &&
+        _undo.isNotEmpty;
+    if (!merges) {
+      _undo.add(state.draft);
+      if (_undo.length > undoLimit) _undo.removeAt(0);
+    }
+    _redo.clear();
+    _lastKind = kind;
+    _lastChangeAt = now;
+    final before = state.draft;
+    _emitDraft(draft);
+    link?.draftChanged(before, state.draft);
+  }
+
+  void _emitDraft(Quiz draft) => emit(
     state.copyWith(
+      canUndo: _undo.isNotEmpty,
+      canRedo: false,
       draft: draft.jokers.every((joker) => joker.isSupportedBy(draft.format))
           ? draft
           : draft.copyWith(

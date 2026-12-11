@@ -97,10 +97,33 @@ AnswerSubmission botAnswer(
       'kind': 'trueFalse',
       'value': correct ? question.correctAnswer! : !question.correctAnswer!,
     },
+    CreativeQuestion() => {
+      'kind': CreativeAnswer.kind,
+      'text': correct ? 'Kunstwerk' : 'Gekritzel',
+    },
+    ImagePinQuestion(:final areas) => () {
+      final area = areas!.first;
+      // The corner farthest from every area misses.
+      final (x, y) = correct
+          ? (area.centerX, area.centerY)
+          : [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].reduce(
+              (best, corner) =>
+                  areas
+                          .map((a) => a.distanceTo(corner.$1, corner.$2))
+                          .reduce(min) >
+                      areas
+                          .map((a) => a.distanceTo(best.$1, best.$2))
+                          .reduce(min)
+                  ? corner
+                  : best,
+            );
+      return {'kind': ImagePinAnswer.kind, 'x': x, 'y': y};
+    }(),
   };
   final result = answer(payload);
   if (!question.accepts(result) ||
       (question is! BuzzerQuestion &&
+          question is! CreativeQuestion &&
           question.accuracy(result) != (correct ? 1 : 0))) {
     throw StateError('Cannot simulate a valid answer for ${question.id}.');
   }
@@ -142,7 +165,9 @@ Map<String, Object?> _freeChoice(Question question, int variant) {
     BuzzerQuestion() ||
     ShortAnswerQuestion() ||
     EstimationQuestion() ||
-    LocationQuestion() => throw StateError(
+    LocationQuestion() ||
+    ImagePinQuestion() ||
+    CreativeQuestion() => throw StateError(
       'Cannot pick a free answer for ${question.id}.',
     ),
   };

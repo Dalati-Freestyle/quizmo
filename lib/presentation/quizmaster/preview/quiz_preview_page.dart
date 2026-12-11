@@ -331,15 +331,43 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
         now: () => _session.clock.nowMicros,
         answers: () => _session.answersOf(id),
         draftChanges: _session.engine.draftChanges,
+        chat: _session.engine.social.chatChanges,
+        initialChat: _session.engine.social.chat,
       );
     }
     return BlocProvider.value(value: _player!, child: const LocalPlayerBoard());
   }
 
-  Widget _tvView() => TvCanvas(
-    serverName: context.tr('Preview'),
-    game: _session.guestGame.copyWith(hostTimeMicros: _session.clock.nowMicros),
-    joinUri: Uri.parse('https://preview.invalid'),
+  /// Reactions of the preview players for the preview TV, one stream per
+  /// simulation.
+  Stream<List<Reaction>> get _reactions {
+    final engine = _session.engine;
+    if (!identical(_reactionsOf, engine)) {
+      _reactionsOf = engine;
+      _reactionStream = engine.social.reactions
+          .map((reaction) => [reaction])
+          .asBroadcastStream();
+    }
+    return _reactionStream!;
+  }
+
+  Object? _reactionsOf;
+  Stream<List<Reaction>>? _reactionStream;
+
+  Widget _tvView() => StreamBuilder<List<ChatEntry>>(
+    stream: _session.engine.social.chatChanges,
+    builder: (context, _) {
+      final game = _session.guestGame.copyWith(
+        hostTimeMicros: _session.clock.nowMicros,
+      );
+      return TvCanvas(
+        serverName: context.tr('Preview'),
+        game: game,
+        joinUri: Uri.parse('https://preview.invalid'),
+        reactions: _reactions,
+        chat: game.chatOnTv ? _session.engine.social.chat : const [],
+      );
+    },
   );
 
   /// The host view of the preview: exactly the game sections of the real

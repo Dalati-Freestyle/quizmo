@@ -117,6 +117,8 @@ void main() {
               OrderingQuestion() ||
               MatchingQuestion() ||
               LocationQuestion() ||
+              ImagePinQuestion() ||
+              CreativeQuestion() ||
               EstimationQuestion() ||
               TrueFalseQuestion():
             player.submit(

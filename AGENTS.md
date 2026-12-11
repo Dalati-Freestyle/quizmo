@@ -37,7 +37,7 @@ lib/
 
 ### Critical Rules:
 * **Rule 1 (UI Isolation):** `lib/core/` and `lib/backend/` MUST NOT import `package:flutter/material.dart` or any UI framework code. They must remain pure Dart so they can run headlessly in standalone server/Docker environments.
-* **Rule 2 (Polymorphism):** All question types, game modes, and scoring rules must use sealed classes / pattern matching (Dart 3 `sealed` hierarchies, or `freezed` unions). **Never use huge `switch-case` statements based on string IDs** for question rendering or scoring. The single permitted exception is a `fromJson` factory, i.e. the deserialization boundary.
+* **Rule 2 (Polymorphism):** All question types, game modes, and scoring rules must use sealed classes / pattern matching (Dart 3 `sealed` hierarchies with hand written JSON; no `freezed`, no generated model code). **Never use huge `switch-case` statements based on string IDs** for question rendering or scoring. The single permitted exception is a `fromJson` factory, i.e. the deserialization boundary.
 * **Rule 3 (Clock Sync):** Never sort real-time events (like buzzers) purely by server arrival time. All client events must supply a `calculatedHostTimestamp` derived from the initial NTP-style clock handshake (`clientTimestamp - clockOffset`).
 * **Rule 4 (Web Safety):** Nothing reachable from `main.dart` may import `dart:io` unconditionally. Platform specific capabilities are resolved through conditional exports (see `backend/server_launcher.dart`), because the player client ships as a Flutter Web bundle.
 * **Rule 5 (Address Selection):** Never announce "the first" local IP. A device commonly has several (Wi-Fi, mobile 464XLAT, VPN, virtual adapters) and only some are reachable by a guest — the wrong pick yields `ERR_CONNECTION_TIMED_OUT`, which is indistinguishable from a firewall problem. Route every choice through `sortLanAddresses` in `backend/lan_addresses.dart` and keep the alternatives visible in the UI.
@@ -51,7 +51,7 @@ lib/
 | **Language** | Dart 3.x+ |
 | **UI Framework** | Flutter (Web, Android, iOS, macOS) |
 | **State Management** | `flutter_bloc` / BLoC pattern |
-| **Data Models** | `freezed` + `json_annotation` |
+| **Data Models** | Hand written Dart 3 `sealed` classes + hand written JSON (`core/models/json.dart`), no code generation |
 | **Embedded Server** | `shelf`, `shelf_router`, `shelf_web_socket` |
 | **Client Sockets** | `web_socket_channel` |
 | **Auto-Discovery** | `nsd` (mDNS / Bonjour) |
@@ -61,13 +61,13 @@ lib/
 ## 4. Guidelines for Adding Features
 
 ### Adding a New Question Type
-1. Add the domain model as a new union case inside `lib/core/models/question.dart` using `@freezed`.
+1. Add the domain model as a new `final class` of the sealed `Question` in `lib/core/models/question.dart` (hand written `toJson`, a tag in `Question.fromJson`, `redacted()` for the solution).
 2. Update the `QuizEngineBloc` state handler to process answers/scoring for this question type.
 3. Add a dedicated widget inside `lib/presentation/player/questions/` that accepts this specific question model.
 4. Add a dedicated renderer in `lib/presentation/quizmaster/` if special host controls are needed.
 
 ### Questions are format independent (Jeopardy and future formats)
-A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFormat`, `JeopardyFormat`, `PokerFormat`, `SnowflakeFormat`) only decides **how the question bank is presented and played**. It never owns question content.
+A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFormat`, `JeopardyFormat`, `PokerFormat`, `SnowflakeFormat`, `KnockoutFormat`) only decides **how the question bank is presented and played**. It never owns question content.
 
 * **Every question kind must work in every format** (the one exception is Biggest Snowflake, which needs a finite answer set; it asks the question through `Question.supportsUniqueness` instead of naming kinds). A Jeopardy cell references a `Question` by id and may hold *any* subtype — multiple choice, buzzer and every kind added later. Format code (`jeopardy.dart`, the Jeopardy parts of `QuizEngineBloc`, `JeopardyBoardView`, the editor board panel) must **never** `switch` on or special-case a concrete question type. Behaviour that differs per kind belongs to the `Question` hierarchy or to the existing exhaustive switches (round monitor, TV stage, player view).
 * **Everything that hangs on a question belongs on `Question`, not on a format.** Future attachments such as audio, video or images (question *and* solution side) are fields of the `Question` base class, are serialized in `Question.toJson` / `baseJson` and must be redacted in `Question.redacted()` until the reveal. Because they sit on the question, every format gets them for free; do not add per-format media fields.
@@ -91,6 +91,15 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * The picking team answers first; with `allowSteal` a miss (or an unanswered question) restarts the question for the *other* teams (`JeopardyState.isStealRound`). The last answer of a team counts (see *Team answers*).
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 
+### Engine layout (#109)
+* `QuizEngineBloc` (`core/engine/quiz_engine_bloc.dart`) keeps only the constructor (event registration), fields,
+  public API and recovery. Its rules live in `part` files as private extensions on the bloc, one theme each:
+  `engine_round.dart` (start, answers, grading, end, reveal, reset), `engine_buzzer.dart`, `engine_drafts.dart`,
+  `engine_roster.dart` (lobby, teams, players, roster undo), `engine_corrections.dart`, `engine_jeopardy.dart`,
+  `engine_poker_jokers.dart` (betting, jokers, hints), `engine_scoring.dart` (`_publish`, scoring, report).
+  New formats or features get their own part file; no engine file grows beyond ~1,000 lines.
+  Static members of the bloc must be qualified (`QuizEngineBloc._x`) inside the extensions.
+
 ### Adding Scoring Rules / Team Modes
 * Implement rules inside `lib/core/engine/scoring_rules.dart`.
 * Always write unit tests under `test/core/engine/` for any new scoring rule or team aggregation logic before connecting it to UI components.
@@ -101,6 +110,29 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 3. Validate an imported file fully before calling the repository. A malformed file, an unknown tag or an invalid multiple-choice solution must leave the persisted library untouched; regenerate IDs on collision instead of overwriting an existing quiz.
 4. Keep persistent storage and file transfer behind conditional exports. Nothing reachable from `main.dart` may import `dart:io` unconditionally; browser persistence must work or fail loudly with an actionable explanation.
 5. The host must receive the selected `Quiz` before it creates its `QuizEngineBloc`. Never swap a question bank into an already running engine: keep the existing engine, clock-sync and buzzer guarantees intact.
+
+### Undo, versions and trash (#108)
+* `QuizEditorCubit` keeps an undo/redo stack of drafts (every `_replaceDraft`; typing in one field within 1.2 s is
+  one step; Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and buttons). Every save adds a version to `QuizHistory`
+  (`core/data/quiz_history.dart`, own store `quiz-history/` / IndexedDB `quizmo-quiz-history`): the last 20 per quiz,
+  each with `VersionChanges` (questions changed/added/removed, settings). Media bytes are stored once per SHA-256 id
+  and shared by all versions and the trash. Restoring a version saves it as a new one; the history is never cut.
+* Deleting a quiz moves it to the trash first (`QuizLibraryCubit.delete`, `restoreTrashed`, `purgeTrash`); a restored
+  quiz whose id is taken gets a new one. `historyFor` uses an in-memory history for in-memory libraries (tests).
+
+### Editing together (#93)
+* Local first: the owner's editor shares the open quiz ("Gemeinsam bearbeiten", `CollabOwner`). The app serves it in
+  the LAN (`backend/collab/collab_server_io.dart`, port 8090, web editor + socket + media ranges), the browser opens a
+  room on its own internet relay (`CollabRelay`); the link (`?view=collab&collab=<token>`) ends with the session when
+  the owner stops or leaves the editor. Collaborators open the normal `QuizEditorPage` in the browser
+  (`CollabEditorPage`, deferred) with every right except ending the session; the owner's app saves (valid states
+  right away, one version when sharing ends).
+* `core/collab/`: `CollabSession` (authoritative quiz, locks per question with a 2-minute grace after a disconnect,
+  once-only change ids), `CollabOp` (`diffQuiz` / `applyOp`: replace, insert, remove, reorder, settings with the
+  `settingsHash` they started from), `CollabHub` (token, frames, chunked uploads, media), `CollabClient` (resends
+  unconfirmed changes, holds back states while own changes are under way). A question opened in the editor is locked
+  (`QuizEditorCubit.beginQuestionEdit`); refusals are shown, never silently overwritten. Quiz files are unchanged.
+  Simultaneous typing in the same field (CRDT) is not implemented.
 
 ### Quiz file versions and compatibility
 * Every change to the quiz model MUST increase the integer `schemaVersion`, including additions or changes to question types, related data types, scoring, media, format rules, serialized fields, or the meaning of saved values. Pure UI changes or error handling that do not change quiz content or its interpretation do not require a schema bump.
@@ -134,6 +166,16 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
   counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
 
+### Question statistics (#104)
+* `PoolEntry.stats` (`QuestionStats`: games, scored answers, accuracy sum, answer time, top wrong answers, no player
+  names) grows after every finished real game: `HostDashboardPage` calls `recordQuestionStats` (never the preview),
+  which builds the game's statistics from the session report (`questionStatsOfGame`) and merges them through
+  `QuestionPool.withGameStats` (sync first, then match by origin or content). Snowflake and ungraded answers count as
+  `unscored`; a team without answer is one miss; buzzer questions only count attempts.
+* `suggestedDifficulty` is only offered ("Vorgeschlagene Schwierigkeit übernehmen"), never applied. Pool exports ask
+  whether to include the statistics (`QuestionPool.withoutStats`); older pools simply have none. The host report names
+  the hardest and easiest question (`extremeQuestions`).
+
 ### Markdown
 * Since quiz schema 15 `prompt`, `adminNotes`, hint texts and slide texts are Markdown (`markdown_text.dart`:
   `markdownRuns`, `markdownToPlain`, `escapeMarkdown`). Display them with `QuizMarkdown` (links open only for the host),
@@ -148,6 +190,37 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   part of the solution and redacted. `LocationMap` (flutter_map + OpenStreetMap) is shared by editor, players and the
   result (`LocationResultView`); a tap only sets a marker, the button sends. The place search (`PlaceSearch`,
   Nominatim) runs in the editor only, on an explicit search, with nothing but the search words.
+
+### Picture questions (#99, schema 22)
+* `ImagePinQuestion`: the first `ImageAttachment` of `media` is the picture (`picture`); target `areas` (`PinArea`,
+  rectangle or ellipse in picture coordinates 0–1) are the solution and redacted; `falloff` gives partial points by
+  the distance to the nearest area. Answers are `ImagePinAnswer(x, y)`.
+* `Question.stageMedia` is what media areas show (players, TV, host); the picture is left out there because
+  `PinPicture` (`common/pin_picture.dart`) shows it with marks and areas. Serving, preloading and redaction keep using
+  `media`. Keyboard path: a 5 × 5 grid (`pinSpotLabel`, A1 = top left). Results: `ImagePinResultView`.
+
+### Step by step picture reveal (#100, schema 23)
+* `Question.pictureReveal` (`PictureReveal`: mode, duration or the time limit, steps, `deductPoints`) belongs to the
+  base class, so every kind and format has it; it uncovers `Question.ownPicture` (the first image of `media`).
+* The host computes the hidden stages once (`picture_stages.dart`, package:image, JPEG ≤ 720 px) and puts them into
+  `RoundState.revealStages`; guests get references only. `visibleGuestMedia(game, hostNowMicros:)` serves the
+  stages up to one ahead of the current one and the original only after the reveal is over (or the round revealed),
+  so the original can never be fetched early. Stages follow the host clock from the answer clock's start
+  (`RoundState.revealStageAt`); views read it through `HostClock` (player cubit, TV estimate, engine on the host) in
+  `PictureRevealBuilder`, used by `QuestionMediaView(revealRound:)` and `PinPicture`.
+* `deductPoints` scales positive points by `RoundState.revealPointShareAt` of the answer's host timestamp (down to a
+  quarter), like the hint deduction.
+
+### Creative tasks (#101, schema 24)
+* `CreativeQuestion` (`creativeKind` drawing/photo, `judging` host/vote) has no solution; text is always accepted
+  instead of a picture (keyboard path). Pictures are uploaded in ≤ 48,000-character pieces (`UploadChunkMessage`,
+  frames stay below 64 KB) and stored only in memory for the round on stage (`engine.creativeUploads`, PNG/JPEG,
+  ≤ 600 KB, never logged, not in report or recovery); a `CreativeAnswer` may only reference its author's upload.
+* When the answers close, `_withGallery` builds `RoundState.gallery` (mixed order); guests get it without authors
+  and without `votes` until the reveal, and `visibleGuestMedia` serves its pictures from then on. With `vote`
+  closing starts the vote (`RoundState.voting`, `CastVoteEvent`, one vote per team or player, never for the own
+  entry); the host's reveal ends it and `accuracyFor` gives the share of votes. `host` judging uses the grading
+  dialog with a picture preview. Drafts are not supported (only handed in pictures count).
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
@@ -198,6 +271,15 @@ views MUST be checked in both, and the views are shared structurally:
 * Browsers link to the apps (`AppDownloadLink`, `AppDownloadTile`); Chrome on Android explains the touch feedback
   setting that blocks `navigator.vibrate` (`_TouchFeedbackHint`), because a web page cannot open it.
 
+### Home Assistant (#111)
+* Stage 1 only: Quizmo fires `quizmo_*` events through the Home Assistant REST API (`core/net/home_assistant.dart`,
+  `HomeAssistantSender`: fire and forget, queued with a gap, oldest dropped). Devices are controlled by automations in
+  Home Assistant (`docs/home-assistant.md`), never by Quizmo.
+* Events come from `quizmoEvents(before, after)` (`core/models/quizmo_events.dart`) over **redacted guest snapshots**
+  (TV view) plus the answer clock marks (`quizmoTimeMarks`); never derive one from host-only data. Only the real host
+  sends (`HomeAssistantBridge` in `HostDashboardPage`, never the preview, players, TVs or the relay). Address and token
+  are per host device in secure storage (`HomeAssistantStore`), not part of the quiz.
+
 ### Vibration
 * "Du bist dran" vibrates with the per-device `VibrationSettings` strength (`VibrationStrength`: Aus/Leicht/Normal/Stark,
   pure data patterns) through `vibrateDevice` (`common/device_vibration.dart`, conditional export): `navigator.vibrate`
@@ -213,6 +295,16 @@ views MUST be checked in both, and the views are shared structurally:
   (`OrderingQuestion.displayItems`, `MatchingQuestion.displayLeftItems` / `displayRightItems` from
   `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order),
   so players, TV, host and preview show the same order and it never looks like the solution.
+
+### Co-host remote control (#98)
+* The host offers access in the session access section (`CoHostAccessPanel`, host-only): `engine.coHosts`
+  (`CoHostRegistry`) holds one random token and the rights (`flow` or `corrections`); revoking replaces it and the hub
+  disconnects every co-host. The link is the player address with `?view=cohost&cohost=<token>` (keeps `session` and
+  `quizmo_key`), opened by `CoHostPage` (deferred import in `app.dart`).
+* A co-host connects with `CoHostRequest`; only that authorised connection receives `CoHostSnapshotMessage` with
+  `GameState.coHostView()` (host data without media bytes) – never put host data into player or TV snapshots.
+  Commands are the sealed `CoHostCommand` (`core/engine/co_host.dart`), mapped by the hub to the same engine events as
+  the host's buttons (the bloc orders concurrent commands); `PointsCommand` needs the corrections right.
 
 ### Changing the TV (Spectator) Screen
 `http://<host>:8080/tv` is a read-only big-screen view (smart TV browser,
@@ -330,11 +422,47 @@ the release pipeline does this automatically.
   off) only to connected members of the same team while that team may answer, and `PlayerAnswers.drafts` with each
   snapshot. Never put drafts into `GameState`, the server log or anything other teams or TVs receive.
 
+### Reactions and chat (#106, #112)
+* Both live outside `GameState` in `SocialFeed` (`core/engine/social_feed.dart`, owned by the engine): reactions are
+  anonymous (`Reaction`, fixed emojis), the chat keeps the last 100 messages in memory (`ChatEntry`, plain text through
+  `cleanChatText`, at most 200 characters). Every limit is enforced there (per-player throttles, global reaction rate);
+  the hub answers refusals with `SocialRefusal` codes, which the client keeps apart from session errors.
+* Host settings are in `GameState` (`reactionPolicy`, `chatEnabled`, `chatOnTv`, host-only `mutedPlayerIds`).
+  `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
+  busy (`playersBusy`: answers or buzzer open, poker betting, pending Jeopardy pick or Daily Double wager). Nothing is
+  queued while closed. The host controls both in the shared players section (`SocialHostControls`).
+* Hub: `ReactionsMessage` (bundled every 300 ms) only to TVs, `ChatMessage` (whole history) to players and, with
+  `chatOnTv`, to TVs; the relay uses the same hub. Players show `SocialBar` in `PlayerGameColumn` (chat off by default
+  per device, `ChatSettings`); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
+  the engine's streams.
+
 ### Join requests
 * With "Neue Teilnehmer bestätigen" every waiting request pops up for the host in `AdmissionRequestDialog`, opened by
   `AdmissionRequestHost` (inside `JeopardyPickConfirmation`, so dashboard and preview share it) whether or not the
   session access section is visible. Several requests share one dialog ("Alle zulassen"); a closed dialog leaves a
   floating counter. Decisions still go through `SessionAccess.decide`; `Admission` carries the requested team.
+
+### Autopilot (#103)
+* `Autopilot` (`core/engine/autopilot.dart`, owned by the engine as `engine.autopilot`) only adds ordinary engine
+  events after configurable pauses; `nextAutopilotStep(game, now)` is the pure rule. It uses the engine's clock and
+  timers, so the preview simulates it. Questions a host must judge (`requiresManualGrading`, buzzer
+  `answeredByEveryone == false`, verbal mode) are skipped (`autopilotPlays`); when only those are left the quiz
+  finishes early. Jeopardy cells are taken row by row through `SelectJeopardyCellEvent`, Daily Doubles wager the row.
+* The switch and the pauses are in the live round section (`AutopilotPanel`), shared by dashboard and preview.
+  Self-paced play without a running host is the self-paced mode (#113) below.
+
+### Self-paced mode (#113)
+* The owner publishes a quiz with a deadline from the library ("Im Selbstlernmodus veröffentlichen",
+  `SelfPacedPublishDialog`); `SelfPacedClient.publish` uploads it in pieces over `selfpaced/publish` (only from the
+  server's own origin: browsers send it, apps set it through `connectWithOrigin`). The relay keeps the run
+  (`SelfPacedHost`, `core/selfpaced/self_paced.dart`) and saves it to `QUIZMO_DATA_DIR` (`/data`, volume
+  `quizmo_data`); the host needs not stay online.
+* Players open `?view=selfpaced&run=<id>` (`SelfPacedPage`, deferred), join with a name and a device key
+  (one participation per device and name) and get the questions one by one. Only questions that resolve without a
+  host are played (`Question.resolvesItself`); the clock runs on the relay (`selfPacedGrace`), late answers count
+  as missed, solutions and later media stay on the relay (`SelfPacedRun.mayLoad`) until the deadline.
+* After the deadline everybody sees leaderboard and solutions (`SelfPacedResultsView`); before it only the owner
+  key gets the progress (no answers). Owner keys stay on the publishing device (`SelfPacedStore`).
 
 ### Grading by the host
 * Answers the host judges (manual free text, verbal rounds) are graded together in `GradingDialog`. `GradingHost` opens it
@@ -354,6 +482,17 @@ the release pipeline does this automatically.
 * Poker jokers (played while betting): `CreditJoker` ("Kredit", a miss only costs `maxLoss`) and
   `ForcedStakeJoker` ("Zwangseinsatz": forces `stake` on another team, locked; a miss costs `lossFactor` × the
   stake; the attacker pays `cost`). Settlement goes through `pokerSettlement` in `scoring_rules.dart`.
+* Standard/Jeopardy jokers (schema 20, #95, `playedWhileAnswering`): `DoublePointsJoker` ("Doppelte Punkte",
+  `applyJoker` in `scoring_rules.dart`, penalties only with `doublePenalty`) and `ReduceOptionsJoker`
+  ("Antworten reduzieren"). Both are played by a team while the answers are open and before it answered, never on a
+  Daily Double; `GameState.answeringJokerProblem` is the one rule (engine, host and player buttons). Which options
+  disappear is the question's business (`Question.reducible` / `reducibleOptionIds` / `withoutOptions`); the hidden
+  ids travel in `JokerPlay.hiddenOptionIds` and only to the playing team (`JokerState.forGuests`, `personalizedFor`).
+  `ExtraTimeJoker` (schema 25) extends the answer time of the playing team only: the round's timer runs to the
+  longest extra time (`JokerState.maxExtraTime`), every other team is refused at its own limit (`_rejectSubmission`,
+  drafts, `remainingAnswerTime(teamId:)`). `AudienceJoker` (schema 25) stores the anonymous distribution of the other
+  teams' answers so far in `JokerPlay.audience`, only for the playing team (like hidden options).
+  The host plays and takes them back in `DashboardSection.extras` (`HostJokerControls`, shared with the poker section).
 * Category phase: with a joker that has `beforeReveal`, every poker question starts with
   `PokerState.questionHidden` (guest snapshots carry no question, only `PokerState.category`). Order:
   category → `beforeReveal` jokers → `RevealPokerQuestionEvent` → other jokers and stakes → answers. Player
@@ -428,6 +567,18 @@ the release pipeline does this automatically.
   During a category phase `activeSlide` is the category slide, `showsSlide` is false, and guests may not fetch the
   hidden question's media (`visibleGuestMedia`). Every category phase (also the one of `beforeReveal` jokers) shows
   the text and media of the category slide: `PokerCategoryView` on players, `TvCategoryStage` on the TV.
+
+### Knock-out format (#102, schema 21)
+* `KnockoutFormat(lives)`; live state `GameState.knockout` (`KnockoutState`, `core/models/knockout.dart`), keyed by
+  participant id (team in team games, player otherwise), public in guest snapshots. Engine rules in
+  `engine_knockout.dart`: settled once per round at the reveal (`settledRounds`). A participant keeps its lives with
+  any accuracy above 0 or a correct buzzer attempt; when `Question.answeredByEveryone` is false (buzzer) only wrong
+  attempts cost a life. If every remaining participant would go out at once, nobody does (`suddenDeaths`).
+* Host corrections `AdjustLivesEvent` (only while no answers are open) bring a participant back. Rankings come from
+  `compareKnockout` inside `rankTeams` / `rankPlayers`; `GameState.eliminatedAt` feeds every "Ausgeschieden" label
+  (poker and knock-out). Host section `DashboardSection.extras` ("Joker und Leben": `HostKnockoutControls` + `HostJokerControls`), status lines
+  `knockout_texts.dart` for host, players and TV. Always reveals after each question; no poker jokers, no
+  double points.
 
 ### Biggest Snowflake format
 * `SnowflakeFormat` (quiz schema 10) stores **no solutions**: the rarest answer of a round wins. `scoring` is `winnerOnly` (only the rarest answer scores) or `graded` (the share falls linearly with every step of more common answers; the most common one earns nothing). The shares come from `snowflakeShares` in `scoring_rules.dart`: equally rare answers share a step, and when at least two participants answer and all agree nobody scores.

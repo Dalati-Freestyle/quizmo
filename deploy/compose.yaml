@@ -7,6 +7,9 @@ services:
       PUBLIC_ORIGIN: https://${QUIZMO_DOMAIN:?Set QUIZMO_DOMAIN in .env}
       # Optional, only with Caddyfile.basic-auth: appended to invitation links.
       QUIZMO_ACCESS_KEY: ${QUIZMO_ACCESS_KEY:-}
+    # Self-paced runs (#113) survive restarts and updates.
+    volumes:
+      - quizmo_data:/data
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
@@ -30,5 +33,6 @@ services:
 networks:
   backend:
 volumes:
+  quizmo_data:
   caddy_data:
   caddy_config:

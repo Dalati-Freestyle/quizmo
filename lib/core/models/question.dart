@@ -5,6 +5,8 @@
 /// is a compile time guided refactor instead of a runtime surprise.
 library;
 
+import 'dart:math' as math;
+
 import 'package:equatable/equatable.dart';
 
 import '../engine/scoring_rules.dart';
@@ -13,6 +15,7 @@ import 'answer.dart';
 import 'display_order.dart';
 import 'estimation_format.dart';
 import 'media_attachment.dart';
+import 'picture_reveal.dart';
 import 'question_hint.dart';
 import '../engine/answer_evaluation.dart';
 import '../engine/geo.dart';
@@ -53,7 +56,22 @@ sealed class Question extends Equatable {
     this.solutionMedia = const [],
     this.adminNotes = '',
     this.hints = const [],
+    this.pictureReveal,
   });
+
+  /// Step by step reveal of the first image of [media] (schema 23, #100),
+  /// `null` when the picture is shown at once.
+  final PictureReveal? pictureReveal;
+
+  /// The image this question shows itself instead of in the media area: the
+  /// picture of a step by step reveal, or the picture of a question that is
+  /// answered on it ([ImagePinQuestion]).
+  ImageAttachment? get ownPicture => pictureReveal == null
+      ? null
+      : media.whereType<ImageAttachment>().firstOrNull;
+
+  /// Whether the answer view of this kind shows [ownPicture] itself.
+  bool get answerViewShowsPicture => false;
 
   /// Stable identifier used by [StartRoundEvent] and the wire protocol.
   final String id;
@@ -124,6 +142,43 @@ sealed class Question extends Equatable {
   /// Whether answers of this kind can be compared through [uniquenessKey].
   bool get supportsUniqueness => false;
 
+  /// Media shown in the media area of players, TV and host. A kind whose
+  /// answer view shows [ownPicture] itself ([ImagePinQuestion]) leaves it out
+  /// here. A revealed picture stays (the media area shows its stages).
+  /// Serving and preloading always use [media].
+  List<MediaAttachment> get stageMedia =>
+      switch (answerViewShowsPicture ? ownPicture : null) {
+        null => media,
+        final picture => [
+          for (final attachment in media)
+            if (!identical(attachment, picture)) attachment,
+        ],
+      };
+
+  /// Whether every participant is expected to answer. `false` when only
+  /// those who win the floor answer (buzzer): there a format that punishes
+  /// missing answers (knock-out) only counts the attempts that were made.
+  bool get answeredByEveryone => true;
+
+  /// Whether the answers are judged by a vote of the players (#101) instead
+  /// of a solution or the host.
+  bool get judgedByVote => false;
+
+  /// Whether a round of this kind ends without the host (autopilot, #103).
+  bool get resolvesItself => !requiresManualGrading && answeredByEveryone;
+
+  /// Option ids a "reduce options" joker hides for one team (schema 20), or
+  /// `null` when this question cannot be reduced. Needs the solution, so the
+  /// host decides; [seed] makes the choice the same on every run.
+  List<String>? reducibleOptionIds(String seed) => null;
+
+  /// Whether a "reduce options" joker works for this question. Guest safe:
+  /// it never depends on the solution.
+  bool get reducible => false;
+
+  /// This question as a team sees it with the options in [hidden] removed.
+  Question withoutOptions(Set<String> hidden) => this;
+
   /// Returns a copy without the stored solution that keeps host notes, hints
   /// and solution media, for formats that are played without a solution.
   Question withoutSolution() => Question.fromJson({
@@ -187,6 +242,8 @@ sealed class Question extends Equatable {
     'estimation' => EstimationQuestion.fromJson(json),
     'trueFalse' => TrueFalseQuestion.fromJson(json),
     'location' => LocationQuestion.fromJson(json),
+    ImagePinQuestion.type => ImagePinQuestion.fromJson(json),
+    CreativeQuestion.type => CreativeQuestion.fromJson(json),
     final unknown => throw JsonContractException(
       'Unknown question type "$unknown".',
     ),
@@ -206,6 +263,7 @@ sealed class Question extends Equatable {
     'scoringRule': scoringRule.toJson(),
     // Only written when set: files and saved games without hints stay equal.
     if (hints.isNotEmpty) 'hints': hints.map((hint) => hint.toJson()).toList(),
+    if (pictureReveal != null) 'pictureReveal': pictureReveal!.toJson(),
   };
 }
 
@@ -227,6 +285,7 @@ final class MultipleChoiceQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
   });
 
   /// Restores the question from [json].
@@ -251,6 +310,7 @@ final class MultipleChoiceQuestion extends Question {
         media: readMedia(json, 'media'),
         solutionMedia: readMedia(json, 'solutionMedia'),
         hints: readHints(json),
+        pictureReveal: readPictureReveal(json),
       );
 
   static const String _type = 'multipleChoice';
@@ -306,6 +366,34 @@ final class MultipleChoiceQuestion extends Question {
       ? ([...answer.selectedOptionIds]..sort()).join(_keySeparator)
       : null;
 
+  /// Hides all wrong options but `max(1, wrong ~/ 2)` (with one correct and
+  /// three wrong options the classic 50:50). Needs at least two wrong options.
+  @override
+  bool get reducible => !allowMultipleAnswers && options.length >= 3;
+
+  @override
+  List<String>? reducibleOptionIds(String seed) {
+    if (!reducible || !hasSolution) return null;
+    final wrong = [
+      for (final option in options)
+        if (!isCorrect(option.id)) option.id,
+    ];
+    if (wrong.length < 2) return null;
+    final keep = wrong.length ~/ 2 < 1 ? 1 : wrong.length ~/ 2;
+    return displayOrder(wrong, '$seed|$id').sublist(keep);
+  }
+
+  @override
+  MultipleChoiceQuestion withoutOptions(Set<String> hidden) => hidden.isEmpty
+      ? this
+      : MultipleChoiceQuestion.fromJson({
+          ...toJson(),
+          'options': [
+            for (final option in options)
+              if (!hidden.contains(option.id)) option.toJson(),
+          ],
+        });
+
   @override
   MultipleChoiceQuestion redacted() => MultipleChoiceQuestion(
     id: id,
@@ -318,6 +406,7 @@ final class MultipleChoiceQuestion extends Question {
     category: category,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
   );
 
   @override
@@ -345,6 +434,7 @@ final class MultipleChoiceQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
   ];
 }
 
@@ -369,6 +459,7 @@ final class BuzzerQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
   });
 
   /// Restores the question from [json].
@@ -387,6 +478,7 @@ final class BuzzerQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
   );
 
   static const String _type = 'buzzer';
@@ -415,6 +507,9 @@ final class BuzzerQuestion extends Question {
     }
     return value.toInt();
   }
+
+  @override
+  bool get answeredByEveryone => false;
 
   @override
   List<String> get contentErrors => retryLimit != null && retryLimit! < 0
@@ -446,6 +541,7 @@ final class BuzzerQuestion extends Question {
     category: category,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
   );
 
   @override
@@ -473,6 +569,7 @@ final class BuzzerQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
   ];
 }
 
@@ -488,6 +585,7 @@ final class ShortAnswerQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
     this.acceptedAnswers,
     this.maxEdits = 1,
     this.manualGrading = false,
@@ -514,6 +612,7 @@ final class ShortAnswerQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
     acceptedAnswers: json['acceptedAnswers'] == null
         ? null
         : json.readStringList('acceptedAnswers'),
@@ -561,6 +660,7 @@ final class ShortAnswerQuestion extends Question {
     scoringRule: scoringRule,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
     maxEdits: maxEdits,
     manualGrading: manualGrading,
   );
@@ -583,6 +683,7 @@ final class ShortAnswerQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
     manualGrading,
     acceptedAnswers,
     maxEdits,
@@ -601,6 +702,7 @@ final class OrderingQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
     this.items = const [],
     this.correctOrder,
   });
@@ -623,6 +725,7 @@ final class OrderingQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
     items: json.readList('items', AnswerOption.fromJson),
     correctOrder: json['correctOrder'] == null
         ? null
@@ -677,6 +780,7 @@ final class OrderingQuestion extends Question {
     scoringRule: scoringRule,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
     items: items,
   );
   @override
@@ -697,6 +801,7 @@ final class OrderingQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
     items,
     correctOrder,
   ];
@@ -714,6 +819,7 @@ final class MatchingQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
     this.leftItems = const [],
     this.rightItems = const [],
     this.correctPairs,
@@ -747,6 +853,7 @@ final class MatchingQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
     leftItems: json.readList('leftItems', AnswerOption.fromJson),
     rightItems: json.readList('rightItems', AnswerOption.fromJson),
     correctPairs: json['correctPairs'] == null
@@ -834,6 +941,7 @@ final class MatchingQuestion extends Question {
     scoringRule: scoringRule,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
     leftItems: leftItems,
     rightItems: rightItems,
   );
@@ -856,6 +964,7 @@ final class MatchingQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
     leftItems,
     rightItems,
     correctPairs,
@@ -874,6 +983,7 @@ final class EstimationQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
     this.correctValue,
     this.zeroScale = 1,
     this.unit = '',
@@ -917,6 +1027,7 @@ final class EstimationQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
     correctValue: json['correctValue'] == null
         ? null
         : readFiniteDouble(json, 'correctValue'),
@@ -1001,6 +1112,7 @@ final class EstimationQuestion extends Question {
     scoringRule: scoringRule,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
     zeroScale: zeroScale,
     unit: unit,
     toleranceOnly: toleranceOnly,
@@ -1031,6 +1143,7 @@ final class EstimationQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
     correctValue,
     zeroScale,
     unit,
@@ -1053,6 +1166,7 @@ final class TrueFalseQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
     this.correctAnswer,
   });
   final bool? correctAnswer;
@@ -1067,6 +1181,7 @@ final class TrueFalseQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
     correctAnswer: json['correctAnswer'] == null
         ? null
         : json.readBool('correctAnswer'),
@@ -1107,6 +1222,7 @@ final class TrueFalseQuestion extends Question {
     scoringRule: scoringRule,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
   );
   @override
   JsonMap toJson() => {
@@ -1125,6 +1241,7 @@ final class TrueFalseQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
     correctAnswer,
   ];
 }
@@ -1171,6 +1288,7 @@ final class LocationQuestion extends Question {
     super.solutionMedia,
     super.adminNotes,
     super.hints,
+    super.pictureReveal,
     this.target,
     this.targetLabel = '',
     this.fullPointsKm = 25,
@@ -1207,6 +1325,7 @@ final class LocationQuestion extends Question {
     media: readMedia(json, 'media'),
     solutionMedia: readMedia(json, 'solutionMedia'),
     hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
     target: switch (json.readObjectOrNull('target')) {
       final value? => GeoPoint.fromJson(value),
       null => null,
@@ -1282,6 +1401,7 @@ final class LocationQuestion extends Question {
     scoringRule: scoringRule,
     media: media,
     hints: concealedHints,
+    pictureReveal: pictureReveal,
     fullPointsKm: fullPointsKm,
     zeroPointsKm: zeroPointsKm,
     startCenter: startCenter,
@@ -1309,6 +1429,7 @@ final class LocationQuestion extends Question {
     solutionMedia,
     adminNotes,
     hints,
+    pictureReveal,
     target,
     targetLabel,
     fullPointsKm,
@@ -1342,3 +1463,346 @@ List<String> optionErrors(List<AnswerOption> items) => [
       items.map((i) => i.id).toSet().length != items.length)
     'Elemente brauchen eindeutige IDs und Beschriftungen.',
 ];
+
+/// "B3": the cell of a 5 × 5 grid (columns A–E, rows 1–5) that holds the
+/// spot ([x], [y]) of a picture. Also the keyboard alternative of players.
+String pinSpotLabel(double x, double y) {
+  int cell(double v) => (v * 5).floor().clamp(0, 4);
+  return '${String.fromCharCode(65 + cell(x))}${cell(y) + 1}';
+}
+
+/// Shape of a target area on a picture.
+enum PinShape {
+  rectangle,
+  ellipse;
+
+  static PinShape fromName(String name) => values.firstWhere(
+    (shape) => shape.name == name,
+    orElse: () => throw JsonContractException('Unknown pin shape "$name".'),
+  );
+}
+
+/// A target area of an [ImagePinQuestion] in picture coordinates (0–1 from
+/// the left/top edge). An ellipse fills its bounds.
+final class PinArea extends Equatable {
+  const PinArea({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    this.shape = PinShape.rectangle,
+  });
+
+  factory PinArea.fromJson(JsonMap json) => PinArea(
+    left: readFiniteDouble(json, 'left'),
+    top: readFiniteDouble(json, 'top'),
+    right: readFiniteDouble(json, 'right'),
+    bottom: readFiniteDouble(json, 'bottom'),
+    shape: PinShape.fromName(json.readStringOrNull('shape') ?? 'rectangle'),
+  );
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+  final PinShape shape;
+
+  bool get isValid =>
+      [left, top, right, bottom].every((v) => v.isFinite && v >= 0 && v <= 1) &&
+      left < right &&
+      top < bottom;
+
+  double get centerX => (left + right) / 2;
+  double get centerY => (top + bottom) / 2;
+
+  /// Distance of ([x], [y]) to the area in picture coordinates; 0 inside.
+  double distanceTo(double x, double y) {
+    switch (shape) {
+      case PinShape.rectangle:
+        final dx = x < left ? left - x : (x > right ? x - right : 0.0);
+        final dy = y < top ? top - y : (y > bottom ? y - bottom : 0.0);
+        return math.sqrt(dx * dx + dy * dy);
+      case PinShape.ellipse:
+        final rx = (right - left) / 2;
+        final ry = (bottom - top) / 2;
+        final dx = x - centerX;
+        final dy = y - centerY;
+        final scaled = math.sqrt((dx / rx) * (dx / rx) + (dy / ry) * (dy / ry));
+        if (scaled <= 1) return 0;
+        // Distance to the rim along the line to the centre.
+        return math.sqrt(dx * dx + dy * dy) * (1 - 1 / scaled);
+    }
+  }
+
+  JsonMap toJson() => {
+    'left': left,
+    'top': top,
+    'right': right,
+    'bottom': bottom,
+    'shape': shape.name,
+  };
+
+  @override
+  List<Object?> get props => [left, top, right, bottom, shape];
+}
+
+/// "Stelle auf einem Bild markieren" (quiz schema 22, #99): players tap a
+/// spot on the picture, the first image of [media]. Inside one of the target
+/// [areas] the answer earns all points; with [falloff] above 0 the points
+/// fall linearly with the distance to the nearest area and reach 0 at
+/// [falloff] (a share of the picture size).
+final class ImagePinQuestion extends Question {
+  const ImagePinQuestion({
+    required super.id,
+    required super.prompt,
+    super.category,
+    super.timeLimit,
+    super.softTimeLimit,
+    super.scoringRule,
+    super.media,
+    super.solutionMedia,
+    super.adminNotes,
+    super.hints,
+    super.pictureReveal,
+    this.areas,
+    this.falloff = 0,
+  });
+
+  /// Wire tag of the kind.
+  static const String type = 'imagePin';
+
+  /// Target areas; `null` in guest snapshots until the reveal.
+  final List<PinArea>? areas;
+
+  /// Distance (share of the picture) at which the points reach 0; 0 = only
+  /// answers inside an area score.
+  final double falloff;
+
+  factory ImagePinQuestion.fromJson(JsonMap json) => ImagePinQuestion(
+    id: json.readString('id'),
+    prompt: json.readString('prompt'),
+    category: json.readStringOrNull('category'),
+    adminNotes: json.readStringOrNull('adminNotes') ?? '',
+    timeLimit: json.readDurationMs('timeLimitMs'),
+    softTimeLimit: json.readBool('softTimeLimit', orElse: false),
+    scoringRule: ScoringRule.fromJson(json.readObject('scoringRule')),
+    media: readMedia(json, 'media'),
+    solutionMedia: readMedia(json, 'solutionMedia'),
+    hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
+    areas: json['areas'] == null
+        ? null
+        : json.readList('areas', PinArea.fromJson),
+    falloff: json['falloff'] == null ? 0 : readFiniteDouble(json, 'falloff'),
+  );
+
+  /// The picture players mark a spot on.
+  ImageAttachment? get picture =>
+      media.whereType<ImageAttachment>().firstOrNull;
+
+  @override
+  ImageAttachment? get ownPicture => picture;
+
+  @override
+  bool get answerViewShowsPicture => true;
+
+  /// Distance of [answer] to the nearest target area, if known.
+  double? distanceOf(AnswerSubmission answer) {
+    final targets = areas;
+    if (answer is! ImagePinAnswer || targets == null || targets.isEmpty) {
+      return null;
+    }
+    return targets
+        .map((area) => area.distanceTo(answer.x, answer.y))
+        .reduce(math.min);
+  }
+
+  @override
+  bool get hasSolution => areas != null;
+  @override
+  String get kindLabel => 'Stelle auf Bild';
+  @override
+  bool get supportsDrafts => true;
+  @override
+  bool accepts(AnswerSubmission answer) =>
+      answer is ImagePinAnswer && answer.isValid;
+  @override
+  double accuracy(AnswerSubmission answer) {
+    final distance = distanceOf(answer);
+    if (distance == null || !accepts(answer)) return 0;
+    if (distance <= 0) return 1;
+    if (falloff <= 0 || distance >= falloff) return 0;
+    return math.min(1 - distance / falloff, 0.999999);
+  }
+
+  @override
+  String get solutionLabel => switch (areas?.length) {
+    null || 0 => '',
+    1 => 'Markierter Bereich',
+    _ => 'Markierte Bereiche',
+  };
+  @override
+  List<String> get structureErrors => [
+    if (picture == null) 'Ein Bild als Medium der Frage hinzufügen.',
+    if (!falloff.isFinite || falloff < 0 || falloff > 1)
+      'Der Abstand für 0 Punkte muss zwischen 0 und 100 % liegen.',
+  ];
+  @override
+  List<String> get solutionErrors => [
+    if (areas == null || areas!.isEmpty)
+      'Mindestens einen Zielbereich auf dem Bild markieren.',
+    if (areas != null && areas!.any((area) => !area.isValid))
+      'Ungültiger Zielbereich.',
+  ];
+  @override
+  ImagePinQuestion redacted() => ImagePinQuestion(
+    id: id,
+    prompt: prompt,
+    category: category,
+    timeLimit: timeLimit,
+    softTimeLimit: softTimeLimit,
+    scoringRule: scoringRule,
+    media: media,
+    hints: concealedHints,
+    pictureReveal: pictureReveal,
+    falloff: falloff,
+  );
+  @override
+  JsonMap toJson() => {
+    ...baseJson(type),
+    'areas': areas?.map((area) => area.toJson()).toList(growable: false),
+    'falloff': falloff,
+  };
+  @override
+  List<Object?> get props => [
+    id,
+    prompt,
+    category,
+    timeLimit,
+    softTimeLimit,
+    scoringRule,
+    media,
+    solutionMedia,
+    adminNotes,
+    hints,
+    pictureReveal,
+    areas,
+    falloff,
+  ];
+}
+
+/// What players hand in for a creative task.
+enum CreativeKind {
+  /// Drawn on the device (finger, stylus, mouse).
+  drawing,
+
+  /// Taken with the camera or chosen from the device.
+  photo;
+
+  static CreativeKind fromName(String? name) =>
+      values.firstWhere((kind) => kind.name == name, orElse: () => drawing);
+}
+
+/// Who decides about a creative task.
+enum CreativeJudging {
+  /// The host, in the grading dialog with a preview of every picture.
+  host,
+
+  /// The players: every team (or player) votes for one submission of
+  /// another; the points follow the share of the votes.
+  vote;
+
+  static CreativeJudging fromName(String? name) =>
+      values.firstWhere((judging) => judging.name == name, orElse: () => host);
+}
+
+/// "Kreativaufgabe" (quiz schema 24, #101): draw or photograph something.
+/// There is no stored solution: the host judges, or the players vote after
+/// a gallery of all submissions. Text is always accepted instead of a picture
+/// (keyboard path).
+final class CreativeQuestion extends Question {
+  const CreativeQuestion({
+    required super.id,
+    required super.prompt,
+    super.category,
+    super.timeLimit,
+    super.softTimeLimit,
+    super.scoringRule,
+    super.media,
+    super.solutionMedia,
+    super.adminNotes,
+    super.hints,
+    super.pictureReveal,
+    this.creativeKind = CreativeKind.drawing,
+    this.judging = CreativeJudging.host,
+  });
+
+  static const String type = 'creative';
+
+  /// Largest uploaded picture.
+  static const maxUploadBytes = 600 * 1024;
+
+  final CreativeKind creativeKind;
+  final CreativeJudging judging;
+
+  factory CreativeQuestion.fromJson(JsonMap json) => CreativeQuestion(
+    id: json.readString('id'),
+    prompt: json.readString('prompt'),
+    category: json.readStringOrNull('category'),
+    adminNotes: json.readStringOrNull('adminNotes') ?? '',
+    timeLimit: json.readDurationMs('timeLimitMs'),
+    softTimeLimit: json.readBool('softTimeLimit', orElse: false),
+    scoringRule: ScoringRule.fromJson(json.readObject('scoringRule')),
+    media: readMedia(json, 'media'),
+    solutionMedia: readMedia(json, 'solutionMedia'),
+    hints: readHints(json),
+    pictureReveal: readPictureReveal(json),
+    creativeKind: CreativeKind.fromName(json.readStringOrNull('creativeKind')),
+    judging: CreativeJudging.fromName(json.readStringOrNull('judging')),
+  );
+
+  @override
+  bool get hasSolution => true;
+  @override
+  String get kindLabel => 'Kreativaufgabe';
+  @override
+  bool get requiresManualGrading => judging == CreativeJudging.host;
+  @override
+  bool get judgedByVote => judging == CreativeJudging.vote;
+  @override
+  bool get resolvesItself => false;
+  @override
+  bool accepts(AnswerSubmission answer) =>
+      answer is CreativeAnswer &&
+      (answer.assetId != null || answer.text.trim().isNotEmpty);
+
+  /// Without a vote or a verdict nothing is right yet.
+  @override
+  double accuracy(AnswerSubmission answer) => 0;
+  @override
+  String get solutionLabel => '';
+  @override
+  CreativeQuestion redacted() => this;
+  @override
+  JsonMap toJson() => {
+    ...baseJson(type),
+    'creativeKind': creativeKind.name,
+    'judging': judging.name,
+  };
+  @override
+  List<Object?> get props => [
+    id,
+    prompt,
+    category,
+    timeLimit,
+    softTimeLimit,
+    scoringRule,
+    media,
+    solutionMedia,
+    adminNotes,
+    hints,
+    pictureReveal,
+    creativeKind,
+    judging,
+  ];
+}

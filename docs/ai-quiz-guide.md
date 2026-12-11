@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **19**
+Quizmo-Schema-Version dieser Anleitung: **25**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 19,              // immer genau 19
+  "schemaVersion": 25,              // immer genau 25
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -134,17 +134,24 @@ Bestätigung, bevor du zur nächsten gehst.
 | Pokerchips | `{"type": "poker", "startingChips": 100, "minStake": 0, "maxStake": 50}` | Teams setzen vor jeder Frage Chips (1–1.000.000 Startchips). Richtig = doppelter Einsatz zurück, falsch = Einsatz weg. Optional: `minStake` (Mindesteinsatz, Standard 0 = Aussetzen erlaubt; wer weniger Chips hat, geht all-in) und `maxStake` (Höchsteinsatz, weglassen = kein Limit). `teams` darf leer sein. |
 
 | Biggest Snowflake | `{"type": "snowflake", "scoring": "winnerOnly"}` | Es gibt **keine richtige Lösung**: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. `scoring`: `winnerOnly` (nur die seltenste Antwort punktet) oder `graded` (der Anteil sinkt mit jeder Stufe häufigerer Antworten, die häufigste bekommt nichts). Details unten. |
+| Knock-out | `{"type": "knockout", "lives": 3}` | Ab Schema 21. Jedes Team startet mit `lives` Leben (1–99). Falsch oder keine Antwort = ein Leben weg (bei Buzzer-Fragen nur falsche Versuche); das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus. Alle Fragetypen sind möglich, die Punkte der Fragen ordnen nur Teams, die gleichzeitig ausscheiden. Lösung immer nach jeder Frage. |
 
 **Joker** (`jokers`, optional): Ein Quiz hat nur dann Joker, wenn sie hier
 stehen. Jede Art höchstens einmal; `usesPerTeam` sagt, wie oft jedes Team sie
 spielen darf (1–99). Ein Team kann pro Frage nur von einem Joker betroffen
-sein. Beide Joker gibt es nur im Format Pokerchips und werden in der
-Einsatzphase gespielt:
+sein. `credit` und `forcedStake` gibt es nur im Format Pokerchips (in der
+Einsatzphase gespielt), `doublePoints` (ab Schema 20) nur in Standard und Jeopardy, `reduceOptions` (ab
+Schema 20) in Standard, Jeopardy und Knock-out (gespielt, solange die Antworten offen sind und das Team
+noch nicht geantwortet hat):
 
 | Joker | Eintrag | Wirkung |
 | --- | --- | --- |
 | Kredit (defensiv) | `{"type": "credit", "usesPerTeam": 1, "maxLoss": 1}` | Geht der Einsatz verloren, verliert das Team nur `maxLoss` Chips davon. |
 | Angriffs-Joker (Zwangseinsatz) | `{"type": "forcedStake", "usesPerTeam": 1, "stake": 3, "cost": 2, "lossFactor": 2}` | Zwingt ein anderes Team, `stake` Chips zu setzen (all-in, wenn es weniger hat). Richtig = übliche Auszahlung, falsch = `lossFactor` × Einsatz weg. Kostet den Angreifer `cost` Chips. |
+| Doppelte Punkte | `{"type": "doublePoints", "usesPerTeam": 1, "doublePenalty": false}` | Die Punkte des Teams für diese Frage zählen doppelt; mit `doublePenalty: true` auch Abzüge. Nicht bei einem Daily Double. |
+| Antworten reduzieren | `{"type": "reduceOptions", "usesPerTeam": 1}` | Blendet für das eigene Team einen Teil der falschen Optionen aus (bei 1 richtigen und 3 falschen Optionen bleiben 2 übrig). Geht nur bei Multiple-Choice-Fragen mit mindestens zwei falschen Optionen. |
+| Zusatzzeit | `{"type": "extraTime", "usesPerTeam": 1, "seconds": 15}` | Ab Schema 25. Das eigene Team hat `seconds` (5–300) Sekunden länger Zeit, die anderen nicht. Nur bei Fragen mit festem Zeitlimit. Standard, Jeopardy, Knock-out. |
+| Publikumsjoker | `{"type": "audience", "usesPerTeam": 1}` | Ab Schema 25. Das eigene Team sieht, wie die anderen bisher geantwortet haben (ohne Namen). Nur bei `multipleChoice`, `trueFalse`, `ordering`, `matching`. Standard, Jeopardy, Knock-out. |
 
 Ist ein Joker dabei, der **vor dem Aufdecken** gespielt wird (`forcedStake`),
 beginnt jede Poker-Frage mit einer Kategorie-Phase: Spieler und TV sehen nur
@@ -218,6 +225,7 @@ eine Folie, sonst warnt der Editor.
   "media": [],                  // Anhänge zur Frage (Abschnitt 6)
   "solutionMedia": [],          // Anhänge, die erst mit der Lösung erscheinen
   "hints": [],                  // optional, Tipps (siehe unten)
+  "pictureReveal": null,        // optional, Bild schrittweise aufdecken (siehe unten)
   "scoringRule": { … }          // Wertung, siehe unten
 }
 ```
@@ -252,6 +260,21 @@ gegen die Punkte der Zeile bzw. den Daily-Double-Einsatz, wähle ihn passend; im
 Pokerformat sind Tipps immer kostenlos. Ordne Tipps von vage nach deutlich, und
 nimm nie die Lösung selbst als Tipp.
 
+**Bild schrittweise aufdecken (`pictureReveal`, optional, ab Schema 23):** Das
+**erste Bild** in `media` (JPEG, PNG oder WebP, kein SVG) startet verdeckt und wird
+bis zum Ende sichtbar – mit jeder Frageart und in jedem Format:
+
+```text
+"pictureReveal": {"mode": "pixelate", "durationMs": null, "steps": 8, "deductPoints": true}
+```
+
+`mode`: `pixelate` (verpixelt), `blur` (unscharf), `tiles` (Kacheln erscheinen
+nach und nach) oder `zoom` (ein Ausschnitt in der Mitte wird zum ganzen Bild).
+`durationMs`: Dauer in Millisekunden (2 s bis 30 min) oder `null` = Zeitlimit der
+Frage (ohne Zeitlimit 30 s). `steps`: Zahl der verdeckten Stufen vor dem Original
+(2–20). `deductPoints: true`: Je mehr beim Antworten zu sehen war, desto weniger
+Punkte (bis auf ein Viertel). Ohne Aufdecken das Feld weglassen.
+
 **Formatierung (Markdown):** `prompt`, `adminNotes`, der `text` von Tipps und von
 Folien dürfen Markdown enthalten: `**fett**`, `*kursiv*`, `~~durchgestrichen~~`,
 Überschriften `#` bis `###`, Listen (`- Punkt`, `1. Punkt`), Zitate (`> Text`),
@@ -273,6 +296,8 @@ Titel, Kategorien) sind reiner Text.
 | `estimation` | `correctValue` (Zahl), `zeroScale` (> 0), `unit`, optional `minAccepted` und `maxAccepted`, optional `toleranceOnly`, optional `valueFormat` | Schätzfrage. Punkte anteilig `max(0, 1 − |Antwort − Ziel| / |Ziel|)`; bei Ziel 0 ersetzt `zeroScale` den Nenner (sonst `1` lassen). Mit `minAccepted`/`maxAccepted` (immer beide, Ziel dazwischen, Grenzen zählen mit) gilt jede Antwort im Bereich als vollständig richtig. Im Pokerformat immer angeben, denn dort zahlt nur eine vollständig richtige Antwort aus. `"toleranceOnly": true` (braucht beide Grenzen) wertet nur richtig/falsch: im Bereich volle Punkte, außerhalb keine. Für Zeiten `"valueFormat": "minutesSeconds"` (mm:ss) oder `"hoursMinutesSeconds"` (h:mm:ss): Alle Zahlen (`correctValue`, Grenzen, `zeroScale`) stehen dann in **Sekunden**, z. B. 33:58 = `2038`; die Spieler geben die Zeit als mm:ss ein. Ohne Angabe sind es normale Zahlen. |
 | `trueFalse` | `correctAnswer` (`true`/`false`) | Wahr/Falsch. |
 | `location` | `target` (`{"latitude","longitude"}`), `targetLabel`, `fullPointsKm`, `zeroPointsKm`, `startCenter` (`{"latitude","longitude"}`), `startZoom` (1–18) | Ort auf der Karte: Die Spieler markieren auf einer Karte, wo der Ort liegt. Bis `fullPointsKm` volle Punkte, ab `zeroPointsKm` (> `fullPointsKm`, höchstens 20000) keine, dazwischen gleichmäßig weniger (Luftlinie). `targetLabel` ist der Name des Orts in der Lösung. Startausschnitt am besten die Weltkarte (`startCenter` 20/0, `startZoom` 1.5), damit er nichts verrät. Nicht im Snowflake-Format. Im Pokerformat zählt nur eine Markierung innerhalb von `fullPointsKm` als richtig. |
+| `imagePin` | `areas` (Liste `{"left","top","right","bottom","shape"}`), `falloff` | Ab Schema 22. Stelle auf einem Bild: Das **erste Bild** in `media` ist das Bild, auf dem die Spieler eine Stelle antippen. `areas` sind die Zielbereiche in Bildkoordinaten von 0 (links/oben) bis 1 (rechts/unten), `left` < `right`, `top` < `bottom`; `shape` ist `rectangle` oder `ellipse` (füllt den Rahmen). Mindestens ein Bereich. Innerhalb eines Bereichs volle Punkte; `falloff` (0–1, Anteil der Bildgröße) > 0 gibt Teilpunkte, die bis zu diesem Abstand zum nächsten Bereich auf 0 sinken; `0` = nur Treffer zählen. Nicht im Snowflake-Format. |
+| `creative` | `creativeKind` (`drawing` oder `photo`), `judging` (`host` oder `vote`) | Ab Schema 24. Kreativaufgabe: Die Spieler zeichnen auf ihrem Gerät oder machen ein Foto (statt eines Bildes geht immer auch Text). Es gibt keine Lösung. `host`: die Spielleitung bewertet jeden Beitrag; `vote`: nach dem Schließen zeigt der TV eine Galerie ohne Namen, jedes Team stimmt für einen fremden Beitrag, die Punkte richten sich nach dem Anteil der Stimmen. Großzügiges Zeitlimit wählen (z. B. 90 s). Nicht im Snowflake-Format. |
 
 ## 6. Medien
 
@@ -337,7 +362,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 19` steht ganz oben.
+- [ ] `"schemaVersion": 25` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -348,7 +373,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
       `matching`; `scoring` ist `winnerOnly` oder `graded`.
 - [ ] Jeopardy: Jede `questionId` existiert, keine Frage doppelt, Zeilenpunkte > 0,
       jede Kategorie hat einen Namen, mindestens zwei Teams.
-- [ ] Joker nur im Format Pokerchips, jede Art höchstens einmal.
+- [ ] `credit`/`forcedStake` nur im Format Pokerchips, `doublePoints` nur in Standard und Jeopardy, `reduceOptions` auch in Knock-out; jede Art höchstens einmal.
 - [ ] Poker: `startingChips` zwischen 1 und 1.000.000; `minStake` zwischen 0 und `startingChips`; `maxStake` (falls angegeben) zwischen `minStake` (mindestens 1) und `startingChips`.
 - [ ] Teams haben `id`, `name` und `color` (ein Palettenname aus Abschnitt 2).
 - [ ] Eingebettete Medien nur mit echten Bytes: `id` = SHA-256 von genau
@@ -367,7 +392,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 25,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -539,6 +564,36 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
       "zeroPointsKm": 800,
       "startCenter": {"latitude": 20, "longitude": 0},
       "startZoom": 1.5
+    },
+    {
+      "type": "imagePin",
+      "id": "q-bild",
+      "prompt": "Wo ist die Sonne auf dem Bild?",
+      "timeLimitMs": 30000,
+      "softTimeLimit": false,
+      "category": "Bilder",
+      "adminNotes": "",
+      "media": [
+        {"type": "image", "caption": "", "hideDetails": false, "zoom": false, "asset": {"id": "6eac1db9594fa41f49be880b8dd3fa9d0a2c81361a6b2ee54896688adfb9fbbf", "mimeType": "image/svg+xml", "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgODAiPjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iODAiIGZpbGw9IiMxZTg4ZTUiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjQwIiByPSIyNCIgZmlsbD0iI2ZmZWIzYiIvPjwvc3ZnPg=="}}
+      ],
+      "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "areas": [{"left": 0.3, "top": 0.2, "right": 0.7, "bottom": 0.8, "shape": "ellipse"}],
+      "falloff": 0.1
+    },
+    {
+      "type": "creative",
+      "id": "q-kreativ",
+      "prompt": "Zeichnet ein Einhorn!",
+      "timeLimitMs": 90000,
+      "softTimeLimit": false,
+      "category": "Party",
+      "adminNotes": "",
+      "media": [],
+      "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "creativeKind": "drawing",
+      "judging": "vote"
     }
   ],
   "teams": [],
@@ -552,7 +607,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 25,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -622,7 +677,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 25,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -665,11 +720,55 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 }
 ```
 
+### Knock-out (Leben pro Team, ab Schema 21)
+
+```json quizmo-example
+{
+  "schemaVersion": 25,
+  "id": "quiz-ki-knockout-beispiel",
+  "name": "Knock-out: Wer bleibt übrig?",
+  "description": "Jede falsche Antwort kostet ein Leben.",
+  "category": "Allgemeinwissen",
+  "questions": [
+    {
+      "type": "multipleChoice", "id": "k1", "prompt": "Wie viele Kontinente gibt es?",
+      "timeLimitMs": 20000, "softTimeLimit": false, "category": "Geografie", "adminNotes": "",
+      "media": [], "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "options": [
+        {"id": "a", "label": "5"},
+        {"id": "b", "label": "6"},
+        {"id": "c", "label": "7"},
+        {"id": "d", "label": "8"}
+      ],
+      "correctOptionId": "c", "correctOptionIds": null, "allowMultipleAnswers": false
+    },
+    {
+      "type": "trueFalse", "id": "k2", "prompt": "Der Mond ist größer als Pluto.",
+      "timeLimitMs": 15000, "softTimeLimit": false, "category": "Weltall", "adminNotes": "",
+      "media": [], "solutionMedia": [],
+      "scoringRule": {"type": "fixed", "correctPoints": 10, "wrongPoints": 0},
+      "correctAnswer": true
+    }
+  ],
+  "teams": [
+    {"id": "rot", "name": "Team Rot", "color": "red"},
+    {"id": "blau", "name": "Team Blau", "color": "blue"}
+  ],
+  "format": {"type": "knockout", "lives": 3},
+  "jokers": [
+    {"type": "reduceOptions", "usesPerTeam": 1}
+  ],
+  "createdAtMicros": 1767225600000000,
+  "updatedAtMicros": 1767225600000000
+}
+```
+
 ### Biggest Snowflake (die seltenste Antwort gewinnt)
 
 ```json quizmo-example
 {
-  "schemaVersion": 19,
+  "schemaVersion": 25,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

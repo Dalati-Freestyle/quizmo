@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/common/host_clock.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/quizmaster/game_sections.dart';
@@ -156,6 +157,9 @@ void main() {
         ),
       ),
     );
-    expect(sections[DashboardSection.tvPreview], isA<TvPreviewPanel>());
+    expect(
+      (sections[DashboardSection.tvPreview]! as HostClock).child,
+      isA<TvPreviewPanel>(),
+    );
   });
 }

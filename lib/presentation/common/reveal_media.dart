@@ -17,9 +17,9 @@ import '../l10n/app_localizations.dart';
 }) {
   final revealed = status == RoundStatus.revealed;
   final solution = revealed && question.solutionMedia.isNotEmpty;
-  final hasQuestionSide = question.media.isNotEmpty || hintMedia;
+  final hasQuestionSide = question.stageMedia.isNotEmpty || hintMedia;
   return (
-    question: question.media.isNotEmpty && (!solution || questionSide),
+    question: question.stageMedia.isNotEmpty && (!solution || questionSide),
     solution: solution && !(questionSide && hasQuestionSide),
     hints: !solution || questionSide,
   );
@@ -33,7 +33,7 @@ bool offersRevealMediaToggle(
   bool hintMedia = false,
 }) =>
     status == RoundStatus.revealed &&
-    (question.media.isNotEmpty || hintMedia) &&
+    (question.stageMedia.isNotEmpty || hintMedia) &&
     question.solutionMedia.isNotEmpty;
 
 /// Switches between the media of the question and of the solution after the

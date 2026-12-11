@@ -575,8 +575,20 @@ final class SessionCheckpoint {
           game.jeopardy == null &&
               game.poker == null &&
               game.snowflake == null &&
+              game.knockout == null &&
               game.revealMode == revealMode,
           'standard format.',
+        );
+      case KnockoutFormat(:final lives):
+        final knockout = game.knockout;
+        require(
+          knockout != null &&
+              knockout.startingLives == lives &&
+              knockout.lives.values.every((v) => v >= 0) &&
+              game.jeopardy == null &&
+              game.poker == null &&
+              game.snowflake == null,
+          'knock-out configuration.',
         );
       case SnowflakeFormat(:final scoring):
         require(

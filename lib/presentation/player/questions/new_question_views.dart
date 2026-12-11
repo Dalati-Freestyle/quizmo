@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 
 import '../../../core/models/models.dart';
 import '../../common/location_map.dart';
+import '../../common/pin_picture.dart';
 
 /// How a question view behaves when the team shares one answer: it stays
 /// editable after sending, and sending again replaces [valid].
@@ -626,6 +627,121 @@ class _LocationQuestionViewState extends State<LocationQuestionView> {
           replaces: widget.team?.valid != null,
           onPressed: widget.enabled && marker != null && !sent
               ? () => widget.onSubmit(marker!)
+              : null,
+          label: context.tr('Markierung bestätigen'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Players tap a spot on the picture (or pick a grid cell with the keyboard)
+/// and confirm it (#99).
+class ImagePinQuestionView extends StatefulWidget {
+  const ImagePinQuestionView({
+    required this.question,
+    required this.enabled,
+    required this.onSubmit,
+    this.baseUri,
+    this.submitted = false,
+    this.team,
+    this.onChanged,
+    this.revealRound,
+    super.key,
+  });
+  final ImagePinQuestion question;
+  final RoundState? revealRound;
+  final bool enabled;
+  final void Function(double x, double y) onSubmit;
+  final Uri? baseUri;
+  final bool submitted;
+
+  /// Set when the team shares one answer.
+  final TeamAnswerMode? team;
+
+  /// Called with every new spot, before it is sent.
+  final void Function(double x, double y)? onChanged;
+
+  @override
+  State<ImagePinQuestionView> createState() => _ImagePinQuestionViewState();
+}
+
+class _ImagePinQuestionViewState extends State<ImagePinQuestionView> {
+  (double, double)? spot;
+
+  bool get sent => switch (widget.team) {
+    null => widget.submitted,
+    TeamAnswerMode(valid: ImagePinAnswer(:final x, :final y)) => spot == (x, y),
+    _ => false,
+  };
+
+  void _set(double x, double y) {
+    setState(() => spot = (x, y));
+    widget.onChanged?.call(x, y);
+  }
+
+  static const _cells = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = (MediaQuery.sizeOf(context).height * 0.55).clamp(
+      220.0,
+      560.0,
+    );
+    final scheme = Theme.of(context).colorScheme;
+    final current = spot;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('Tippe auf das Bild, um deine Markierung zu setzen.'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        PinPicture(
+          question: widget.question,
+          baseUri: widget.baseUri,
+          revealRound: widget.revealRound,
+          maxHeight: height,
+          marks: [
+            if (current != null)
+              PinMark(x: current.$1, y: current.$2, color: scheme.primary),
+          ],
+          onTap: widget.enabled ? _set : null,
+        ),
+        const SizedBox(height: 8),
+        // Keyboard and screen reader path: a 5 × 5 grid over the picture.
+        DropdownButtonFormField<String>(
+          key: const ValueKey('pin-grid-cell'),
+          initialValue: current == null
+              ? null
+              : pinSpotLabel(current.$1, current.$2),
+          decoration: InputDecoration(
+            labelText: context.tr('Oder Rasterfeld wählen (A1 = oben links)'),
+          ),
+          items: [
+            for (var row = 0; row < _cells; row++)
+              for (var column = 0; column < _cells; column++)
+                DropdownMenuItem(
+                  value: '${String.fromCharCode(65 + column)}${row + 1}',
+                  child: Text('${String.fromCharCode(65 + column)}${row + 1}'),
+                ),
+          ],
+          onChanged: widget.enabled
+              ? (value) {
+                  if (value == null) return;
+                  final column = value.codeUnitAt(0) - 65;
+                  final row = int.parse(value.substring(1)) - 1;
+                  _set((column + 0.5) / _cells, (row + 0.5) / _cells);
+                }
+              : null,
+        ),
+        const SizedBox(height: 12),
+        AnswerSubmitButton(
+          sent: sent,
+          replaces: widget.team?.valid != null,
+          onPressed: widget.enabled && current != null && !sent
+              ? () => widget.onSubmit(current.$1, current.$2)
               : null,
           label: context.tr('Markierung bestätigen'),
         ),

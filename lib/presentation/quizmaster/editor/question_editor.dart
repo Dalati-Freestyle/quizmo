@@ -15,6 +15,9 @@ import 'hints_editor.dart';
 import 'media_editor.dart';
 import 'selection_dropdown.dart';
 import 'markdown_field.dart';
+import 'creative_question_fields.dart';
+import 'image_pin_question_fields.dart';
+import 'picture_reveal_editor.dart';
 import 'location_question_fields.dart';
 
 enum _ScoringRuleKind { fixed, speedBonus, firstBuzzer }
@@ -129,6 +132,25 @@ final List<QuestionTemplate> kQuestionTemplates = [
         LocationQuestion(id: id, timeLimit: Duration.zero, prompt: ''),
   ),
   QuestionTemplate(
+    label: 'Stelle auf Bild',
+    icon: Icons.ads_click,
+    create: (id) => ImagePinQuestion(
+      id: id,
+      timeLimit: Duration.zero,
+      prompt: '',
+      areas: const [],
+    ),
+  ),
+  QuestionTemplate(
+    label: 'Kreativaufgabe',
+    icon: Icons.brush_outlined,
+    create: (id) => CreativeQuestion(
+      id: id,
+      timeLimit: const Duration(seconds: 90),
+      prompt: '',
+    ),
+  ),
+  QuestionTemplate(
     label: 'Fast buzzer',
     icon: Icons.bolt,
     create: (id) => BuzzerQuestion(
@@ -148,7 +170,8 @@ List<QuestionTemplate> questionTemplatesFor(QuizFormat format) =>
     switch (format) {
       StandardFormat() ||
       JeopardyFormat() ||
-      PokerFormat() => kQuestionTemplates,
+      PokerFormat() ||
+      KnockoutFormat() => kQuestionTemplates,
       SnowflakeFormat() => [
         for (final template in kQuestionTemplates)
           if (template.create('').supportsUniqueness) template,
@@ -231,7 +254,10 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
 
   bool get _withSolution => switch (widget.format) {
     SnowflakeFormat() => false,
-    StandardFormat() || JeopardyFormat() || PokerFormat() => true,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    PokerFormat() ||
+    KnockoutFormat() => true,
   };
 
   Future<bool> _changeKind(Question draft, QuestionTemplate template) async {
@@ -371,20 +397,26 @@ class _QuestionForm extends StatefulWidget {
   final QuizFormat format;
 
   bool get usesQuestionPoints => switch (format) {
-    StandardFormat() || SnowflakeFormat() => true,
+    StandardFormat() || SnowflakeFormat() || KnockoutFormat() => true,
     JeopardyFormat() || PokerFormat() => false,
   };
 
   /// Whether hints lower the points; poker has chips instead.
   bool get hintsCostPoints => switch (format) {
     PokerFormat() => false,
-    StandardFormat() || JeopardyFormat() || SnowflakeFormat() => true,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() => true,
   };
 
   /// Whether the format is played without a stored solution.
   bool get hidesSolution => switch (format) {
     SnowflakeFormat() => true,
-    StandardFormat() || JeopardyFormat() || PokerFormat() => false,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    PokerFormat() ||
+    KnockoutFormat() => false,
   };
 
   @override
@@ -398,6 +430,7 @@ class _QuestionFormState extends State<_QuestionForm> {
   late List<MediaAttachment> _media;
   late List<MediaAttachment> _solutionMedia;
   late List<QuestionHint> _hints;
+  late PictureReveal? _pictureReveal = widget.question.pictureReveal;
   late final TextEditingController _notesController;
   late final TextEditingController _promptController;
   late final TextEditingController _categoryController;
@@ -447,6 +480,8 @@ class _QuestionFormState extends State<_QuestionForm> {
         OrderingQuestion() ||
         MatchingQuestion() ||
         LocationQuestion() ||
+        ImagePinQuestion() ||
+        CreativeQuestion() ||
         EstimationQuestion() ||
         TrueFalseQuestion() => '',
         BuzzerQuestion(:final expectedAnswer) => expectedAnswer ?? '',
@@ -461,6 +496,8 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => [],
     };
@@ -471,6 +508,8 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => null,
     };
@@ -484,6 +523,8 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => true,
       BuzzerQuestion(:final lockOutOnMiss) => lockOutOnMiss,
@@ -538,6 +579,8 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => false,
     };
@@ -657,6 +700,16 @@ class _QuestionFormState extends State<_QuestionForm> {
                 question: location,
                 onChanged: (fields) => _contentFields = fields,
               ),
+              final CreativeQuestion creative => CreativeQuestionFields(
+                question: creative,
+                onChanged: (fields) => _contentFields = fields,
+              ),
+              final ImagePinQuestion pin => ImagePinQuestionFields(
+                question: pin,
+                media: _media,
+                showSolution: !widget.hidesSolution,
+                onChanged: (fields) => _contentFields = fields,
+              ),
               MultipleChoiceQuestion() => _multipleChoicePanel(),
               BuzzerQuestion() => _buzzerPanel(),
               ShortAnswerQuestion() ||
@@ -677,9 +730,18 @@ class _QuestionFormState extends State<_QuestionForm> {
             ),
             MediaEditor(
               media: _media,
-              onChanged: (media) => _media = media,
+              // The picture of a picture question comes from here.
+              onChanged: (media) => setState(() => _media = media),
               title: context.tr("Fragemedien"),
               hideDetailsByDefault: true,
+            ),
+            PictureRevealEditor(
+              value: _pictureReveal,
+              hasPicture: _media.whereType<ImageAttachment>().any(
+                (image) =>
+                    revealablePictureTypes.contains(image.asset.mimeType),
+              ),
+              onChanged: (value) => setState(() => _pictureReveal = value),
             ),
             MediaEditor(
               media: _solutionMedia,
@@ -1043,6 +1105,8 @@ class _QuestionFormState extends State<_QuestionForm> {
       OrderingQuestion() ||
       MatchingQuestion() ||
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       EstimationQuestion() ||
       TrueFalseQuestion() => Question.fromJson({
         ...widget.question.toJson(),
@@ -1071,6 +1135,7 @@ class _QuestionFormState extends State<_QuestionForm> {
       'solutionMedia': _solutionMedia.map((m) => m.toJson()).toList(),
       'adminNotes': _notesController.text,
       'hints': _hints.map((hint) => hint.toJson()).toList(),
+      'pictureReveal': _pictureReveal?.toJson(),
     });
     if (widget.hidesSolution) question = question.withoutSolution();
     return question;

@@ -69,6 +69,8 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
         ].join('\n'),
       EstimationQuestion(:final correctValue) => _value(correctValue),
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       TrueFalseQuestion() ||
       MultipleChoiceQuestion() ||
       BuzzerQuestion() => '',
@@ -162,6 +164,8 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
         if (widget.showSolution) 'correctAnswer': truth,
       },
       LocationQuestion() ||
+      ImagePinQuestion() ||
+      CreativeQuestion() ||
       MultipleChoiceQuestion() ||
       BuzzerQuestion() => <String, Object?>{},
     };
@@ -285,6 +289,8 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                           ])
                         : context.tr("Korrekte Zahl"),
                   LocationQuestion() ||
+                  ImagePinQuestion() ||
+                  CreativeQuestion() ||
                   TrueFalseQuestion() ||
                   MultipleChoiceQuestion() ||
                   BuzzerQuestion() => 'Lösung',

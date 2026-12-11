@@ -269,6 +269,8 @@ void main() {
     expect(find.byKey(const ValueKey('allow-team-rename')), findsOneWidget);
     expect(find.byKey(const ValueKey('allow-team-creation')), findsOneWidget);
     expect(find.byKey(const ValueKey('team-admin')), findsOneWidget);
+    // Reactions and chat (#106, #112) are controlled in the same section.
+    expect(find.byKey(const ValueKey('social-host-controls')), findsOneWidget);
 
     // Create a team through the dialog.
     await tester.tap(find.byKey(const ValueKey('create-team')));

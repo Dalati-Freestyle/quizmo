@@ -29,7 +29,12 @@ import '../common/reveal_media.dart';
 import '../common/hint_views.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_texts.dart';
+import '../common/host_clock.dart';
+import '../common/knockout_texts.dart';
+import '../common/creative_gallery.dart';
+import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
+import 'tv_social.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
@@ -290,6 +295,9 @@ class _TvViewState extends State<_TvView> {
                                   child: TvScreen(
                                     state: state,
                                     joinUri: widget.joinUri,
+                                    reactions: context
+                                        .read<SpectatorSessionCubit>()
+                                        .reactions,
                                   ),
                                 ),
                               ),
@@ -368,7 +376,15 @@ class _TvViewState extends State<_TvView> {
 /// Pure function of its inputs (no networking), which keeps it testable.
 class TvScreen extends StatelessWidget {
   /// Creates the canvas content.
-  const TvScreen({required this.state, this.joinUri, super.key});
+  const TvScreen({
+    required this.state,
+    this.joinUri,
+    this.reactions,
+    super.key,
+  });
+
+  /// Live reactions of the players (#106).
+  final Stream<List<Reaction>>? reactions;
 
   final SpectatorSessionState state;
 
@@ -378,6 +394,12 @@ class TvScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return HostClock(nowMicros: _hostNow, child: _stack(context, scheme));
+  }
+
+  int _hostNow() => state.hostNowMicros(DateTime.now());
+
+  Widget _stack(BuildContext context, ColorScheme scheme) {
     return Stack(
       children: [
         // Jumps of the host in a medium; still pictures never follow.
@@ -385,6 +407,14 @@ class TvScreen extends StatelessWidget {
           seek: state.game?.tvMediaSeek,
           child: _content(context),
         ),
+        if (state.game case final game? when game.chatOnTv)
+          Positioned(
+            left: 32,
+            bottom: 32,
+            child: TvChatCorner(game: game, entries: state.chat),
+          ),
+        if (reactions case final stream?)
+          Positioned.fill(child: ReactionOverlay(reactions: stream)),
         if (state.deviceCheckActive)
           Positioned(
             left: 0,
@@ -1544,6 +1574,10 @@ class _QuestionStage extends StatelessWidget {
           OrderingQuestion() ||
           MatchingQuestion() => true,
           BuzzerQuestion() => round.buzzerQueue.isNotEmpty,
+          // The picture is the question: it is always on stage.
+          ImagePinQuestion() => true,
+          // The gallery once the answers closed.
+          CreativeQuestion() => round.gallery.isNotEmpty,
           ShortAnswerQuestion() ||
           LocationQuestion() ||
           EstimationQuestion() ||
@@ -1643,7 +1677,10 @@ class _QuestionStage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        for (final line in jokerPlayLines(context, game).take(4))
+        for (final line in [
+          ...knockoutLines(context, game).take(1),
+          ...jokerPlayLines(context, game).take(4),
+        ])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
@@ -1708,7 +1745,8 @@ class _QuestionStage extends StatelessWidget {
                                   key: ValueKey(
                                     'question-media-${question.id}',
                                   ),
-                                  media: question.media,
+                                  media: question.stageMedia,
+                                  revealRound: round,
                                   fill: true,
                                   playback: _playback(
                                     silent: latestHintPlays(round),
@@ -1772,6 +1810,17 @@ class _QuestionStage extends StatelessWidget {
                           chosenColor: Color(picker?.colorValue ?? 0xff1565c0),
                         ),
                       ),
+                    CreativeQuestion() => _FitDown(
+                      child: CreativeGallery(game: game, large: true),
+                    ),
+                    ImagePinQuestion() =>
+                      isRevealed
+                          ? ImagePinResultView(
+                              game: game,
+                              question: current,
+                              large: true,
+                            )
+                          : PinPicture(question: current, revealRound: round),
                     LocationQuestion() when isRevealed => _ShrinkToFit(
                       minHeight: hasMedia ? 520 : _ShrinkToFit.defaultMinHeight,
                       child: LocationResultView(
@@ -2761,6 +2810,8 @@ class _StandingRow extends StatelessWidget {
                   ),
                   if ([
                         ?stakeLabel(context.tr, entry.stake),
+                        if (entry.lives case final lives?)
+                          context.tr('{0} ♥ Leben', [lives]),
                         ?eliminatedAtLabel(context.tr, entry.eliminatedAt),
                         ?entry.subtitle,
                       ]

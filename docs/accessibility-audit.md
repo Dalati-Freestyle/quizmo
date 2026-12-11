@@ -30,6 +30,10 @@ Stand: Quizmo 1.6.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 12 | Jeopardy-Brett im Editor | Fragen werden per Ziehen zwischen Zellen getauscht. | Offen: eine Tastatur-Alternative („Verschieben nach …“) fehlt noch. Nur im Editor des Spielleiters relevant. |
 | 13 | TV | Reine Anzeige ohne Bedienung; Text ≥ 22 px, Lösungen mit Symbolen. | Kein Handlungsbedarf für Bedienung. Kontrast der Teamfarben auf dem TV nicht gemessen (offen). |
 | 14 | Kontraste | Material-3-Farbschema mit hellem und dunklem Modus; einzelne Akzentfarben (Teamfarben, Grün für „richtig“) wurden nicht gegen 4,5:1 gemessen. | Offen: Messung der Teamfarben-Palette. |
+| 15 | Stelle auf Bild (#99) | Antippen eines Punkts auf dem Bild ist eine reine Zeiger-Bedienung. | Umgesetzt: Rasterfeld-Auswahl (5 × 5, A1 = oben links) als Tastatur- und Screenreader-Weg; Markierungen tragen Name und Rasterfeld als Semantik; Zielbereiche haben Umriss und Füllung, nicht nur Farbe. Im Editor setzen Knöpfe und Schieberegler die Bereiche, Antippen ist optional. |
+| 16 | Reaktionen und Chat (#106, #112) | Neue Bedienelemente im Spieler. | Umgesetzt: Reaktionen sind Knöpfe mit Tooltip/Screenreader-Text („Reaktion 👏 senden“), gesperrte Knöpfe grau und inaktiv; der Chat ist per Knopf ein- und ausblendbar, neue Nachrichten anderer werden dem Screenreader angesagt, ein pausierter Chat sagt es im Eingabefeld. Auf dem TV steigen Reaktionen nur bei „Bewegung reduzieren“ nicht auf, sie blenden dann nur aus. |
+| 17 | Co-Host-Fernbedienung (#98) | Neue Seite fürs Handy. | Umgesetzt: große beschriftete Knöpfe (56 px) unten in der Daumenzone, Bewertung mit Symbol plus Tooltip („Richtig“/„Falsch“), Status als Text. |
+| 18 | Kreativaufgabe (#101) | Zeichnen ist reine Zeigerbedienung. | Umgesetzt: „Oder Text statt Bild“ als Tastatur- und Screenreader-Weg; Werkzeuge sind beschriftete Knöpfe; Abstimmung über beschriftete Knöpfe, die eigene Stimme ist mit Rahmen und Text („Deine Stimme“) markiert. |
 
 ## Manuelle Prüfung (Checkliste)
 

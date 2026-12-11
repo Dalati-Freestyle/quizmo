@@ -8,6 +8,7 @@ import 'jeopardy.dart';
 import 'info_slide.dart';
 import 'joker.dart';
 import 'json.dart';
+import 'picture_reveal.dart';
 import 'question.dart';
 import 'question_hint.dart';
 import 'quiz_format.dart';
@@ -48,7 +49,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 19;
+  static const int currentSchemaVersion = 25;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -84,6 +85,12 @@ final class Quiz extends Equatable {
       17 => Quiz._fromJsonV17(json),
       18 => Quiz._fromJsonV18(json),
       19 => Quiz._fromJsonV19(json),
+      20 => Quiz._fromJsonV20(json),
+      21 => Quiz._fromJsonV21(json),
+      22 => Quiz._fromJsonV22(json),
+      23 => Quiz._fromJsonV23(json),
+      24 => Quiz._fromJsonV24(json),
+      25 => Quiz._fromJsonV25(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -273,7 +280,91 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV19(json);
   }
 
+  /// Schema 19 only has poker jokers; everything else is equal.
   factory Quiz._fromJsonV19(JsonMap json) {
+    if (json['jokers'] case final List<Object?> jokers) {
+      for (final joker in jokers) {
+        if (joker is Map && Joker.schema20Types.contains(joker['type'])) {
+          throw const JsonContractException(
+            'Jokers for standard and Jeopardy quizzes need schemaVersion 20.',
+          );
+        }
+      }
+    }
+    return Quiz._fromJsonV20(json);
+  }
+
+  /// Schema 20 has no knock-out format; everything else is equal.
+  factory Quiz._fromJsonV20(JsonMap json) {
+    if (json.readObjectOrNull('format')?['type'] == KnockoutFormat.type) {
+      throw const JsonContractException(
+        'The "knockout" format needs schemaVersion 21.',
+      );
+    }
+    return Quiz._fromJsonV21(json);
+  }
+
+  /// Schema 21 has no picture questions; everything else is equal.
+  factory Quiz._fromJsonV21(JsonMap json) {
+    for (final question in json.readList('questions', (q) => q)) {
+      if (question['type'] == ImagePinQuestion.type) {
+        throw const JsonContractException(
+          'Picture questions need schemaVersion 22.',
+        );
+      }
+    }
+    return Quiz._fromJsonV22(json);
+  }
+
+  /// Schema 22 has no step by step picture reveal; everything else is equal.
+  factory Quiz._fromJsonV22(JsonMap json) {
+    for (final question in json.readList('questions', (q) => q)) {
+      if (question['pictureReveal'] != null) {
+        throw const JsonContractException(
+          'Revealing a picture step by step needs schemaVersion 23.',
+        );
+      }
+    }
+    return Quiz._fromJsonV23(json);
+  }
+
+  /// Schema 23 has no creative tasks; everything else is equal.
+  factory Quiz._fromJsonV23(JsonMap json) {
+    for (final question in json.readList('questions', (q) => q)) {
+      if (question['type'] == CreativeQuestion.type) {
+        throw const JsonContractException(
+          'Creative tasks need schemaVersion 24.',
+        );
+      }
+    }
+    return Quiz._fromJsonV24(json);
+  }
+
+  /// Schema 24 has no extra time and audience jokers; everything else is
+  /// equal.
+  factory Quiz._fromJsonV24(JsonMap json) {
+    if (json['jokers'] case final List<Object?> jokers) {
+      for (final joker in jokers) {
+        if (joker is Map && Joker.schema25Types.contains(joker['type'])) {
+          throw const JsonContractException(
+            'Extra time and audience jokers need schemaVersion 25.',
+          );
+        }
+      }
+    }
+    return Quiz._fromJsonV25(json);
+  }
+
+  factory Quiz._fromJsonV25(JsonMap json) {
+    final quiz = Quiz.draftFromJson(json);
+    quiz.validate();
+    return quiz;
+  }
+
+  /// A quiz of the current schema without validation: an editor draft that
+  /// may still be incomplete (shared editing, #93). Files go through
+  /// [Quiz.fromJson].
+  factory Quiz.draftFromJson(JsonMap json) {
     // Files written before formats existed have no entry: plain quiz.
     final format = switch (json.readObjectOrNull('format')) {
       final JsonMap value => QuizFormat.fromJson(value),
@@ -308,7 +399,6 @@ final class Quiz extends Equatable {
         isUtc: true,
       ),
     );
-    quiz.validate();
     return quiz;
   }
 
@@ -452,6 +542,10 @@ final class Quiz extends Equatable {
         }
       case StandardFormat():
         break;
+      case KnockoutFormat(:final lives):
+        if (lives < 1 || lives > 99) {
+          errors.add('Ein Team braucht 1 bis 99 Leben.');
+        }
       case SnowflakeFormat():
         for (final question in questions) {
           if (!question.supportsUniqueness) {
@@ -640,6 +734,17 @@ List<String> _questionValidationErrors(
     'Question "${question.id}" needs a time limit for the speed bonus.',
   if (question.media.length + question.solutionMedia.length > 10)
     'Maximal zehn Medien pro Frage.',
+  if (question.pictureReveal case final reveal?)
+    ...[
+      ...reveal.validationErrors,
+      if (question.ownPicture case final picture?)
+        if (!revealablePictureTypes.contains(picture.asset.mimeType))
+          'Schrittweise aufdecken geht nur mit JPEG-, PNG- oder WebP-Bildern.'
+        else
+          null
+      else
+        'Schrittweise aufdecken braucht ein Bild unter den Fragemedien.',
+    ].nonNulls,
   for (final media in [...question.media, ...question.solutionMedia]) ...[
     ...media.validationErrors,
     if (media.asset != null && media.asset!.data == null)
@@ -675,6 +780,8 @@ List<String> _questionValidationErrors(
     OrderingQuestion() ||
     MatchingQuestion() ||
     LocationQuestion() ||
+    ImagePinQuestion() ||
+    CreativeQuestion() ||
     EstimationQuestion() ||
     TrueFalseQuestion() => [
       ..._baseQuestionValidationErrors(

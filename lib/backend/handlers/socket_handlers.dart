@@ -55,6 +55,12 @@ final class _Connection {
   /// Authoritative player id; `null` until the join request was accepted.
   String? playerId;
 
+  /// A remote control of the host (#98), accepted with the host's token.
+  bool isCoHost = false;
+
+  /// Pictures of creative tasks arriving in pieces (#101).
+  final Map<String, List<String?>> uploads = {};
+
   /// Whether this socket only watches (TV screen); it never owns a player.
   bool isSpectator = false;
   bool isLobby = false;
@@ -87,11 +93,27 @@ class SocketHub {
     _knownPlayerIds = _engine.state.game.players.keys.toSet();
     _engineSubscription = _engine.stream.listen(_broadcastState);
     _draftSubscription = _engine.draftChanges.listen(_onDraftChanged);
+    _reactionSubscription = _engine.social.reactions.listen(_onReaction);
+    _chatSubscription = _engine.social.chatChanges.listen(_sendChat);
+    _coHostSubscription = _engine.coHosts.revocations.listen((_) {
+      for (final connection in _connections.values.toList()) {
+        if (connection.isCoHost) {
+          _reject(
+            connection,
+            'coHostRevoked',
+            'The host withdrew the remote control.',
+            close: true,
+          );
+        }
+      }
+    });
     _accessSubscription = _engine.access.stream.listen(_accessChanged);
     _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       for (final connection in _connections.values.toList()) {
-        if ((connection.playerId != null || connection.isSpectator) &&
+        if ((connection.playerId != null ||
+                connection.isSpectator ||
+                connection.isCoHost) &&
             _now() - connection.lastFrameAt >
                 const Duration(seconds: 35).inMicroseconds) {
           _onDisconnected(connection);
@@ -115,6 +137,15 @@ class SocketHub {
 
   StreamSubscription<QuizEngineState>? _engineSubscription;
   StreamSubscription<String>? _draftSubscription;
+  StreamSubscription<Reaction>? _reactionSubscription;
+  StreamSubscription<List<ChatEntry>>? _chatSubscription;
+  StreamSubscription<void>? _coHostSubscription;
+
+  /// Reactions collected for the next message to the TVs (#106).
+  final List<Reaction> _pendingReactions = [];
+  Timer? _reactionTimer;
+  static const reactionInterval = Duration(milliseconds: 300);
+  bool _chatOnTv = false;
 
   /// Players whose team still has to learn about a changed draft.
   final Set<String> _changedDrafts = {};
@@ -224,6 +255,10 @@ class SocketHub {
     _engineSubscription = null;
     _draftTimer?.cancel();
     await _draftSubscription?.cancel();
+    await _reactionSubscription?.cancel();
+    await _chatSubscription?.cancel();
+    await _coHostSubscription?.cancel();
+    _reactionTimer?.cancel();
     _draftSubscription = null;
     final connections = _connections.values.toList(growable: false);
     _connections.clear();
@@ -293,6 +328,7 @@ class SocketHub {
     connection.handshakeTimeout = Timer(const Duration(seconds: 15), () {
       if (connection.playerId == null &&
           !connection.isSpectator &&
+          !connection.isCoHost &&
           !connection.isLobby &&
           connection.pendingJoin == null) {
         _onDisconnected(connection);
@@ -592,6 +628,9 @@ class SocketHub {
         connection.send(_snapshotFor(connection));
         _sendPreload(connection);
         _sendDeviceCheck(connection);
+        if (_engine.social.chat.isNotEmpty) {
+          connection.send(ChatMessage(_engine.social.chat));
+        }
         _log(ServerLogLevel.info, 'Participant $playerId joined.');
 
       case LobbyRequest():
@@ -637,6 +676,93 @@ class SocketHub {
           'Team ${team.id} renamed by participant ${player.id}.',
         );
 
+      case VoteMessage(:final entryId):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(CastVoteEvent(playerId: playerId, entryId: entryId));
+      case UploadChunkMessage(
+        :final uploadId,
+        :final index,
+        :final count,
+        :final mimeType,
+        :final data,
+      ):
+        final playerId = connection.playerId;
+        if (playerId == null ||
+            count < 1 ||
+            count > UploadChunkMessage.maxChunks ||
+            index < 0 ||
+            index >= count ||
+            data.length > UploadChunkMessage.chunkChars) {
+          return;
+        }
+        if (!connection.uploads.containsKey(uploadId) &&
+            connection.uploads.length >= 2) {
+          connection.uploads.remove(connection.uploads.keys.first);
+        }
+        final pieces = connection.uploads.putIfAbsent(
+          uploadId,
+          () => List<String?>.filled(count, null),
+        );
+        if (pieces.length != count) return;
+        pieces[index] = data;
+        if (pieces.any((piece) => piece == null)) return;
+        connection.uploads.remove(uploadId);
+        MediaAsset? asset;
+        try {
+          asset = _engine.storeCreativeUpload(
+            playerId,
+            base64Decode(pieces.join()),
+            mimeType,
+          );
+        } on FormatException {
+          asset = null;
+        }
+        // Never in the server log: only the id goes back.
+        connection.send(
+          UploadDoneMessage(uploadId: uploadId, assetId: asset?.id),
+        );
+      case CoHostRequest(:final token):
+        if (connection.playerId != null ||
+            connection.isSpectator ||
+            connection.isCoHost) {
+          return;
+        }
+        if (!_engine.coHosts.accepts(token)) {
+          _reject(
+            connection,
+            'coHostDenied',
+            'This remote control link is no longer valid.',
+            close: true,
+          );
+          return;
+        }
+        connection.isCoHost = true;
+        connection.handshakeTimeout?.cancel();
+        _engine.coHosts.connected(
+          connection.id,
+          DateTime.fromMicrosecondsSinceEpoch(_now(), isUtc: true),
+        );
+        connection.send(CoHostAcceptedMessage(_engine.coHosts.rights));
+        connection.send(
+          CoHostSnapshotMessage(game: _engine.state.game.coHostView()),
+        );
+        _log(ServerLogLevel.info, 'Co-host ${connection.id} connected.');
+      case CoHostCommandMessage(:final command):
+        if (!connection.isCoHost) return;
+        if (!command.allowedWith(_engine.coHosts.rights)) {
+          connection.send(
+            const ProtocolErrorMessage(
+              code: 'coHostRights',
+              message: 'The host did not allow this.',
+            ),
+          );
+          return;
+        }
+        // The same events as the host's own buttons, in the engine's order.
+        if (command.toEvent(_engine.state.game) case final event?) {
+          _engine.add(event);
+        }
       case WatchRequest(:final joinCode):
         if (connection.playerId != null ||
             connection.isLobby ||
@@ -665,6 +791,9 @@ class SocketHub {
         connection.send(_snapshotFor(connection));
         _sendPreload(connection);
         _sendDeviceCheck(connection);
+        if (_engine.publishedGame.chatOnTv && _engine.social.chat.isNotEmpty) {
+          connection.send(ChatMessage(_engine.social.chat));
+        }
         if (_guestWifi case final guestWifi?) {
           // Also sent when empty, so a reconnecting TV drops a stale code.
           connection.send(GuestWifiMessage(guestWifi.state));
@@ -724,6 +853,8 @@ class SocketHub {
               OrderingAnswer() ||
               MatchingAnswer() ||
               LocationAnswer() ||
+              ImagePinAnswer() ||
+              CreativeAnswer() ||
               EstimationAnswer() ||
               TrueFalseAnswer():
             _engine.add(SubmitAnswerEvent(trusted));
@@ -787,6 +918,29 @@ class SocketHub {
           ),
         );
 
+      case ReactionMessage(:final reaction):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        if (_engine.react(playerId, reaction) case final refusal?) {
+          connection.send(
+            ProtocolErrorMessage(
+              code: refusal.name,
+              message: 'Reaction not accepted.',
+            ),
+          );
+        }
+      case ChatPostMessage(:final text):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        if (_engine.postChat(playerId, text) case final refusal?) {
+          connection.send(
+            ProtocolErrorMessage(
+              code: refusal.name,
+              message: 'Chat message not accepted.',
+            ),
+          );
+        }
+
       case DeviceCheckReply(:final checkId):
         final playerId = connection.playerId;
         final check = _deviceCheck;
@@ -828,6 +982,7 @@ class SocketHub {
     connection.identityRetry?.cancel();
     connection.subscription?.cancel();
     _engine.access.forget(connection.id);
+    if (connection.isCoHost) _engine.coHosts.disconnected(connection.id);
     final playerId = connection.playerId;
     if (playerId != null &&
         !_connections.values.any((c) => c.playerId == playerId)) {
@@ -836,7 +991,53 @@ class SocketHub {
     _log(ServerLogLevel.info, 'Socket ${connection.id} disconnected.');
   }
 
+  void _onReaction(Reaction reaction) {
+    _pendingReactions.add(reaction);
+    _reactionTimer ??= Timer(reactionInterval, () {
+      _reactionTimer = null;
+      final reactions = List.of(_pendingReactions);
+      _pendingReactions.clear();
+      // Anonymous and only for the TVs: nothing tells who reacted.
+      for (final connection in _connections.values.toList()) {
+        if (connection.isSpectator) {
+          connection.send(ReactionsMessage(reactions));
+        }
+      }
+    });
+  }
+
+  /// The chat to the players, and to the TVs when the host shows it there.
+  void _sendChat(List<ChatEntry> entries) {
+    final onTv = _engine.state.game.chatOnTv;
+    for (final connection in _connections.values.toList()) {
+      if (connection.isSpectator ? onTv : connection.playerId != null) {
+        connection.send(ChatMessage(entries));
+      }
+    }
+  }
+
+  void _sendCoHostState(QuizEngineState state) {
+    CoHostSnapshotMessage? message;
+    for (final connection in _connections.values.toList()) {
+      if (!connection.isCoHost) continue;
+      // Host data only over the authorised connection.
+      message ??= CoHostSnapshotMessage(
+        game: state.game.coHostView(),
+        notice: state.notice,
+      );
+      connection.send(message);
+    }
+  }
+
   void _broadcastState(QuizEngineState state) {
+    _sendCoHostState(state);
+    if (state.game.chatOnTv != _chatOnTv) {
+      _chatOnTv = state.game.chatOnTv;
+      final entries = _chatOnTv ? _engine.social.chat : const <ChatEntry>[];
+      for (final connection in _connections.values.toList()) {
+        if (connection.isSpectator) connection.send(ChatMessage(entries));
+      }
+    }
     _pendingPlayerIds.removeWhere(state.game.players.containsKey);
     final removed = _knownPlayerIds.difference(state.game.players.keys.toSet());
     _knownPlayerIds = state.game.players.keys.toSet();

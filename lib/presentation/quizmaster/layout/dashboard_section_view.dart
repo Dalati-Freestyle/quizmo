@@ -28,6 +28,7 @@ IconData dashboardSectionIcon(DashboardSection section) => switch (section) {
   DashboardSection.liveRound => Icons.sports_esports_outlined,
   DashboardSection.media => Icons.live_tv,
   DashboardSection.poker => Icons.casino_outlined,
+  DashboardSection.extras => Icons.style_outlined,
   DashboardSection.questions => Icons.grid_view,
   DashboardSection.server => Icons.dns_outlined,
   DashboardSection.scoreboard => Icons.leaderboard_outlined,

@@ -1,0 +1,119 @@
+/// Reactions and chat on the player device (#106, #112): the chat is off by
+/// default per device and paused while players have to answer.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
+import 'package:quizmo/core/models/models.dart';
+import 'package:quizmo/presentation/player/player_page.dart';
+import 'package:quizmo/presentation/player/player_session_cubit.dart';
+import 'package:quizmo/presentation/settings/chat_settings.dart';
+import 'package:quizmo/presentation/spectator/tv_social.dart';
+
+const _start = 1700000000000000;
+
+Future<(PlayerSessionCubit, List<QuizEngineEvent>)> _pump(
+  WidgetTester tester,
+  GameState game, {
+  bool chatVisible = false,
+}) async {
+  tester.view.physicalSize = const Size(800, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  ChatSettings.useSettings(ChatSettings(initial: chatVisible));
+  final sent = <QuizEngineEvent>[];
+  final snapshots = StreamController<GameState>.broadcast();
+  addTearDown(snapshots.close);
+  final cubit = PlayerSessionCubit.local(
+    playerId: 'p',
+    initialGame: game,
+    snapshots: snapshots.stream,
+    send: sent.add,
+    now: () => _start,
+  );
+  addTearDown(cubit.close);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: BlocProvider.value(
+          value: cubit,
+          child: BlocBuilder<PlayerSessionCubit, PlayerSessionState>(
+            builder: (context, state) => PlayerGameColumn(state: state),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return (cubit, sent);
+}
+
+void main() {
+  const players = {'p': Player(id: 'p', name: 'Ada')};
+
+  testWidgets('chat is hidden until switched on, reactions are sent', (
+    tester,
+  ) async {
+    final (_, sent) = await _pump(
+      tester,
+      const GameState(hostTimeMicros: _start, players: players),
+    );
+    expect(find.byKey(const ValueKey('chat-input')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reaction-clap')));
+    expect(sent.whereType<ReactEvent>().single.reaction, Reaction.clap);
+    await tester.tap(find.byKey(const ValueKey('chat-toggle')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('chat-input')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('chat-input')), 'Hallo');
+    await tester.tap(find.byKey(const ValueKey('chat-send')));
+    expect(sent.whereType<PostChatEvent>().single.text, 'Hallo');
+  });
+
+  testWidgets('during a question the chat is paused', (tester) async {
+    final (_, sent) = await _pump(
+      tester,
+      const GameState(
+        hostTimeMicros: _start,
+        players: players,
+        round: RoundState(
+          question: TrueFalseQuestion(id: 'q', prompt: 'Q?'),
+          status: RoundStatus.acceptingAnswers,
+          startedAtHostMicros: _start,
+        ),
+      ),
+      chatVisible: true,
+    );
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('chat-input')),
+    );
+    expect(field.enabled, isFalse);
+    expect(find.text('Chat ist während der Frage pausiert.'), findsOneWidget);
+    // Closed reactions take no room while answering.
+    expect(find.byKey(const ValueKey('reaction-clap')), findsNothing);
+    expect(sent, isEmpty);
+  });
+
+  testWidgets('the TV lets reactions rise and fade', (tester) async {
+    final reactions = StreamController<List<Reaction>>.broadcast();
+    addTearDown(reactions.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox(
+          width: 800,
+          height: 600,
+          child: ReactionOverlay(reactions: reactions.stream),
+        ),
+      ),
+    );
+    reactions.add(const [Reaction.fire, Reaction.laugh]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('🔥'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('🔥'), findsNothing);
+  });
+}

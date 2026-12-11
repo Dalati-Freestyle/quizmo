@@ -17,15 +17,20 @@ import '../common/media_timeline.dart';
 import 'media_preload_status_view.dart';
 import '../common/adaptive_layout.dart';
 import '../common/joker_play_form.dart';
+import '../common/host_clock.dart';
 import '../common/joker_texts.dart';
+import '../common/elimination_label.dart';
+import '../common/knockout_texts.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
 import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
 import 'layout/dashboard_layout.dart';
 import 'session_report_panel.dart';
+import 'social_host_controls.dart';
 import 'team_admin.dart';
 import 'admission_request_host.dart';
+import 'autopilot_panel.dart';
 import 'grading_dialog.dart';
 import 'tv_preview_panel.dart';
 
@@ -43,6 +48,33 @@ Map<DashboardSection, Widget> buildGameSections(
   List<Widget> startExtras = const [],
   Uri? tvJoinUri,
   GuestWifi? guestWifi,
+}) {
+  // The host shows revealed pictures by its own clock (#100).
+  int hostNow() => engine.hostNowMicros;
+  return {
+    for (final MapEntry(:key, :value) in _gameSections(
+      context,
+      engine: engine,
+      engineState: engineState,
+      quizName: quizName,
+      connectionsAvailable: connectionsAvailable,
+      startExtras: startExtras,
+      tvJoinUri: tvJoinUri,
+      guestWifi: guestWifi,
+    ).entries)
+      key: HostClock(nowMicros: hostNow, child: value),
+  };
+}
+
+Map<DashboardSection, Widget> _gameSections(
+  BuildContext context, {
+  required QuizEngineBloc engine,
+  required QuizEngineState engineState,
+  required String quizName,
+  required bool connectionsAvailable,
+  required List<Widget> startExtras,
+  required Uri? tvJoinUri,
+  required GuestWifi? guestWifi,
 }) {
   final game = engineState.game;
   return {
@@ -74,43 +106,51 @@ Map<DashboardSection, Widget> buildGameSections(
           ],
         ),
       ),
-    DashboardSection.liveRound: MediaSeekReporter(
-      onSeek: (mediaKey, position) =>
-          engine.add(SeekTvMediaEvent(mediaKey: mediaKey, position: position)),
-      child: LiveRoundPanel(
-        state: engineState,
-        onJudge: (wasCorrect) => engine.add(
-          JudgeBuzzerEvent(
-            wasCorrect: wasCorrect,
-            playerId: game.round.activePlayerId,
-            questionId: game.round.question?.id,
-            startedAtHostMicros: game.round.startedAtHostMicros,
-            resolvedAttempts: game.round.resolvedAttempts,
+    DashboardSection.liveRound: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MediaSeekReporter(
+          onSeek: (mediaKey, position) => engine.add(
+            SeekTvMediaEvent(mediaKey: mediaKey, position: position),
+          ),
+          child: LiveRoundPanel(
+            state: engineState,
+            onJudge: (wasCorrect) => engine.add(
+              JudgeBuzzerEvent(
+                wasCorrect: wasCorrect,
+                playerId: game.round.activePlayerId,
+                questionId: game.round.question?.id,
+                startedAtHostMicros: game.round.startedAtHostMicros,
+                resolvedAttempts: game.round.resolvedAttempts,
+              ),
+            ),
+            onJudgeBuzzer: engine.add,
+            onShowHint: engine.add,
+            onTakeBackHint: engine.add,
+            onShowRevealMedia: engine.add,
+            onSetVerbalAnswers: (enabled) =>
+                engine.add(SetVerbalAnswersEvent(enabled)),
+            onSetCategorySlides: (enabled) =>
+                engine.add(SetCategorySlidesEvent(enabled)),
+            onReveal: () => engine.add(const RevealRoundEvent()),
+            onLock: () => engine.add(const LockBuzzerEvent()),
+            onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
+            onReopenBuzzerForAll: () =>
+                engine.add(const ReopenBuzzerEvent(forAll: true)),
+            onEndRound: () => engine.add(const EndRoundEvent()),
+            onSkipCountdown: () => engine.add(const EndAnswerCountdownEvent()),
+            hostNowMicros: () => engine.hostNowMicros,
+            onNext: () {
+              if (game.isStarted) engine.add(const NextQuestionEvent());
+            },
+            onCloseRound: () => engine.add(const CloseRoundEvent()),
+            onFinish: () => engine.add(const FinishQuizEvent()),
+            onFinishEarly: () => engine.add(const FinishQuizEvent(early: true)),
           ),
         ),
-        onJudgeBuzzer: engine.add,
-        onShowHint: engine.add,
-        onTakeBackHint: engine.add,
-        onShowRevealMedia: engine.add,
-        onSetVerbalAnswers: (enabled) =>
-            engine.add(SetVerbalAnswersEvent(enabled)),
-        onSetCategorySlides: (enabled) =>
-            engine.add(SetCategorySlidesEvent(enabled)),
-        onReveal: () => engine.add(const RevealRoundEvent()),
-        onLock: () => engine.add(const LockBuzzerEvent()),
-        onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
-        onReopenBuzzerForAll: () =>
-            engine.add(const ReopenBuzzerEvent(forAll: true)),
-        onEndRound: () => engine.add(const EndRoundEvent()),
-        onSkipCountdown: () => engine.add(const EndAnswerCountdownEvent()),
-        hostNowMicros: () => engine.hostNowMicros,
-        onNext: () {
-          if (game.isStarted) engine.add(const NextQuestionEvent());
-        },
-        onCloseRound: () => engine.add(const CloseRoundEvent()),
-        onFinish: () => engine.add(const FinishQuizEvent()),
-        onFinishEarly: () => engine.add(const FinishQuizEvent(early: true)),
-      ),
+        // Plays the quiz on its own (#103).
+        if (game.isStarted) AutopilotPanel(engine: engine),
+      ],
     ),
     if ([
       if (game.showsSlide) ...game.activeSlide!.media,
@@ -276,49 +316,31 @@ Map<DashboardSection, Widget> buildGameSections(
                 ),
               ),
             ],
-            if (game.jokers case final jokers?) ...[
+            if (game.jokers != null) ...[
               const Divider(),
-              for (final team in game.teams.values)
-                Text(
-                  context.tr("{0} · Joker übrig: {1}", [
-                    team.name,
-                    jokers.jokers
-                        .map(
-                          (joker) =>
-                              '${jokerName(context, joker)} '
-                              '${jokers.remainingFor(team.id, joker)}',
-                        )
-                        .join(', '),
-                  ]),
-                ),
-              for (final (index, line) in jokerPlayLines(context, game).indexed)
-                Row(
-                  children: [
-                    Expanded(child: Text(line)),
-                    if (poker.betting)
-                      TextButton(
-                        onPressed: () => engine.add(
-                          RevokeJokerEvent(
-                            teamId: jokers.plays[index].teamId,
-                            jokerId: jokers.plays[index].jokerId,
-                          ),
-                        ),
-                        child: Text(context.tr("Zurücknehmen")),
-                      ),
-                  ],
-                ),
-              if (poker.betting && game.round.question != null)
-                JokerPlayForm(
-                  game: game,
-                  onUse: (jokerId, teamId, target) => engine.add(
-                    UseJokerEvent(
-                      jokerId: jokerId,
-                      teamId: teamId,
-                      targetTeamId: target,
-                    ),
-                  ),
-                ),
+              HostJokerControls(game: game, engine: engine),
             ],
+          ],
+        ),
+      ),
+    if (game.knockout != null || (game.jokers != null && game.poker == null))
+      DashboardSection.extras: PanelCard(
+        title: context.tr(switch ((game.knockout, game.jokers)) {
+          (_?, _?) => "Joker und Leben",
+          (_?, null) => "Knock-out",
+          _ => "Joker",
+        }),
+        icon: game.knockout != null
+            ? Icons.favorite_outline
+            : Icons.style_outlined,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (game.knockout != null)
+              HostKnockoutControls(game: game, engine: engine),
+            if (game.knockout != null && game.jokers != null) const Divider(),
+            if (game.jokers != null)
+              HostJokerControls(game: game, engine: engine),
           ],
         ),
       ),
@@ -367,53 +389,59 @@ Map<DashboardSection, Widget> buildGameSections(
         game: game,
         quizName: quizName,
       ),
-    DashboardSection.players: PlayersPanel(
-      game: game,
-      connectionsAvailable: connectionsAvailable,
-      onSetOrder:
-          engineState.canStartRound &&
-              game.jeopardy?.pendingPickQuestionId == null &&
-              game.jeopardy?.pendingDailyDoubleId == null
-          ? (ids) => engine.add(SetPlayerOrderEvent(ids))
-          : null,
-      onKick: (id) => engine.add(KickPlayerEvent(id)),
-      onBan: (id) => engine.add(KickPlayerEvent(id, ban: true)),
-      onMerge: (source, target) => engine.add(
-        MergePlayersEvent(sourcePlayerId: source, targetPlayerId: target),
-      ),
-      onAssignTeam: (playerId, teamId) =>
-          engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
-      teamAdmin: TeamAdminActions(
-        undoable: engine.undoableRosterChange,
-        onUndo: () => engine.add(const UndoRosterChangeEvent()),
-        canRestructure:
-            engineState.canStartRound &&
-            game.jeopardy?.pendingPickQuestionId == null &&
-            game.jeopardy?.pendingDailyDoubleId == null &&
-            !(game.poker?.betting ?? false),
-        onCreateTeam: (name) => engine.add(CreateTeamEvent(name)),
-        onRenameTeam: (teamId, name) =>
-            engine.add(AdminRenameTeamEvent(teamId: teamId, name: name)),
-        onRecolorTeam: (teamId, color) =>
-            engine.add(RecolorTeamEvent(teamId: teamId, color: color)),
-        onRemoveTeam: (teamId, moveTo) =>
-            engine.add(RemoveTeamEvent(teamId, moveToTeamId: moveTo)),
-        onMergeTeams: (source, target, add) => engine.add(
-          MergeTeamsEvent(
-            sourceTeamId: source,
-            targetTeamId: target,
-            addScores: add,
+    DashboardSection.players: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlayersPanel(
+          game: game,
+          connectionsAvailable: connectionsAvailable,
+          onSetOrder:
+              engineState.canStartRound &&
+                  game.jeopardy?.pendingPickQuestionId == null &&
+                  game.jeopardy?.pendingDailyDoubleId == null
+              ? (ids) => engine.add(SetPlayerOrderEvent(ids))
+              : null,
+          onKick: (id) => engine.add(KickPlayerEvent(id)),
+          onBan: (id) => engine.add(KickPlayerEvent(id, ban: true)),
+          onMerge: (source, target) => engine.add(
+            MergePlayersEvent(sourcePlayerId: source, targetPlayerId: target),
+          ),
+          onAssignTeam: (playerId, teamId) =>
+              engine.add(AssignTeamEvent(playerId: playerId, teamId: teamId)),
+          teamAdmin: TeamAdminActions(
+            undoable: engine.undoableRosterChange,
+            onUndo: () => engine.add(const UndoRosterChangeEvent()),
+            canRestructure:
+                engineState.canStartRound &&
+                game.jeopardy?.pendingPickQuestionId == null &&
+                game.jeopardy?.pendingDailyDoubleId == null &&
+                !(game.poker?.betting ?? false),
+            onCreateTeam: (name) => engine.add(CreateTeamEvent(name)),
+            onRenameTeam: (teamId, name) =>
+                engine.add(AdminRenameTeamEvent(teamId: teamId, name: name)),
+            onRecolorTeam: (teamId, color) =>
+                engine.add(RecolorTeamEvent(teamId: teamId, color: color)),
+            onRemoveTeam: (teamId, moveTo) =>
+                engine.add(RemoveTeamEvent(teamId, moveToTeamId: moveTo)),
+            onMergeTeams: (source, target, add) => engine.add(
+              MergeTeamsEvent(
+                sourceTeamId: source,
+                targetTeamId: target,
+                addScores: add,
+              ),
+            ),
+            onRenamePlayer: (playerId, name) =>
+                engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
+          ),
+          onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
+            SetTeamPolicyEvent(
+              allowTeamRename: allowTeamRename,
+              allowTeamCreation: allowTeamCreation,
+            ),
           ),
         ),
-        onRenamePlayer: (playerId, name) =>
-            engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
-      ),
-      onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
-        SetTeamPolicyEvent(
-          allowTeamRename: allowTeamRename,
-          allowTeamCreation: allowTeamCreation,
-        ),
-      ),
+        SocialHostControls(game: game, engine: engine),
+      ],
     ),
   };
 }
@@ -637,6 +665,137 @@ class AllStakesInNotice extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Joker overview of the host: what every team has left, the plays of the
+/// question on stage (revocable) and the form to play a joker for a team.
+/// Shared by poker games (during the betting) and standard and Jeopardy
+/// games (while the answers are open).
+class HostJokerControls extends StatelessWidget {
+  /// Creates the controls for [game].
+  const HostJokerControls({
+    required this.game,
+    required this.engine,
+    super.key,
+  });
+
+  final GameState game;
+  final QuizEngineBloc engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final jokers = game.jokers!;
+    final poker = game.poker;
+    final revocable = poker != null
+        ? poker.betting
+        : game.round.question != null &&
+              game.round.status != RoundStatus.revealed;
+    final playable = poker != null
+        ? poker.betting && game.round.question != null
+        : game.round.status.acceptsInput && game.round.question != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final team in game.teams.values)
+          Text(
+            context.tr("{0} · Joker übrig: {1}", [
+              team.name,
+              jokers.jokers
+                  .map(
+                    (joker) =>
+                        '${jokerName(context, joker)} '
+                        '${jokers.remainingFor(team.id, joker)}',
+                  )
+                  .join(', '),
+            ]),
+          ),
+        for (final (index, line) in jokerPlayLines(context, game).indexed)
+          Row(
+            children: [
+              Expanded(child: Text(line)),
+              if (revocable)
+                TextButton(
+                  onPressed: () => engine.add(
+                    RevokeJokerEvent(
+                      teamId: jokers.plays[index].teamId,
+                      jokerId: jokers.plays[index].jokerId,
+                    ),
+                  ),
+                  child: Text(context.tr("Zurücknehmen")),
+                ),
+            ],
+          ),
+        if (playable)
+          JokerPlayForm(
+            game: game,
+            onUse: (jokerId, teamId, target) => engine.add(
+              UseJokerEvent(
+                jokerId: jokerId,
+                teamId: teamId,
+                targetTeamId: target,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lives of every knock-out participant with host corrections (#102). The
+/// buttons are only active while no answers are open.
+class HostKnockoutControls extends StatelessWidget {
+  /// Creates the controls for [game].
+  const HostKnockoutControls({
+    required this.game,
+    required this.engine,
+    super.key,
+  });
+
+  final GameState game;
+  final QuizEngineBloc engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final knockout = game.knockout!;
+    final editable = !game.round.status.acceptsInput && !game.recoveryPaused;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final line in knockoutLines(context, game))
+          Text(line, style: Theme.of(context).textTheme.titleSmall),
+        for (final id in game.participantIds)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  [
+                    game.participantName(id) ?? id,
+                    ?livesLabel(context.tr, game, id),
+                    ?eliminationLabel(context.tr, game, id),
+                  ].join(' · '),
+                ),
+              ),
+              IconButton(
+                key: ValueKey('lives-minus-$id'),
+                tooltip: context.tr("Ein Leben abziehen"),
+                onPressed: editable && knockout.livesOf(id) > 0
+                    ? () => engine.add(AdjustLivesEvent(id, -1))
+                    : null,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              IconButton(
+                key: ValueKey('lives-plus-$id'),
+                tooltip: context.tr("Ein Leben dazugeben"),
+                onPressed: editable
+                    ? () => engine.add(AdjustLivesEvent(id, 1))
+                    : null,
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

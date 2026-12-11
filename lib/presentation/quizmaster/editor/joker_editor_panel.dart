@@ -112,6 +112,16 @@ class _JokerTile extends StatelessWidget {
                       cost: cost,
                       lossFactor: lossFactor,
                     ),
+                  DoublePointsJoker(:final doublePenalty) => DoublePointsJoker(
+                    usesPerTeam: uses,
+                    doublePenalty: doublePenalty,
+                  ),
+                  ReduceOptionsJoker() => ReduceOptionsJoker(usesPerTeam: uses),
+                  ExtraTimeJoker(:final seconds) => ExtraTimeJoker(
+                    usesPerTeam: uses,
+                    seconds: seconds,
+                  ),
+                  AudienceJoker() => AudienceJoker(usesPerTeam: uses),
                 }),
               ),
               ...switch (joker) {
@@ -172,6 +182,34 @@ class _JokerTile extends StatelessWidget {
                       ),
                     ),
                   ],
+                DoublePointsJoker(:final usesPerTeam, :final doublePenalty) => [
+                  SizedBox(
+                    width: 280,
+                    child: CheckboxListTile(
+                      key: ValueKey('${joker.id}-doublePenalty'),
+                      contentPadding: EdgeInsets.zero,
+                      value: doublePenalty,
+                      title: Text(context.tr("Abzüge auch verdoppeln")),
+                      onChanged: (value) => onSet(
+                        DoublePointsJoker(
+                          usesPerTeam: usesPerTeam,
+                          doublePenalty: value ?? false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                ReduceOptionsJoker() || AudienceJoker() => const <Widget>[],
+                ExtraTimeJoker(:final usesPerTeam, :final seconds) => [
+                  _NumberField(
+                    fieldKey: '${joker.id}-seconds',
+                    label: context.tr("Zusätzliche Sekunden"),
+                    value: seconds,
+                    onChanged: (value) => onSet(
+                      ExtraTimeJoker(usesPerTeam: usesPerTeam, seconds: value),
+                    ),
+                  ),
+                ],
               },
             ],
           ),

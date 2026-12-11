@@ -5,8 +5,10 @@ import '../../core/net/media_preloader.dart';
 import '../settings/media_preload_settings.dart';
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
+import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../core/models/models.dart';
@@ -37,6 +39,8 @@ final class PlayerSessionState extends Equatable {
     this.submissionStatus = SubmissionStatus.idle,
     this.answers,
     this.deviceCheckId,
+    this.chat = const [],
+    this.socialRefusal,
   });
 
   /// Connection lifecycle.
@@ -88,6 +92,12 @@ final class PlayerSessionState extends Equatable {
   /// Running device check of the host's technical check that this device
   /// has not confirmed yet; `null` otherwise.
   final String? deviceCheckId;
+
+  /// The chat of the session (#112), oldest first.
+  final List<ChatEntry> chat;
+
+  /// Code of the last refused reaction or chat message, if any.
+  final String? socialRefusal;
   bool get isChoosingTeam =>
       lobby != null &&
       playerId == null &&
@@ -99,7 +109,13 @@ final class PlayerSessionState extends Equatable {
       status == QuizClientStatus.connected && playerId != null;
 
   /// The question currently on stage.
-  Question? get question => game?.round.question;
+  /// The question on stage as this player's team sees it: without the
+  /// options a "reduce options" joker of the team hid (schema 20).
+  Question? get question {
+    final question = game?.round.question;
+    final hidden = game?.jokers?.hiddenOptionsFor(me?.teamId) ?? const {};
+    return hidden.isEmpty ? question : question?.withoutOptions(hidden);
+  }
 
   /// The round lifecycle position reported by the host.
   RoundStatus get roundStatus => game?.round.status ?? RoundStatus.idle;
@@ -155,7 +171,13 @@ final class PlayerSessionState extends Equatable {
     Object? answers = _unset,
     String? deviceCheckId,
     bool clearDeviceCheck = false,
+    List<ChatEntry>? chat,
+    Object? socialRefusal = _unset,
   }) => PlayerSessionState(
+    chat: chat ?? this.chat,
+    socialRefusal: identical(socialRefusal, _unset)
+        ? this.socialRefusal
+        : socialRefusal as String?,
     status: status ?? this.status,
     game: game ?? this.game,
     playerId: playerId ?? this.playerId,
@@ -196,6 +218,8 @@ final class PlayerSessionState extends Equatable {
     submissionStatus,
     answers,
     deviceCheckId,
+    chat,
+    socialRefusal,
   ];
 }
 
@@ -240,6 +264,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     required NowMicros now,
     PlayerAnswers Function()? answers,
     Stream<void>? draftChanges,
+    Stream<List<ChatEntry>>? chat,
+    List<ChatEntry> initialChat = const [],
   }) : _store = PlayerSessionStore(),
        _createClient = ((host) => QuizClient(baseUri: host)),
        _localSend = send,
@@ -250,8 +276,12 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
            status: QuizClientStatus.connected,
            playerId: playerId,
            game: initialGame,
+           chat: initialChat,
          ),
        ) {
+    _chatSubscription = chat?.listen((entries) {
+      if (!isClosed) emit(state.copyWith(chat: entries));
+    });
     _onSnapshot(initialGame, answers: _localAnswers?.call());
     _gameSubscription = snapshots.listen(
       (game) => _onSnapshot(game, answers: _localAnswers?.call()),
@@ -267,6 +297,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   final PlayerAnswers Function()? _localAnswers;
   StreamSubscription<void>? _localDraftSubscription;
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
+  StreamSubscription<List<ChatEntry>>? _chatSubscription;
+  StreamSubscription<String>? _socialSubscription;
 
   /// Client timestamp of the answer whose confirmation is awaited.
   int? _pendingTimestamp;
@@ -459,6 +491,12 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       );
     });
 
+    _chatSubscription = client.chat.listen((entries) {
+      if (!isClosed) emit(state.copyWith(chat: entries));
+    });
+    _socialSubscription = client.socialRefusals.listen((code) {
+      if (!isClosed) emit(state.copyWith(socialRefusal: code));
+    });
     _teamDraftsSubscription = client.teamDrafts.listen((message) {
       final round = state.game?.round;
       if (isClosed ||
@@ -905,6 +943,99 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   }
 
   /// Plays [jokerId] for the own team (aimed at [targetTeamId]).
+  /// The entry this device voted for in the current gallery (#101).
+  String? votedEntryId;
+
+  /// Votes for a gallery entry of a creative task.
+  void vote(String entryId) {
+    final id = state.playerId;
+    if (!state.isConnected ||
+        id == null ||
+        !(state.game?.round.voting ?? false)) {
+      return;
+    }
+    votedEntryId = entryId;
+    if (_localSend case final send?) {
+      send(CastVoteEvent(playerId: id, entryId: entryId));
+    } else {
+      _client?.vote(entryId);
+    }
+    emit(state.copyWith(socialRefusal: null));
+  }
+
+  /// Hands in a creative task (#101): a picture is uploaded in pieces first,
+  /// then the answer references it; text goes as it is.
+  Future<void> submitCreative({
+    required String questionId,
+    Uint8List? bytes,
+    String mimeType = 'image/png',
+    String text = '',
+  }) async {
+    final id = state.playerId;
+    if (id == null) return;
+    String? assetId;
+    if (bytes != null) {
+      if (_localSend case final send?) {
+        send(
+          StoreCreativeUploadEvent(
+            playerId: id,
+            bytes: bytes,
+            mimeType: mimeType,
+          ),
+        );
+        assetId = sha256.convert(bytes).toString();
+      } else {
+        assetId = await _client?.uploadPicture(bytes, mimeType);
+      }
+      if (assetId == null) {
+        throw StateError('Das Bild wurde nicht angenommen (zu groß?).');
+      }
+    }
+    submit(
+      (playerId, timestamp, offset) => CreativeAnswer(
+        playerId: playerId,
+        questionId: questionId,
+        clientTimestampMicros: timestamp,
+        clockOffsetMicros: offset,
+        assetId: assetId,
+        text: bytes == null ? text : '',
+      ),
+    );
+  }
+
+  /// Sends a live reaction (#106).
+  void react(Reaction reaction) {
+    final id = state.playerId;
+    if (!state.isConnected ||
+        id == null ||
+        !(state.game?.reactionsOpen ?? false)) {
+      return;
+    }
+    emit(state.copyWith(socialRefusal: null));
+    if (_localSend case final send?) {
+      send(ReactEvent(playerId: id, reaction: reaction));
+    } else {
+      _client?.react(reaction);
+    }
+  }
+
+  /// Writes in the chat (#112); only while it is open.
+  void postChat(String text) {
+    final id = state.playerId;
+    if (!state.isConnected ||
+        id == null ||
+        !(state.game?.chatOpen ?? false) ||
+        cleanChatText(text).isEmpty) {
+      return;
+    }
+    emit(state.copyWith(socialRefusal: null));
+    if (_localSend case final send?) {
+      send(PostChatEvent(playerId: id, text: text));
+    } else {
+      _client?.postChat(text);
+    }
+  }
+
   void useJoker(String jokerId, {String? targetTeamId}) {
     final started = state.game?.round.startedAtHostMicros;
     if (!state.isConnected ||
@@ -1073,6 +1204,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _admissionSubscription?.cancel();
     await _deviceCheckSubscription?.cancel();
     await _teamDraftsSubscription?.cancel();
+    await _chatSubscription?.cancel();
+    await _socialSubscription?.cancel();
     await _localDraftSubscription?.cancel();
     _gameSubscription = null;
     _snapshotSubscription = null;
@@ -1082,6 +1215,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _admissionSubscription = null;
     _deviceCheckSubscription = null;
     _teamDraftsSubscription = null;
+    _chatSubscription = null;
+    _socialSubscription = null;
     _localDraftSubscription = null;
     _lastQuestionId = null;
     await _client?.dispose();
