@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../l10n/app_localizations.dart';
+import '../../memes/meme_set_picker.dart';
 
 /// Settings and sets of a Meme-Party.
 class MemeSetsEditorPanel extends StatelessWidget {
@@ -14,7 +15,6 @@ class MemeSetsEditorPanel extends StatelessWidget {
   const MemeSetsEditorPanel({
     required this.format,
     required this.onChanged,
-    this.setPicker,
     super.key,
   });
 
@@ -23,10 +23,6 @@ class MemeSetsEditorPanel extends StatelessWidget {
 
   /// Receives the changed format.
   final ValueChanged<MemeFormat> onChanged;
-
-  /// Builds the choice of sets from the meme library (`null` = only the list
-  /// of the sets in the quiz).
-  final Widget Function(BuildContext context)? setPicker;
 
   @override
   Widget build(BuildContext context) => PanelCard(
@@ -97,29 +93,10 @@ class MemeSetsEditorPanel extends StatelessWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 4),
-        if (setPicker case final picker?)
-          picker(context)
-        else if (format.sets.isEmpty)
-          Text(context.tr('Noch kein Meme-Set ausgewählt.'))
-        else
-          for (final set in format.sets)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.collections_outlined),
-              title: Text(set.name),
-              trailing: IconButton(
-                tooltip: context.tr('Set entfernen: {0}', [set.name]),
-                icon: const Icon(Icons.remove_circle_outline),
-                onPressed: () => onChanged(
-                  format.copyWith(
-                    sets: [
-                      for (final other in format.sets)
-                        if (other.id != set.id) other,
-                    ],
-                  ),
-                ),
-              ),
-            ),
+        MemeSetPicker(
+          selected: format.sets,
+          onChanged: (sets) => onChanged(format.copyWith(sets: sets)),
+        ),
       ],
     ),
   );

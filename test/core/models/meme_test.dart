@@ -131,6 +131,20 @@ void main() {
       expect(library.trashedSets, isEmpty);
     });
 
+    test('duplicates are replaced by the kept picture in every set', () {
+      var (library, a) = const MemeLibrary().createSet('a', random: random);
+      final MemeSet b;
+      (library, b) = library.createSet('b', random: random);
+      library = library
+          .addToSet(a.id, [meme(1), meme(2)], random: random)
+          .addToSet(b.id, [meme(2)], random: random);
+      final before = library.sets[b.id]!.versionId;
+      library = library.replaceImages({meme(2).id: meme(1).id}, random: random);
+      expect(library.sets[a.id]!.imageIds, [meme(1).id]);
+      expect(library.sets[b.id]!.imageIds, [meme(1).id]);
+      expect(library.sets[b.id]!.versionId, isNot(before));
+    });
+
     test('the library round-trips', () {
       var (library, set) = const MemeLibrary().createSet('a', random: random);
       library = library.addToSet(set.id, [meme(1), meme(2)], random: random);

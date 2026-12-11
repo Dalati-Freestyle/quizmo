@@ -507,6 +507,31 @@ final class MemeLibrary extends Equatable {
     return withSet(set.copyWith(versionId: newMemeUuid(random), imageIds: ids));
   }
 
+  /// Replaces pictures by others in every set ([replacements]: duplicate →
+  /// kept picture, #116 duplicate check); a set that changes gets a new
+  /// version and holds each picture once.
+  MemeLibrary replaceImages(
+    Map<String, String> replacements, {
+    math.Random? random,
+  }) {
+    if (replacements.isEmpty) return this;
+    var library = this;
+    for (final set in sets.values) {
+      final ids = <String>[];
+      for (final id in set.imageIds) {
+        final next = replacements[id] ?? id;
+        if (!ids.contains(next)) ids.add(next);
+      }
+      if (ids.length != set.imageIds.length ||
+          ids.indexed.any((e) => set.imageIds[e.$1] != e.$2)) {
+        library = library.withSet(
+          set.copyWith(versionId: newMemeUuid(random), imageIds: ids),
+        );
+      }
+    }
+    return library;
+  }
+
   /// Renames the set [setId]; the version stays (no picture changed).
   MemeLibrary renameSet(String setId, String name) {
     final set = sets[setId];

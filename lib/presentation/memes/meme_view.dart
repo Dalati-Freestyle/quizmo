@@ -1,0 +1,330 @@
+/// Draws a meme (#116): the template from this device's meme library and
+/// the texts in their boxes, fitted to the box size. Every device computes
+/// the same layout relative to the picture, so a meme looks alike on the
+/// player's phone, the TV and the host.
+library;
+
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../../core/models/models.dart';
+import '../l10n/app_localizations.dart';
+import 'meme_library_access.dart';
+
+/// Families of the classic meme font; devices without them use a bold
+/// standard font.
+const memeFontFamilies = ['Impact', 'Anton', 'Arial Black', 'Arial'];
+
+/// Inner padding of a text box as a share of the shorter picture side.
+const memeBoxPadding = 0.012;
+
+/// The largest font size (logical pixels) at which [text] fits [size] with
+/// line breaks; never below [minSize], so a long text gets small but is
+/// never cut off.
+double fitMemeFontSize(
+  String text,
+  Size size, {
+  required TextStyle style,
+  double minSize = 4,
+}) {
+  if (text.trim().isEmpty || size.width <= 0 || size.height <= 0) {
+    return minSize;
+  }
+  bool fits(double fontSize) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(fontSize: fontSize),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: size.width);
+    // A word longer than the line would overflow sideways.
+    final widest = painter.computeLineMetrics().fold<double>(
+      0,
+      (max, line) => line.width > max ? line.width : max,
+    );
+    final ok = painter.height <= size.height && widest <= size.width + 0.5;
+    painter.dispose();
+    return ok;
+  }
+
+  var low = minSize;
+  var high = size.height;
+  if (!fits(low)) return minSize;
+  for (var i = 0; i < 14; i++) {
+    final mid = (low + high) / 2;
+    if (fits(mid)) {
+      low = mid;
+    } else {
+      high = mid;
+    }
+  }
+  return low;
+}
+
+/// The picture bytes of [imageId] from this device's meme library (or from
+/// [template] when it carries them).
+class MemePictureBytes extends StatelessWidget {
+  /// Resolves the bytes of [imageId].
+  const MemePictureBytes({
+    required this.imageId,
+    required this.builder,
+    this.template,
+    super.key,
+  });
+
+  final String imageId;
+  final MemeImage? template;
+  final Widget Function(BuildContext context, MemeImage? image) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (template case final image? when image.asset.data != null) {
+      return builder(context, image);
+    }
+    final access = MemeLibraryAccess.instance;
+    return FutureBuilder<MemeLibrary>(
+      future: access.load(),
+      builder: (context, snapshot) => ValueListenableBuilder<MemeLibrary?>(
+        valueListenable: access.library,
+        builder: (context, library, _) =>
+            builder(context, library?.images[imageId]),
+      ),
+    );
+  }
+}
+
+/// A meme: [imageId] with [texts] in [boxes] (the template's boxes as the
+/// host sent them) and the player's [extras].
+class MemeView extends StatelessWidget {
+  /// Draws a meme.
+  const MemeView({
+    required this.imageId,
+    required this.boxes,
+    this.texts = const [],
+    this.extras = const [],
+    this.template,
+    this.showHints = false,
+    this.overlay,
+    this.semanticLabel,
+    super.key,
+  });
+
+  /// Shows [entry] on the template [template] (its boxes).
+  factory MemeView.entry(MemeEntry entry, MemeImage? template, {Key? key}) =>
+      MemeView(
+        key: key,
+        imageId: entry.imageId,
+        boxes: template?.effectiveBoxes ?? MemeTextBox.classic,
+        texts: entry.texts,
+        extras: entry.extras,
+      );
+
+  final String imageId;
+  final List<MemeTextBox> boxes;
+  final List<String> texts;
+  final List<MemeExtraText> extras;
+
+  /// Template with bytes, when at hand (editor).
+  final MemeImage? template;
+
+  /// Shows the hints of empty boxes (the player's editor).
+  final bool showHints;
+
+  /// Drawn above the meme in picture coordinates (editors).
+  final Widget Function(BuildContext context, Size size)? overlay;
+
+  /// Read by screen readers; defaults to all texts.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => MemePictureBytes(
+    imageId: imageId,
+    template: template,
+    builder: (context, image) {
+      if (image == null || image.asset.data == null) {
+        return AspectRatio(
+          aspectRatio: 4 / 3,
+          child: Container(
+            key: const ValueKey('meme-missing-template'),
+            alignment: Alignment.center,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              context.tr('Diese Vorlage fehlt auf diesem Gerät.'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+      }
+      final bytes = image.asset.bytes!;
+      final ratio = image.asset.aspectRatio ?? 4 / 3;
+      final all = [
+        for (final (index, box) in boxes.indexed)
+          (
+            box,
+            index < texts.length && texts[index].trim().isNotEmpty
+                ? texts[index]
+                : box.defaultText,
+            index < texts.length ? texts[index] : '',
+          ),
+        for (final extra in extras) (extra.box, extra.text, extra.text),
+      ];
+      return Semantics(
+        label:
+            semanticLabel ??
+            [
+              if (image.name.isNotEmpty) image.name,
+              for (final (_, text, _) in all)
+                if (text.trim().isNotEmpty) text,
+            ].join(' · '),
+        image: true,
+        child: AspectRatio(
+          aspectRatio: ratio,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = constraints.biggest;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  _Picture(bytes: bytes),
+                  for (final (box, text, typed) in all)
+                    _BoxText(
+                      box: box,
+                      text: text,
+                      size: size,
+                      hint: showHints && typed.trim().isEmpty
+                          ? (box.hint.isEmpty ? null : box.hint)
+                          : null,
+                    ),
+                  if (overlay case final build?) build(context, size),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _Picture extends StatefulWidget {
+  const _Picture({required this.bytes});
+  final Uint8List bytes;
+  @override
+  State<_Picture> createState() => _PictureState();
+}
+
+class _PictureState extends State<_Picture> {
+  late MemoryImage image = MemoryImage(widget.bytes);
+
+  @override
+  void didUpdateWidget(_Picture oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.bytes, widget.bytes)) {
+      image = MemoryImage(widget.bytes);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Image(
+    image: image,
+    fit: BoxFit.fill,
+    gaplessPlayback: true,
+    excludeFromSemantics: true,
+  );
+}
+
+class _BoxText extends StatelessWidget {
+  const _BoxText({
+    required this.box,
+    required this.text,
+    required this.size,
+    this.hint,
+  });
+
+  final MemeTextBox box;
+  final String text;
+  final Size size;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = memeBoxPadding * size.shortestSide;
+    final rect = Rect.fromLTRB(
+      box.left * size.width,
+      box.top * size.height,
+      box.right * size.width,
+      box.bottom * size.height,
+    );
+    final inner = Size(
+      (rect.width - 2 * padding).clamp(1, double.infinity),
+      (rect.height - 2 * padding).clamp(1, double.infinity),
+    );
+    final shown = hint ?? text;
+    final base = TextStyle(
+      fontFamily: memeFontFamilies.first,
+      fontFamilyFallback: memeFontFamilies.skip(1).toList(),
+      fontWeight: FontWeight.w900,
+      height: 1.05,
+      letterSpacing: 0,
+    );
+    final fontSize = fitMemeFontSize(shown, inner, style: base);
+    final style = base.copyWith(fontSize: fontSize);
+    final align = switch (box.align) {
+      MemeTextAlign.left => TextAlign.left,
+      MemeTextAlign.center => TextAlign.center,
+      MemeTextAlign.right => TextAlign.right,
+    };
+    final fill = switch (box.style) {
+      MemeTextStyle.outline || MemeTextStyle.plainLight => Colors.white,
+      MemeTextStyle.plainDark => Colors.black,
+    };
+    final dark = box.whiteBackground ? Colors.black : fill;
+    Widget label = Text(
+      shown,
+      textAlign: align,
+      style: style.copyWith(
+        color: hint != null ? dark.withValues(alpha: 0.45) : dark,
+      ),
+    );
+    if (box.style == MemeTextStyle.outline && !box.whiteBackground) {
+      label = Stack(
+        children: [
+          Text(
+            shown,
+            textAlign: align,
+            style: style.copyWith(
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = (fontSize / 7).clamp(1, 8)
+                ..strokeJoin = StrokeJoin.round
+                ..color = Colors.black.withValues(
+                  alpha: hint != null ? 0.45 : 1,
+                ),
+            ),
+          ),
+          label,
+        ],
+      );
+    }
+    return Positioned.fromRect(
+      rect: rect,
+      child: Transform.rotate(
+        angle: box.rotation * 3.141592653589793 / 180,
+        child: Container(
+          color: box.whiteBackground ? Colors.white : null,
+          padding: EdgeInsets.all(padding),
+          alignment: switch (box.align) {
+            MemeTextAlign.left => Alignment.centerLeft,
+            MemeTextAlign.center => Alignment.center,
+            MemeTextAlign.right => Alignment.centerRight,
+          },
+          child: ExcludeSemantics(child: label),
+        ),
+      ),
+    );
+  }
+}
