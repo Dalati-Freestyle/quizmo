@@ -34,6 +34,7 @@ Stand: Quizmo 1.6.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 16 | Reaktionen und Chat (#106, #112) | Neue Bedienelemente im Spieler. | Umgesetzt: Reaktionen sind Knöpfe mit Tooltip/Screenreader-Text („Reaktion 👏 senden“), gesperrte Knöpfe grau und inaktiv; der Chat ist per Knopf ein- und ausblendbar, neue Nachrichten anderer werden dem Screenreader angesagt, ein pausierter Chat sagt es im Eingabefeld. Auf dem TV steigen Reaktionen nur bei „Bewegung reduzieren“ nicht auf, sie blenden dann nur aus. |
 | 17 | Co-Host-Fernbedienung (#98) | Neue Seite fürs Handy. | Umgesetzt: große beschriftete Knöpfe (56 px) unten in der Daumenzone, Bewertung mit Symbol plus Tooltip („Richtig“/„Falsch“), Status als Text. |
 | 18 | Kreativaufgabe (#101) | Zeichnen ist reine Zeigerbedienung. | Umgesetzt: „Oder Text statt Bild“ als Tastatur- und Screenreader-Weg; Werkzeuge sind beschriftete Knöpfe; Abstimmung über beschriftete Knöpfe, die eigene Stimme ist mit Rahmen und Text („Deine Stimme“) markiert. |
+| 19 | Eigenes Erscheinungsbild (#97) | Quizze können Hintergrund- und Akzentfarbe setzen; Text muss lesbar bleiben, Teamfarben unterscheidbar. | Umgesetzt: Textfarbe wählt Quizmo selbst (Schwarz oder Weiß, mindestens 4,5:1 auf jedem Hintergrund); der Editor warnt bei Akzent unter 3:1 und bei Teamfarben unter 1,5:1 zum Hintergrund (Warnung, kein Hindernis). Farbfelder tragen Namen als Tooltip/Screenreader-Text, die Auswahl ist mit Haken markiert; Farben lassen sich auch als Hex-Wert eintippen. |
 
 ## Manuelle Prüfung (Checkliste)
 

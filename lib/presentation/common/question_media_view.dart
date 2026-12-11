@@ -92,6 +92,25 @@ class _SessionMediaAccessState extends State<SessionMediaAccess> {
       _SessionMediaScope(cache: cache, child: widget.child);
 }
 
+/// The bytes of [asset] through the session's media cache (embedded bytes,
+/// preload or media route), `null` when they cannot be loaded. Used where a
+/// medium is needed outside a view, e.g. the logo in the protocol PDF.
+Future<MediaAsset?> loadSessionMedia(
+  BuildContext context,
+  MediaAsset asset,
+) async {
+  if (asset.data != null) return asset;
+  final cache = context
+      .getInheritedWidgetOfExactType<_SessionMediaScope>()
+      ?.cache;
+  if (cache == null) return null;
+  try {
+    return await cache.load(asset);
+  } on Object {
+    return null;
+  }
+}
+
 class _SessionMediaScope extends InheritedWidget {
   const _SessionMediaScope({required this.cache, required super.child});
   final SessionMediaCache cache;
