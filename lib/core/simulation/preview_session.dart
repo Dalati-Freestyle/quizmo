@@ -14,9 +14,12 @@ final class PreviewParticipant {
 }
 
 final class PreviewSession {
-  PreviewSession(Quiz draft, {int seed = 1}) : this._(draft, seed, null);
+  /// [meme] is the lobby state of a Meme-Party with the templates of the
+  /// host's library (#116).
+  PreviewSession(Quiz draft, {int seed = 1, MemeState? meme})
+    : this._(draft, seed, null, meme);
 
-  PreviewSession._(Quiz draft, this.seed, GameState? restored)
+  PreviewSession._(Quiz draft, this.seed, GameState? restored, this._meme)
     : quiz = Quiz.fromJson(draft.toJson()),
       _random = Random(seed) {
     engine = QuizEngineBloc(
@@ -61,6 +64,8 @@ final class PreviewSession {
       jokers: quiz.jokers,
       slides: quiz.slides,
       design: quiz.design,
+      meme: _meme,
+      random: Random(seed),
       pokerMaxStake: switch (quiz.format) {
         PokerFormat(:final maxStake) => maxStake,
         StandardFormat() ||
@@ -99,6 +104,8 @@ final class PreviewSession {
 
   final Quiz quiz;
   final int seed;
+
+  final MemeState? _meme;
   final SimulationClock clock = SimulationClock();
   late final QuizEngineBloc engine;
   late final StreamSubscription<QuizEngineState> _subscription;
@@ -131,6 +138,7 @@ final class PreviewSession {
       quiz,
       seed,
       baseline.copyWith(recoveryPaused: true),
+      _meme,
     );
     replay._participants.addAll(_roundParticipants);
     replay._nextId = _nextId;

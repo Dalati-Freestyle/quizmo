@@ -39,6 +39,7 @@ import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
 import '../common/quiz_design_theme.dart';
+import '../memes/meme_tv_stage.dart';
 import '../common/question_result_view.dart';
 
 import 'dart:async';
@@ -787,6 +788,11 @@ class _MainStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final question = game.round.question;
     final jeopardy = game.jeopardy;
+    // A Meme-Party shows its rounds instead of questions (#116); the lobby
+    // keeps its join codes.
+    if (game.meme case final meme? when meme.phase != MemePhase.lobby) {
+      return _TvPanel(child: TvMemeStage(game: game));
+    }
     if (game.showFinalReview) {
       return _TvPanel(
         child: _FinalReviewStage(

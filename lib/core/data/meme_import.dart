@@ -218,8 +218,7 @@ MemeLibrary applyMemeImport(
 Quiz withCurrentSetVersions(Quiz quiz, MemeLibrary library) {
   if (quiz.format case final MemeFormat format) {
     final sets = [
-      for (final ref in format.sets)
-        library.sets[ref.id]?.ref ?? ref,
+      for (final ref in format.sets) library.sets[ref.id]?.ref ?? ref,
     ];
     if (sets.indexed.every((e) => e.$2 == format.sets[e.$1])) return quiz;
     return quiz.copyWith(format: format.copyWith(sets: sets));

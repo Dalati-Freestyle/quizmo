@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/core/engine/autopilot.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 
@@ -293,5 +294,16 @@ void main() {
     await rateAll((voter, author) => MemeVote.like);
     final result = engine.state.game.redactedForPlayers().meme!;
     expect(result.results.map((r) => r.authorId).toSet(), {'p1', 'p2', 'p3'});
+  });
+
+  test('the autopilot only starts the next round', () async {
+    await start();
+    await send(const StartGameEvent());
+    expect(
+      nextAutopilotStep(engine.state.game, 0)?.event,
+      const StartMemeRoundEvent(),
+    );
+    await send(const StartMemeRoundEvent());
+    expect(nextAutopilotStep(engine.state.game, 0), isNull);
   });
 }

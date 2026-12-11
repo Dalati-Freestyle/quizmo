@@ -19,6 +19,7 @@ import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
 import '../../backend/server_launcher.dart' show defaultServerPort;
 import '../common/quiz_design_theme.dart';
+import '../memes/meme_player_view.dart' deferred as meme_player;
 import '../common/hint_views.dart';
 import '../common/media_preload_view.dart';
 import '../common/reveal_media.dart';
@@ -459,6 +460,16 @@ class _GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = state.game;
+    // A Meme-Party has its own views, loaded when needed (#116).
+    if (game?.meme != null) {
+      return FutureBuilder<void>(
+        future: meme_player.loadLibrary(),
+        builder: (context, snapshot) =>
+            snapshot.connectionState == ConnectionState.done
+            ? meme_player.MemePlayerView(state: state)
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
     final isWide = formFactorOf(context).isWide;
     final timed =
         game != null &&

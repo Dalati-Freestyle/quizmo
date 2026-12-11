@@ -532,20 +532,18 @@ final class MemeState extends Equatable {
 
   /// The lobby state of [format] with the playable [templates] (without
   /// bytes).
-  factory MemeState.start(
-    MemeFormat format,
-    Iterable<MemeImage> templates,
-  ) => MemeState(
-    sets: format.sets,
-    templates: {
-      for (final template in templates) template.id: template.withoutData(),
-    },
-    rounds: format.rounds,
-    writeSeconds: format.writeSeconds,
-    voteSeconds: format.voteSeconds,
-    rerolls: format.rerolls,
-    extraTexts: format.extraTexts,
-  );
+  factory MemeState.start(MemeFormat format, Iterable<MemeImage> templates) =>
+      MemeState(
+        sets: format.sets,
+        templates: {
+          for (final template in templates) template.id: template.withoutData(),
+        },
+        rounds: format.rounds,
+        writeSeconds: format.writeSeconds,
+        voteSeconds: format.voteSeconds,
+        rerolls: format.rerolls,
+        extraTexts: format.extraTexts,
+      );
 
   /// What a TV may see: the meme on stage without its author, the results
   /// once revealed; no assignments, captions in progress, ratings or counts.

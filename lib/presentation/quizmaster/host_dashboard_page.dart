@@ -9,6 +9,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../memes/meme_host.dart';
+import '../memes/meme_library_access.dart';
+import '../memes/meme_library_ui.dart';
+
 import '../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 
@@ -66,6 +70,12 @@ class HostDashboardPage extends StatelessWidget {
             accessState: checkpoint?.accessState ?? const SessionAccessState(),
             questionBank: quiz.questions,
             design: quiz.design,
+            // The templates of a Meme-Party come from this device's library
+            // (prepared before hosting, #116).
+            meme: memeStateFor(
+              quiz,
+              MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
+            ),
             autoContinueBuzzer: false,
             answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
             draftGrace: QuizEngineBloc.defaultDraftGrace,
@@ -317,6 +327,7 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
           child: HomeAssistantBridge(
             engine: context.read<QuizEngineBloc>(),
             child: _HostDashboardView(
+              quiz: widget.quiz,
               quizName: widget.quiz.name,
               recovery: _recovery!,
               previousJoinUri: widget.checkpoint?.previousJoinUri,
@@ -330,11 +341,13 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
 
 class _HostDashboardView extends StatelessWidget {
   const _HostDashboardView({
+    required this.quiz,
     required this.quizName,
     required this.recovery,
     this.previousJoinUri,
   });
 
+  final Quiz quiz;
   final String quizName;
   final SessionRecovery recovery;
   final Uri? previousJoinUri;
@@ -427,6 +440,37 @@ class _HostDashboardView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           SessionAccessPanel(access: engine.access),
+                          // Everything devices need to play along (#116).
+                          if (game.meme case final meme?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: OutlinedButton.icon(
+                                key: const ValueKey('meme-host-export'),
+                                onPressed: () => exportMemeSets(
+                                  context,
+                                  [
+                                    for (final ref in meme.sets)
+                                      MemeSet(
+                                        id: ref.id,
+                                        versionId: ref.versionId,
+                                        name: ref.name,
+                                      ),
+                                  ],
+                                  quiz: switch (quiz.format) {
+                                    final MemeFormat format => quiz.copyWith(
+                                      format: format.copyWith(sets: meme.sets),
+                                    ),
+                                    _ => quiz,
+                                  },
+                                ),
+                                icon: const Icon(Icons.ios_share),
+                                label: Text(
+                                  context.tr(
+                                    'Meme-Party mit Sets exportieren (ZIP)',
+                                  ),
+                                ),
+                              ),
+                            ),
                           // Remote controls are host-only (#98).
                           CoHostAccessPanel(
                             engine: engine,

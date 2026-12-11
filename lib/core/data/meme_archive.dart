@@ -134,7 +134,10 @@ Uint8List encodeMemeArchive(
 ///
 /// Everything is checked before anything is returned: a broken file throws
 /// [MemeArchiveException] and imports nothing.
-MemeArchive decodeMemeArchive(Uint8List bytes, {String fallbackName = 'Memes'}) {
+MemeArchive decodeMemeArchive(
+  Uint8List bytes, {
+  String fallbackName = 'Memes',
+}) {
   final Archive archive;
   try {
     archive = ZipDecoder().decodeBytes(bytes);
@@ -177,7 +180,9 @@ MemeArchive decodeMemeArchive(Uint8List bytes, {String fallbackName = 'Memes'}) 
       null => null,
     };
     if (quiz != null && quiz.format is! MemeFormat) {
-      throw const MemeArchiveException('Das Quiz im Archiv ist keine Meme-Party.');
+      throw const MemeArchiveException(
+        'Das Quiz im Archiv ist keine Meme-Party.',
+      );
     }
     final sets = <IncomingMemeSet>[];
     final setFiles = files.keys.where((path) => path.endsWith('/set.json'));
@@ -338,7 +343,9 @@ bool _ignored(String path) {
 }
 
 String _stem(String file) {
-  final name = file.contains('/') ? file.substring(file.lastIndexOf('/') + 1) : file;
+  final name = file.contains('/')
+      ? file.substring(file.lastIndexOf('/') + 1)
+      : file;
   final dot = name.lastIndexOf('.');
   return dot <= 0 ? name : name.substring(0, dot);
 }

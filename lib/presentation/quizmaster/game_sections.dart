@@ -8,6 +8,8 @@
 /// adds its simulation controls.
 library;
 
+import '../memes/meme_host.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -106,52 +108,58 @@ Map<DashboardSection, Widget> _gameSections(
           ],
         ),
       ),
-    DashboardSection.liveRound: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MediaSeekReporter(
-          onSeek: (mediaKey, position) => engine.add(
-            SeekTvMediaEvent(mediaKey: mediaKey, position: position),
-          ),
-          child: LiveRoundPanel(
-            state: engineState,
-            onJudge: (wasCorrect) => engine.add(
-              JudgeBuzzerEvent(
-                wasCorrect: wasCorrect,
-                playerId: game.round.activePlayerId,
-                questionId: game.round.question?.id,
-                startedAtHostMicros: game.round.startedAtHostMicros,
-                resolvedAttempts: game.round.resolvedAttempts,
-              ),
+    // A Meme-Party has rounds of memes instead of questions (#116).
+    if (game.meme != null)
+      DashboardSection.liveRound: MemeHostPanel(game: game, engine: engine)
+    else
+      DashboardSection.liveRound: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MediaSeekReporter(
+            onSeek: (mediaKey, position) => engine.add(
+              SeekTvMediaEvent(mediaKey: mediaKey, position: position),
             ),
-            onJudgeBuzzer: engine.add,
-            onShowHint: engine.add,
-            onTakeBackHint: engine.add,
-            onShowRevealMedia: engine.add,
-            onSetVerbalAnswers: (enabled) =>
-                engine.add(SetVerbalAnswersEvent(enabled)),
-            onSetCategorySlides: (enabled) =>
-                engine.add(SetCategorySlidesEvent(enabled)),
-            onReveal: () => engine.add(const RevealRoundEvent()),
-            onLock: () => engine.add(const LockBuzzerEvent()),
-            onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
-            onReopenBuzzerForAll: () =>
-                engine.add(const ReopenBuzzerEvent(forAll: true)),
-            onEndRound: () => engine.add(const EndRoundEvent()),
-            onSkipCountdown: () => engine.add(const EndAnswerCountdownEvent()),
-            hostNowMicros: () => engine.hostNowMicros,
-            onNext: () {
-              if (game.isStarted) engine.add(const NextQuestionEvent());
-            },
-            onCloseRound: () => engine.add(const CloseRoundEvent()),
-            onFinish: () => engine.add(const FinishQuizEvent()),
-            onFinishEarly: () => engine.add(const FinishQuizEvent(early: true)),
+            child: LiveRoundPanel(
+              state: engineState,
+              onJudge: (wasCorrect) => engine.add(
+                JudgeBuzzerEvent(
+                  wasCorrect: wasCorrect,
+                  playerId: game.round.activePlayerId,
+                  questionId: game.round.question?.id,
+                  startedAtHostMicros: game.round.startedAtHostMicros,
+                  resolvedAttempts: game.round.resolvedAttempts,
+                ),
+              ),
+              onJudgeBuzzer: engine.add,
+              onShowHint: engine.add,
+              onTakeBackHint: engine.add,
+              onShowRevealMedia: engine.add,
+              onSetVerbalAnswers: (enabled) =>
+                  engine.add(SetVerbalAnswersEvent(enabled)),
+              onSetCategorySlides: (enabled) =>
+                  engine.add(SetCategorySlidesEvent(enabled)),
+              onReveal: () => engine.add(const RevealRoundEvent()),
+              onLock: () => engine.add(const LockBuzzerEvent()),
+              onReopenBuzzer: () => engine.add(const ReopenBuzzerEvent()),
+              onReopenBuzzerForAll: () =>
+                  engine.add(const ReopenBuzzerEvent(forAll: true)),
+              onEndRound: () => engine.add(const EndRoundEvent()),
+              onSkipCountdown: () =>
+                  engine.add(const EndAnswerCountdownEvent()),
+              hostNowMicros: () => engine.hostNowMicros,
+              onNext: () {
+                if (game.isStarted) engine.add(const NextQuestionEvent());
+              },
+              onCloseRound: () => engine.add(const CloseRoundEvent()),
+              onFinish: () => engine.add(const FinishQuizEvent()),
+              onFinishEarly: () =>
+                  engine.add(const FinishQuizEvent(early: true)),
+            ),
           ),
-        ),
-        // Plays the quiz on its own (#103).
-        if (game.isStarted) AutopilotPanel(engine: engine),
-      ],
-    ),
+          // Plays the quiz on its own (#103).
+          if (game.isStarted) AutopilotPanel(engine: engine),
+        ],
+      ),
     if ([
       if (game.showsSlide) ...game.activeSlide!.media,
       if (game.round.question case final question?) ...[
@@ -344,7 +352,9 @@ Map<DashboardSection, Widget> _gameSections(
           ],
         ),
       ),
-    if (game.jeopardy case final jeopardy?)
+    if (game.meme != null)
+      DashboardSection.questions: MemeHostSettings(game: game, engine: engine)
+    else if (game.jeopardy case final jeopardy?)
       DashboardSection.questions: _WithSlides(
         game: game,
         onShow: (slideId) => engine.add(ShowSlideEvent(slideId)),

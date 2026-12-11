@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import '../../memes/meme_host.dart';
+import '../../memes/meme_library_access.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/engine/quiz_engine_bloc.dart';
@@ -36,12 +40,18 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
   bool _busy = false;
   String? _error;
 
+  /// The templates of a Meme-Party from this device's library (#116).
+  MemeState? get _meme => memeStateFor(
+    widget.quiz,
+    MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
+  );
+
   @override
   void initState() {
     super.initState();
     final seed = widget.seed ?? Random().nextInt(0x7fffffff);
     _seed = TextEditingController(text: '$seed');
-    _session = PreviewSession(widget.quiz, seed: seed);
+    _session = PreviewSession(widget.quiz, seed: seed, meme: _meme);
     _selectedPlayer = _session.addParticipant(name: 'Test');
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (_running && !_busy) {
@@ -75,7 +85,7 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
       final currentPlayers = previous.engine.state.game.players;
       replacement = roundOnly
           ? previous.replayRound()
-          : PreviewSession(widget.quiz, seed: seed!);
+          : PreviewSession(widget.quiz, seed: seed!, meme: _meme);
       replacement.setBotsEnabled(previous.botsEnabled);
       await _player?.close();
       _player = null;
