@@ -77,17 +77,22 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
       overlay: (context, size) => Stack(
         children: [
           // Drawing a new box on free space.
+          // Drawing a new box on free space. Raw pointer events: no gesture
+          // arena, so the box follows the pointer from the first pixel.
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => setState(() => selected = null),
-              onPanStart: (details) {
-                _drawStart = details.localPosition;
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (event) {
+                _drawStart = event.localPosition;
+                setState(() => selected = null);
               },
-              onPanUpdate: (details) {
+              onPointerMove: (event) {
                 final start = _drawStart;
                 if (start == null) return;
-                final end = details.localPosition;
+                final end = Offset(
+                  event.localPosition.dx.clamp(0, size.width),
+                  event.localPosition.dy.clamp(0, size.height),
+                );
                 setState(() {
                   _drawing = MemeTextBox(
                     left: (start.dx < end.dx ? start.dx : end.dx) / size.width,
@@ -98,18 +103,17 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
                   );
                 });
               },
-              onPanEnd: (_) {
+              onPointerUp: (_) {
                 final drawn = _drawing;
                 _drawStart = null;
                 setState(() => _drawing = null);
-                if (drawn == null) return;
-                final clamped = drawn.copyWith(
-                  left: drawn.left.clamp(0, 1),
-                  top: drawn.top.clamp(0, 1),
-                  right: drawn.right.clamp(0, 1),
-                  bottom: drawn.bottom.clamp(0, 1),
-                );
-                if (clamped.validationErrors.isEmpty) _add(clamped);
+                if (drawn != null && drawn.validationErrors.isEmpty) {
+                  _add(drawn);
+                }
+              },
+              onPointerCancel: (_) {
+                _drawStart = null;
+                setState(() => _drawing = null);
               },
             ),
           ),
@@ -228,7 +232,7 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
   }
 }
 
-class _BoxHandle extends StatelessWidget {
+class _BoxHandle extends StatefulWidget {
   const _BoxHandle({
     required this.box,
     required this.size,
@@ -249,7 +253,59 @@ class _BoxHandle extends StatelessWidget {
   final ValueChanged<MemeTextBox> onChanged;
 
   @override
+  State<_BoxHandle> createState() => _BoxHandleState();
+}
+
+/// Moves (or, at the corner, resizes) a box with raw pointer events: the
+/// box follows the pointer at once (no drag slop, no gesture arena), and the
+/// position is computed from where the drag started, so a box stopped at the
+/// edge of the picture does not drift away from the pointer.
+class _BoxHandleState extends State<_BoxHandle> {
+  Offset? _start;
+  MemeTextBox? _original;
+  bool _resizing = false;
+
+  static const _corner = 28.0;
+
+  void _down(PointerDownEvent event, {required bool resize}) {
+    // The corner's listener sees the pointer first; the box's own listener
+    // (outer) must not turn the resize into a move.
+    if (!resize && _resizing && _start == event.position) return;
+    widget.onSelect();
+    _start = event.position;
+    _original = widget.box;
+    _resizing = resize;
+  }
+
+  void _move(PointerMoveEvent event) {
+    final start = _start;
+    final original = _original;
+    if (start == null || original == null) return;
+    final dx = (event.position.dx - start.dx) / widget.size.width;
+    final dy = (event.position.dy - start.dy) / widget.size.height;
+    if (_resizing) {
+      widget.onChanged(
+        original.copyWith(
+          right: (original.right + dx).clamp(original.left + 0.02, 1.0),
+          bottom: (original.bottom + dy).clamp(original.top + 0.02, 1.0),
+        ),
+      );
+    } else {
+      widget.onChanged(original.movedBy(dx, dy));
+    }
+  }
+
+  void _up(PointerEvent _) {
+    _start = null;
+    _original = null;
+    _resizing = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final box = widget.box;
+    final size = widget.size;
+    final color = widget.color;
     final rect = Rect.fromLTRB(
       box.left * size.width,
       box.top * size.height,
@@ -259,69 +315,76 @@ class _BoxHandle extends StatelessWidget {
     return Positioned.fromRect(
       rect: rect,
       child: Semantics(
-        label: context.tr('Textfeld {0}', [index + 1]),
-        selected: selected,
+        label: context.tr('Textfeld {0}', [widget.index + 1]),
+        selected: widget.selected,
         button: true,
-        onTap: onSelect,
-        child: GestureDetector(
-          onTap: onSelect,
-          onPanStart: (_) => onSelect(),
-          onPanUpdate: (details) => onChanged(
-            box.movedBy(
-              details.delta.dx / size.width,
-              details.delta.dy / size.height,
-            ),
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: color, width: selected ? 3 : 1.5),
-                    color: color.withValues(alpha: selected ? 0.12 : 0.04),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 2,
-                top: 2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  color: color,
-                  child: Text(
-                    '${index + 1}',
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                ),
-              ),
-              if (selected)
-                Positioned(
-                  right: -10,
-                  bottom: -10,
-                  child: GestureDetector(
-                    onPanUpdate: (details) {
-                      final right = (box.right + details.delta.dx / size.width)
-                          .clamp(box.left + 0.02, 1.0);
-                      final bottom =
-                          (box.bottom + details.delta.dy / size.height).clamp(
-                            box.top + 0.02,
-                            1.0,
-                          );
-                      onChanged(box.copyWith(right: right, bottom: bottom));
-                    },
-                    child: CircleAvatar(
-                      radius: 10,
-                      backgroundColor: color,
-                      child: const Icon(
-                        Icons.open_in_full,
-                        size: 12,
-                        color: Colors.white,
+        onTap: widget.onSelect,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.move,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) => _down(event, resize: false),
+            onPointerMove: _move,
+            onPointerUp: _up,
+            onPointerCancel: _up,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: color,
+                        width: widget.selected ? 3 : 1.5,
+                      ),
+                      color: color.withValues(
+                        alpha: widget.selected ? 0.12 : 0.04,
                       ),
                     ),
                   ),
                 ),
-            ],
+                Positioned(
+                  left: 2,
+                  top: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    color: color,
+                    child: Text(
+                      '${widget.index + 1}',
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ),
+                // Inside the box, so the whole corner can be grabbed.
+                if (widget.selected)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    width: _corner,
+                    height: _corner,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeDownRight,
+                      child: Listener(
+                        behavior: HitTestBehavior.opaque,
+                        // Moves and ups reach the box's listener as well.
+                        onPointerDown: (event) => _down(event, resize: true),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(8),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.open_in_full,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -487,6 +550,20 @@ class _BoxFields extends StatelessWidget {
           selected: {box.style},
           onSelectionChanged: (value) =>
               onChanged(box.copyWith(style: value.single)),
+        ),
+        const SizedBox(height: 8),
+        // Text on a white box, e.g. over a busy part of the picture.
+        SwitchListTile(
+          key: const ValueKey('meme-box-white'),
+          contentPadding: EdgeInsets.zero,
+          value: box.whiteBackground,
+          onChanged: (value) => onChanged(
+            box.copyWith(
+              whiteBackground: value,
+              style: value ? MemeTextStyle.plainDark : box.style,
+            ),
+          ),
+          title: Text(context.tr('Weißer Kasten hinter dem Text')),
         ),
         const SizedBox(height: 8),
         SegmentedButton<MemeTextAlign>(

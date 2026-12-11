@@ -31,6 +31,28 @@ double fitMemeFontSize(
   if (text.trim().isEmpty || size.width <= 0 || size.height <= 0) {
     return minSize;
   }
+  // Moving a box keeps its size: the same fit is asked for every frame.
+  final key =
+      '${size.width.round()}x${size.height.round()}|$minSize|'
+      '${style.fontFamily}|${style.fontWeight}|${style.height}|$text';
+  if (_fitCache.remove(key) case final cached?) {
+    return _fitCache[key] = cached;
+  }
+  final fitted = _fitMemeFontSize(text, size, style: style, minSize: minSize);
+  _fitCache[key] = fitted;
+  if (_fitCache.length > 400) _fitCache.remove(_fitCache.keys.first);
+  return fitted;
+}
+
+/// Recently fitted font sizes, least recently used first.
+final _fitCache = <String, double>{};
+
+double _fitMemeFontSize(
+  String text,
+  Size size, {
+  required TextStyle style,
+  required double minSize,
+}) {
   bool fits(double fontSize) {
     final painter = TextPainter(
       text: TextSpan(
@@ -299,7 +321,7 @@ class _BoxText extends StatelessWidget {
             style: style.copyWith(
               foreground: Paint()
                 ..style = PaintingStyle.stroke
-                ..strokeWidth = (fontSize / 7).clamp(1, 8)
+                ..strokeWidth = (fontSize / 14).clamp(1, 5)
                 ..strokeJoin = StrokeJoin.round
                 ..color = Colors.black.withValues(
                   alpha: hint != null ? 0.45 : 1,

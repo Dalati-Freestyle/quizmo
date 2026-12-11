@@ -145,6 +145,8 @@ class _WritingState extends State<_Writing> {
   final extras = <(MemeTextBox, TextEditingController)>[];
   int? selectedExtra;
   Timer? _draft;
+  Offset? _dragStart;
+  MemeTextBox? _dragOriginal;
 
   MemeState get meme => widget.state.game!.meme!;
   String? get imageId => meme.assignments[widget.state.playerId];
@@ -250,15 +252,26 @@ class _WritingState extends State<_Writing> {
                           box.right * size.width,
                           box.bottom * size.height,
                         ),
-                        child: GestureDetector(
-                          onTap: () => setState(() => selectedExtra = index),
-                          onPanUpdate: (details) => _setExtra(
-                            index,
-                            box.movedBy(
-                              details.delta.dx / size.width,
-                              details.delta.dy / size.height,
-                            ),
-                          ),
+                        child: Listener(
+                          behavior: HitTestBehavior.opaque,
+                          onPointerDown: (event) => setState(() {
+                            selectedExtra = index;
+                            _dragStart = event.position;
+                            _dragOriginal = box;
+                          }),
+                          onPointerMove: (event) {
+                            final start = _dragStart;
+                            final original = _dragOriginal;
+                            if (start == null || original == null) return;
+                            _setExtra(
+                              index,
+                              original.movedBy(
+                                (event.position.dx - start.dx) / size.width,
+                                (event.position.dy - start.dy) / size.height,
+                              ),
+                            );
+                          },
+                          onPointerUp: (_) => _dragStart = _dragOriginal = null,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               border: Border.all(
