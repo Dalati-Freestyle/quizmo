@@ -23,7 +23,8 @@ void main() {
     StandardFormat() ||
     PokerFormat() ||
     SnowflakeFormat() ||
-    KnockoutFormat() => throw StateError('Not a Jeopardy quiz.'),
+    KnockoutFormat() ||
+    MemeFormat() => throw StateError('Not a Jeopardy quiz.'),
   };
 
   setUp(() {

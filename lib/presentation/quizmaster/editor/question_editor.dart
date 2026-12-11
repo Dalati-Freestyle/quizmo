@@ -172,6 +172,8 @@ List<QuestionTemplate> questionTemplatesFor(QuizFormat format) =>
       JeopardyFormat() ||
       PokerFormat() ||
       KnockoutFormat() => kQuestionTemplates,
+      // A Meme-Party has no questions (#116).
+      MemeFormat() => const [],
       SnowflakeFormat() => [
         for (final template in kQuestionTemplates)
           if (template.create('').supportsUniqueness) template,
@@ -257,7 +259,8 @@ class _QuestionEditorPageState extends State<QuestionEditorPage> {
     StandardFormat() ||
     JeopardyFormat() ||
     PokerFormat() ||
-    KnockoutFormat() => true,
+    KnockoutFormat() ||
+    MemeFormat() => true,
   };
 
   Future<bool> _changeKind(Question draft, QuestionTemplate template) async {
@@ -397,7 +400,10 @@ class _QuestionForm extends StatefulWidget {
   final QuizFormat format;
 
   bool get usesQuestionPoints => switch (format) {
-    StandardFormat() || SnowflakeFormat() || KnockoutFormat() => true,
+    StandardFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => true,
     JeopardyFormat() || PokerFormat() => false,
   };
 
@@ -407,7 +413,8 @@ class _QuestionForm extends StatefulWidget {
     StandardFormat() ||
     JeopardyFormat() ||
     SnowflakeFormat() ||
-    KnockoutFormat() => true,
+    KnockoutFormat() ||
+    MemeFormat() => true,
   };
 
   /// Whether the format is played without a stored solution.
@@ -416,7 +423,8 @@ class _QuestionForm extends StatefulWidget {
     StandardFormat() ||
     JeopardyFormat() ||
     PokerFormat() ||
-    KnockoutFormat() => false,
+    KnockoutFormat() ||
+    MemeFormat() => false,
   };
 
   @override

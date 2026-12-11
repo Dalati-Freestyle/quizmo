@@ -590,6 +590,15 @@ final class SessionCheckpoint {
               game.snowflake == null,
           'knock-out configuration.',
         );
+      case MemeFormat():
+        require(
+          game.jeopardy == null &&
+              game.poker == null &&
+              game.snowflake == null &&
+              game.knockout == null &&
+              game.mode is SoloMode,
+          'Meme-Party.',
+        );
       case SnowflakeFormat(:final scoring):
         require(
           game.snowflake == scoring &&

@@ -94,9 +94,7 @@ void main() {
     expect(theme.colorScheme.surface, const Color(0xFF14213D));
   });
 
-  testWidgets('without a design the TV keeps the Quizmo look', (
-    tester,
-  ) async {
+  testWidgets('without a design the TV keeps the Quizmo look', (tester) async {
     await show(tester, const TvCanvas(game: GameState()));
     expect(find.byKey(const ValueKey('design-logo')), findsNothing);
     expect(find.text('Quizmo'), findsOneWidget);

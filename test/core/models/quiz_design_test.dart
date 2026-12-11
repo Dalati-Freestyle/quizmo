@@ -61,7 +61,7 @@ void main() {
     );
     final quiz = _quiz(design);
     final exported = exportQuizJson(quiz);
-    expect(jsonDecode(exported)['schemaVersion'], 26);
+    expect(jsonDecode(exported)['schemaVersion'], Quiz.currentSchemaVersion);
     expect(jsonDecode(exported)['design']['accentColor'], '#FFB300');
     final restored = parseQuizImport(exported);
     expect(restored.design, design);

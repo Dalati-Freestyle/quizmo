@@ -22,6 +22,7 @@ import 'quiz_history_access.dart';
 import 'quiz_versions_dialog.dart';
 import 'jeopardy_board_editor.dart';
 import 'bulk_edit_dialog.dart';
+import 'meme_sets_editor_panel.dart';
 import 'design_editor_panel.dart';
 import 'joker_editor_panel.dart';
 import 'slides_editor_panel.dart';
@@ -32,7 +33,7 @@ import '../pool/pool_categories.dart';
 import '../pool/question_pool_page.dart';
 import '../preview/quiz_preview_page.dart';
 
-enum _QuizFormatKind { standard, jeopardy, poker, snowflake, knockout }
+enum _QuizFormatKind { standard, jeopardy, poker, snowflake, knockout, meme }
 
 /// Lets the host edit [quiz] and returns its saved replacement.
 class QuizEditorPage extends StatelessWidget {
@@ -182,6 +183,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         PokerFormat() => _QuizFormatKind.poker,
         SnowflakeFormat() => _QuizFormatKind.snowflake,
         KnockoutFormat() => _QuizFormatKind.knockout,
+        MemeFormat() => _QuizFormatKind.meme,
       };
       // Changes of the others in a shared session reach the text fields too.
       if (cubit.link != null &&
@@ -378,6 +380,16 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                             ],
                           ),
                         ),
+                        DropdownMenuItem(
+                          value: _QuizFormatKind.meme,
+                          child: Row(
+                            children: [
+                              Icon(Icons.mood),
+                              SizedBox(width: 8),
+                              Text(context.tr("Meme-Party")),
+                            ],
+                          ),
+                        ),
                       ],
                       onChanged: (selection) {
                         if (selection == null || selection == formatKind) {
@@ -394,6 +406,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                             cubit.useSnowflakeFormat();
                           case _QuizFormatKind.knockout:
                             cubit.useKnockoutFormat();
+                          case _QuizFormatKind.meme:
+                            cubit.useMemeFormat();
                         }
                       },
                     ),
@@ -585,6 +599,11 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                   board: board,
                   cubit: cubit,
                   createId: widget.createId,
+                ),
+                // A Meme-Party plays template sets, not questions (#116).
+                final MemeFormat meme => MemeSetsEditorPanel(
+                  format: meme,
+                  onChanged: cubit.useMemeFormat,
                 ),
                 StandardFormat() ||
                 PokerFormat() ||
@@ -887,7 +906,8 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
                         switch (widget.format) {
                           StandardFormat() ||
                           SnowflakeFormat() ||
-                          KnockoutFormat() => context.tr(
+                          KnockoutFormat() ||
+                          MemeFormat() => context.tr(
                             question.scoringRule.label,
                           ),
                           PokerFormat() => context.tr(

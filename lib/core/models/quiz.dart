@@ -51,7 +51,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 26;
+  static const int currentSchemaVersion = 27;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -94,6 +94,7 @@ final class Quiz extends Equatable {
       24 => Quiz._fromJsonV24(json),
       25 => Quiz._fromJsonV25(json),
       26 => Quiz._fromJsonV26(json),
+      27 => Quiz._fromJsonV27(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -368,7 +369,15 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV26(json);
   }
 
+  /// Schema 26 has no Meme-Party (#116); everything else is equal.
   factory Quiz._fromJsonV26(JsonMap json) {
+    if (json.readObjectOrNull('format')?['type'] == MemeFormat.type) {
+      throw const JsonContractException('Meme-Party needs schemaVersion 27.');
+    }
+    return Quiz._fromJsonV27(json);
+  }
+
+  factory Quiz._fromJsonV27(JsonMap json) {
     final quiz = Quiz.draftFromJson(json);
     quiz.validate();
     return quiz;
@@ -583,6 +592,19 @@ final class Quiz extends Equatable {
         }
       case JeopardyFormat(:final board):
         errors.addAll(_jeopardyValidationErrors(board, questions));
+      case final MemeFormat meme:
+        errors.addAll(meme.validationErrors);
+        if (questions.isNotEmpty) {
+          errors.add('Eine Meme-Party hat keine Fragen.');
+        }
+        if (teams.isNotEmpty) {
+          errors.add('Eine Meme-Party wird ohne Teams gespielt.');
+        }
+        if (jokers.isNotEmpty || slides.isNotEmpty) {
+          errors.add(
+            'Eine Meme-Party hat keine Joker und keine Zwischenfolien.',
+          );
+        }
     }
     for (final joker in jokers) {
       errors.addAll(joker.validationErrors(format));

@@ -31,28 +31,32 @@ final class PreviewSession {
         JeopardyFormat() ||
         PokerFormat() ||
         SnowflakeFormat() ||
-        KnockoutFormat() => SolutionRevealMode.afterEachQuestion,
+        KnockoutFormat() ||
+        MemeFormat() => SolutionRevealMode.afterEachQuestion,
       },
       jeopardyBoard: switch (quiz.format) {
         JeopardyFormat(:final board) => board,
         StandardFormat() ||
         PokerFormat() ||
         SnowflakeFormat() ||
-        KnockoutFormat() => null,
+        KnockoutFormat() ||
+        MemeFormat() => null,
       },
       pokerStartingChips: switch (quiz.format) {
         PokerFormat(:final startingChips) => startingChips,
         StandardFormat() ||
         JeopardyFormat() ||
         SnowflakeFormat() ||
-        KnockoutFormat() => null,
+        KnockoutFormat() ||
+        MemeFormat() => null,
       },
       pokerMinStake: switch (quiz.format) {
         PokerFormat(:final minStake) => minStake,
         StandardFormat() ||
         JeopardyFormat() ||
         SnowflakeFormat() ||
-        KnockoutFormat() => 0,
+        KnockoutFormat() ||
+        MemeFormat() => 0,
       },
       jokers: quiz.jokers,
       slides: quiz.slides,
@@ -62,21 +66,24 @@ final class PreviewSession {
         StandardFormat() ||
         JeopardyFormat() ||
         SnowflakeFormat() ||
-        KnockoutFormat() => null,
+        KnockoutFormat() ||
+        MemeFormat() => null,
       },
       snowflakeScoring: switch (quiz.format) {
         SnowflakeFormat(:final scoring) => scoring,
         StandardFormat() ||
         JeopardyFormat() ||
         PokerFormat() ||
-        KnockoutFormat() => null,
+        KnockoutFormat() ||
+        MemeFormat() => null,
       },
       knockoutLives: switch (quiz.format) {
         KnockoutFormat(:final lives) => lives,
         StandardFormat() ||
         JeopardyFormat() ||
         PokerFormat() ||
-        SnowflakeFormat() => null,
+        SnowflakeFormat() ||
+        MemeFormat() => null,
       },
       now: () => clock.nowMicros,
       createTimer: clock.schedule,
