@@ -313,11 +313,16 @@ class LoadedImage extends StatelessWidget {
     required this.image,
     required this.builder,
     this.baseUri,
+    this.quiet = false,
     super.key,
   });
 
   final ImageAttachment image;
   final Uri? baseUri;
+
+  /// Shows nothing while the picture loads or when it fails (e.g. a logo),
+  /// instead of the progress and the retry button.
+  final bool quiet;
   final Widget Function(BuildContext context, Widget picture, double ratio)
   builder;
 
@@ -326,6 +331,7 @@ class LoadedImage extends StatelessWidget {
     attachment: image,
     baseUri: baseUri,
     slot: 240,
+    quiet: quiet,
     builder: (loaded) {
       final asset = loaded.asset!;
       return builder(
@@ -343,11 +349,15 @@ class _LoadedMedia extends StatefulWidget {
     required this.baseUri,
     required this.builder,
     this.slot,
+    this.quiet = false,
     super.key,
   });
 
   /// Height of the loaded medium, reserved while it loads.
   final double? slot;
+
+  /// Loading and failures show nothing (see [LoadedImage.quiet]).
+  final bool quiet;
   final MediaAttachment attachment;
   final Uri? baseUri;
   final Widget Function(MediaAttachment) builder;
@@ -408,6 +418,9 @@ class _LoadedMediaState extends State<_LoadedMedia> {
     return FutureBuilder<MediaAsset>(
       future: download,
       builder: (context, snapshot) {
+        if (widget.quiet && snapshot.data == null) {
+          return const SizedBox.shrink();
+        }
         if (snapshot.hasError) {
           return reserved(
             FittedBox(
