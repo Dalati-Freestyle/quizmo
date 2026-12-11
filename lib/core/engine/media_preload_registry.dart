@@ -27,6 +27,8 @@ List<MediaAttachment> visibleGuestMedia(GameState game, {int? hostNowMicros}) {
   final steps = question?.pictureReveal?.steps;
   final hidden = stage != null && steps != null && stage < steps;
   return [
+    // The logo of the quiz design (#97) is public all the time.
+    if (game.design.logo case final logo?) ImageAttachment(asset: logo),
     ...?game.activeSlide?.media,
     if (question != null) ...[
       for (final attachment in question.media)

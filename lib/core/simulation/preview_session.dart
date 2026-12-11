@@ -56,6 +56,7 @@ final class PreviewSession {
       },
       jokers: quiz.jokers,
       slides: quiz.slides,
+      design: quiz.design,
       pokerMaxStake: switch (quiz.format) {
         PokerFormat(:final maxStake) => maxStake,
         StandardFormat() ||

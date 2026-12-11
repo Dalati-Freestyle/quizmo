@@ -20,6 +20,7 @@ import 'question.dart';
 import 'round.dart';
 import 'report_round.dart';
 import 'roster_change.dart';
+import 'quiz_design.dart';
 import 'quiz_format.dart';
 import 'score.dart';
 import 'snowflake.dart';
@@ -112,6 +113,7 @@ final class GameState extends Equatable {
     this.knockout,
     this.jokers,
     this.slides = const [],
+    this.design = QuizDesign.none,
     this.activeSlide,
     this.shownSlideIds = const {},
     this.snowflake,
@@ -196,6 +198,10 @@ final class GameState extends Equatable {
     slides: json['slides'] == null
         ? const []
         : json.readList('slides', InfoSlide.fromJson),
+    design: switch (json.readObjectOrNull('design')) {
+      final JsonMap value => QuizDesign.fromJson(value),
+      null => QuizDesign.none,
+    },
     activeSlide: switch (json.readObjectOrNull('activeSlide')) {
       final JsonMap value => InfoSlide.fromJson(value),
       null => null,
@@ -311,6 +317,10 @@ final class GameState extends Equatable {
 
   /// Interstitial slides of the quiz (host only, like [questionBank]).
   final List<InfoSlide> slides;
+
+  /// Logo, colours and font of the quiz (#97). Public: guests get it with
+  /// the logo as a reference only ([QuizDesign.forGuests]).
+  final QuizDesign design;
 
   /// The slide on the TV and the player devices, `null` when none is shown.
   /// It is shown while no question is running (or one is revealed).
@@ -731,6 +741,7 @@ final class GameState extends Equatable {
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
+      design: design.forGuests(),
       activeSlide: activeSlide?.forWire(includeMediaData: includeMediaData),
       totalQuestionCount: questionBank.isEmpty
           ? totalQuestionCount
@@ -912,6 +923,7 @@ final class GameState extends Equatable {
     Object? knockout = _unset,
     Object? jokers = _unset,
     List<InfoSlide>? slides,
+    QuizDesign? design,
     Object? activeSlide = _unset,
     Set<String>? shownSlideIds,
     Object? hostTimeMicros = _unset,
@@ -969,6 +981,7 @@ final class GameState extends Equatable {
         : knockout as KnockoutState?,
     jokers: identical(jokers, _unset) ? this.jokers : jokers as JokerState?,
     slides: slides ?? this.slides,
+    design: design ?? this.design,
     activeSlide: identical(activeSlide, _unset)
         ? this.activeSlide
         : activeSlide as InfoSlide?,
@@ -1012,6 +1025,7 @@ final class GameState extends Equatable {
     if (jokers != null) 'jokers': jokers!.toJson(),
     if (slides.isNotEmpty)
       'slides': slides.map((slide) => slide.toJson()).toList(growable: false),
+    if (!design.isDefault) 'design': design.toJson(),
     if (activeSlide != null) 'activeSlide': activeSlide!.toJson(),
     if (shownSlideIds.isNotEmpty) 'shownSlideIds': shownSlideIds.toList(),
     // Only written when set: saved games of older versions stay complete.
@@ -1059,6 +1073,7 @@ final class GameState extends Equatable {
     knockout,
     jokers,
     slides,
+    design,
     activeSlide,
     shownSlideIds,
     snowflake,

@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **25**
+Quizmo schema version of this guide: **26**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 25,              // always exactly 25
+  "schemaVersion": 26,              // always exactly 26
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -107,6 +107,7 @@ the host). Show each question briefly for confirmation before the next one.
   "format": { … },                  // see section 3
   "jokers": [ … ],                  // optional, see "Jokers"; empty = no jokers
   "slides": [ … ],                  // optional, interstitial slides, see below
+  "design": { … },                  // optional, look, see below
   "createdAtMicros": 1767225600000000,
   "updatedAtMicros": 1767225600000000
 }
@@ -122,6 +123,15 @@ the host). Show each question briefly for confirmation before the next one.
   `darkTeal`, `orchid`, `slate`, `vermilion`. Never use colour codes (hex,
   ARGB). Give every team a different colour.
 * All IDs (quiz, teams, questions, options) are unique within their list.
+* Design (since schema 26, optional): `{"accentColor": "#FFB300", "backgroundColor": "#14213D", "font": "serif"}`
+  changes the look on the TV and the player devices. Colours are written as
+  `#RRGGBB`. `accentColor` colours buttons and highlights, `backgroundColor`
+  is the background; Quizmo picks the text colour itself. Keep a clear
+  contrast between accent and background. `font` is `standard`, `serif` or
+  `monospace` (system fonts). Optionally `"logo": {"id": "<sha256>",
+  "mimeType": "image/png", "data": "<base64>"}` (like embedded media,
+  pictures only). Without `design` everything looks as usual; leave it out
+  unless somebody asks for a look of their own.
 
 ## 3. Quiz formats
 
@@ -359,7 +369,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 25` is at the very top.
+- [ ] `"schemaVersion": 26` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -388,7 +398,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -603,7 +613,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -664,6 +674,7 @@ The following files are valid and import unchanged.
       "allowSteal": true
     }
   },
+  "design": {"accentColor": "#FFB300", "backgroundColor": "#14213D", "font": "serif"},
   "createdAtMicros": 1767225600000000,
   "updatedAtMicros": 1767225600000000
 }
@@ -673,7 +684,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -720,7 +731,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -764,7 +775,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

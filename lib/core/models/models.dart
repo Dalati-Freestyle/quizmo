@@ -30,6 +30,7 @@ export 'question_hint.dart';
 export 'question_pool.dart';
 export 'question_stats.dart';
 export 'quiz.dart';
+export 'quiz_design.dart';
 export 'quiz_format.dart';
 export 'quizmo_events.dart';
 export 'report_round.dart';

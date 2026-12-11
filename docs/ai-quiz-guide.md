@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **25**
+Quizmo-Schema-Version dieser Anleitung: **26**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 25,              // immer genau 25
+  "schemaVersion": 26,              // immer genau 26
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -108,6 +108,7 @@ Bestätigung, bevor du zur nächsten gehst.
   "format": { … },                  // siehe Abschnitt 3
   "jokers": [ … ],                  // optional, siehe „Joker“; leer = keine Joker
   "slides": [ … ],                  // optional, Zwischenfolien, siehe unten
+  "design": { … },                  // optional, Erscheinungsbild, siehe unten
   "createdAtMicros": 1767225600000000,
   "updatedAtMicros": 1767225600000000
 }
@@ -124,6 +125,15 @@ Bestätigung, bevor du zur nächsten gehst.
   (Petrol), `orchid` (Orchidee), `slate` (Schiefergrau), `vermilion` (Zinnober).
   Niemals Farbcodes (Hex, ARGB) verwenden. Gib jedem Team eine andere Farbe.
 * Alle IDs (Quiz, Teams, Fragen, Optionen) sind innerhalb ihrer Liste eindeutig.
+* Design (ab Schema 26, optional): `{"accentColor": "#FFB300", "backgroundColor": "#14213D", "font": "serif"}`
+  ändert das Aussehen auf TV und Spielergeräten. Farben stehen als `#RRGGBB`.
+  `accentColor` färbt Knöpfe und Hervorhebungen, `backgroundColor` ist der
+  Hintergrund; die Textfarbe wählt Quizmo selbst. Achte auf deutlichen Kontrast
+  zwischen Akzent und Hintergrund. `font` ist `standard`, `serif` oder
+  `monospace` (Systemschriften). Optional `"logo": {"id": "<sha256>",
+  "mimeType": "image/png", "data": "<base64>"}` (wie eingebettete Medien,
+  nur Bilder). Ohne `design` sieht alles aus wie gewohnt; lass es weg, wenn
+  niemand ein eigenes Aussehen wünscht.
 
 ## 3. Quizformate
 
@@ -362,7 +372,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 25` steht ganz oben.
+- [ ] `"schemaVersion": 26` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -392,7 +402,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -607,7 +617,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -668,6 +678,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
       "allowSteal": true
     }
   },
+  "design": {"accentColor": "#FFB300", "backgroundColor": "#14213D", "font": "serif"},
   "createdAtMicros": 1767225600000000,
   "updatedAtMicros": 1767225600000000
 }
@@ -677,7 +688,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -724,7 +735,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -768,7 +779,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

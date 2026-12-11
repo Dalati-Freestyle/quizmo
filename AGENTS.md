@@ -222,6 +222,15 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   entry); the host's reveal ends it and `accuracyFor` gives the share of votes. `host` judging uses the grading
   dialog with a picture preview. Drafts are not supported (only handed in pictures count).
 
+### Quiz design (#97, schema 26)
+* `Quiz.design` (`QuizDesign`, `core/models/quiz_design.dart`): logo (image `MediaAsset`), accent and background
+  colour (24 bit RGB, `#RRGGBB` in files) and a `QuizFont` (system fonts only: no font files and no font licences
+  in the repository; browsers without the font show the standard one). The empty design is the normal look and is
+  not written to files.
+* `GameState.design` is public; guests get it through `QuizDesign.forGuests` (logo as reference with aspect ratio),
+  the logo is always in `visibleGuestMedia`. Text colour is chosen automatically (`prefersLightText`), so the editor
+  only warns about the accent and team colours (`QuizDesign.warnings`); warnings never block saving.
+
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
 the LAN address — no install, no second web server.

@@ -690,6 +690,7 @@ extension _RoundRules on QuizEngineBloc {
               ? null
               : JokerState(jokers: game.jokers!.jokers),
           slides: game.slides,
+          design: game.design,
           players: game.players,
           playerOrder: game.playerOrder,
           teams: teams,

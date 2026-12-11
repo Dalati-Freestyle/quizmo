@@ -65,6 +65,7 @@ class HostDashboardPage extends StatelessWidget {
             resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
             accessState: checkpoint?.accessState ?? const SessionAccessState(),
             questionBank: quiz.questions,
+            design: quiz.design,
             autoContinueBuzzer: false,
             answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
             draftGrace: QuizEngineBloc.defaultDraftGrace,
