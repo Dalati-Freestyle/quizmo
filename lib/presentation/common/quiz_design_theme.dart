@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../app.dart';
+import '../memes/meme_look.dart';
 import 'quizmo_theme.dart';
 import 'question_media_view.dart';
 
@@ -114,16 +115,29 @@ ThemeData designedTheme(QuizDesign design, Brightness brightness) {
 /// and the matching default text style.
 class QuizDesignTheme extends StatelessWidget {
   /// Applies [design] to [child].
-  const QuizDesignTheme({required this.design, required this.child, super.key});
+  const QuizDesignTheme({
+    required this.design,
+    required this.child,
+    this.memeStyle,
+    super.key,
+  });
 
   /// The design of the quiz on stage.
   final QuizDesign design;
+
+  /// The style of the Meme-Party on stage, `null` for every other quiz: a
+  /// party has its own look ([MemeLook]) below the colours and the font of
+  /// [design].
+  final MemeStyle? memeStyle;
 
   /// The themed views.
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    if (memeStyle case final style?) {
+      return MemeLook(style: style, design: design, child: child);
+    }
     if (design.isDefault) return child;
     final theme = designedTheme(design, Theme.of(context).brightness);
     final families = quizFontFamilies[design.font]!;

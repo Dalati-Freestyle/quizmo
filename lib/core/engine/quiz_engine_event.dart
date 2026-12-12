@@ -1033,6 +1033,14 @@ final class SetMemeNoTimeLimitsEvent extends QuizEngineEvent {
   List<Object?> get props => [value];
 }
 
+/// The host chooses the look of the party.
+final class SetMemeStyleEvent extends QuizEngineEvent {
+  const SetMemeStyleEvent(this.style);
+  final MemeStyle style;
+  @override
+  List<Object?> get props => [style];
+}
+
 /// A player's device reports the meme sets it holds.
 final class ReportMemeSetsEvent extends QuizEngineEvent {
   const ReportMemeSetsEvent({required this.playerId, required this.available});

@@ -10,12 +10,12 @@ import 'package:flutter/material.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
-import '../common/circus.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../quizmaster/autopilot_panel.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
+import 'meme_look.dart';
 import 'meme_render.dart';
 import 'meme_set_picker.dart';
 import 'meme_template_review.dart';
@@ -141,7 +141,12 @@ class MemeHostPanel extends StatelessWidget {
   final QuizEngineBloc engine;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MemeLook(
+    style: game.meme!.style,
+    child: Builder(builder: _panel),
+  );
+
+  Widget _panel(BuildContext context) {
     final meme = game.meme!;
     final name = {for (final p in game.players.values) p.id: p.name};
     final waiting = [
@@ -212,6 +217,7 @@ class MemeHostPanel extends StatelessWidget {
                 child: Center(
                   heightFactor: 1,
                   child: MemeFrame(
+                    seed: meme.votingIndex,
                     child: MemeView.entry(entry, meme.templates[entry.imageId]),
                   ),
                 ),
@@ -275,8 +281,7 @@ class MemeHostPanel extends StatelessWidget {
   }
 }
 
-/// The host's clock of a phase: the seconds in marquee gold (the red accent
-/// for the last five) above a thin fuse.
+/// The host's clock of a phase: the same line and time as on the phones.
 class _Countdown extends StatelessWidget {
   const _Countdown({
     required this.deadline,
@@ -290,51 +295,12 @@ class _Countdown extends StatelessWidget {
   Widget build(BuildContext context) => MemeSecondsLeft(
     deadlineMicros: deadline,
     now: () => engine.hostNowMicros,
-    builder: (context, seconds) {
-      final theme = Theme.of(context);
-      final scheme = theme.colorScheme;
-      final urgent = seconds <= 5;
-      final color = urgent ? scheme.tertiary : scheme.primary;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  urgent ? Icons.timer : Icons.timer_outlined,
-                  size: 20,
-                  color: color,
-                ),
-              ),
-              const SizedBox(width: QuizmoSpace.sm),
-              Text(
-                context.tr('Noch {0} s', [seconds]),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          if (total > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: QuizmoSpace.xs),
-              child: FuseBar(
-                remaining: seconds / total,
-                urgent: urgent,
-                height: 6,
-              ),
-            ),
-        ],
-      );
-    },
+    builder: (context, seconds) => MemeClock(seconds: seconds, total: total),
   );
 }
 
 /// The seconds a phase of [meme] lasts, 0 without a limit: the full length
-/// of its fuse.
+/// of its clock line.
 int memePhaseSeconds(MemeState meme) => switch (meme.phase) {
   MemePhase.writing => meme.writeSeconds,
   MemePhase.voting => meme.voteSeconds,
@@ -422,7 +388,12 @@ class MemeHostSettings extends StatelessWidget {
   final QuizEngineBloc engine;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MemeLook(
+    style: game.meme!.style,
+    child: Builder(builder: _panel),
+  );
+
+  Widget _panel(BuildContext context) {
     final meme = game.meme!;
     final scoring = meme.scoring;
     Widget number(
@@ -534,6 +505,34 @@ class MemeHostSettings extends StatelessWidget {
             ),
           ),
           const Divider(height: QuizmoSpace.xl),
+          Text(context.tr('Stil der Party'), style: theme.textTheme.titleSmall),
+          const SizedBox(height: QuizmoSpace.xs),
+          Text(
+            context.tr(
+              'So sieht die Meme-Party auf dem TV und allen Handys aus. Du kannst jederzeit wechseln.',
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          Wrap(
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.sm,
+            children: [
+              for (final style in MemeStyle.values)
+                ChoiceChip(
+                  key: ValueKey('meme-style-${style.name}'),
+                  selected: meme.style == style,
+                  avatar: meme.style == style
+                      ? null
+                      : Icon(memeSkinFor(style).icon, size: 18),
+                  label: Text(context.tr(memeSkinFor(style).label)),
+                  onSelected: (_) => engine.add(SetMemeStyleEvent(style)),
+                ),
+            ],
+          ),
+          const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Vorlagen'), style: theme.textTheme.titleSmall),
           const SizedBox(height: QuizmoSpace.xs),
           Text(
@@ -619,8 +618,8 @@ class MemeResultsList extends StatelessWidget {
   /// when `null`.
   final int? round;
 
-  /// Puts the best meme on the show sign (the player's round result); the
-  /// host's list stays calm.
+  /// Plays the style's finale over the best meme (the player's round
+  /// result); the host's list stays calm.
   final bool celebrate;
 
   @override
@@ -658,14 +657,20 @@ class MemeResultsList extends StatelessWidget {
             children: [
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxMemeHeight),
-                child: Center(
-                  heightFactor: 1,
-                  child: MemeFrame(
-                    radius: QuizmoRadius.sm,
-                    child: MemeView.entry(
-                      result.entry,
-                      meme?.templates[result.entry.imageId],
-                      boxes: result.boxes,
+                // Room for what a style hangs over the edge of its frame.
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.sm),
+                  child: Center(
+                    heightFactor: 1,
+                    child: MemeFrame(
+                      radius: QuizmoRadius.sm,
+                      seed: index,
+                      highlight: wins,
+                      child: MemeView.entry(
+                        result.entry,
+                        meme?.templates[result.entry.imageId],
+                        boxes: result.boxes,
+                      ),
                     ),
                   ),
                 ),
@@ -677,7 +682,7 @@ class MemeResultsList extends StatelessWidget {
                   if (wins) ...[
                     ExcludeSemantics(
                       child: Icon(
-                        Icons.emoji_events,
+                        Icons.emoji_events_outlined,
                         size: 22,
                         color: scheme.primary,
                       ),
@@ -766,12 +771,13 @@ class MemeResultsList extends StatelessWidget {
             for (final (index, result) in results.indexed)
               SizedBox(
                 width: cardWidth,
+                // The player's own result: the best meme sets off the
+                // style's finale.
                 child: celebrate && index == 0
-                    // The winner's meme on the show sign; the bulbs run for
-                    // a moment.
-                    ? MarqueeFrame(
-                        chaseFor: const Duration(milliseconds: 2600),
-                        chaseKey: result.authorId,
+                    ? MemeFx(
+                        kind: MemeFxKind.winner,
+                        trigger: result.authorId,
+                        playOnAppear: true,
                         child: card(index, result),
                       )
                     : card(index, result),

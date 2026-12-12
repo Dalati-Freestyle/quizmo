@@ -432,6 +432,12 @@ extension _MemeRules on QuizEngineBloc {
     );
   }
 
+  void _onSetMemeStyle(SetMemeStyleEvent event, Emitter<QuizEngineState> emit) {
+    final meme = state.game.meme;
+    if (meme == null || meme.style == event.style) return;
+    emit(_publish(_withMeme(state.game, meme.copyWith(style: event.style))));
+  }
+
   void _onSetMemeNoTimeLimits(
     SetMemeNoTimeLimitsEvent event,
     Emitter<QuizEngineState> emit,

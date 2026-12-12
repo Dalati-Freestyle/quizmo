@@ -459,4 +459,31 @@ void main() {
       expect(meme().boxSuggestions, isEmpty);
     });
   });
+
+  test('the host picks the style of the party; it survives a reset', () async {
+    await start();
+    expect(meme().style, MemeStyle.standard);
+    await send(const SetMemeStyleEvent(MemeStyle.arcade));
+    expect(meme().style, MemeStyle.arcade);
+    // Guests draw the same style, in the lobby and in a round.
+    expect(meme().forGuests().style, MemeStyle.arcade);
+    await send(const StartMemeRoundEvent());
+    expect(meme().personalizedFor('p1').style, MemeStyle.arcade);
+    expect(meme().reset().style, MemeStyle.arcade);
+    // A snapshot carries it; one from before styles, or with a style this
+    // version does not know, plays in the standard one.
+    final json = MemeState.start(
+      const MemeFormat(sets: [_set]),
+      const [],
+    ).copyWith(style: MemeStyle.arcade).toJson();
+    expect(MemeState.fromJson(json).style, MemeStyle.arcade);
+    expect(
+      MemeState.fromJson({...json}..remove('style')).style,
+      MemeStyle.standard,
+    );
+    expect(
+      MemeState.fromJson({...json, 'style': 'vaporwave'}).style,
+      MemeStyle.standard,
+    );
+  });
 }

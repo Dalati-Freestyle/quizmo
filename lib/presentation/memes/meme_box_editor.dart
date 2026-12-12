@@ -75,7 +75,8 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    // The marks on the picture are gold in both themes (with dark content
+    // The marks on the picture are in the lit colour (the accent of the
+    // Meme-Party look) in both themes (with dark content
     // on it): the ink of the light theme would vanish on a dark picture.
     final colors = QuizmoColors.of(context);
     final picture = MemeView(
@@ -380,7 +381,7 @@ class _BoxHandleState extends State<_BoxHandle> {
             onPointerCancel: _up,
             child: Stack(
               children: [
-                // A dark hairline around the gold frame: the frame shows on
+                // A dark hairline around the accent frame: the frame shows on
                 // bright and on dark parts of the picture.
                 Positioned.fill(
                   child: DecoratedBox(

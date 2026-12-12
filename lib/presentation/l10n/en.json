@@ -2387,5 +2387,12 @@
   "{0} Memes exportiert.": "{0} memes exported.",
   "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} memes exported, {1} missing (template not on this device).",
   "Alle Memes exportieren (ZIP)": "Export all memes (ZIP)",
-  "Als Bild speichern": "Save as picture"
+  "Als Bild speichern": "Save as picture",
+  "Stil der Party": "Party style",
+  "So sieht die Meme-Party auf dem TV und allen Handys aus. Du kannst jederzeit wechseln.": "This is how the meme party looks on the TV and every phone. You can switch at any time.",
+  "Sticker-Wand": "Sticker wall",
+  "Gruppenchat": "Group chat",
+  "Arcade": "Arcade",
+  "Retro-Desktop": "Retro desktop",
+  "Galerie": "Gallery"
 }

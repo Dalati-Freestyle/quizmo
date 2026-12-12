@@ -99,6 +99,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
     required this.stageGlow,
     this.marquee = kQuizmoSeed,
     this.onMarquee = const Color(0xFF1A1400),
+    this.decorated = true,
   });
 
   /// Right, done, connected. Text and icons on a surface.
@@ -137,6 +138,11 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
 
   /// Content on a [marquee] fill.
   final Color onMarquee;
+
+  /// Whether the show decoration is painted: the sunburst backdrop, bulbs,
+  /// the awning, the spotlight and the fuse sparks. A look without them
+  /// (the Meme-Party) sets it to false and every painted block stays plain.
+  final bool decorated;
 
   /// The semantic colours of [context].
   static QuizmoColors of(BuildContext context) =>
@@ -181,6 +187,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
     Color? stageGlow,
     Color? marquee,
     Color? onMarquee,
+    bool? decorated,
   }) => QuizmoColors(
     success: success ?? this.success,
     onSuccess: onSuccess ?? this.onSuccess,
@@ -193,6 +200,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
     stageGlow: stageGlow ?? this.stageGlow,
     marquee: marquee ?? this.marquee,
     onMarquee: onMarquee ?? this.onMarquee,
+    decorated: decorated ?? this.decorated,
   );
 
   @override
@@ -211,6 +219,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
       stageGlow: mix(stageGlow, other.stageGlow),
       marquee: mix(marquee, other.marquee),
       onMarquee: mix(onMarquee, other.onMarquee),
+      decorated: t < 0.5 ? decorated : other.decorated,
     );
   }
 }
@@ -296,20 +305,28 @@ ColorScheme _scheme(Brightness brightness) {
         );
 }
 
-TextTheme _textTheme(TextTheme base, ColorScheme scheme) {
+TextTheme _textTheme(
+  TextTheme base,
+  ColorScheme scheme, {
+  required bool plain,
+}) {
+  // The plain look sets everything in the body face: weight and size carry
+  // the hierarchy, no poster lettering.
   TextStyle? display(TextStyle? style, {double tracking = -0.5}) =>
       style?.copyWith(
-        fontFamily: QuizmoFonts.display,
-        fontWeight: FontWeight.w800,
+        fontFamily: plain ? QuizmoFonts.body : QuizmoFonts.display,
+        fontWeight: plain ? FontWeight.w700 : FontWeight.w800,
         letterSpacing: tracking,
-        height: 1.08,
+        height: plain ? 1.15 : 1.08,
       );
-  TextStyle? poster(TextStyle? style) => style?.copyWith(
-    fontFamily: QuizmoFonts.poster,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    height: 1.05,
-  );
+  TextStyle? poster(TextStyle? style) => plain
+      ? display(style, tracking: -1)
+      : style?.copyWith(
+          fontFamily: QuizmoFonts.poster,
+          fontWeight: FontWeight.w400,
+          letterSpacing: 0,
+          height: 1.05,
+        );
   final body = base.apply(
     fontFamily: QuizmoFonts.body,
     bodyColor: scheme.onSurface,
@@ -333,23 +350,35 @@ TextTheme _textTheme(TextTheme base, ColorScheme scheme) {
 }
 
 /// Builds the Quizmo theme for [brightness].
-ThemeData buildQuizmoTheme(Brightness brightness) {
-  final scheme = _scheme(brightness);
+///
+/// [scheme] and [colors] replace the circus palette and [plain] drops the
+/// poster and display faces and softens the edges: together they make
+/// another look out of the same component themes (see `meme_look.dart`).
+ThemeData buildQuizmoTheme(
+  Brightness brightness, {
+  ColorScheme? scheme,
+  QuizmoColors? colors,
+  bool plain = false,
+}) {
+  scheme ??= _scheme(brightness);
   final base = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
     visualDensity: VisualDensity.adaptivePlatformDensity,
   );
-  final text = _textTheme(base.textTheme, scheme);
+  final text = _textTheme(base.textTheme, scheme, plain: plain);
   final control = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+    borderRadius: BorderRadius.circular(
+      plain ? QuizmoRadius.md : QuizmoRadius.sm,
+    ),
   );
+  final edge = plain ? 1.0 : 1.5;
   // The main action speaks in the display face: black on yellow, like the
   // lettering of a marquee.
-  const marquee = WidgetStatePropertyAll<TextStyle>(
+  final marquee = WidgetStatePropertyAll<TextStyle>(
     TextStyle(
-      fontFamily: QuizmoFonts.display,
-      fontWeight: FontWeight.w800,
+      fontFamily: plain ? QuizmoFonts.body : QuizmoFonts.display,
+      fontWeight: plain ? FontWeight.w700 : FontWeight.w800,
       fontSize: 15,
       letterSpacing: 0,
     ),
@@ -370,10 +399,13 @@ ThemeData buildQuizmoTheme(Brightness brightness) {
 
   return base.copyWith(
     textTheme: text,
-    primaryTextTheme: _textTheme(base.primaryTextTheme, scheme),
+    primaryTextTheme: _textTheme(base.primaryTextTheme, scheme, plain: plain),
     scaffoldBackgroundColor: scheme.surface,
     extensions: [
-      brightness == Brightness.dark ? QuizmoColors.dark : QuizmoColors.light,
+      colors ??
+          (brightness == Brightness.dark
+              ? QuizmoColors.dark
+              : QuizmoColors.light),
     ],
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -389,8 +421,10 @@ ThemeData buildQuizmoTheme(Brightness brightness) {
       color: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QuizmoRadius.md),
-        side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        borderRadius: BorderRadius.circular(
+          plain ? QuizmoRadius.lg : QuizmoRadius.md,
+        ),
+        side: BorderSide(color: scheme.outlineVariant, width: edge),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -414,13 +448,15 @@ ThemeData buildQuizmoTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         shape: control,
         foregroundColor: scheme.onSurface,
-        side: BorderSide(color: scheme.outline, width: 1.5),
+        side: BorderSide(
+          color: plain ? scheme.outlineVariant : scheme.outline,
+          width: edge,
+        ),
       ).copyWith(textStyle: labelWeight),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        shape: control,
-      ).copyWith(textStyle: labelWeight),
+      style: TextButton.styleFrom(shape: control)
+          .copyWith(textStyle: labelWeight),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -439,7 +475,7 @@ ThemeData buildQuizmoTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(QuizmoRadius.lg),
-        side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        side: BorderSide(color: scheme.outlineVariant, width: edge),
       ),
       titleTextStyle: text.headlineSmall,
     ),
@@ -509,6 +545,9 @@ class QuizmoBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = QuizmoColors.of(context);
+    if (!colors.decorated) {
+      return ColoredBox(color: scheme.surface, child: child);
+    }
     return RepaintBoundary(
       child: CustomPaint(
         painter: _BigTopPainter(
@@ -626,7 +665,10 @@ class MarqueeLights extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final lit = color ?? QuizmoColors.of(context).stageGlow;
+    final colors = QuizmoColors.of(context);
+    // Keeps its height, so nothing around it moves.
+    if (!colors.decorated) return SizedBox(height: bulb * 2);
+    final lit = color ?? colors.stageGlow;
     return ExcludeSemantics(
       child: SizedBox(
         height: bulb * 2,

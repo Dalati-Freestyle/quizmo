@@ -24,6 +24,7 @@ import 'quiz_editor_page.dart';
 import 'quiz_file_transfer.dart';
 import 'quiz_library_cubit.dart';
 import 'quiz_library_repository.dart';
+import '../../memes/meme_look.dart';
 
 /// Lets the host choose, edit, import, and export a locally stored quiz.
 class QuizLibraryPage extends StatelessWidget {
@@ -238,11 +239,13 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                 ),
                 _ => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => MemeDuplicateCheckPage(
-                      quizzes: state.quizzes,
-                      saveQuizzes: context
-                          .read<QuizLibraryCubit>()
-                          .saveVersions,
+                    builder: (_) => MemeLook(
+                      child: MemeDuplicateCheckPage(
+                        quizzes: state.quizzes,
+                        saveQuizzes: context
+                            .read<QuizLibraryCubit>()
+                            .saveVersions,
+                      ),
                     ),
                   ),
                 ),

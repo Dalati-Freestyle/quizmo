@@ -410,6 +410,19 @@ the release pipeline does this automatically.
 * Nothing animates without end (tests use `pumpAndSettle`, the TV runs unattended) and everything respects
   `QuizmoMotion.reduced`. Decoration is hidden from screen readers; colour is never the only signal.
 * Fonts are bundled (`assets/fonts/ui/`, Latin subset, OFL) so LAN guests get them from the host.
+* The Meme-Party is not the circus: the host picks a party style (`MemeStyle` in `MemeState.style`, set with
+  `SetMemeStyleEvent`; a host setting, not part of the quiz): sticker wall (standard), group chat, arcade, retro
+  desktop or the quiet gallery. A style is a theme plus a `MemeSkin` (`presentation/memes/meme_skin.dart`, one
+  file per style in `memes/skins/`, mapped in `memeSkinFor`): palette, backdrop, the frame of a meme, clock,
+  progress marks, how a meme arrives and the effects for a vote and a winner. `memeLookTheme` builds the theme
+  from the same component themes (`buildQuizmoTheme(scheme:, colors:, plain:)`) and sets
+  `QuizmoColors.decorated` to false, which keeps every painted circus block plain. `QuizDesignTheme(memeStyle:)`
+  applies it to the player page and the TV, the host dashboard and the meme views wrap themselves in
+  `MemeLook(style:)`, pushed library pages in the gallery; a quiz design still sets accent, background and font.
+  Meme views never ask for the style: they build from `MemeFrame`, `MemeClock`, `MemeHighlight`,
+  `MemeProgressDots`, `MemeBackdrop`, `MemeEntrance`, `MemeFx` and `MemeCountUp` (`meme_look.dart`). All motion
+  is one-shot (a controller that ends, started by a changed `trigger`) and is skipped with reduced motion. A new
+  style: a value in `MemeStyle`, a skin, a case in `memeSkinFor`, its name in both catalogs; only bundled fonts.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
 
