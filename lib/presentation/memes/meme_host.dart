@@ -16,6 +16,7 @@ import '../l10n/app_localizations.dart';
 import '../quizmaster/autopilot_panel.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
+import 'meme_render.dart';
 import 'meme_set_picker.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
@@ -218,6 +219,15 @@ class MemeHostPanel extends StatelessWidget {
           if (meme.phase == MemePhase.roundResult ||
               meme.phase == MemePhase.finished)
             MemeResultsList(results: meme.results, game: game),
+          if (meme.history.isNotEmpty &&
+              (meme.phase == MemePhase.roundResult ||
+                  meme.phase == MemePhase.finished)) ...[
+            const SizedBox(height: QuizmoSpace.md),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: MemeExportAllButton(game: game),
+            ),
+          ],
           const SizedBox(height: QuizmoSpace.md),
           Wrap(
             spacing: QuizmoSpace.sm,
@@ -597,12 +607,17 @@ class MemeResultsList extends StatelessWidget {
     required this.game,
     this.maxMemeHeight = 260,
     this.celebrate = false,
+    this.round,
     super.key,
   });
 
   final List<MemeResult> results;
   final GameState game;
   final double maxMemeHeight;
+
+  /// The round of [results] (file names of saved memes); the current one
+  /// when `null`.
+  final int? round;
 
   /// Puts the best meme on the show sign (the player's round result); the
   /// host's list stays calm.
@@ -684,6 +699,19 @@ class MemeResultsList extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
+                  ),
+                  IconButton(
+                    key: ValueKey('meme-save-${result.authorId}'),
+                    tooltip: context.tr('Als Bild speichern'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => saveMemeResult(
+                      context,
+                      result: result,
+                      game: game,
+                      round: round ?? meme?.round ?? 1,
+                      place: index + 1,
+                    ),
+                    icon: const Icon(Icons.download_outlined),
                   ),
                 ],
               ),

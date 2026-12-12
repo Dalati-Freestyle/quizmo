@@ -2379,5 +2379,13 @@
   "Von {0}, Runde {1}: {2} Textfelder": "Von {0}, Runde {1}: {2} Textfelder",
   "Verwerfen": "Verwerfen",
   "Vorlagen": "Vorlagen",
-  "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen."
+  "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.",
+  "Meme speichern": "Meme speichern",
+  "Meme gespeichert.": "Meme gespeichert.",
+  "Keine Memes zum Exportieren.": "Keine Memes zum Exportieren.",
+  "Alle Memes exportieren": "Alle Memes exportieren",
+  "{0} Memes exportiert.": "{0} Memes exportiert.",
+  "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).",
+  "Alle Memes exportieren (ZIP)": "Alle Memes exportieren (ZIP)",
+  "Als Bild speichern": "Als Bild speichern"
 }

@@ -273,6 +273,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   verdict) and survive a reset. The host reviews them in `MemeTemplateReviewPage` (button in `MemeHostSettings`,
   filters all / rated bad / suggestions); applying (`ApplyMemeBoxesEvent`, between rounds only) changes the library
   and the running game. `MemeResult.boxes` keeps the boxes a meme was rated with, so later changes never move texts.
+* Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
+  (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
+  library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs

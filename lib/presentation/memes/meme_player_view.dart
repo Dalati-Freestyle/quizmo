@@ -19,6 +19,7 @@ import '../player/player_session_cubit.dart';
 import 'meme_host.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
+import 'meme_render.dart';
 import 'meme_view.dart';
 
 /// The Meme-Party view of the joined player in [state].
@@ -1030,6 +1031,11 @@ class _Finished extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ScoreboardView(game: game, highlightPlayerId: state.playerId),
+        const SizedBox(height: QuizmoSpace.lg),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: MemeExportAllButton(game: game),
+        ),
         const SizedBox(height: QuizmoSpace.xl),
         for (final (index, round) in game.meme!.history.indexed) ...[
           Text(
@@ -1037,7 +1043,7 @@ class _Finished extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: QuizmoSpace.sm),
-          MemeResultsList(results: round, game: game),
+          MemeResultsList(results: round, game: game, round: index + 1),
           const SizedBox(height: QuizmoSpace.xl),
         ],
       ],

@@ -2379,5 +2379,13 @@
   "Von {0}, Runde {1}: {2} Textfelder": "By {0}, round {1}: {2} text boxes",
   "Verwerfen": "Discard",
   "Vorlagen": "Templates",
-  "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "While captioning, players rate their template and can propose their own text boxes."
+  "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "While captioning, players rate their template and can propose their own text boxes.",
+  "Meme speichern": "Save meme",
+  "Meme gespeichert.": "Meme saved.",
+  "Keine Memes zum Exportieren.": "No memes to export.",
+  "Alle Memes exportieren": "Export all memes",
+  "{0} Memes exportiert.": "{0} memes exported.",
+  "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} memes exported, {1} missing (template not on this device).",
+  "Alle Memes exportieren (ZIP)": "Export all memes (ZIP)",
+  "Als Bild speichern": "Save as picture"
 }

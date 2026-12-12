@@ -64,12 +64,26 @@ Future<bool> saveMemeZip(
   String fileName,
   Uint8List bytes, {
   required String dialogTitle,
+}) => saveMemeFile(
+  fileName,
+  bytes,
+  mimeType: 'application/zip',
+  dialogTitle: dialogTitle,
+);
+
+/// Saves or downloads [bytes] of [mimeType] as [fileName]; `false` on
+/// cancel.
+Future<bool> saveMemeFile(
+  String fileName,
+  Uint8List bytes, {
+  required String mimeType,
+  required String dialogTitle,
 }) async {
   final saved = await FilePicker.saveFile(
     dialogTitle: dialogTitle,
     fileName: fileName,
     bytes: bytes,
-    mimeType: 'application/zip',
+    mimeType: mimeType,
   );
   return saved != null;
 }
