@@ -47,6 +47,15 @@ void main() {
       () => MemeTextBox.fromJson({...box.toJson(), 'style': 'comic'}),
       throwsA(isA<JsonContractException>()),
     );
+    // The font: Roboto unless chosen, written only when chosen.
+    expect(box.font, MemeFont.roboto);
+    expect(box.toJson().containsKey('font'), isFalse);
+    final impact = box.copyWith(font: MemeFont.impact);
+    expect(MemeTextBox.fromJson(impact.toJson()).font, MemeFont.impact);
+    expect(
+      () => MemeTextBox.fromJson({...box.toJson(), 'font': 'papyrus'}),
+      throwsA(isA<JsonContractException>()),
+    );
     final moved = box.movedBy(0.8, -1);
     expect(moved.right, 1);
     expect(moved.top, 0);

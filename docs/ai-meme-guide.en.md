@@ -53,6 +53,7 @@ A text box:
 | `hint` | recommended | Short hint for the players what belongs here (at most 80 characters), e.g. `"What Drake rejects"`. |
 | `style` | no | `outline` (white letters with black outline, default, for photos), `plainDark` (black letters, for white areas), `plainLight` (white letters without outline, for dark areas). |
 | `whiteBackground` | no | `true` puts a white box behind the text, with black letters. Good when the text sits on a busy part of the picture. |
+| `font` | no | `roboto` (default, the same on every device), `impact` (classic meme font), `arial` or `serif`. Browsers lack system fonts and show Roboto. Leave it out when in doubt. |
 | `align` | no | `left`, `center` (default) or `right`. |
 | `rotation` | no | Rotation in degrees (−45 to 45), only for slanted signs and the like. |
 | `defaultText` | no | Text shown when somebody leaves the box empty (at most 200 characters). |

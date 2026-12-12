@@ -7,14 +7,53 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_library_access.dart';
 
-/// Families of the classic meme font; devices without them use a bold
-/// standard font.
-const memeFontFamilies = ['Impact', 'Anton', 'Arial Black', 'Arial'];
+/// Family name of the bundled Roboto Bold (Apache 2.0, the protocol font).
+const memeRobotoFamily = 'QuizmoMemeRoboto';
+
+Future<void>? _memeFonts;
+
+/// Loads the bundled meme font once; afterwards every fitted size is
+/// measured again with it.
+Future<void> ensureMemeFonts() => _memeFonts ??= () async {
+  try {
+    final loader = FontLoader(memeRobotoFamily)
+      ..addFont(rootBundle.load('assets/fonts/protocol/Roboto-Bold.ttf'));
+    await loader.load();
+  } on Object {
+    // Without the asset the platform's default font is used.
+  }
+  _fitCache.clear();
+}();
+
+/// The text style of [font]. Every family falls back to the bundled Roboto,
+/// so a device without a system font still shows a clear, bold text.
+/// Impact and Arial Black are heavy already: asking for an even bolder
+/// weight would make the platform thicken them artificially and fill the
+/// letters ("e" turning into blobs).
+TextStyle memeTextStyle(MemeFont font) {
+  final (families, weight) = switch (font) {
+    MemeFont.roboto => (const [memeRobotoFamily], FontWeight.w700),
+    MemeFont.impact => (const ['Impact', 'Anton'], FontWeight.w400),
+    MemeFont.arial => (
+      const ['Arial Black', 'Arial', 'Helvetica'],
+      FontWeight.w400,
+    ),
+    MemeFont.serif => (const ['Georgia', 'Times New Roman'], FontWeight.w700),
+  };
+  return TextStyle(
+    fontFamily: families.first,
+    fontFamilyFallback: [...families.skip(1), memeRobotoFamily],
+    fontWeight: weight,
+    height: 1.05,
+    letterSpacing: 0,
+  );
+}
 
 /// Inner padding of a text box as a share of the shorter picture side.
 const memeBoxPadding = 0.012;
@@ -162,7 +201,12 @@ class MemeView extends StatelessWidget {
   final String? semanticLabel;
 
   @override
-  Widget build(BuildContext context) => MemePictureBytes(
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: ensureMemeFonts(),
+    builder: (context, _) => _meme(context),
+  );
+
+  Widget _meme(BuildContext context) => MemePictureBytes(
     imageId: imageId,
     template: template,
     builder: (context, image) {
@@ -286,13 +330,7 @@ class _BoxText extends StatelessWidget {
       (rect.height - 2 * padding).clamp(1, double.infinity),
     );
     final shown = hint ?? text;
-    final base = TextStyle(
-      fontFamily: memeFontFamilies.first,
-      fontFamilyFallback: memeFontFamilies.skip(1).toList(),
-      fontWeight: FontWeight.w900,
-      height: 1.05,
-      letterSpacing: 0,
-    );
+    final base = memeTextStyle(box.font);
     final fontSize = fitMemeFontSize(shown, inner, style: base);
     final style = base.copyWith(fontSize: fontSize);
     final align = switch (box.align) {
@@ -349,4 +387,43 @@ class _BoxText extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Chips to choose the font of a text box, each label in its own font.
+class MemeFontChips extends StatelessWidget {
+  /// Creates the chips.
+  const MemeFontChips({
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final MemeFont selected;
+  final ValueChanged<MemeFont> onSelected;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: ensureMemeFonts(),
+    builder: (context, _) => Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final (font, label) in [
+          (MemeFont.roboto, 'Roboto (überall gleich)'),
+          (MemeFont.impact, 'Impact'),
+          (MemeFont.arial, 'Arial'),
+          (MemeFont.serif, 'Serif'),
+        ])
+          ChoiceChip(
+            key: ValueKey('meme-font-${font.name}'),
+            selected: font == selected,
+            onSelected: (_) => onSelected(font),
+            label: Text(
+              context.tr(label),
+              style: memeTextStyle(font).copyWith(height: 1.2),
+            ),
+          ),
+      ],
+    ),
+  );
 }

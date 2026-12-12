@@ -423,6 +423,10 @@ class _ExtraEditor extends StatelessWidget {
                 labelText: context.tr('Eigener Text {0}', [index + 1]),
               ),
             ),
+            MemeFontChips(
+              selected: box.font,
+              onSelected: (font) => onChanged(box.copyWith(font: font)),
+            ),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [

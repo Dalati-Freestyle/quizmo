@@ -31,6 +31,28 @@ enum MemeTextStyle {
       values.where((style) => style.name == name).firstOrNull;
 }
 
+/// The font of a text box. Only fonts without licence trouble: Roboto ships
+/// with Quizmo (Apache 2.0, the same file as the protocol PDF) and looks the
+/// same on every device; the others are system fonts Quizmo only asks for
+/// (browsers and devices without them show Roboto).
+enum MemeFont {
+  /// Roboto Bold, bundled: the same on every device (default).
+  roboto,
+
+  /// Impact, the classic meme font, where the system has it.
+  impact,
+
+  /// Arial / Helvetica, where the system has it.
+  arial,
+
+  /// A serif system font (Georgia, Times).
+  serif;
+
+  /// The font named [name], or `null`.
+  static MemeFont? byName(String name) =>
+      values.where((font) => font.name == name).firstOrNull;
+}
+
 /// Horizontal alignment of the text in its box.
 enum MemeTextAlign {
   left,
@@ -57,6 +79,7 @@ final class MemeTextBox extends Equatable {
     this.hint = '',
     this.defaultText = '',
     this.whiteBackground = false,
+    this.font = MemeFont.roboto,
   });
 
   /// Restores a box from [json].
@@ -84,6 +107,12 @@ final class MemeTextBox extends Equatable {
       hint: json.readStringOrNull('hint') ?? '',
       defaultText: json.readStringOrNull('defaultText') ?? '',
       whiteBackground: json.readBool('whiteBackground', orElse: false),
+      font: switch (json.readStringOrNull('font')) {
+        null => MemeFont.roboto,
+        final name =>
+          MemeFont.byName(name) ??
+              (throw JsonContractException('Unbekannte Meme-Schrift "$name".')),
+      },
     );
     final errors = box.validationErrors;
     if (errors.isNotEmpty) throw JsonContractException(errors.join(' '));
@@ -116,6 +145,9 @@ final class MemeTextBox extends Equatable {
   /// Draws the text on a white box (players' extra texts).
   final bool whiteBackground;
 
+  /// The font of the text.
+  final MemeFont font;
+
   /// Width as a share of the picture width.
   double get width => right - left;
 
@@ -145,6 +177,7 @@ final class MemeTextBox extends Equatable {
     String? hint,
     String? defaultText,
     bool? whiteBackground,
+    MemeFont? font,
   }) => MemeTextBox(
     left: left ?? this.left,
     top: top ?? this.top,
@@ -156,6 +189,7 @@ final class MemeTextBox extends Equatable {
     hint: hint ?? this.hint,
     defaultText: defaultText ?? this.defaultText,
     whiteBackground: whiteBackground ?? this.whiteBackground,
+    font: font ?? this.font,
   );
 
   /// The box moved by ([dx], [dy]) and kept inside the picture.
@@ -177,6 +211,7 @@ final class MemeTextBox extends Equatable {
     if (hint.isNotEmpty) 'hint': hint,
     if (defaultText.isNotEmpty) 'defaultText': defaultText,
     if (whiteBackground) 'whiteBackground': true,
+    if (font != MemeFont.roboto) 'font': font.name,
   };
 
   static double _round(double value) => (value * 10000).roundToDouble() / 10000;
@@ -193,6 +228,7 @@ final class MemeTextBox extends Equatable {
     hint,
     defaultText,
     whiteBackground,
+    font,
   ];
 }
 

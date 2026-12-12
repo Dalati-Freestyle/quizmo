@@ -79,15 +79,23 @@ void main() {
     expect(box.height, closeTo(0.3, 0.03));
   });
 
-  testWidgets('a box can get a white background', (tester) async {
+  testWidgets('a box can get a white background and another font', (
+    tester,
+  ) async {
     final result = await edit(tester, () async {
       await tester.tap(find.text('Text box 1'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('meme-box-white')));
       await tester.tap(find.byKey(const ValueKey('meme-box-white')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('meme-font-impact')),
+      );
+      await tester.tap(find.byKey(const ValueKey('meme-font-impact')));
+      await tester.pumpAndSettle();
     });
     expect(result!.boxes.single.whiteBackground, isTrue);
+    expect(result.boxes.single.font, MemeFont.impact);
     expect(result.boxes.single.style, MemeTextStyle.plainDark);
   });
 }

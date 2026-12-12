@@ -54,6 +54,7 @@ Ein Textfeld:
 | `hint` | empfohlen | Kurzer Hinweis für die Spielenden, was hierher gehört (höchstens 80 Zeichen), z. B. `"Was Drake ablehnt"`. |
 | `style` | nein | `outline` (weiße Schrift mit schwarzem Rand, Standard, für Fotos), `plainDark` (schwarze Schrift, für weiße Flächen), `plainLight` (weiße Schrift ohne Rand, für dunkle Flächen). |
 | `whiteBackground` | nein | `true` legt einen weißen Kasten hinter den Text, mit schwarzer Schrift. Gut, wenn der Text über einem unruhigen Bildteil steht. |
+| `font` | nein | `roboto` (Standard, auf allen Geräten gleich), `impact` (klassische Meme-Schrift), `arial` oder `serif`. Systemschriften fehlen im Browser; dort erscheint Roboto. Im Zweifel weglassen. |
 | `align` | nein | `left`, `center` (Standard) oder `right`. |
 | `rotation` | nein | Drehung in Grad (−45 bis 45), nur für schräge Schilder o. Ä. |
 | `defaultText` | nein | Text, der erscheint, wenn jemand das Feld leer lässt (höchstens 200 Zeichen). |

@@ -552,6 +552,19 @@ class _BoxFields extends StatelessWidget {
               onChanged(box.copyWith(style: value.single)),
         ),
         const SizedBox(height: 8),
+        Text(context.tr('Schrift')),
+        const SizedBox(height: 4),
+        MemeFontChips(
+          selected: box.font,
+          onSelected: (font) => onChanged(box.copyWith(font: font)),
+        ),
+        Text(
+          context.tr(
+            'Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto.',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
         // Text on a white box, e.g. over a busy part of the picture.
         SwitchListTile(
           key: const ValueKey('meme-box-white'),

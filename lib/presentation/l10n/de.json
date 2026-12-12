@@ -2337,5 +2337,9 @@
   "Textfelder für {0} Bilder übernommen.": "Textfelder für {0} Bilder übernommen.",
   "Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}": "Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}",
   "Die Datei enthält keine Quizmo-Textfelder (quizmo-meme-boxes).": "Die Datei enthält keine Quizmo-Textfelder (quizmo-meme-boxes).",
-  "Die Datei braucht eine \"version\".": "Die Datei braucht eine \"version\"."
+  "Die Datei braucht eine \"version\".": "Die Datei braucht eine \"version\".",
+  "Roboto (überall gleich)": "Roboto (überall gleich)",
+  "Impact": "Impact",
+  "Arial": "Arial",
+  "Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto.": "Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto."
 }
