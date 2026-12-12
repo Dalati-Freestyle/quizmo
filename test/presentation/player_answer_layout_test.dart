@@ -228,7 +228,8 @@ void main() {
     final fieldRect = tester.getRect(find.byType(TextField));
     final buttonRect = tester.getRect(find.byType(FilledButton));
     final solutionRect = tester.getRect(find.byType(RevealedSolution));
-    expect(promptRect.top - buttonRect.bottom, greaterThanOrEqualTo(16));
+    // The prompt leads the page, the answer controls follow below it.
+    expect(fieldRect.top - promptRect.bottom, greaterThanOrEqualTo(12));
     expect(buttonRect.top - fieldRect.bottom, greaterThanOrEqualTo(12));
     expect(solutionRect.top - buttonRect.bottom, greaterThanOrEqualTo(16));
     expect(tester.takeException(), isNull);

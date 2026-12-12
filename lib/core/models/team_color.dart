@@ -6,14 +6,18 @@ library;
 /// Quiz files (schema 9 and newer) store a team colour by [name], so nobody
 /// has to pick colours with cryptic hexadecimal codes. The same colours are
 /// offered for the sections of the admin view.
+///
+/// Every colour reaches 3:1 as a mark (dot, bar, border) on the dark surfaces
+/// and on the light page; text on a team colour picks black or white by
+/// luminance. Orange and ochre were darkened for the light page.
 enum TeamColor {
   blue(0xFF3F6FD8, 'Blau'),
   teal(0xFF1E9E8F, 'Türkis'),
-  orange(0xFFD9822B, 'Orange'),
+  orange(0xFFC9741C, 'Orange'),
   purple(0xFF8E5BD6, 'Lila'),
   green(0xFF2E9E4F, 'Grün'),
   pink(0xFFD64F7A, 'Pink'),
-  ochre(0xFFB59A12, 'Ocker'),
+  ochre(0xFFA38A0C, 'Ocker'),
   cyan(0xFF0B8FC4, 'Cyan'),
   red(0xFFC0392B, 'Rot'),
   olive(0xFF6D7F1A, 'Oliv'),

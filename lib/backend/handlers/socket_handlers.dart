@@ -13,6 +13,7 @@ import 'package:shelf/shelf.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/engine/guest_wifi_cubit.dart';
+import '../../core/engine/meme_action_events.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/engine/session_access.dart';
 import '../../core/data/game_protocol_builder.dart';
@@ -676,6 +677,10 @@ class SocketHub {
           'Team ${team.id} renamed by participant ${player.id}.',
         );
 
+      case MemeMessage(:final action):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(memeEventOf(playerId, action));
       case VoteMessage(:final entryId):
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;

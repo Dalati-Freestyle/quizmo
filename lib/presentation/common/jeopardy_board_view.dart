@@ -10,6 +10,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 import '../../core/models/models.dart';
 
@@ -23,7 +24,7 @@ final class JeopardyBoardStyle {
     required this.gap,
     this.cellHeight,
     this.minColumnWidth = 0,
-    this.radius = 10,
+    this.radius = QuizmoRadius.sm,
     this.minScale = 0.6,
   });
 
@@ -43,7 +44,7 @@ final class JeopardyBoardStyle {
     pointsFontSize: 56,
     headerHeight: 104,
     gap: 12,
-    radius: 20,
+    radius: QuizmoRadius.lg,
   );
 
   /// Font size of the category names.
@@ -178,8 +179,9 @@ class JeopardyBoardView extends StatelessWidget {
             child: Container(
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 6),
+              // Headers name the columns; the cells below carry the colour.
               decoration: BoxDecoration(
-                color: scheme.primary,
+                color: scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(style.radius),
               ),
               child: Text(
@@ -189,8 +191,9 @@ class JeopardyBoardView extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontSize: style.headerFontSize,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.onPrimary,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                  color: scheme.onSurface,
                 ),
               ),
             ),
@@ -219,8 +222,10 @@ class JeopardyBoardView extends StatelessWidget {
     if (id == null) {
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
           borderRadius: shape,
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
         ),
       );
     }
@@ -233,7 +238,7 @@ class JeopardyBoardView extends StatelessWidget {
       '$points',
       style: theme.textTheme.headlineSmall?.copyWith(
         fontSize: style.pointsFontSize,
-        fontWeight: FontWeight.w800,
+        height: 1.1,
         decoration: completed ? TextDecoration.lineThrough : null,
         color: completed
             ? scheme.outline
@@ -248,7 +253,7 @@ class JeopardyBoardView extends StatelessWidget {
 
     return Material(
       color: completed
-          ? scheme.surfaceContainerHighest
+          ? scheme.surfaceContainer
           : isHighlighted
           ? scheme.tertiaryContainer
           : isPending
@@ -279,7 +284,7 @@ class JeopardyBoardView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: style == JeopardyBoardStyle.tv ? 22 : 11,
-                      color: scheme.outline,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
               ],

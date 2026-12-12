@@ -56,6 +56,7 @@ final class MediaAsset extends Equatable {
       'png' => 'image/png',
       'jpg' || 'jpeg' => 'image/jpeg',
       'webp' => 'image/webp',
+      'gif' => 'image/gif',
       'svg' => 'image/svg+xml',
       'mp3' => 'audio/mpeg',
       'wav' => 'audio/wav',
@@ -94,6 +95,7 @@ final class MediaAsset extends Equatable {
           'image/png',
           'image/jpeg',
           'image/webp',
+          'image/gif',
           'image/svg+xml',
           'audio/mpeg',
           'audio/wav',
@@ -117,6 +119,7 @@ final class MediaAsset extends Equatable {
       'image/png' => starts([137, 80, 78, 71, 13, 10, 26, 10]),
       'image/jpeg' => starts([255, 216, 255]),
       'image/webp' => chunk(0, 4) == 'RIFF' && chunk(8, 12) == 'WEBP',
+      'image/gif' => chunk(0, 6) == 'GIF87a' || chunk(0, 6) == 'GIF89a',
       'audio/wav' => chunk(0, 4) == 'RIFF' && chunk(8, 12) == 'WAVE',
       'audio/ogg' => chunk(0, 4) == 'OggS',
       'audio/mpeg' =>

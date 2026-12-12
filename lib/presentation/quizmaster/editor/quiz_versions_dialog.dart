@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/data/quiz_history.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 
 class QuizVersionsDialog extends StatelessWidget {
@@ -40,15 +41,27 @@ class QuizVersionsDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final newestFirst = versions.reversed.toList();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AlertDialog(
       title: Text(context.tr('Versionsverlauf')),
       content: SizedBox(
         width: 520,
         child: newestFirst.isEmpty
-            ? Text(
-                context.tr(
-                  'Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).',
-                ),
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.history, color: scheme.outline),
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                        'Noch keine Versionen. Jedes Speichern legt eine an (die letzten 20 bleiben).',
+                      ),
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ],
               )
             : ListView(
                 shrinkWrap: true,
@@ -60,10 +73,32 @@ class QuizVersionsDialog extends StatelessWidget {
                       title: Text(
                         '${MaterialLocalizations.of(context).formatFullDate(version.at.toLocal())} '
                         '${TimeOfDay.fromDateTime(version.at.toLocal()).format(context)}',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                       subtitle: Text(_summary(context, version.changes)),
                       trailing: index == 0
-                          ? Text(context.tr('aktuell'))
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(
+                                  QuizmoRadius.pill,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: QuizmoSpace.md,
+                                  vertical: QuizmoSpace.xs,
+                                ),
+                                child: Text(
+                                  context.tr('aktuell'),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                                ),
+                              ),
+                            )
                           : TextButton(
                               onPressed: () =>
                                   Navigator.of(context).pop(version),

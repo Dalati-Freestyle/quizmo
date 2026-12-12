@@ -12,6 +12,8 @@ import '../../../core/engine/answer_evaluation.dart';
 import '../../../core/models/models.dart';
 import '../../../core/net/place_search.dart';
 import '../../common/location_map.dart';
+import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 
 class LocationQuestionFields extends StatefulWidget {
@@ -141,233 +143,251 @@ class _LocationQuestionFieldsState extends State<LocationQuestionFields> {
       240.0,
       420.0,
     );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(context.tr('Zielort'), style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('place-search'),
-                    controller: _query,
-                    decoration: InputDecoration(
-                      labelText: context.tr('Ort suchen (z. B. Eiffelturm)'),
-                    ),
-                    onSubmitted: (_) => _find(),
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.45,
+    );
+    return PanelCard(
+      title: context.tr('Zielort'),
+      icon: Icons.place_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('place-search'),
+                  controller: _query,
+                  decoration: InputDecoration(
+                    labelText: context.tr('Ort suchen (z. B. Eiffelturm)'),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
-                  key: const ValueKey('place-search-button'),
-                  onPressed: _searching ? null : _find,
-                  icon: const Icon(Icons.search),
-                  label: Text(context.tr('Suchen')),
-                ),
-              ],
-            ),
-            if (_searching) const LinearProgressIndicator(),
-            if (_searchError case final error?)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  context.tr(error),
-                  style: TextStyle(color: theme.colorScheme.error),
+                  onSubmitted: (_) => _find(),
                 ),
               ),
-            if (_hits case final hits? when hits.isNotEmpty) ...[
-              for (final hit in hits)
-                ListTile(
-                  key: ValueKey('place-hit-${hits.indexOf(hit)}'),
-                  dense: true,
-                  leading: const Icon(Icons.place_outlined),
-                  title: Text(hit.name),
-                  subtitle: Text(hit.description),
-                  onTap: () {
-                    _setTarget(
-                      GeoPoint(hit.latitude, hit.longitude),
-                      label: hit.name,
-                      move: true,
-                    );
-                    setState(() => _hits = null);
-                  },
-                ),
-              Text(
-                NominatimPlaceSearch.attribution,
-                style: theme.textTheme.labelSmall,
+              const SizedBox(width: QuizmoSpace.sm),
+              FilledButton.tonalIcon(
+                key: const ValueKey('place-search-button'),
+                // The theme stretches filled buttons; this one stands
+                // next to its field.
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: _searching ? null : _find,
+                icon: const Icon(Icons.search),
+                label: Text(context.tr('Suchen')),
               ),
             ],
-            const SizedBox(height: 12),
-            SizedBox(
-              height: mapHeight,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: LocationMap(
-                  controller: _map,
-                  center: _target ?? _startCenter,
-                  zoom: _target == null ? _startZoom : 10,
-                  pins: [
-                    if (_target case final target?)
-                      LocationPin(
-                        point: target,
-                        color: Colors.red.shade700,
-                        isTarget: true,
-                      ),
-                  ],
-                  onTap: (point) => _setTarget(point),
-                ),
+          ),
+          if (_searching) const LinearProgressIndicator(),
+          if (_searchError case final error?)
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 18,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      context.tr(error),
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                ],
               ),
             ),
-            Text(
-              context.tr(
-                'Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.',
+          if (_hits case final hits? when hits.isNotEmpty) ...[
+            for (final hit in hits)
+              ListTile(
+                key: ValueKey('place-hit-${hits.indexOf(hit)}'),
+                dense: true,
+                leading: const Icon(Icons.place_outlined),
+                title: Text(hit.name),
+                subtitle: Text(hit.description),
+                onTap: () {
+                  _setTarget(
+                    GeoPoint(hit.latitude, hit.longitude),
+                    label: hit.name,
+                    move: true,
+                  );
+                  setState(() => _hits = null);
+                },
               ),
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const ValueKey('target-latitude'),
-                    controller: _latitude,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: context.tr('Breitengrad'),
-                    ),
-                    onChanged: (_) => _typedCoordinates(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const ValueKey('target-longitude'),
-                    controller: _longitude,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: context.tr('Längengrad'),
-                    ),
-                    onChanged: (_) => _typedCoordinates(),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              key: const ValueKey('target-label'),
-              initialValue: _label,
-              decoration: InputDecoration(
-                labelText: context.tr(
-                  'Name des Orts (optional, Teil der Lösung)',
-                ),
-              ),
-              onChanged: (value) {
-                _label = value;
-                _changed();
-              },
-            ),
-            const SizedBox(height: 20),
             Text(
-              context.tr('Punkte nach Entfernung'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const ValueKey('full-points-km'),
-                    controller: _full,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: context.tr('Volle Punkte bis (km)'),
-                    ),
-                    validator: (value) => _number(value, positive: true),
-                    onChanged: (_) => _changed(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const ValueKey('zero-points-km'),
-                    controller: _zero,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: context.tr('Keine Punkte ab (km)'),
-                    ),
-                    validator: (value) => _number(value, positive: true),
-                    onChanged: (_) => _changed(),
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              context.tr(
-                'Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.',
-              ),
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              context.tr('Startausschnitt der Spieler'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _startZoom <= 2
-                  ? context.tr('Weltkarte (verrät nichts)')
-                  : context.tr('Mitte {0}, Zoom {1}', [
-                      _startCenter.label,
-                      _startZoom.toStringAsFixed(1),
-                    ]),
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  onPressed: () {
-                    final camera = _map.camera;
-                    setState(() {
-                      _startCenter = GeoPoint(
-                        camera.center.latitude,
-                        camera.center.longitude,
-                      );
-                      _startZoom = camera.zoom.clamp(1, 18);
-                    });
-                    _changed();
-                  },
-                  icon: const Icon(Icons.crop_free),
-                  label: Text(
-                    context.tr('Aktuellen Kartenausschnitt übernehmen'),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _startCenter = const GeoPoint(20, 0);
-                      _startZoom = 1.5;
-                    });
-                    _changed();
-                  },
-                  icon: const Icon(Icons.public),
-                  label: Text(context.tr('Weltkarte')),
-                ),
-              ],
+              NominatimPlaceSearch.attribution,
+              style: theme.textTheme.labelSmall,
             ),
           ],
-        ),
+          const SizedBox(height: QuizmoSpace.md),
+          SizedBox(
+            height: mapHeight,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(QuizmoRadius.md),
+              child: LocationMap(
+                controller: _map,
+                center: _target ?? _startCenter,
+                zoom: _target == null ? _startZoom : 10,
+                pins: [
+                  if (_target case final target?)
+                    LocationPin(
+                      point: target,
+                      color: Colors.red.shade700,
+                      isTarget: true,
+                    ),
+                ],
+                onTap: (point) => _setTarget(point),
+              ),
+            ),
+          ),
+          Text(
+            context.tr(
+              'Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.',
+            ),
+            style: quiet,
+          ),
+          const SizedBox(height: QuizmoSpace.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const ValueKey('target-latitude'),
+                  controller: _latitude,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Breitengrad'),
+                  ),
+                  onChanged: (_) => _typedCoordinates(),
+                ),
+              ),
+              const SizedBox(width: QuizmoSpace.md),
+              Expanded(
+                child: TextFormField(
+                  key: const ValueKey('target-longitude'),
+                  controller: _longitude,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Längengrad'),
+                  ),
+                  onChanged: (_) => _typedCoordinates(),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          TextFormField(
+            key: const ValueKey('target-label'),
+            initialValue: _label,
+            decoration: InputDecoration(
+              labelText: context.tr(
+                'Name des Orts (optional, Teil der Lösung)',
+              ),
+            ),
+            onChanged: (value) {
+              _label = value;
+              _changed();
+            },
+          ),
+          const SizedBox(height: QuizmoSpace.xl),
+          Text(
+            context.tr('Punkte nach Entfernung'),
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const ValueKey('full-points-km'),
+                  controller: _full,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: context.tr('Volle Punkte bis (km)'),
+                  ),
+                  validator: (value) => _number(value, positive: true),
+                  onChanged: (_) => _changed(),
+                ),
+              ),
+              const SizedBox(width: QuizmoSpace.md),
+              Expanded(
+                child: TextFormField(
+                  key: const ValueKey('zero-points-km'),
+                  controller: _zero,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: context.tr('Keine Punkte ab (km)'),
+                  ),
+                  validator: (value) => _number(value, positive: true),
+                  onChanged: (_) => _changed(),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            context.tr(
+              'Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.',
+            ),
+            style: quiet,
+          ),
+          const SizedBox(height: QuizmoSpace.xl),
+          Text(
+            context.tr('Startausschnitt der Spieler'),
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: QuizmoSpace.xs),
+          Text(
+            _startZoom <= 2
+                ? context.tr('Weltkarte (verrät nichts)')
+                : context.tr('Mitte {0}, Zoom {1}', [
+                    _startCenter.label,
+                    _startZoom.toStringAsFixed(1),
+                  ]),
+            style: quiet,
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: () {
+                  final camera = _map.camera;
+                  setState(() {
+                    _startCenter = GeoPoint(
+                      camera.center.latitude,
+                      camera.center.longitude,
+                    );
+                    _startZoom = camera.zoom.clamp(1, 18);
+                  });
+                  _changed();
+                },
+                icon: const Icon(Icons.crop_free),
+                label: Text(
+                  context.tr('Aktuellen Kartenausschnitt übernehmen'),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _startCenter = const GeoPoint(20, 0);
+                    _startZoom = 1.5;
+                  });
+                  _changed();
+                },
+                icon: const Icon(Icons.public),
+                label: Text(context.tr('Weltkarte')),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

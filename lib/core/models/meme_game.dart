@@ -1,0 +1,870 @@
+/// Live bookkeeping of a Meme-Party (#116): assignments, captions, ratings
+/// and results. Pictures never travel: only template ids, text boxes and
+/// texts, every device renders from its own meme library.
+library;
+
+import 'package:equatable/equatable.dart';
+
+import 'json.dart';
+import 'meme.dart';
+import 'quiz_format.dart';
+
+/// The id the points of Meme-Party round [round] are booked under (there is
+/// no question to name).
+String memeRoundScoreId(int round) => 'meme-round-$round';
+
+/// The round of a [memeRoundScoreId], `null` for any other id.
+int? memeRoundOfScoreId(String id) =>
+    switch (RegExp(r'^meme-round-([1-9][0-9]*)$').firstMatch(id)) {
+      final match? => int.parse(match.group(1)!),
+      null => null,
+    };
+
+/// Phases of a Meme-Party round.
+enum MemePhase {
+  /// Before the first round.
+  lobby,
+
+  /// Players caption their template.
+  writing,
+
+  /// The memes are shown one by one and rated.
+  voting,
+
+  /// Authors, ratings and points of the round.
+  roundResult,
+
+  /// All rounds played.
+  finished;
+
+  static MemePhase _byName(String name) => values.firstWhere(
+    (phase) => phase.name == name,
+    orElse: () => throw JsonContractException('Unbekannte Meme-Phase "$name".'),
+  );
+}
+
+/// A rating of a meme.
+enum MemeVote {
+  like,
+  neutral,
+  dislike;
+
+  static MemeVote byName(String name) => values.firstWhere(
+    (vote) => vote.name == name,
+    orElse: () => throw JsonContractException('Unbekannte Bewertung "$name".'),
+  );
+}
+
+/// What a player thinks of a template while captioning it.
+enum MemeTemplateVerdict {
+  good,
+  bad;
+
+  static MemeTemplateVerdict byName(String name) => values.firstWhere(
+    (verdict) => verdict.name == name,
+    orElse: () =>
+        throw JsonContractException('Unbekannte Vorlagen-Bewertung "$name".'),
+  );
+}
+
+/// Text boxes a player proposes for a template: its boxes plus the player's
+/// own extra boxes, as the meme was handed in (texts are not part of it).
+final class MemeBoxSuggestion extends Equatable {
+  /// Creates a suggestion.
+  const MemeBoxSuggestion({
+    required this.imageId,
+    required this.playerId,
+    required this.round,
+    required this.boxes,
+  });
+
+  /// Restores a suggestion from [json].
+  factory MemeBoxSuggestion.fromJson(JsonMap json) => MemeBoxSuggestion(
+    imageId: json.readString('imageId'),
+    playerId: json.readString('playerId'),
+    round: json.readInt('round'),
+    boxes: json.readList('boxes', MemeTextBox.fromJson),
+  );
+
+  /// The boxes of [template] and the [extras] of a handed in meme, at most
+  /// the eight boxes a template may have; `null` without extras.
+  static List<MemeTextBox>? boxesOf(
+    MemeImage template,
+    List<MemeExtraText> extras,
+  ) => extras.isEmpty
+      ? null
+      : [
+          ...template.effectiveBoxes,
+          for (final extra in extras) extra.box,
+        ].take(memeMaxBoxes).toList();
+
+  final String imageId;
+
+  /// Who proposed it (host only).
+  final String playerId;
+
+  /// The round it was handed in.
+  final int round;
+
+  final List<MemeTextBox> boxes;
+
+  /// Serializes the suggestion.
+  JsonMap toJson() => {
+    'imageId': imageId,
+    'playerId': playerId,
+    'round': round,
+    'boxes': [for (final box in boxes) box.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [imageId, playerId, round, boxes];
+}
+
+/// Points of the ratings, set by the host (not part of the quiz).
+final class MemeScoring extends Equatable {
+  /// Creates the rule.
+  const MemeScoring({
+    this.like = 2,
+    this.neutral = 1,
+    this.dislike = 0,
+    this.multiplier = 1,
+    this.buddyMalusPercent = 25,
+  });
+
+  /// Restores the rule from [json].
+  factory MemeScoring.fromJson(JsonMap json) => MemeScoring(
+    like: json.readInt('like'),
+    neutral: json.readInt('neutral'),
+    dislike: json.readInt('dislike'),
+    multiplier: readFiniteDouble(json, 'multiplier'),
+    buddyMalusPercent: json.readInt('buddyMalusPercent'),
+  );
+
+  /// Points per like; a Meme Buddy counts twice.
+  final int like;
+
+  /// Points per neutral rating.
+  final int neutral;
+
+  /// Points per dislike (may be negative).
+  final int dislike;
+
+  /// Points × (1 + multiplier × approval share).
+  final double multiplier;
+
+  /// Share of the round points lost without giving a Meme Buddy (0–100).
+  final int buddyMalusPercent;
+
+  /// Problems of the rule; empty when it is valid.
+  List<String> get validationErrors => [
+    for (final value in [like, neutral, dislike])
+      if (value.abs() > 1000) 'Punkte pro Bewertung: −1000 bis 1000.',
+    if (!multiplier.isFinite || multiplier < 0 || multiplier > 100)
+      'Der Multiplikator liegt zwischen 0 und 100.',
+    if (buddyMalusPercent < 0 || buddyMalusPercent > 100)
+      'Der Buddy-Abzug liegt zwischen 0 und 100 %.',
+  ];
+
+  /// Serializes the rule.
+  JsonMap toJson() => {
+    'like': like,
+    'neutral': neutral,
+    'dislike': dislike,
+    'multiplier': multiplier,
+    'buddyMalusPercent': buddyMalusPercent,
+  };
+
+  @override
+  List<Object?> get props => [
+    like,
+    neutral,
+    dislike,
+    multiplier,
+    buddyMalusPercent,
+  ];
+}
+
+/// A free text a player put onto the template.
+final class MemeExtraText extends Equatable {
+  /// Creates an extra text.
+  const MemeExtraText({required this.box, required this.text});
+
+  /// Restores an extra text from [json].
+  factory MemeExtraText.fromJson(JsonMap json) => MemeExtraText(
+    box: MemeTextBox.fromJson(json.readObject('box')),
+    text: json.readString('text'),
+  );
+
+  /// Where it stands; `whiteBackground` is the player's choice.
+  final MemeTextBox box;
+
+  final String text;
+
+  /// Serializes the text.
+  JsonMap toJson() => {'box': box.toJson(), 'text': text};
+
+  @override
+  List<Object?> get props => [box, text];
+}
+
+/// Longest text of one box.
+const memeTextMaxLength = 200;
+
+/// A captioned template of one player.
+final class MemeEntry extends Equatable {
+  /// Creates an entry.
+  const MemeEntry({
+    required this.imageId,
+    this.texts = const [],
+    this.extras = const [],
+    this.authorId,
+  });
+
+  /// Restores an entry from [json].
+  factory MemeEntry.fromJson(JsonMap json) => MemeEntry(
+    imageId: json.readString('imageId'),
+    texts: json.readStringList('texts'),
+    extras: json['extras'] == null
+        ? const []
+        : json.readList('extras', MemeExtraText.fromJson),
+    authorId: json.readStringOrNull('authorId'),
+  );
+
+  /// The template.
+  final String imageId;
+
+  /// One text per box of the template (empty = its default text).
+  final List<String> texts;
+
+  /// Free texts of the player.
+  final List<MemeExtraText> extras;
+
+  /// The author; withheld from guests until the round result.
+  final String? authorId;
+
+  /// Problems of the entry for a template with [boxCount] boxes that allows
+  /// [maxExtras] extra texts; empty when it is valid.
+  List<String> problems(int boxCount, int maxExtras) => [
+    if (texts.length > boxCount) 'Zu viele Texte für diese Vorlage.',
+    if (extras.length > maxExtras) 'Zu viele Zusatztexte.',
+    for (final text in [...texts, for (final extra in extras) extra.text])
+      if (text.length > memeTextMaxLength) 'Ein Text ist zu lang.',
+  ];
+
+  /// Returns a copy with the author set or removed.
+  MemeEntry withAuthor(String? authorId) => MemeEntry(
+    imageId: imageId,
+    texts: texts,
+    extras: extras,
+    authorId: authorId,
+  );
+
+  /// Serializes the entry.
+  JsonMap toJson() => {
+    'imageId': imageId,
+    'texts': texts,
+    if (extras.isNotEmpty) 'extras': [for (final e in extras) e.toJson()],
+    if (authorId != null) 'authorId': authorId,
+  };
+
+  @override
+  List<Object?> get props => [imageId, texts, extras, authorId];
+}
+
+/// The ratings of one meme and what its author got.
+final class MemeResult extends Equatable {
+  /// Creates a result.
+  const MemeResult({
+    required this.authorId,
+    required this.entry,
+    this.likes = 0,
+    this.neutrals = 0,
+    this.dislikes = 0,
+    this.buddies = 0,
+    this.points = 0,
+    this.ratedShare = 1,
+    this.gaveBuddy = true,
+    this.boxes = const [],
+  });
+
+  /// Restores a result from [json].
+  factory MemeResult.fromJson(JsonMap json) => MemeResult(
+    authorId: json.readString('authorId'),
+    entry: MemeEntry.fromJson(json.readObject('entry')),
+    likes: json.readInt('likes'),
+    neutrals: json.readInt('neutrals'),
+    dislikes: json.readInt('dislikes'),
+    buddies: json.readInt('buddies'),
+    points: json.readInt('points'),
+    ratedShare: readFiniteDouble(json, 'ratedShare'),
+    gaveBuddy: json.readBool('gaveBuddy'),
+    boxes: json['boxes'] == null
+        ? const []
+        : json.readList('boxes', MemeTextBox.fromJson),
+  );
+
+  final String authorId;
+  final MemeEntry entry;
+  final int likes;
+  final int neutrals;
+  final int dislikes;
+
+  /// Meme Buddies the meme received.
+  final int buddies;
+
+  /// Points the author got for the round.
+  final int points;
+
+  /// Share of the other memes the author rated (0–1).
+  final double ratedShare;
+
+  /// Whether the author gave a Meme Buddy this round.
+  final bool gaveBuddy;
+
+  /// The template's boxes when the meme was rated, so a later change of the
+  /// template's boxes never moves its texts; empty in older game saves (the
+  /// template's current boxes are used then).
+  final List<MemeTextBox> boxes;
+
+  /// Serializes the result.
+  JsonMap toJson() => {
+    'authorId': authorId,
+    'entry': entry.toJson(),
+    'likes': likes,
+    'neutrals': neutrals,
+    'dislikes': dislikes,
+    'buddies': buddies,
+    'points': points,
+    'ratedShare': ratedShare,
+    'gaveBuddy': gaveBuddy,
+    if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [
+    authorId,
+    entry,
+    likes,
+    neutrals,
+    dislikes,
+    buddies,
+    points,
+    ratedShare,
+    gaveBuddy,
+    boxes,
+  ];
+}
+
+/// The state of a Meme-Party.
+///
+/// Public to guests through [forGuests] / [personalizedFor]: a player sees
+/// the own template and texts, the memes already shown in the vote without
+/// authors, the own ratings, and everything once the round result is shown.
+final class MemeState extends Equatable {
+  /// Creates the state.
+  const MemeState({
+    required this.sets,
+    required this.templates,
+    this.rounds = 5,
+    this.writeSeconds = 120,
+    this.voteSeconds = 20,
+    this.rerolls = 30,
+    this.extraTexts = 3,
+    this.scoring = const MemeScoring(),
+    this.noTimeLimits = false,
+    this.phase = MemePhase.lobby,
+    this.round = 0,
+    this.assignments = const {},
+    this.rerollsUsed = const {},
+    this.entries = const {},
+    this.votingOrder = const [],
+    this.votingIndex = 0,
+    this.votes = const {},
+    this.buddies = const {},
+    this.deadlineMicros,
+    this.usedCounts = const {},
+    this.shownCounts = const {},
+    this.results = const [],
+    this.history = const [],
+    this.missingSets = const {},
+    this.ownMemeOnStage = false,
+    this.templateVerdicts = const {},
+    this.boxSuggestions = const [],
+  });
+
+  /// Restores the state from [json].
+  factory MemeState.fromJson(JsonMap json) => MemeState(
+    sets: json.readList('sets', MemeSetRef.fromJson),
+    templates: {
+      for (final image in json.readList('templates', MemeImage.fromJson))
+        image.id: image,
+    },
+    rounds: json.readInt('rounds'),
+    writeSeconds: json.readInt('writeSeconds'),
+    voteSeconds: json.readInt('voteSeconds'),
+    rerolls: json.readInt('rerolls'),
+    extraTexts: json.readInt('extraTexts'),
+    scoring: MemeScoring.fromJson(json.readObject('scoring')),
+    noTimeLimits: json.readBool('noTimeLimits'),
+    phase: MemePhase._byName(json.readString('phase')),
+    round: json.readInt('round'),
+    assignments: _readMap(json, 'assignments', (value) => value as String),
+    rerollsUsed: _readMap(json, 'rerollsUsed', (value) => value as int),
+    entries: _readMap(
+      json,
+      'entries',
+      (value) => MemeEntry.fromJson(value as JsonMap),
+    ),
+    votingOrder: json.readStringList('votingOrder'),
+    votingIndex: json.readInt('votingIndex'),
+    votes: _readMap(
+      json,
+      'votes',
+      (value) => {
+        for (final entry in (value as JsonMap).entries)
+          entry.key: MemeVote.byName(entry.value as String),
+      },
+    ),
+    buddies: _readMap(json, 'buddies', (value) => value as String),
+    deadlineMicros: json.readIntOrNull('deadlineMicros'),
+    usedCounts: _readMap(json, 'usedCounts', (value) => value as int),
+    shownCounts: _readMap(
+      json,
+      'shownCounts',
+      (value) => {
+        for (final entry in (value as JsonMap).entries)
+          entry.key: entry.value as int,
+      },
+    ),
+    results: json.readList('results', MemeResult.fromJson),
+    history: json['history'] == null
+        ? const []
+        : [
+            for (final round in json['history'] as List<Object?>)
+              [
+                for (final result in round as List<Object?>)
+                  MemeResult.fromJson(result as JsonMap),
+              ],
+          ],
+    missingSets: _readMap(
+      json,
+      'missingSets',
+      (value) => [for (final id in value as List<Object?>) id as String],
+    ),
+    ownMemeOnStage: json.readBool('ownMemeOnStage'),
+    templateVerdicts: _readMap(
+      json,
+      'templateVerdicts',
+      (value) => {
+        for (final entry in (value as JsonMap).entries)
+          entry.key: MemeTemplateVerdict.byName(entry.value as String),
+      },
+    ),
+    boxSuggestions: json['boxSuggestions'] == null
+        ? const []
+        : json.readList('boxSuggestions', MemeBoxSuggestion.fromJson),
+  );
+
+  /// The sets played (id and version).
+  final List<MemeSetRef> sets;
+
+  /// The playable templates without bytes (ids and boxes), host side all of
+  /// them; guests get only the ones they need right now.
+  final Map<String, MemeImage> templates;
+
+  final int rounds;
+  final int writeSeconds;
+  final int voteSeconds;
+  final int rerolls;
+  final int extraTexts;
+
+  /// Points of the ratings (host setting).
+  final MemeScoring scoring;
+
+  /// Host setting: no time limits, the game waits for everybody.
+  final bool noTimeLimits;
+
+  final MemePhase phase;
+
+  /// Current round, 1-based (0 before the first).
+  final int round;
+
+  /// Template of each player this round.
+  final Map<String, String> assignments;
+
+  /// Rerolls each player used this round.
+  final Map<String, int> rerollsUsed;
+
+  /// Handed in memes of this round by player.
+  final Map<String, MemeEntry> entries;
+
+  /// Authors in the order their memes are shown.
+  final List<String> votingOrder;
+
+  /// The meme on stage in the vote ([votingOrder] index).
+  final int votingIndex;
+
+  /// Ratings: author → voter → rating.
+  final Map<String, Map<String, MemeVote>> votes;
+
+  /// Meme Buddies of this round: voter → author.
+  final Map<String, String> buddies;
+
+  /// When the current phase (writing, rating one meme) ends on the host
+  /// clock; `null` without a limit.
+  final int? deadlineMicros;
+
+  /// How often each template was handed in this game (host only).
+  final Map<String, int> usedCounts;
+
+  /// How often each template was shown to each player: player → template →
+  /// count (host only).
+  final Map<String, Map<String, int>> shownCounts;
+
+  /// Results of the last finished round.
+  final List<MemeResult> results;
+
+  /// Results of all finished rounds (protocol).
+  final List<List<MemeResult>> history;
+
+  /// Players whose device lacks sets: player → missing set ids.
+  final Map<String, List<String>> missingSets;
+
+  /// In a player's personal view: the meme on stage is the player's own
+  /// (nobody rates the own meme).
+  final bool ownMemeOnStage;
+
+  /// What the players think of the templates: template → player → verdict
+  /// (host only; a player sees the own verdict on the own template).
+  final Map<String, Map<String, MemeTemplateVerdict>> templateVerdicts;
+
+  /// Text boxes players proposed with their extra texts (host only).
+  final List<MemeBoxSuggestion> boxSuggestions;
+
+  /// How many players found [imageId] good and bad.
+  ({int good, int bad}) verdictsOf(String imageId) {
+    final verdicts = templateVerdicts[imageId]?.values ?? const [];
+    return (
+      good: verdicts.where((v) => v == MemeTemplateVerdict.good).length,
+      bad: verdicts.where((v) => v == MemeTemplateVerdict.bad).length,
+    );
+  }
+
+  /// The box suggestions for [imageId], oldest first.
+  List<MemeBoxSuggestion> suggestionsFor(String imageId) => [
+    for (final suggestion in boxSuggestions)
+      if (suggestion.imageId == imageId) suggestion,
+  ];
+
+  /// Time limit of the current phase in seconds; 0 = none.
+  int get phaseSeconds => noTimeLimits
+      ? 0
+      : switch (phase) {
+          MemePhase.writing => writeSeconds,
+          MemePhase.voting => voteSeconds,
+          _ => 0,
+        };
+
+  /// The author whose meme is rated right now.
+  String? get currentAuthorId =>
+      phase == MemePhase.voting && votingIndex < votingOrder.length
+      ? votingOrder[votingIndex]
+      : null;
+
+  /// The meme rated right now, without its author.
+  MemeEntry? get currentEntry => switch (currentAuthorId) {
+    final author? => entries[author]?.withAuthor(null),
+    null => null,
+  };
+
+  /// Whether [playerId] may still draw a new template this round.
+  bool canReroll(String playerId) =>
+      phase == MemePhase.writing &&
+      !entries.containsKey(playerId) &&
+      (rerollsUsed[playerId] ?? 0) < rerolls;
+
+  /// Returns a copy with selected fields replaced.
+  MemeState copyWith({
+    List<MemeSetRef>? sets,
+    Map<String, MemeImage>? templates,
+    MemeScoring? scoring,
+    bool? noTimeLimits,
+    MemePhase? phase,
+    int? round,
+    Map<String, String>? assignments,
+    Map<String, int>? rerollsUsed,
+    Map<String, MemeEntry>? entries,
+    List<String>? votingOrder,
+    int? votingIndex,
+    Map<String, Map<String, MemeVote>>? votes,
+    Map<String, String>? buddies,
+    Object? deadlineMicros = _unset,
+    Map<String, int>? usedCounts,
+    Map<String, Map<String, int>>? shownCounts,
+    List<MemeResult>? results,
+    List<List<MemeResult>>? history,
+    Map<String, List<String>>? missingSets,
+    bool? ownMemeOnStage,
+    Map<String, Map<String, MemeTemplateVerdict>>? templateVerdicts,
+    List<MemeBoxSuggestion>? boxSuggestions,
+  }) => MemeState(
+    sets: sets ?? this.sets,
+    templates: templates ?? this.templates,
+    rounds: rounds,
+    writeSeconds: writeSeconds,
+    voteSeconds: voteSeconds,
+    rerolls: rerolls,
+    extraTexts: extraTexts,
+    scoring: scoring ?? this.scoring,
+    noTimeLimits: noTimeLimits ?? this.noTimeLimits,
+    phase: phase ?? this.phase,
+    round: round ?? this.round,
+    assignments: assignments ?? this.assignments,
+    rerollsUsed: rerollsUsed ?? this.rerollsUsed,
+    entries: entries ?? this.entries,
+    votingOrder: votingOrder ?? this.votingOrder,
+    votingIndex: votingIndex ?? this.votingIndex,
+    votes: votes ?? this.votes,
+    buddies: buddies ?? this.buddies,
+    deadlineMicros: identical(deadlineMicros, _unset)
+        ? this.deadlineMicros
+        : deadlineMicros as int?,
+    usedCounts: usedCounts ?? this.usedCounts,
+    shownCounts: shownCounts ?? this.shownCounts,
+    results: results ?? this.results,
+    history: history ?? this.history,
+    missingSets: missingSets ?? this.missingSets,
+    ownMemeOnStage: ownMemeOnStage ?? this.ownMemeOnStage,
+    templateVerdicts: templateVerdicts ?? this.templateVerdicts,
+    boxSuggestions: boxSuggestions ?? this.boxSuggestions,
+  );
+
+  static const _unset = Object();
+
+  /// The state before the first round: settings, sets, templates, the
+  /// devices' readiness and the feedback on the templates stay, everything
+  /// played is gone.
+  MemeState reset() => MemeState(
+    sets: sets,
+    templates: templates,
+    rounds: rounds,
+    writeSeconds: writeSeconds,
+    voteSeconds: voteSeconds,
+    rerolls: rerolls,
+    extraTexts: extraTexts,
+    scoring: scoring,
+    noTimeLimits: noTimeLimits,
+    missingSets: missingSets,
+    templateVerdicts: templateVerdicts,
+    boxSuggestions: boxSuggestions,
+  );
+
+  /// The lobby state of [format] with the playable [templates] (without
+  /// bytes).
+  factory MemeState.start(MemeFormat format, Iterable<MemeImage> templates) =>
+      MemeState(
+        sets: format.sets,
+        templates: {
+          for (final template in templates) template.id: template.withoutData(),
+        },
+        rounds: format.rounds,
+        writeSeconds: format.writeSeconds,
+        voteSeconds: format.voteSeconds,
+        rerolls: format.rerolls,
+        extraTexts: format.extraTexts,
+      );
+
+  /// What a TV may see: the meme on stage without its author, the results
+  /// once revealed; no assignments, captions in progress, ratings or counts.
+  MemeState forGuests() {
+    final shown = votingOrder.take(
+      phase == MemePhase.voting ? votingIndex + 1 : 0,
+    );
+    return MemeState(
+      sets: sets,
+      templates: {
+        for (final id in [
+          for (final author in shown) ?entries[author]?.imageId,
+        ])
+          id: ?templates[id],
+        for (final result in results)
+          result.entry.imageId: ?templates[result.entry.imageId],
+      },
+      rounds: rounds,
+      writeSeconds: writeSeconds,
+      voteSeconds: voteSeconds,
+      rerolls: rerolls,
+      extraTexts: extraTexts,
+      scoring: scoring,
+      noTimeLimits: noTimeLimits,
+      phase: phase,
+      round: round,
+      // While writing: who handed in (not what), for the status lines. In
+      // the vote the memes sit in anonymous slots; only the one on stage is
+      // filled.
+      entries: phase == MemePhase.voting
+          ? {
+              for (var i = 0; i < votingOrder.length; i++)
+                '$i': i == votingIndex
+                    ? entries[votingOrder[i]]!.withAuthor(null)
+                    : const MemeEntry(imageId: ''),
+            }
+          : {
+              for (final author in entries.keys)
+                author: const MemeEntry(imageId: ''),
+            },
+      votingOrder: [
+        // Anonymous slots; the order itself would reveal the authors.
+        for (var i = 0; i < votingOrder.length; i++) '$i',
+      ],
+      votingIndex: votingIndex,
+      votes: {
+        if (currentAuthorId case final author?)
+          '$votingIndex': {
+            for (final voter in votes[author]?.keys ?? const <String>[])
+              voter: MemeVote.neutral,
+          },
+      },
+      deadlineMicros: deadlineMicros,
+      results: results,
+      history: history,
+    );
+  }
+
+  /// What the player [playerId] may see: the public view plus the own
+  /// template, texts, rerolls, ratings and Meme Buddy.
+  MemeState personalizedFor(String playerId) {
+    final public = forGuests();
+    final own = assignments[playerId];
+    final current = currentAuthorId;
+    return public.copyWith(
+      templates: {
+        ...public.templates,
+        if (own != null && templates[own] != null) own: templates[own]!,
+      },
+      assignments: {playerId: ?own},
+      rerollsUsed: {playerId: ?rerollsUsed[playerId]},
+      entries: {...public.entries, playerId: ?entries[playerId]},
+      votes: {
+        if (current != null)
+          '$votingIndex': {
+            ...?public.votes['$votingIndex'],
+            playerId: ?votes[current]?[playerId],
+          },
+      },
+      ownMemeOnStage: current == playerId,
+      missingSets: {playerId: ?missingSets[playerId]},
+      templateVerdicts: {
+        if (own != null)
+          if (templateVerdicts[own]?[playerId] case final verdict?)
+            own: {playerId: verdict},
+      },
+      buddies: {
+        // Only whether the own buddy went to the meme on stage.
+        if (buddies[playerId] case final author?)
+          playerId: author == current ? '$votingIndex' : '',
+      },
+    );
+  }
+
+  /// Serializes the state.
+  JsonMap toJson() => {
+    'sets': [for (final set in sets) set.toJson()],
+    'templates': [
+      for (final template in templates.values)
+        template.withoutData().toJson(includeData: false),
+    ],
+    'rounds': rounds,
+    'writeSeconds': writeSeconds,
+    'voteSeconds': voteSeconds,
+    'rerolls': rerolls,
+    'extraTexts': extraTexts,
+    'scoring': scoring.toJson(),
+    'noTimeLimits': noTimeLimits,
+    'phase': phase.name,
+    'round': round,
+    'assignments': assignments,
+    'rerollsUsed': rerollsUsed,
+    'entries': {
+      for (final entry in entries.entries) entry.key: entry.value.toJson(),
+    },
+    'votingOrder': votingOrder,
+    'votingIndex': votingIndex,
+    'votes': {
+      for (final entry in votes.entries)
+        entry.key: {
+          for (final vote in entry.value.entries) vote.key: vote.value.name,
+        },
+    },
+    'buddies': buddies,
+    'deadlineMicros': deadlineMicros,
+    'usedCounts': usedCounts,
+    'shownCounts': shownCounts,
+    'results': [for (final result in results) result.toJson()],
+    if (history.isNotEmpty)
+      'history': [
+        for (final round in history)
+          [for (final result in round) result.toJson()],
+      ],
+    'missingSets': missingSets,
+    if (ownMemeOnStage) 'ownMemeOnStage': true,
+    if (templateVerdicts.isNotEmpty)
+      'templateVerdicts': {
+        for (final entry in templateVerdicts.entries)
+          entry.key: {
+            for (final verdict in entry.value.entries)
+              verdict.key: verdict.value.name,
+          },
+      },
+    if (boxSuggestions.isNotEmpty)
+      'boxSuggestions': [for (final s in boxSuggestions) s.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [
+    sets,
+    templates,
+    rounds,
+    writeSeconds,
+    voteSeconds,
+    rerolls,
+    extraTexts,
+    scoring,
+    noTimeLimits,
+    phase,
+    round,
+    assignments,
+    rerollsUsed,
+    entries,
+    votingOrder,
+    votingIndex,
+    votes,
+    buddies,
+    deadlineMicros,
+    usedCounts,
+    shownCounts,
+    results,
+    history,
+    missingSets,
+    ownMemeOnStage,
+    templateVerdicts,
+    boxSuggestions,
+  ];
+}
+
+Map<String, T> _readMap<T>(
+  JsonMap json,
+  String key,
+  T Function(Object? value) decode,
+) {
+  final value = json[key];
+  if (value == null) return const {};
+  if (value is! Map<String, Object?>) {
+    throw JsonContractException('"$key" muss ein Objekt sein.');
+  }
+  try {
+    return {for (final entry in value.entries) entry.key: decode(entry.value)};
+  } on TypeError {
+    throw JsonContractException('"$key" enthält ungültige Werte.');
+  }
+}

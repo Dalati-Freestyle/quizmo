@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **25**
+Quizmo-Schema-Version dieser Anleitung: **28**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 25,              // immer genau 25
+  "schemaVersion": 28,              // immer genau 28
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -108,6 +108,7 @@ Bestätigung, bevor du zur nächsten gehst.
   "format": { … },                  // siehe Abschnitt 3
   "jokers": [ … ],                  // optional, siehe „Joker“; leer = keine Joker
   "slides": [ … ],                  // optional, Zwischenfolien, siehe unten
+  "design": { … },                  // optional, Erscheinungsbild, siehe unten
   "createdAtMicros": 1767225600000000,
   "updatedAtMicros": 1767225600000000
 }
@@ -124,6 +125,15 @@ Bestätigung, bevor du zur nächsten gehst.
   (Petrol), `orchid` (Orchidee), `slate` (Schiefergrau), `vermilion` (Zinnober).
   Niemals Farbcodes (Hex, ARGB) verwenden. Gib jedem Team eine andere Farbe.
 * Alle IDs (Quiz, Teams, Fragen, Optionen) sind innerhalb ihrer Liste eindeutig.
+* Design (ab Schema 26, optional): `{"accentColor": "#FFB300", "backgroundColor": "#14213D", "font": "serif"}`
+  ändert das Aussehen auf TV und Spielergeräten. Farben stehen als `#RRGGBB`.
+  `accentColor` färbt Knöpfe und Hervorhebungen, `backgroundColor` ist der
+  Hintergrund; die Textfarbe wählt Quizmo selbst. Achte auf deutlichen Kontrast
+  zwischen Akzent und Hintergrund. `font` ist `standard`, `serif` oder
+  `monospace` (Systemschriften). Optional `"logo": {"id": "<sha256>",
+  "mimeType": "image/png", "data": "<base64>"}` (wie eingebettete Medien,
+  nur Bilder). Ohne `design` sieht alles aus wie gewohnt; lass es weg, wenn
+  niemand ein eigenes Aussehen wünscht.
 
 ## 3. Quizformate
 
@@ -135,6 +145,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 | Biggest Snowflake | `{"type": "snowflake", "scoring": "winnerOnly"}` | Es gibt **keine richtige Lösung**: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. `scoring`: `winnerOnly` (nur die seltenste Antwort punktet) oder `graded` (der Anteil sinkt mit jeder Stufe häufigerer Antworten, die häufigste bekommt nichts). Details unten. |
 | Knock-out | `{"type": "knockout", "lives": 3}` | Ab Schema 21. Jedes Team startet mit `lives` Leben (1–99). Falsch oder keine Antwort = ein Leben weg (bei Buzzer-Fragen nur falsche Versuche); das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus. Alle Fragetypen sind möglich, die Punkte der Fragen ordnen nur Teams, die gleichzeitig ausscheiden. Lösung immer nach jeder Frage. |
+| Meme-Party | – | Ab Schema 27. **Nicht mit einer KI erstellen:** Eine Meme-Party besteht aus Bild-Vorlagen (Meme-Sets), die in Quizmo importiert und als ZIP ausgetauscht werden; sie hat keine Fragen. Wer eine Meme-Party möchte, legt sie in Quizmo an. Ab Schema 28 dürfen Meme-Vorlagen auch (animierte) GIFs und stumme MP4-Schleifen sein. |
 
 **Joker** (`jokers`, optional): Ein Quiz hat nur dann Joker, wenn sie hier
 stehen. Jede Art höchstens einmal; `usesPerTeam` sagt, wie oft jedes Team sie
@@ -362,7 +373,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 25` steht ganz oben.
+- [ ] `"schemaVersion": 28` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -392,7 +403,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 28,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -607,7 +618,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 28,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -668,6 +679,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
       "allowSteal": true
     }
   },
+  "design": {"accentColor": "#FFB300", "backgroundColor": "#14213D", "font": "serif"},
   "createdAtMicros": 1767225600000000,
   "updatedAtMicros": 1767225600000000
 }
@@ -677,7 +689,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 28,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -724,7 +736,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 28,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -768,7 +780,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 25,
+  "schemaVersion": 28,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

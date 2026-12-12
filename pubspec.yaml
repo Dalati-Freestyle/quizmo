@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.7.0+120
+version: 1.8.0+124
 
 environment:
   sdk: ^3.13.4
@@ -117,6 +117,8 @@ flutter:
   assets:
     - assets/branding/logo.png
     - assets/web_client/
+    # Short sounds of the TV (question start, countdown, reveal, buzz, winner).
+    - assets/sounds/
     # Unicode fonts for the protocol PDF (Roboto, Apache 2.0, see LICENSE.txt;
     # monochrome Noto Emoji, OFL 1.1, see NotoEmoji-OFL.txt).
     - assets/fonts/protocol/
@@ -124,6 +126,29 @@ flutter:
     # as in the repository (single source, see docs/ai-quiz-guide.md).
     - docs/ai-quiz-guide.md
     - docs/ai-quiz-guide.en.md
+    # Guide for AI assistants that tag meme templates (#116), same files as in
+    # the repository (docs/ai-meme-guide.md).
+    - docs/ai-meme-guide.md
+    - docs/ai-meme-guide.en.md
+
+  # Interface fonts (SIL OFL 1.1, licences next to the files). Latin subset,
+  # bundled so that LAN guests without internet get them from the host.
+  fonts:
+    - family: Bowlby One
+      fonts:
+        - asset: assets/fonts/ui/BowlbyOne-Regular.ttf
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/ui/BricolageGrotesque-ExtraBold.ttf
+          weight: 800
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/ui/Figtree-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/ui/Figtree-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/ui/Figtree-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

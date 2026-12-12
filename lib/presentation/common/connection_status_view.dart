@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/net/quiz_client.dart';
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 class ConnectionStatusView extends StatelessWidget {
   const ConnectionStatusView({required this.status, super.key});
@@ -24,15 +25,59 @@ class ConnectionStatusView extends StatelessWidget {
       QuizClientStatus.disconnected ||
       QuizClientStatus.failed => (Icons.wifi_off, 'Not connected'),
     };
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    // Quiet while all is well; a problem gets a tinted band. The icon and
+    // the words carry the state, the colour only supports them.
+    final (background, foreground, iconColor) = switch (status) {
+      QuizClientStatus.connected => (
+        null,
+        scheme.onSurfaceVariant,
+        colors.success,
+      ),
+      QuizClientStatus.connecting => (
+        null,
+        scheme.onSurfaceVariant,
+        scheme.primary,
+      ),
+      QuizClientStatus.reconnecting => (
+        colors.warningContainer,
+        colors.onWarningContainer,
+        colors.onWarningContainer,
+      ),
+      QuizClientStatus.closed ||
+      QuizClientStatus.disconnected ||
+      QuizClientStatus.failed => (
+        null,
+        scheme.onSurfaceVariant,
+        scheme.onSurfaceVariant,
+      ),
+    };
     return Semantics(
       liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+      child: AnimatedContainer(
+        duration: QuizmoMotion.of(context, QuizmoMotion.base),
+        color: background ?? scheme.surface.withValues(alpha: 0),
+        padding: const EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.lg,
+          vertical: QuizmoSpace.sm,
+        ),
         child: Row(
           children: [
-            Icon(icon, size: 20),
-            const SizedBox(width: 8),
-            Expanded(child: Text(context.tr(message))),
+            Icon(icon, size: 18, color: iconColor),
+            const SizedBox(width: QuizmoSpace.sm),
+            Expanded(
+              child: Text(
+                context.tr(message),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: foreground,
+                  fontWeight: background == null
+                      ? FontWeight.w400
+                      : FontWeight.w700,
+                ),
+              ),
+            ),
           ],
         ),
       ),

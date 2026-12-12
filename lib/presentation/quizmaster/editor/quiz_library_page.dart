@@ -13,6 +13,10 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
+import '../../common/quizmo_theme.dart';
+import '../../memes/meme_library_access.dart';
+import '../../memes/meme_file_transfer.dart' show canPickMemeFolder;
+import '../../memes/meme_library_ui.dart';
 import '../../selfpaced/self_paced_publish_dialog.dart';
 import 'quiz_history_access.dart';
 import 'trash_dialog.dart';
@@ -63,7 +67,11 @@ class QuizLibraryPage extends StatelessWidget {
   }
 }
 
-class _QuizLibraryView extends StatelessWidget {
+/// What the library shows (#116): everything, only quizzes or only meme
+/// sets.
+enum _LibraryFilter { all, quizzes, memeSets }
+
+class _QuizLibraryView extends StatefulWidget {
   const _QuizLibraryView({
     required this.createId,
     required this.now,
@@ -75,109 +83,320 @@ class _QuizLibraryView extends StatelessWidget {
   final bool selectForHosting;
 
   @override
-  Widget build(BuildContext context) =>
-      BlocConsumer<QuizLibraryCubit, QuizLibraryState>(
-        listenWhen: (previous, current) =>
-            current.error != null && current.error != previous.error,
-        listener: (context, state) {
-          if (state.requiredSchemaVersion != null) {
-            showDialog<void>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: Text(context.tr("Update Quizmo to import this quiz")),
-                content: Text(
-                  context.tr(
-                    "This quiz requires a newer version of Quizmo. Update the app, then import this file again. Your quiz library has not been changed.",
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: Text(context.tr("OK")),
-                  ),
-                ],
+  State<_QuizLibraryView> createState() => _QuizLibraryViewState();
+}
+
+class _QuizLibraryViewState extends State<_QuizLibraryView> {
+  _LibraryFilter filter = _LibraryFilter.all;
+
+  String Function() get createId => widget.createId;
+  DateTime Function() get now => widget.now;
+  bool get selectForHosting => widget.selectForHosting;
+
+  @override
+  void initState() {
+    super.initState();
+    MemeLibraryAccess.instance.load().ignore();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<MemeLibrary?>(
+    valueListenable: MemeLibraryAccess.instance.library,
+    builder: (context, memes, _) => _build(context, memes),
+  );
+
+  Widget _build(
+    BuildContext context,
+    MemeLibrary? memes,
+  ) => BlocConsumer<QuizLibraryCubit, QuizLibraryState>(
+    listenWhen: (previous, current) =>
+        current.error != null && current.error != previous.error,
+    listener: (context, state) {
+      if (state.requiredSchemaVersion != null) {
+        showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(context.tr("Update Quizmo to import this quiz")),
+            content: Text(
+              context.tr(
+                "This quiz requires a newer version of Quizmo. Update the app, then import this file again. Your quiz library has not been changed.",
               ),
-            );
-          } else {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(context.tr(state.error!))));
-          }
-        },
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(
-            title: Text(context.tr("Quiz library")),
+            ),
             actions: [
-              SettingsButton(
-                onExamplesChanged: context.read<QuizLibraryCubit>().load,
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(context.tr("OK")),
               ),
-              if (kIsWeb)
-                TextButton.icon(
-                  onPressed: state.isBusy
-                      ? null
-                      : () => _leave(context, state.quizzes),
-                  icon: const Icon(Icons.exit_to_app),
-                  label: Text(context.tr("Seite verlassen")),
-                ),
+            ],
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.tr(state.error!))));
+      }
+    },
+    builder: (context, state) {
+      final compact = !formFactorOf(context).isWide;
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(context.tr("Quiz library")),
+          actions: [
+            if (kIsWeb)
+              compact
+                  ? IconButton(
+                      tooltip: context.tr("Seite verlassen"),
+                      onPressed: state.isBusy
+                          ? null
+                          : () => _leave(context, state.quizzes),
+                      icon: const Icon(Icons.exit_to_app),
+                    )
+                  : TextButton.icon(
+                      onPressed: state.isBusy
+                          ? null
+                          : () => _leave(context, state.quizzes),
+                      icon: const Icon(Icons.exit_to_app),
+                      label: Text(context.tr("Seite verlassen")),
+                    ),
+            SettingsButton(
+              onExamplesChanged: context.read<QuizLibraryCubit>().load,
+            ),
+            IconButton(
+              key: const ValueKey('library-trash'),
+              tooltip: context.tr('Papierkorb'),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) =>
+                    TrashDialog(cubit: context.read<QuizLibraryCubit>()),
+              ),
+              icon: const Icon(Icons.restore_from_trash_outlined),
+            ),
+            // Bringing quizzes in always sits at the end of the bar:
+            // import first, the new quiz as the marked action.
+            if (compact)
               IconButton(
-                key: const ValueKey('library-trash'),
-                tooltip: context.tr('Papierkorb'),
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) =>
-                      TrashDialog(cubit: context.read<QuizLibraryCubit>()),
-                ),
-                icon: const Icon(Icons.restore_from_trash_outlined),
-              ),
+                tooltip: context.tr("Import"),
+                onPressed: state.isBusy ? null : () => _importQuiz(context),
+                icon: const Icon(Icons.file_open_outlined),
+              )
+            else
               TextButton.icon(
                 onPressed: state.isBusy ? null : () => _importQuiz(context),
                 icon: const Icon(Icons.file_open_outlined),
                 label: Text(context.tr("Import")),
               ),
-              IconButton(
-                tooltip: context.tr("Create quiz"),
-                onPressed: state.isBusy ? null : () => _createQuiz(context),
-                icon: const Icon(Icons.add),
-              ),
-            ],
-          ),
-          body: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : AdaptivePanelGrid(
-                  panels: [
-                    if (kIsWeb)
-                      PanelCard(
-                        title: context.tr("Quizzes in diesem Browser"),
-                        icon: Icons.save_outlined,
-                        child: Text(
-                          context.tr(
-                            "Deine Quizzes bleiben in diesem Browser gespeichert. Exportiere sie als Sicherung, bevor du die Seite verlässt oder Browserdaten löschst. Beim Schließen des Tabs: Abbrechen wählen und hier exportieren.",
+            // Meme sets (#116): import, create and check for duplicates.
+            PopupMenuButton<String>(
+              key: const ValueKey('library-memes-menu'),
+              tooltip: context.tr('Meme-Sets'),
+              // Like "Import" next to it: an icon on a phone, icon and
+              // word where there is room.
+              icon: compact ? const Icon(Icons.mood) : null,
+              borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+              child: compact
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: QuizmoSpace.md,
+                        vertical: QuizmoSpace.sm,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.mood,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
-                        ),
+                          const SizedBox(width: QuizmoSpace.sm),
+                          Text(
+                            context.tr('Meme-Sets'),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ],
                       ),
-                    for (final quiz in state.quizzes)
-                      _QuizCard(
-                        quiz: quiz,
-                        isBusy: state.isBusy,
-                        onHost: selectForHosting
-                            ? () => Navigator.of(context).pop(quiz)
-                            : null,
-                        onEdit: () => _editQuiz(context, quiz),
-                        onExport: () => _exportQuiz(context, quiz),
-                        onDelete: () => _deleteQuiz(context, quiz),
-                      ),
-                    if (state.quizzes.isEmpty)
-                      PanelCard(
-                        title: context.tr("No quizzes available"),
-                        icon: Icons.quiz_outlined,
-                        child: EmptyHint(
-                          context.tr("Create or import a quiz to get started."),
-                        ),
-                      ),
-                  ],
+                    ),
+              onSelected: (action) => switch (action) {
+                'zip' => importMemeFiles(
+                  context,
+                  quizzes: state.quizzes,
+                  saveQuizzes: context.read<QuizLibraryCubit>().saveVersions,
                 ),
+                'folder' => importMemeFiles(
+                  context,
+                  quizzes: state.quizzes,
+                  saveQuizzes: context.read<QuizLibraryCubit>().saveVersions,
+                  folder: true,
+                ),
+                'new' => createMemeSet(
+                  context,
+                  state.quizzes,
+                  context.read<QuizLibraryCubit>().saveVersions,
+                ),
+                _ => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MemeDuplicateCheckPage(
+                      quizzes: state.quizzes,
+                      saveQuizzes: context
+                          .read<QuizLibraryCubit>()
+                          .saveVersions,
+                    ),
+                  ),
+                ),
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'zip',
+                  child: Text(context.tr('Meme-Sets importieren (ZIP)')),
+                ),
+                if (canPickMemeFolder)
+                  PopupMenuItem(
+                    value: 'folder',
+                    child: Text(context.tr('Ordner mit Meme-Sets importieren')),
+                  ),
+                PopupMenuItem(
+                  value: 'new',
+                  child: Text(context.tr('Neues Meme-Set')),
+                ),
+                // Tidying up stands apart from bringing sets in.
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'duplicates',
+                  child: Text(
+                    context.tr('Alle Meme-Bilder nach Duplikaten durchsuchen'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: QuizmoSpace.xs),
+            IconButton.filled(
+              // The bar gives its icons the text colour; this one sits
+              // on a fill.
+              style: IconButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              ),
+              tooltip: context.tr("Create quiz"),
+              onPressed: state.isBusy ? null : () => _createQuiz(context),
+              icon: const Icon(Icons.add),
+            ),
+            const SizedBox(width: QuizmoSpace.sm),
+          ],
         ),
+        body: state.isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  // One readable column: a library is scanned from top
+                  // to bottom, not across.
+                  final side = ((constraints.maxWidth - _maxListWidth) / 2)
+                      .clamp(QuizmoSpace.lg, double.infinity);
+                  // Built in full, as before: a quiz further down stays
+                  // findable (search in page, screen readers).
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      QuizmoSpace.lg,
+                      side,
+                      QuizmoSpace.xxl,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (kIsWeb) ...[
+                          const _BrowserStorageNotice(),
+                          const SizedBox(height: QuizmoSpace.lg),
+                        ],
+                        // What to show (#116): everything, quizzes or
+                        // meme sets.
+                        Wrap(
+                          spacing: QuizmoSpace.sm,
+                          runSpacing: QuizmoSpace.xs,
+                          children: [
+                            for (final (value, label) in [
+                              (_LibraryFilter.all, 'Alle'),
+                              (_LibraryFilter.quizzes, 'Quizze'),
+                              (_LibraryFilter.memeSets, 'Meme-Sets'),
+                            ])
+                              ChoiceChip(
+                                key: ValueKey('library-filter-${value.name}'),
+                                label: Text(context.tr(label)),
+                                selected: filter == value,
+                                onSelected: (_) =>
+                                    setState(() => filter = value),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: QuizmoSpace.lg),
+                        if (filter != _LibraryFilter.quizzes &&
+                            memes != null) ...[
+                          for (final set in memes.sortedSets) ...[
+                            MemeSetCard(
+                              set: set,
+                              library: memes,
+                              quizzes: state.quizzes,
+                              saveQuizzes: context
+                                  .read<QuizLibraryCubit>()
+                                  .saveVersions,
+                            ),
+                            const SizedBox(height: QuizmoSpace.md),
+                          ],
+                          if (memes.trashedSets.isNotEmpty) ...[
+                            _DeletedMemeSets(memes: memes),
+                            const SizedBox(height: QuizmoSpace.md),
+                          ],
+                          if (filter == _LibraryFilter.memeSets &&
+                              memes.sets.isEmpty)
+                            _EmptyMemeSets(
+                              onImport: () => importMemeFiles(
+                                context,
+                                quizzes: state.quizzes,
+                                saveQuizzes: context
+                                    .read<QuizLibraryCubit>()
+                                    .saveVersions,
+                              ),
+                              onCreate: () => createMemeSet(
+                                context,
+                                state.quizzes,
+                                context.read<QuizLibraryCubit>().saveVersions,
+                              ),
+                            ),
+                        ],
+                        if (filter != _LibraryFilter.memeSets)
+                          for (final quiz in state.quizzes) ...[
+                            _QuizCard(
+                              quiz: quiz,
+                              isBusy: state.isBusy,
+                              onHost: selectForHosting
+                                  ? () => Navigator.of(context).pop(quiz)
+                                  : null,
+                              onEdit: () => _editQuiz(context, quiz),
+                              onExport: () => _exportQuiz(context, quiz),
+                              onDelete: () => _deleteQuiz(context, quiz),
+                            ),
+                            const SizedBox(height: QuizmoSpace.md),
+                          ],
+                        if (state.quizzes.isEmpty &&
+                            filter != _LibraryFilter.memeSets)
+                          _EmptyLibrary(
+                            isBusy: state.isBusy,
+                            onCreate: () => _createQuiz(context),
+                            onImport: () => _importQuiz(context),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
       );
+    },
+  );
+
+  /// Widest the list of quizzes gets on a desktop.
+  static const double _maxListWidth = 960;
 
   Future<void> _createQuiz(BuildContext context) {
     final timestamp = now().toUtc();
@@ -191,6 +410,7 @@ class _QuizLibraryView extends StatelessWidget {
         createdAt: timestamp,
         updatedAt: timestamp,
       ),
+      isNew: true,
     );
   }
 
@@ -249,7 +469,7 @@ class _QuizLibraryView extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Zurück'),
+              child: Text(context.tr("Zurück")),
             ),
             TextButton(
               onPressed: leaveBrowserPage,
@@ -264,7 +484,11 @@ class _QuizLibraryView extends StatelessWidget {
   Future<void> _editQuiz(BuildContext context, Quiz quiz) =>
       _openEditor(context, quiz);
 
-  Future<void> _openEditor(BuildContext context, Quiz quiz) async {
+  Future<void> _openEditor(
+    BuildContext context,
+    Quiz quiz, {
+    bool isNew = false,
+  }) async {
     final repository = context.read<QuizLibraryCubit>().repository;
     final saved = await Navigator.of(context).push<Quiz>(
       MaterialPageRoute<Quiz>(
@@ -272,6 +496,7 @@ class _QuizLibraryView extends StatelessWidget {
           repository: repository,
           quiz: quiz,
           createId: createId,
+          isNew: isNew,
         ),
       ),
     );
@@ -307,6 +532,17 @@ class _QuizLibraryView extends StatelessWidget {
   }
 
   Future<void> _exportQuiz(BuildContext context, Quiz quiz) async {
+    // A Meme-Party travels as a ZIP with its sets (#116).
+    if (quiz.format case MemeFormat(:final sets)) {
+      final library = await MemeLibraryAccess.instance.load();
+      if (!context.mounted) return;
+      await exportMemeSets(context, [
+        for (final ref in sets)
+          library.sets[ref.id] ??
+              MemeSet(id: ref.id, versionId: ref.versionId, name: ref.name),
+      ], quiz: quiz);
+      return;
+    }
     try {
       final exported = await exportQuizFile(
         quiz,
@@ -346,6 +582,10 @@ class _QuizLibraryView extends StatelessWidget {
             child: Text(context.tr("Cancel")),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(context.tr("Delete")),
           ),
@@ -357,6 +597,273 @@ class _QuizLibraryView extends StatelessWidget {
   }
 }
 
+/// Tells browser users where their quizzes live.
+class _BrowserStorageNotice extends StatelessWidget {
+  const _BrowserStorageNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.save_outlined, size: 20, color: scheme.primary),
+            const SizedBox(width: QuizmoSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr("Quizzes in diesem Browser"),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: QuizmoSpace.xs),
+                  Text(
+                    context.tr(
+                      "Deine Quizzes bleiben in diesem Browser gespeichert. Exportiere sie als Sicherung, bevor du die Seite verlässt oder Browserdaten löschst. Beim Schließen des Tabs: Abbrechen wählen und hier exportieren.",
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The meme sets in the trash (#116): quiet lines, restoring as the action
+/// of each, emptying the trash apart from them.
+class _DeletedMemeSets extends StatelessWidget {
+  const _DeletedMemeSets({required this.memes});
+
+  final MemeLibrary memes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PanelCard(
+      title: context.tr('Gelöschte Meme-Sets'),
+      icon: Icons.restore_from_trash_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final set in memes.trashedSets) ...[
+            Row(
+              children: [
+                Icon(
+                  Icons.collections_outlined,
+                  size: 16,
+                  color: scheme.outline,
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                Expanded(
+                  child: Text(
+                    set.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                TextButton(
+                  onPressed: memes.sets.containsKey(set.id)
+                      ? null
+                      : () => MemeLibraryAccess.instance.update(
+                          (l) => l.restoreSet(set.id),
+                        ),
+                  child: Text(context.tr('Wiederherstellen')),
+                ),
+              ],
+            ),
+            const Divider(),
+          ],
+          const SizedBox(height: QuizmoSpace.sm),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              onPressed: () =>
+                  MemeLibraryAccess.instance.update((l) => l.purgeTrash()),
+              child: Text(context.tr('Papierkorb leeren')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The library without meme sets (#116), as its sibling without quizzes:
+/// says what to do and offers both ways.
+class _EmptyMemeSets extends StatelessWidget {
+  const _EmptyMemeSets({required this.onImport, required this.onCreate});
+
+  final VoidCallback onImport;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xxl),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.lg),
+                  child: Icon(
+                    Icons.mood,
+                    size: 32,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              Text(
+                context.tr('Noch keine Meme-Sets'),
+                style: theme.textTheme.headlineMedium,
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Text(
+                context.tr(
+                  'Importiere einen Ordner oder ein ZIP mit Meme-Bildern (Menü mit dem Smiley). Jeder Unterordner wird ein Set.',
+                ),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              FilledButton.icon(
+                onPressed: onImport,
+                icon: const Icon(Icons.file_open_outlined),
+                label: Text(context.tr('Meme-Sets importieren (ZIP)')),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                onPressed: onCreate,
+                icon: const Icon(Icons.add),
+                label: Text(context.tr('Neues Meme-Set')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The library before its first quiz: says what to do and offers both ways.
+class _EmptyLibrary extends StatelessWidget {
+  const _EmptyLibrary({
+    required this.isBusy,
+    required this.onCreate,
+    required this.onImport,
+  });
+
+  final bool isBusy;
+  final VoidCallback onCreate;
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xxl),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.lg),
+                  child: Icon(
+                    Icons.quiz_outlined,
+                    size: 32,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              Text(
+                context.tr("No quizzes available"),
+                style: theme.textTheme.headlineMedium,
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Text(
+                context.tr("Create or import a quiz to get started."),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              FilledButton.icon(
+                onPressed: isBusy ? null : onCreate,
+                icon: const Icon(Icons.add),
+                label: Text(context.tr("Create quiz")),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                onPressed: isBusy ? null : onImport,
+                icon: const Icon(Icons.file_open_outlined),
+                label: Text(
+                  context.tr('Import Quizmo quiz (including media)'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One quiz of the library: the name first, what it is as quiet details,
+/// one marked action and the rest as icons.
 class _QuizCard extends StatelessWidget {
   const _QuizCard({
     required this.quiz,
@@ -375,79 +882,204 @@ class _QuizCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => PanelCard(
-    title: quiz.name,
-    icon: Icons.quiz_outlined,
-    trailing: PopupMenuButton<_QuizAction>(
-      onSelected: (action) => switch (action) {
-        _QuizAction.edit => onEdit(),
-        _QuizAction.export => onExport(),
-        _QuizAction.selfPaced => showSelfPacedPublishDialog(context, quiz),
-        _QuizAction.delete => onDelete(),
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(value: _QuizAction.edit, child: Text(context.tr("Edit"))),
-        PopupMenuItem(
-          value: _QuizAction.export,
-          child: Text(context.tr("Export file")),
-        ),
-        PopupMenuItem(
-          value: _QuizAction.selfPaced,
-          child: Text(context.tr('Im Selbstlernmodus veröffentlichen')),
-        ),
-        PopupMenuItem(
-          value: _QuizAction.delete,
-          child: Text(context.tr("Delete")),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    Widget detail(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: scheme.outline),
+        const SizedBox(width: QuizmoSpace.xs),
+        Flexible(
+          child: Text(text, style: quiet, overflow: TextOverflow.ellipsis),
         ),
       ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    );
+
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Text(
+          quiz.name,
+          style: theme.textTheme.titleLarge,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: QuizmoSpace.sm),
+        Wrap(
+          spacing: QuizmoSpace.lg,
+          runSpacing: QuizmoSpace.xs,
+          children: [
+            detail(switch (quiz.format) {
+              StandardFormat() => Icons.list_alt,
+              JeopardyFormat() => Icons.grid_view,
+              PokerFormat() => Icons.casino_outlined,
+              SnowflakeFormat() => Icons.ac_unit,
+              KnockoutFormat() => Icons.favorite_outline,
+              MemeFormat() => Icons.mood,
+            }, context.tr(quiz.format.label)),
+            detail(
+              Icons.quiz_outlined,
+              '${quiz.questions.length} ${context.tr("Questions")}',
+            ),
+            detail(
+              Icons.groups_outlined,
+              '${quiz.teams.length} ${context.tr("Teams")}',
+            ),
+            if (quiz.category.isNotEmpty)
+              detail(Icons.sell_outlined, quiz.category),
+            detail(
+              Icons.history,
+              MaterialLocalizations.of(context)
+                  .formatShortDate(quiz.updatedAt.toLocal()),
+            ),
+          ],
+        ),
+        const SizedBox(height: QuizmoSpace.md),
         Text(
           quiz.description.isEmpty
               ? context.tr("No description.")
               : quiz.description,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            height: 1.45,
+          ),
         ),
-        const SizedBox(height: 12),
-        InfoRow(label: context.tr("Category"), value: quiz.category),
-        InfoRow(
-          label: context.tr("Type"),
-          value: context.tr(quiz.format.label),
-        ),
-        InfoRow(
-          label: context.tr("Questions"),
-          value: '${quiz.questions.length}',
-        ),
-        InfoRow(label: context.tr("Teams"), value: '${quiz.teams.length}'),
         if (quiz.questions.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.xs),
           Text(
             context.tr("First question: {0}", [
               markdownToPlain(quiz.questions.first.prompt),
             ]),
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: isBusy ? null : onExport,
-          icon: const Icon(Icons.file_download_outlined),
-          label: Text(context.tr("Export quiz with media")),
-        ),
-        if (onHost != null) ...[
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: isBusy ? null : onHost,
-            icon: const Icon(Icons.play_arrow),
-            label: Text(context.tr("Host this quiz")),
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
           ),
         ],
       ],
-    ),
-  );
+    );
+
+    // The theme stretches filled buttons; here they stand in a row.
+    final buttonStyle = FilledButton.styleFrom(minimumSize: const Size(0, 44));
+    final primary = onHost != null
+        ? FilledButton.icon(
+            style: buttonStyle,
+            onPressed: isBusy ? null : onHost,
+            icon: const Icon(Icons.play_arrow),
+            label: Text(context.tr("Host this quiz")),
+          )
+        : FilledButton.tonalIcon(
+            style: buttonStyle,
+            onPressed: isBusy ? null : onEdit,
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(context.tr("Edit")),
+          );
+    final secondary = <Widget>[
+      if (onHost != null)
+        IconButton(
+          tooltip: context.tr("Edit"),
+          onPressed: isBusy ? null : onEdit,
+          icon: const Icon(Icons.edit_outlined),
+        ),
+      IconButton(
+        tooltip: context.tr("Export quiz with media"),
+        onPressed: isBusy ? null : onExport,
+        icon: const Icon(Icons.file_download_outlined),
+      ),
+      PopupMenuButton<_QuizAction>(
+        onSelected: (action) => switch (action) {
+          _QuizAction.edit => onEdit(),
+          _QuizAction.export => onExport(),
+          _QuizAction.selfPaced => showSelfPacedPublishDialog(context, quiz),
+          _QuizAction.delete => onDelete(),
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: _QuizAction.edit,
+            child: Text(context.tr("Edit")),
+          ),
+          PopupMenuItem(
+            value: _QuizAction.export,
+            child: Text(context.tr("Export file")),
+          ),
+          PopupMenuItem(
+            value: _QuizAction.selfPaced,
+            child: Text(context.tr('Im Selbstlernmodus veröffentlichen')),
+          ),
+          // Deleting stands apart from the everyday entries.
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: _QuizAction.delete,
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 20, color: scheme.error),
+                const SizedBox(width: QuizmoSpace.sm),
+                Text(
+                  context.tr("Delete"),
+                  style: TextStyle(color: scheme.error),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ];
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        // In the library a quiz opens on a click; when choosing a quiz to
+        // host, only the marked button starts it.
+        onTap: onHost != null || isBusy ? null : onEdit,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            QuizmoSpace.xl,
+            QuizmoSpace.lg,
+            QuizmoSpace.md,
+            QuizmoSpace.lg,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => constraints.maxWidth < 560
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: QuizmoSpace.md),
+                        child: text,
+                      ),
+                      const SizedBox(height: QuizmoSpace.lg),
+                      Row(
+                        children: [
+                          Expanded(child: primary),
+                          const SizedBox(width: QuizmoSpace.xs),
+                          ...secondary,
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: text),
+                      const SizedBox(width: QuizmoSpace.xl),
+                      primary,
+                      const SizedBox(width: QuizmoSpace.xs),
+                      ...secondary,
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 enum _QuizAction { edit, export, selfPaced, delete }

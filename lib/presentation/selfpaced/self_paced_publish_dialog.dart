@@ -11,6 +11,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/self_paced_client.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'self_paced_results_view.dart';
 import 'self_paced_store.dart';
@@ -163,6 +164,9 @@ class _SelfPacedPublishDialogState extends State<SelfPacedPublishDialog> {
   Widget build(BuildContext context) {
     final link = _link;
     final skipped = widget.quiz.questions.length - _playable;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
     return AlertDialog(
       title: Text(context.tr('Selbstlernmodus')),
       content: SizedBox(
@@ -176,17 +180,42 @@ class _SelfPacedPublishDialogState extends State<SelfPacedPublishDialog> {
                 context.tr(
                   'Alle mit dem Link spielen das Quiz allein, wann sie wollen, bis zum Ende. Danach sehen alle Rangliste und Lösungen. Das Quiz liegt dafür auf dem Server; du musst nicht online sein.',
                 ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
               ),
               if (skipped > 0) ...[
-                const SizedBox(height: 8),
-                Text(
-                  context.tr(
-                    '{0} Fragen werden ausgelassen (Buzzer oder Bewertung durch den Spielleiter).',
-                    ['$skipped'],
+                const SizedBox(height: QuizmoSpace.md),
+                Container(
+                  padding: const EdgeInsets.all(QuizmoSpace.md),
+                  decoration: BoxDecoration(
+                    color: colors.warningContainer,
+                    borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 20,
+                        color: colors.onWarningContainer,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          context.tr(
+                            '{0} Fragen werden ausgelassen (Buzzer oder Bewertung durch den Spielleiter).',
+                            ['$skipped'],
+                          ),
+                          style: TextStyle(color: colors.onWarningContainer),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: QuizmoSpace.xl),
               if (link == null) ...[
                 TextField(
                   controller: _server,
@@ -194,45 +223,101 @@ class _SelfPacedPublishDialogState extends State<SelfPacedPublishDialog> {
                   decoration: InputDecoration(
                     labelText: context.tr('Quizmo-Server'),
                     hintText: 'https://quiz.example.org',
-                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.dns_outlined),
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: QuizmoSpace.md),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.event),
+                  leading: const Icon(Icons.event_outlined),
                   title: Text(context.tr('Teilnahme bis')),
-                  subtitle: Text(_date(_deadline)),
+                  subtitle: Text(
+                    _date(_deadline),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                   trailing: TextButton(
                     onPressed: _busy ? null : _pickDeadline,
                     child: Text(context.tr('Ändern')),
                   ),
                 ),
-                if (_progress case final progress?)
-                  LinearProgressIndicator(value: progress),
+                // The bar keeps its place: nothing jumps while uploading.
+                SizedBox(
+                  height: 6,
+                  child: switch (_progress) {
+                    final progress? => ClipRRect(
+                      borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                      ),
+                    ),
+                    null => null,
+                  },
+                ),
                 if (_error case final error?)
-                  Text(
-                    error,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  Padding(
+                    padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 20,
+                            color: scheme.error,
+                          ),
+                          const SizedBox(width: QuizmoSpace.sm),
+                          Expanded(
+                            child: Text(
+                              error,
+                              style: TextStyle(color: scheme.error),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ] else ...[
                 Center(
+                  // A QR code stays black on white in every theme.
                   child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                    ),
+                    padding: const EdgeInsets.all(QuizmoSpace.md),
                     child: QrImageView(data: link.toString(), size: 200),
                   ),
                 ),
-                SelectableText(link.toString()),
-                TextButton.icon(
-                  onPressed: () =>
-                      Clipboard.setData(ClipboardData(text: link.toString())),
-                  icon: const Icon(Icons.copy),
-                  label: Text(context.tr('Kopieren')),
+                const SizedBox(height: QuizmoSpace.lg),
+                Container(
+                  padding: const EdgeInsets.all(QuizmoSpace.md),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                  ),
+                  child: SelectableText(
+                    link.toString(),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
+                const SizedBox(height: QuizmoSpace.sm),
+                Center(
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: link.toString())),
+                    icon: const Icon(Icons.copy),
+                    label: Text(context.tr('Kopieren')),
+                  ),
+                ),
+                const SizedBox(height: QuizmoSpace.sm),
               ],
               if (_owned.isNotEmpty)
                 ExpansionTile(
@@ -326,10 +411,22 @@ class _RunResultsDialog extends StatelessWidget {
         future: _load(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Text(
-              context.tr('Ergebnisse nicht abrufbar: {0}', [
-                '${snapshot.error}',
-              ]),
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: QuizmoSpace.md),
+                Expanded(
+                  child: Text(
+                    context.tr('Ergebnisse nicht abrufbar: {0}', [
+                      '${snapshot.error}',
+                    ]),
+                  ),
+                ),
+              ],
             );
           }
           final results = snapshot.data;
@@ -340,11 +437,23 @@ class _RunResultsDialog extends StatelessWidget {
             );
           }
           if (results.isProgress) {
-            return Text(
-              context.tr(
-                'Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.',
-                ['${results.participants}', '${results.finished}'],
-              ),
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.hourglass_top,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: QuizmoSpace.md),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      'Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.',
+                      ['${results.participants}', '${results.finished}'],
+                    ),
+                  ),
+                ),
+              ],
             );
           }
           // Only the full results need the tall, scrolling box.

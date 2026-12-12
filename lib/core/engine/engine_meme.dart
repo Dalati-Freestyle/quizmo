@@ -1,0 +1,586 @@
+part of 'quiz_engine_bloc.dart';
+
+/// Meme-Party (#116): rounds of captioning random templates, a vote meme by
+/// meme and points from the ratings. Pictures never travel through the
+/// engine, only template ids, boxes and texts.
+extension _MemeRules on QuizEngineBloc {
+  /// Players who can play a round: joined, and their device holds every set.
+  List<String> _memeEligible(GameState game, MemeState meme) => [
+    for (final id in game.orderedPlayerIds)
+      if (meme.missingSets[id]?.isEmpty ?? true) id,
+  ];
+
+  /// The players of the round on stage who are connected (the ones the game
+  /// waits for).
+  Iterable<String> _memeWaitingFor(GameState game, MemeState meme) => meme
+      .assignments
+      .keys
+      .where((id) => game.players[id]?.isConnected ?? false);
+
+  GameState _withMeme(GameState game, MemeState meme) =>
+      game.copyWith(meme: meme);
+
+  int? _memeDeadline(MemeState meme, MemePhase phase) {
+    final seconds = meme.noTimeLimits
+        ? 0
+        : switch (phase) {
+            MemePhase.writing => meme.writeSeconds,
+            MemePhase.voting => meme.voteSeconds,
+            _ => 0,
+          };
+    return seconds == 0 ? null : _now() + seconds * 1000000;
+  }
+
+  void _onStartMemeRound(
+    StartMemeRoundEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final game = state.game;
+    final meme = game.meme;
+    if (meme == null ||
+        game.recoveryPaused ||
+        meme.phase == MemePhase.writing ||
+        meme.phase == MemePhase.voting ||
+        meme.phase == MemePhase.finished) {
+      emit(state.copyWith(notice: 'Gerade kann keine Runde starten.'));
+      return;
+    }
+    if (meme.round >= meme.rounds) {
+      emit(
+        _publish(
+          _withMeme(
+            game,
+            meme.copyWith(phase: MemePhase.finished, deadlineMicros: null),
+          ),
+          notice: 'Die Meme-Party ist zu Ende.',
+        ),
+      );
+      return;
+    }
+    final players = _memeEligible(game, meme);
+    final pool = meme.templates.keys.toList();
+    if (players.isEmpty || pool.isEmpty) {
+      emit(
+        state.copyWith(
+          notice: pool.isEmpty
+              ? 'Die Meme-Sets enthalten keine Vorlagen.'
+              : 'Niemand ist bereit: Allen Geräten fehlen Meme-Sets.',
+        ),
+      );
+      return;
+    }
+    final assignments = <String, String>{};
+    final shown = {
+      for (final entry in meme.shownCounts.entries) entry.key: {...entry.value},
+    };
+    for (final player in players) {
+      final pick = pickMemeTemplate(
+        pool: pool,
+        random: _memeRandom,
+        taken: assignments.values.toSet(),
+        used: meme.usedCounts,
+        shownToPlayer: shown[player] ?? const {},
+        shownTotal: _memeShownTotal(shown),
+      )!;
+      assignments[player] = pick;
+      final counts = shown.putIfAbsent(player, () => {});
+      counts[pick] = (counts[pick] ?? 0) + 1;
+    }
+    _memeDrafts.clear();
+    emit(
+      _publish(
+        _withMeme(
+          game.copyWith(isStarted: true),
+          meme.copyWith(
+            phase: MemePhase.writing,
+            round: meme.round + 1,
+            assignments: assignments,
+            rerollsUsed: const {},
+            entries: const {},
+            votingOrder: const [],
+            votingIndex: 0,
+            votes: const {},
+            buddies: const {},
+            results: const [],
+            shownCounts: shown,
+            deadlineMicros: _memeDeadline(meme, MemePhase.writing),
+          ),
+        ),
+        notice: 'Meme-Runde ${meme.round + 1} gestartet.',
+      ),
+    );
+  }
+
+  Map<String, int> _memeShownTotal(Map<String, Map<String, int>> shown) {
+    final total = <String, int>{};
+    for (final counts in shown.values) {
+      for (final MapEntry(key: id, value: count) in counts.entries) {
+        total[id] = (total[id] ?? 0) + count;
+      }
+    }
+    return total;
+  }
+
+  void _onRerollMeme(RerollMemeEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final meme = game.meme;
+    final current = meme?.assignments[event.playerId];
+    if (meme == null || current == null || !meme.canReroll(event.playerId)) {
+      emit(state.copyWith(notice: 'Neu ziehen ist gerade nicht möglich.'));
+      return;
+    }
+    final shown = {
+      for (final entry in meme.shownCounts.entries) entry.key: {...entry.value},
+    };
+    final pick = pickMemeTemplate(
+      pool: meme.templates.keys.toList(),
+      random: _memeRandom,
+      current: current,
+      taken: {
+        for (final entry in meme.assignments.entries)
+          if (entry.key != event.playerId) entry.value,
+      },
+      used: meme.usedCounts,
+      shownToPlayer: shown[event.playerId] ?? const {},
+      shownTotal: _memeShownTotal(shown),
+    );
+    if (pick == null || pick == current) {
+      emit(state.copyWith(notice: 'Es gibt keine andere Vorlage.'));
+      return;
+    }
+    final counts = shown.putIfAbsent(event.playerId, () => {});
+    counts[pick] = (counts[pick] ?? 0) + 1;
+    _memeDrafts.remove(event.playerId);
+    emit(
+      _publish(
+        _withMeme(
+          game,
+          meme.copyWith(
+            assignments: {...meme.assignments, event.playerId: pick},
+            rerollsUsed: {
+              ...meme.rerollsUsed,
+              event.playerId: (meme.rerollsUsed[event.playerId] ?? 0) + 1,
+            },
+            shownCounts: shown,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onSubmitMeme(SubmitMemeEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final meme = game.meme;
+    final assigned = meme?.assignments[event.playerId];
+    final template = assigned == null ? null : meme!.templates[assigned];
+    if (meme == null ||
+        meme.phase != MemePhase.writing ||
+        template == null ||
+        event.entry.imageId != assigned ||
+        meme.entries.containsKey(event.playerId) ||
+        event.entry
+            .problems(template.effectiveBoxes.length, meme.extraTexts)
+            .isNotEmpty) {
+      if (event.done) {
+        emit(state.copyWith(notice: 'Das Meme wurde nicht angenommen.'));
+      }
+      return;
+    }
+    final entry = event.entry.withAuthor(null);
+    if (!event.done) {
+      _memeDrafts[event.playerId] = entry;
+      return;
+    }
+    _memeDrafts.remove(event.playerId);
+    final suggested = event.suggestBoxes
+        ? MemeBoxSuggestion.boxesOf(template, entry.extras)
+        : null;
+    final next = meme.copyWith(
+      entries: {...meme.entries, event.playerId: entry},
+      boxSuggestions: suggested == null
+          ? null
+          : [
+              // One suggestion per player and template: the newest.
+              for (final known in meme.boxSuggestions)
+                if (known.imageId != template.id ||
+                    known.playerId != event.playerId)
+                  known,
+              MemeBoxSuggestion(
+                imageId: template.id,
+                playerId: event.playerId,
+                round: meme.round,
+                boxes: suggested,
+              ),
+            ],
+    );
+    final everyone = _memeWaitingFor(
+      game,
+      next,
+    ).every(next.entries.containsKey);
+    emit(
+      _publish(
+        everyone ? _closeMemeWriting(game, next) : _withMeme(game, next),
+      ),
+    );
+  }
+
+  void _onCloseMemeWriting(
+    CloseMemeWritingEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null || meme.phase != MemePhase.writing) return;
+    emit(_publish(_closeMemeWriting(state.game, meme)));
+  }
+
+  /// Everybody without a handed in meme hands in the last draft (or the
+  /// empty template); then the vote starts in a random order.
+  GameState _closeMemeWriting(GameState game, MemeState meme) {
+    final entries = {
+      for (final MapEntry(key: player, value: imageId)
+          in meme.assignments.entries)
+        player:
+            meme.entries[player] ??
+            switch (_memeDrafts[player]) {
+              final draft? when draft.imageId == imageId => draft,
+              _ => MemeEntry(imageId: imageId),
+            },
+    };
+    _memeDrafts.clear();
+    final used = {...meme.usedCounts};
+    for (final entry in entries.values) {
+      used[entry.imageId] = (used[entry.imageId] ?? 0) + 1;
+    }
+    final order = entries.keys.toList()..shuffle(_memeRandom);
+    final voting = meme.copyWith(
+      entries: entries,
+      usedCounts: used,
+      votingOrder: order,
+      votingIndex: 0,
+      phase: MemePhase.voting,
+      deadlineMicros: _memeDeadline(meme, MemePhase.voting),
+    );
+    // Alone nobody can rate: straight to the result.
+    if (order.length < 2) return _finishMemeRound(game, voting);
+    return _withMeme(game, voting);
+  }
+
+  void _onRateMeme(RateMemeEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final meme = game.meme;
+    final author = meme?.currentAuthorId;
+    if (meme == null ||
+        author == null ||
+        event.votingIndex != meme.votingIndex ||
+        author == event.playerId ||
+        !meme.assignments.containsKey(event.playerId)) {
+      emit(state.copyWith(notice: 'Diese Bewertung zählt nicht.'));
+      return;
+    }
+    final buddy = meme.buddies[event.playerId];
+    if (event.buddy && buddy != null && buddy != author) {
+      emit(
+        state.copyWith(
+          notice: 'Der Meme Buddy dieser Runde ist schon vergeben.',
+        ),
+      );
+      return;
+    }
+    final buddies = {...meme.buddies};
+    if (event.buddy) {
+      buddies[event.playerId] = author;
+    } else if (buddy == author) {
+      buddies.remove(event.playerId);
+    }
+    final next = meme.copyWith(
+      votes: {
+        ...meme.votes,
+        author: {...?meme.votes[author], event.playerId: event.vote},
+      },
+      buddies: buddies,
+    );
+    final everyone = _memeWaitingFor(
+      game,
+      next,
+    ).where((id) => id != author).every(next.votes[author]!.containsKey);
+    emit(_publish(everyone ? _nextMeme(game, next) : _withMeme(game, next)));
+  }
+
+  void _onNextMeme(NextMemeEvent event, Emitter<QuizEngineState> emit) {
+    final meme = state.game.meme;
+    if (meme == null ||
+        meme.phase != MemePhase.voting ||
+        (event.votingIndex != null && event.votingIndex != meme.votingIndex)) {
+      return;
+    }
+    emit(_publish(_nextMeme(state.game, meme)));
+  }
+
+  GameState _nextMeme(GameState game, MemeState meme) {
+    if (meme.votingIndex + 1 < meme.votingOrder.length) {
+      return _withMeme(
+        game,
+        meme.copyWith(
+          votingIndex: meme.votingIndex + 1,
+          deadlineMicros: _memeDeadline(meme, MemePhase.voting),
+        ),
+      );
+    }
+    return _finishMemeRound(game, meme);
+  }
+
+  /// Settles the round: every author gets the points of the ratings
+  /// (`memeRoundPoints`), booked like question points.
+  GameState _finishMemeRound(GameState game, MemeState meme) {
+    final players = meme.votingOrder;
+    final voters = players.length - 1;
+    final results = <MemeResult>[];
+    var scores = game.scores;
+    final now = _now();
+    for (final author in players) {
+      final tally = tallyMeme(
+        author,
+        meme.votes[author] ?? const {},
+        meme.buddies,
+      );
+      final rated = voters <= 0
+          ? 1.0
+          : players
+                    .where(
+                      (other) =>
+                          other != author &&
+                          ((meme.votes[other]?.containsKey(author) ?? false) ||
+                              meme.buddies[author] == other),
+                    )
+                    .length /
+                voters;
+      final gaveBuddy = voters <= 0 || meme.buddies.containsKey(author);
+      final points = memeRoundPoints(
+        tally: tally,
+        possibleVoters: voters,
+        scoring: meme.scoring,
+        ratedShare: rated,
+        gaveBuddy: gaveBuddy,
+      );
+      results.add(
+        MemeResult(
+          authorId: author,
+          entry: meme.entries[author]!.withAuthor(author),
+          likes: tally.likes,
+          neutrals: tally.neutrals,
+          dislikes: tally.dislikes,
+          buddies: tally.buddies,
+          points: points,
+          ratedShare: rated,
+          gaveBuddy: gaveBuddy,
+          boxes:
+              meme.templates[meme.entries[author]!.imageId]?.effectiveBoxes ??
+              const [],
+        ),
+      );
+      scores = scores.apply(
+        playerId: author,
+        questionId: memeRoundScoreId(meme.round),
+        delta: ScoreDelta(points, reason: 'Meme-Runde ${meme.round}'),
+        atHostMicros: now,
+      );
+    }
+    results.sort((a, b) => b.points.compareTo(a.points));
+    return game.copyWith(
+      scores: scores,
+      meme: meme.copyWith(
+        phase: MemePhase.roundResult,
+        results: results,
+        history: [...meme.history, results],
+        deadlineMicros: null,
+      ),
+    );
+  }
+
+  void _onMemeDeadline(MemeDeadlineEvent event, Emitter<QuizEngineState> emit) {
+    final game = state.game;
+    final meme = game.meme;
+    if (meme == null ||
+        game.recoveryPaused ||
+        meme.deadlineMicros != event.deadlineMicros) {
+      return;
+    }
+    switch (meme.phase) {
+      case MemePhase.writing:
+        emit(_publish(_closeMemeWriting(game, meme)));
+      case MemePhase.voting:
+        emit(_publish(_nextMeme(game, meme)));
+      case MemePhase.lobby || MemePhase.roundResult || MemePhase.finished:
+        break;
+    }
+  }
+
+  void _onSetMemeScoring(
+    SetMemeScoringEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null || event.scoring.validationErrors.isNotEmpty) {
+      emit(state.copyWith(notice: 'Ungültige Punkte für die Bewertungen.'));
+      return;
+    }
+    emit(
+      _publish(
+        _withMeme(state.game, meme.copyWith(scoring: event.scoring)),
+        notice: 'Punkte der Bewertungen geändert.',
+      ),
+    );
+  }
+
+  void _onSetMemeNoTimeLimits(
+    SetMemeNoTimeLimitsEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null || meme.noTimeLimits == event.value) return;
+    final changed = meme.copyWith(noTimeLimits: event.value);
+    emit(
+      _publish(
+        _withMeme(
+          state.game,
+          changed.copyWith(deadlineMicros: _memeDeadline(changed, meme.phase)),
+        ),
+      ),
+    );
+  }
+
+  void _onReportMemeSets(
+    ReportMemeSetsEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null || !state.game.players.containsKey(event.playerId)) {
+      return;
+    }
+    final available = {
+      for (final ref in event.available) ref.id: ref.versionId,
+    };
+    final missing = [
+      for (final ref in meme.sets)
+        if (available[ref.id] != ref.versionId) ref.id,
+    ];
+    if (meme.missingSets[event.playerId] case final known?
+        when known.length == missing.length && known.every(missing.contains)) {
+      return;
+    }
+    emit(
+      _publish(
+        _withMeme(
+          state.game,
+          meme.copyWith(
+            missingSets: {...meme.missingSets, event.playerId: missing},
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onRateMemeTemplate(
+    RateMemeTemplateEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    // Only the template the player is captioning right now.
+    if (meme == null ||
+        meme.phase != MemePhase.writing ||
+        meme.assignments[event.playerId] != event.imageId) {
+      return;
+    }
+    final known = meme.templateVerdicts[event.imageId] ?? const {};
+    if (known[event.playerId] == event.verdict) return;
+    final verdicts = {...known, event.playerId: ?event.verdict};
+    if (event.verdict == null) verdicts.remove(event.playerId);
+    emit(
+      _publish(
+        _withMeme(
+          state.game,
+          meme.copyWith(
+            templateVerdicts: {
+              ...meme.templateVerdicts,
+              event.imageId: verdicts,
+            }..removeWhere((_, value) => value.isEmpty),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onApplyMemeBoxes(
+    ApplyMemeBoxesEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    final template = meme?.templates[event.imageId];
+    if (meme == null || template == null) return;
+    // Texts in progress or on stage belong to the boxes they were written
+    // for.
+    if (meme.phase == MemePhase.writing || meme.phase == MemePhase.voting) {
+      emit(
+        state.copyWith(
+          notice: 'Textfelder lassen sich erst nach der Runde ändern.',
+        ),
+      );
+      return;
+    }
+    final changed = template.copyWith(boxes: event.boxes);
+    if (changed.validationErrors.isNotEmpty) {
+      emit(state.copyWith(notice: 'Diese Textfelder sind ungültig.'));
+      return;
+    }
+    emit(
+      _publish(
+        _withMeme(
+          state.game,
+          meme.copyWith(
+            templates: {...meme.templates, event.imageId: changed},
+            boxSuggestions: [
+              for (final suggestion in meme.boxSuggestions)
+                if (suggestion.imageId != event.imageId ||
+                    !_sameBoxes(suggestion.boxes, event.boxes))
+                  suggestion,
+            ],
+          ),
+        ),
+        notice: 'Textfelder der Vorlage übernommen.',
+      ),
+    );
+  }
+
+  bool _sameBoxes(List<MemeTextBox> a, List<MemeTextBox> b) =>
+      a.length == b.length && a.indexed.every((e) => e.$2 == b[e.$1]);
+
+  void _onDismissMemeSuggestion(
+    DismissMemeSuggestionEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null) return;
+    final kept = [
+      for (final suggestion in meme.boxSuggestions)
+        if (suggestion.imageId != event.imageId ||
+            suggestion.playerId != event.playerId)
+          suggestion,
+    ];
+    if (kept.length == meme.boxSuggestions.length) return;
+    emit(_publish(_withMeme(state.game, meme.copyWith(boxSuggestions: kept))));
+  }
+
+  /// Schedules the end of the current Meme-Party phase.
+  void _scheduleMemeTimer(GameState game) {
+    _memeTimer?.cancel();
+    final deadline = game.meme?.deadlineMicros;
+    if (deadline == null || game.recoveryPaused) return;
+    final remaining = deadline - _now();
+    _memeTimer = _createTimer(
+      Duration(microseconds: remaining < 0 ? 0 : remaining),
+      () {
+        if (!isClosed) add(MemeDeadlineEvent(deadline));
+      },
+    );
+  }
+}

@@ -18,6 +18,8 @@ import '../../core/net/quiz_client.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
 import '../../backend/server_launcher.dart' show defaultServerPort;
+import '../common/quiz_design_theme.dart';
+import '../memes/meme_player_view.dart' deferred as meme_player;
 import '../common/hint_views.dart';
 import '../common/media_preload_view.dart';
 import '../common/reveal_media.dart';
@@ -32,7 +34,9 @@ import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
 import '../common/pin_picture.dart';
 import '../common/adaptive_layout.dart';
+import '../common/circus.dart';
 import '../common/quizmo_logo.dart';
+import '../common/quizmo_theme.dart';
 import '../common/jeopardy_board_view.dart';
 import '../common/scoreboard_view.dart';
 import '../common/session_notifications.dart';
@@ -45,6 +49,7 @@ import 'team_join_view.dart';
 import 'questions/buzzer_question_view.dart';
 import 'questions/new_question_views.dart';
 import 'your_turn.dart';
+import 'answer_haptics.dart';
 import '../common/question_media_view.dart';
 import '../common/question_result_view.dart';
 import '../common/revealed_solution.dart';
@@ -118,128 +123,255 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
       listener: (context, state) =>
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.tr(state.error!)))),
-      builder: (context, state) {
-        final scheme = Theme.of(context).colorScheme;
-        // Red while the host waits for this device.
-        final yourTurn = pendingTurn(state) != null;
-        return Scaffold(
-          appBar: AppBar(
-            key: const ValueKey('player-app-bar'),
-            backgroundColor: yourTurn ? scheme.error : null,
-            foregroundColor: yourTurn ? scheme.onError : null,
-            title: Row(
-              children: [
-                const QuizmoLogo(size: 32),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    state.serverName ?? context.tr("Join a quiz"),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+      // The quiz design (#97) colours the whole page, app bar included.
+      builder: (context, state) => QuizDesignTheme(
+        design: state.game?.design ?? QuizDesign.none,
+        child: Builder(builder: (context) => _page(context, state)),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, PlayerSessionState state) {
+    final scheme = Theme.of(context).colorScheme;
+    // Gold while the host waits for this device.
+    final yourTurn = pendingTurn(state) != null;
+    final marquee = QuizmoColors.of(context);
+    // The stage light stands behind joining and waiting, never behind
+    // a question.
+    final lobby = _inLobby(state);
+    final scaffold = Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        key: const ValueKey('player-app-bar'),
+        backgroundColor: yourTurn
+            ? marquee.marquee
+            : lobby
+            ? Colors.transparent
+            : null,
+        foregroundColor: yourTurn ? marquee.onMarquee : null,
+        title: Row(
+          children: [
+            // The quiz's own logo (#97) replaces the Quizmo logo.
+            if (state.game?.design case final design? when design.logo != null)
+              DesignLogo(
+                design: design,
+                height: 32,
+                baseUri: state.playerId == null
+                    ? null
+                    : context.read<PlayerSessionCubit>().mediaBaseUri,
+              )
+            else
+              const QuizmoLogo(size: 32),
+            const SizedBox(width: QuizmoSpace.md),
+            Flexible(
+              child: Text(
+                state.serverName ?? context.tr("Join a quiz"),
+                overflow: TextOverflow.ellipsis,
+                // The title style of the theme carries its own colour.
+                style: yourTurn ? TextStyle(color: marquee.onMarquee) : null,
+              ),
             ),
-            actions: [
-              const SettingsButton(hostSettings: false),
-              if (state.game?.teams[state.me?.teamId] case final team?
-                  when state.isConnected && state.game!.allowTeamRename)
-                IconButton(
-                  tooltip: context.tr("Team umbenennen: {0}", [team.name]),
-                  icon: const Icon(Icons.drive_file_rename_outline),
-                  onPressed: () async {
-                    final name = await showTeamNameDialog(context, team.name);
-                    if (name != null && context.mounted) {
-                      context.read<PlayerSessionCubit>().renameTeam(name);
-                    }
-                  },
-                ),
-              if (state.isConnected && state.game?.resultsHidden != true)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Center(
-                    child: Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.star, size: 14),
-                      label: Text(
-                        '${state.myScore}${state.game?.poker == null ? "" : " Chips"}',
-                      ),
-                    ),
+          ],
+        ),
+        actions: [
+          const SettingsButton(hostSettings: false),
+          if (state.game?.teams[state.me?.teamId] case final team?
+              when state.isConnected && state.game!.allowTeamRename)
+            IconButton(
+              tooltip: context.tr("Team umbenennen: {0}", [team.name]),
+              icon: const Icon(Icons.drive_file_rename_outline),
+              onPressed: () async {
+                final name = await showTeamNameDialog(context, team.name);
+                if (name != null && context.mounted) {
+                  context.read<PlayerSessionCubit>().renameTeam(name);
+                }
+              },
+            ),
+          if (state.isConnected && state.game?.resultsHidden != true)
+            Padding(
+              padding: const EdgeInsets.only(right: QuizmoSpace.md),
+              child: Center(
+                child: Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.star, size: 14),
+                  labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                ),
-              if (state.playerId != null ||
-                  state.isChoosingTeam ||
-                  state.status == QuizClientStatus.connecting ||
-                  state.status == QuizClientStatus.reconnecting)
-                IconButton(
-                  tooltip: context.tr("Leave"),
-                  icon: const Icon(Icons.logout),
-                  onPressed: () =>
-                      context.read<PlayerSessionCubit>().disconnect(),
-                ),
-            ],
-          ),
-          body: SessionMediaAccess(
-            baseUri: state.playerId == null
-                ? null
-                : context.read<PlayerSessionCubit>().mediaBaseUri,
-            preloader: context.read<PlayerSessionCubit>().preloader,
-            child: SessionNotifications(
-              game: state.game,
-              playerId: state.playerId,
-              child: SafeArea(
-                child: PlayerGameColumn(
-                  state: state,
-                  header: [
-                    ConnectionStatusView(status: state.status),
-                    if (!state.isConnected && state.error != null)
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(context.tr(state.error!)),
-                      ),
-                  ],
-                  notJoined: state.waitingForApproval
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                context.tr(
-                                  'Waiting for host approval. You are not in the game yet.',
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => context
-                                    .read<PlayerSessionCubit>()
-                                    .disconnect(),
-                                child: Text(context.tr('Cancel')),
-                              ),
-                            ],
-                          ),
-                        )
-                      : state.isChoosingTeam
-                      ? TeamJoinView(
-                          lobby: state.lobby!,
-                          busy: state.status == QuizClientStatus.connecting,
-                          error: state.error,
-                          onJoin: (id, code) => context
-                              .read<PlayerSessionCubit>()
-                              .joinTeam(teamId: id, joinCode: code),
-                          onCreate: (name, code) => context
-                              .read<PlayerSessionCubit>()
-                              .joinTeam(newTeamName: name, joinCode: code),
-                          onBack: () =>
-                              context.read<PlayerSessionCubit>().disconnect(),
-                        )
-                      : _JoinForm(
-                          state: state,
-                          initialHostUri: widget.initialHostUri,
-                        ),
+                  label: Text(
+                    '${state.myScore}${state.game?.poker == null ? "" : " Chips"}',
+                  ),
                 ),
               ),
             ),
+          if (state.playerId != null ||
+              state.isChoosingTeam ||
+              state.status == QuizClientStatus.connecting ||
+              state.status == QuizClientStatus.reconnecting)
+            IconButton(
+              tooltip: context.tr("Leave"),
+              icon: const Icon(Icons.logout),
+              onPressed: () => context.read<PlayerSessionCubit>().disconnect(),
+            ),
+        ],
+      ),
+      body: SessionMediaAccess(
+        baseUri: state.playerId == null
+            ? null
+            : context.read<PlayerSessionCubit>().mediaBaseUri,
+        preloader: context.read<PlayerSessionCubit>().preloader,
+        child: SessionNotifications(
+          game: state.game,
+          playerId: state.playerId,
+          child: SafeArea(
+            child: PlayerGameColumn(
+              state: state,
+              header: [
+                ConnectionStatusView(status: state.status),
+                // The join form and the team choice show their error
+                // next to the action it belongs to.
+                if (!state.isConnected &&
+                    state.error != null &&
+                    (state.playerId != null || state.waitingForApproval))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      QuizmoSpace.lg,
+                      0,
+                      QuizmoSpace.lg,
+                      QuizmoSpace.sm,
+                    ),
+                    child: _ErrorNotice(context.tr(state.error!)),
+                  ),
+              ],
+              notJoined: state.waitingForApproval
+                  ? Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(QuizmoSpace.xl),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(QuizmoSpace.xl),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.how_to_reg_outlined,
+                                    size: 48,
+                                    color: scheme.tertiary,
+                                  ),
+                                  const SizedBox(height: QuizmoSpace.lg),
+                                  Text(
+                                    context.tr(
+                                      'Waiting for host approval. You are not in the game yet.',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: QuizmoSpace.lg),
+                                  TextButton(
+                                    onPressed: () => context
+                                        .read<PlayerSessionCubit>()
+                                        .disconnect(),
+                                    child: Text(context.tr('Cancel')),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : state.isChoosingTeam
+                  ? TeamJoinView(
+                      lobby: state.lobby!,
+                      busy: state.status == QuizClientStatus.connecting,
+                      error: state.error,
+                      onJoin: (id, code) => context
+                          .read<PlayerSessionCubit>()
+                          .joinTeam(teamId: id, joinCode: code),
+                      onCreate: (name, code) => context
+                          .read<PlayerSessionCubit>()
+                          .joinTeam(newTeamName: name, joinCode: code),
+                      onBack: () =>
+                          context.read<PlayerSessionCubit>().disconnect(),
+                    )
+                  : _JoinForm(
+                      state: state,
+                      initialHostUri: widget.initialHostUri,
+                    ),
+            ),
           ),
-        );
-      },
+        ),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: lobby ? 1 : 0),
+      duration: QuizmoMotion.of(context, QuizmoMotion.slow),
+      curve: QuizmoMotion.move,
+      builder: (context, light, child) =>
+          QuizmoBackdrop(intensity: light, child: child!),
+      child: scaffold,
+    );
+  }
+}
+
+/// Whether [state] is before or between the questions of a game: joining,
+/// choosing a team or waiting for the quizmaster.
+bool _inLobby(PlayerSessionState state) {
+  final game = state.game;
+  if (state.playerId == null || game == null) return true;
+  return game.round.question == null &&
+      game.jeopardy == null &&
+      !game.showsSlide &&
+      !game.isFinished &&
+      !game.showFinalReview &&
+      !(game.poker?.questionHidden ?? false);
+}
+
+/// What went wrong and, in the words of the message, what to do: a tinted
+/// box with an icon, read out when it appears.
+class _ErrorNotice extends StatelessWidget {
+  const _ErrorNotice(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(QuizmoSpace.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 20,
+                color: scheme.onErrorContainer,
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -324,115 +456,165 @@ class _JoinFormState extends State<_JoinForm> {
         widget.state.status == QuizClientStatus.connecting ||
         widget.state.status == QuizClientStatus.reconnecting;
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.tr("Join a session"),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  context.tr(
-                    "Enter the address shown on the quizmaster dashboard.",
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                LanHostList(
-                  busy: isBusy,
-                  onSelected: (uri) {
-                    _hostController.text = uri.toString();
-                    _hostKey.currentState?.validate();
-                  },
-                ),
-                TextFormField(
-                  key: _hostKey,
-                  controller: _hostController,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    labelText: context.tr("Host address"),
-                    prefixIcon: Icon(Icons.lan_outlined),
-                    helperText: context.tr(
-                      "for example http://192.168.1.42:8080",
-                    ),
-                  ),
-                  validator: (value) {
-                    final uri = Uri.tryParse(value?.trim() ?? '');
-                    if (uri == null ||
-                        !['http', 'https'].contains(uri.scheme) ||
-                        uri.host.isEmpty ||
-                        uri.userInfo.isNotEmpty) {
-                      return context.tr("Enter a full URL including http://");
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nameController,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: context.tr("Your name"),
-                    prefixIcon: Icon(Icons.badge_outlined),
-                  ),
-                  maxLength: maxDisplayNameLength,
-                  validator: (value) => (value?.trim().isEmpty ?? true)
-                      ? context.tr("Pick a name")
-                      : switch (displayNameProblem(cleanDisplayName(value!))) {
-                          final problem? => context.tr(problem.message),
-                          null => null,
-                        },
-                  onFieldSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: isBusy ? null : _submit,
-                  icon: isBusy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.login),
-                  label: Text(
-                    isBusy
-                        ? context.tr("Verbindung wird hergestellt …")
-                        : context.tr("Weiter zur Teamauswahl"),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: isBusy ? null : _spectate,
-                  icon: const Icon(Icons.tv),
-                  label: Text(context.tr("Just watch (TV view)")),
-                ),
-                if (widget.state.error case final error?) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    context.tr(error),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+    final scheme = theme.colorScheme;
+    // The one main action of the screen, tall enough for a thumb.
+    final submit = FilledButton.icon(
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+      onPressed: isBusy ? null : _submit,
+      icon: isBusy
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.login),
+      label: Text(
+        isBusy
+            ? context.tr("Verbindung wird hergestellt …")
+            : context.tr("Weiter zur Teamauswahl"),
       ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // On a phone the main action is pinned to the bottom edge (thumb
+        // zone, right above the keyboard); the form scrolls above it.
+        final pinned =
+            !formFactorOf(context).isWide && constraints.maxHeight >= 400;
+        return Column(
+          children: [
+            // The awning over the entrance; not where every pixel counts.
+            if (constraints.maxHeight >= 400) const AwningBand(),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(QuizmoSpace.xl),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            context.tr("Join a session"),
+                            style: theme.textTheme.displaySmall,
+                          ),
+                          const SizedBox(height: QuizmoSpace.sm),
+                          Text(
+                            context.tr(
+                              "Enter the address shown on the quizmaster dashboard.",
+                            ),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: QuizmoSpace.xl),
+                          // First what only the guest knows: the name.
+                          TextFormField(
+                            controller: _nameController,
+                            textInputAction: TextInputAction.done,
+                            textCapitalization: TextCapitalization.words,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 18,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: context.tr("Your name"),
+                              prefixIcon: const Icon(Icons.badge_outlined),
+                              isDense: false,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: QuizmoSpace.lg,
+                                vertical: QuizmoSpace.lg,
+                              ),
+                            ),
+                            maxLength: maxDisplayNameLength,
+                            validator: (value) =>
+                                (value?.trim().isEmpty ?? true)
+                                ? context.tr("Pick a name")
+                                : switch (displayNameProblem(
+                                    cleanDisplayName(value!),
+                                  )) {
+                                    final problem? => context.tr(
+                                      problem.message,
+                                    ),
+                                    null => null,
+                                  },
+                            onFieldSubmitted: (_) => _submit(),
+                          ),
+                          const SizedBox(height: QuizmoSpace.sm),
+                          // Then where to: usually filled in already.
+                          LanHostList(
+                            busy: isBusy,
+                            onSelected: (uri) {
+                              _hostController.text = uri.toString();
+                              _hostKey.currentState?.validate();
+                            },
+                          ),
+                          TextFormField(
+                            key: _hostKey,
+                            controller: _hostController,
+                            keyboardType: TextInputType.url,
+                            decoration: InputDecoration(
+                              labelText: context.tr("Host address"),
+                              prefixIcon: const Icon(Icons.lan_outlined),
+                              helperText: context.tr(
+                                "for example http://192.168.1.42:8080",
+                              ),
+                            ),
+                            validator: (value) {
+                              final uri = Uri.tryParse(value?.trim() ?? '');
+                              if (uri == null ||
+                                  !['http', 'https'].contains(uri.scheme) ||
+                                  uri.host.isEmpty ||
+                                  uri.userInfo.isNotEmpty) {
+                                return context.tr(
+                                  "Enter a full URL including http://",
+                                );
+                              }
+                              return null;
+                            },
+                          ),
+                          if (widget.state.error case final error?) ...[
+                            const SizedBox(height: QuizmoSpace.lg),
+                            _ErrorNotice(context.tr(error)),
+                          ],
+                          if (!pinned) ...[
+                            const SizedBox(height: QuizmoSpace.xl),
+                            submit,
+                          ],
+                          const SizedBox(height: QuizmoSpace.lg),
+                          // The side path stays quiet next to the main one.
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            onPressed: isBusy ? null : _spectate,
+                            icon: const Icon(Icons.tv),
+                            label: Text(context.tr("Just watch (TV view)")),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (pinned)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  QuizmoSpace.xl,
+                  QuizmoSpace.sm,
+                  QuizmoSpace.xl,
+                  QuizmoSpace.lg,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: submit,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -445,6 +627,22 @@ class _GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = state.game;
+    // A Meme-Party has its own views, loaded when needed (#116).
+    if (game?.meme != null) {
+      // Once loaded the view is built directly; until then one shared future
+      // (a new one per snapshot would rebuild the view and scroll it back to
+      // the top).
+      if (_memeViewsLoaded) return meme_player.MemePlayerView(state: state);
+      return FutureBuilder<void>(
+        future: _memeViews ??= meme_player.loadLibrary().then(
+          (_) => _memeViewsLoaded = true,
+        ),
+        builder: (context, snapshot) =>
+            snapshot.connectionState == ConnectionState.done
+            ? meme_player.MemePlayerView(state: state)
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
     final isWide = formFactorOf(context).isWide;
     final timed =
         game != null &&
@@ -484,6 +682,7 @@ class _GameBoard extends StatelessWidget {
                   if (game != null)
                     PositionedDirectional(
                       top: 0,
+                      start: 0,
                       end: 0,
                       child: RoundCountdown(
                         game: game,
@@ -667,7 +866,24 @@ class PlayerGameColumn extends StatelessWidget {
     child: _column(context),
   );
 
-  Widget _column(BuildContext context) => YourTurnSignal(
+  Widget _column(BuildContext context) {
+    // The quiz design (#97); the preview has no scaffold of its own, so the
+    // column paints the background itself.
+    final design = state.game?.design ?? QuizDesign.none;
+    return QuizDesignTheme(
+      design: design,
+      child: Builder(
+        builder: (context) => design.isDefault
+            ? _content(context)
+            : ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: _content(context),
+              ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) => YourTurnSignal(
     state: state,
     child: Column(
       children: [
@@ -712,6 +928,10 @@ class LocalPlayerBoard extends StatelessWidget {
         ),
       );
 }
+
+/// Loads the Meme-Party views once (#116).
+Future<void>? _memeViews;
+bool _memeViewsLoaded = false;
 
 /// Whether something on stage gains from a wider column.
 bool _hasVisualMedia(GameState? game) {
@@ -780,31 +1000,104 @@ class _QuestionStage extends StatelessWidget {
     }
 
     if (question == null) {
+      final colors = QuizmoColors.of(context);
+      final me = state.me;
+      final team = state.game?.teams[me?.teamId];
+      // Calm, and clear about the one thing a guest wonders: am I in?
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.hourglass_empty,
-            size: 48,
-            color: theme.colorScheme.outline,
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: QuizmoSpace.xxl),
           Text(
             context.tr("Waiting for the quizmaster…"),
-            style: theme.textTheme.titleMedium,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.xl),
+          // The admission ticket: name and team, and the stub says "in".
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            // A ticket needs room; a pane that is still opening has none.
+            child: LayoutBuilder(
+              builder: (context, box) => box.maxWidth < 200
+                  ? const SizedBox.shrink()
+                  : TicketCard(
+                      axis: Axis.horizontal,
+                      stubExtent: 84,
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      stub: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.successContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(QuizmoSpace.sm),
+                          child: Icon(
+                            Icons.how_to_reg,
+                            size: 32,
+                            color: colors.onSuccessContainer,
+                          ),
+                        ),
+                      ),
+                      child: me == null
+                          ? const SizedBox(height: 48)
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  me.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                if (team != null) ...[
+                                  const SizedBox(height: QuizmoSpace.xs),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: Color(team.colorValue),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: QuizmoSpace.sm),
+                                      Flexible(
+                                        child: Text(
+                                          team.name,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.lg),
           Text(
             state.roundTripMicros == 0
                 ? context.tr("Clock sync pending")
                 : context.tr("Clock synced · latency {0}", [
                     formatMicrosAsMillis(state.roundTripMicros ~/ 2),
                   ]),
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: QuizmoSpace.lg),
           const MediaPreloadView(),
         ],
       );
@@ -1105,17 +1398,22 @@ class _QuestionStage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (state.roundStatus == RoundStatus.revealed)
-            Card(
-              // Keeps the verdict off the answer controls (e.g. the buzzer).
-              margin: const EdgeInsets.only(bottom: 16),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  roundFeedback(state.game!, state.playerId!, context: context),
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
+            _VerdictCard(
+              key: ValueKey('verdict-${question.id}'),
+              game: state.game!,
+              playerId: state.playerId!,
             ),
+          // The question leads the page. Whatever arrives later (hints,
+          // status lines, media) stands below the answer controls, so that
+          // it never moves them under a finger.
+          if (question is! MultipleChoiceQuestion &&
+              question is! BuzzerQuestion) ...[
+            QuizMarkdown(
+              question.prompt,
+              style: promptStyle(context, question),
+            ),
+            const SizedBox(height: QuizmoSpace.lg),
+          ],
           // A locked round disables every input; without this line the player
           // only sees dead controls (for example after the timer ran out while
           // reconnecting).
@@ -1123,12 +1421,24 @@ class _QuestionStage extends StatelessWidget {
               question is! BuzzerQuestion &&
               state.lastSubmittedOptionId == null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                context.tr('Antworten sind geschlossen.'),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+              padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.lock_clock,
+                    size: 20,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      context.tr('Antworten sind geschlossen.'),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (state.game?.round.answerDeadlineMicros case final deadline?)
@@ -1156,18 +1466,20 @@ class _QuestionStage extends StatelessWidget {
               baseUri: cubit.mediaBaseUri,
               showMedia: visible.hints,
             ),
-          const SizedBox(height: 16),
           if (question is! MultipleChoiceQuestion &&
-              question is! BuzzerQuestion) ...[
-            QuizMarkdown(
-              question.prompt,
-              style: Theme.of(context).textTheme.headlineSmall,
+              question is! BuzzerQuestion &&
+              (state.game?.round.manualGrading ?? false) &&
+              state.roundStatus != RoundStatus.revealed)
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.md),
+              child: Text(
+                context.tr('Der Spielleiter bewertet die Antworten.'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
-            if ((state.game?.round.manualGrading ?? false) &&
-                state.roundStatus != RoundStatus.revealed)
-              Text(context.tr('Der Spielleiter bewertet die Antworten.')),
-            const SizedBox(height: 24),
-          ],
+          const SizedBox(height: QuizmoSpace.xl),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1193,7 +1505,7 @@ class _QuestionStage extends StatelessWidget {
                 const SizedBox(height: 16),
               ],
               if (state.roundStatus == RoundStatus.revealed) ...[
-                const SizedBox(height: 24),
+                const SizedBox(height: QuizmoSpace.sm),
                 if (state.game case final game?
                     when game.round.snowflake != null)
                   SnowflakeResultView(game: game, fontSize: 16)
@@ -1209,10 +1521,14 @@ class _QuestionStage extends StatelessWidget {
                   )
                 else if (question is! MultipleChoiceQuestion &&
                     question is! BuzzerQuestion)
-                  RevealedSolution(
-                    label: question is TrueFalseQuestion
-                        ? context.tr(question.solutionLabel)
-                        : question.solutionLabel,
+                  _AfterDrumroll(
+                    key: ValueKey('solution-${question.id}'),
+                    child: RevealedSolution(
+                      label: question is TrueFalseQuestion
+                          ? context.tr(question.solutionLabel)
+                          : question.solutionLabel,
+                      fontSize: 20,
+                    ),
                   ),
                 if (visible.solution)
                   QuestionMediaView(
@@ -1359,7 +1675,7 @@ class AwaitingHostCard extends StatelessWidget {
         context.tr('Warte auf die Bestätigung.'),
       ),
       true => (
-        Icons.hourglass_top,
+        Icons.check_circle,
         context.tr('Antwort eingeloggt'),
         round.manualGrading
             ? context.tr('Warte auf die Bewertung durch den Spielleiter…')
@@ -1379,37 +1695,274 @@ class AwaitingHostCard extends StatelessWidget {
       false => (Icons.edit_outlined, '', ''),
     };
     if (title.isEmpty) return const SizedBox.shrink();
+    final colors = QuizmoColors.of(context);
+    // Green once the answer is in, neutral while it is on its way.
+    final (background, foreground) = switch (submitted) {
+      true when sending => (scheme.surfaceContainerHigh, scheme.onSurface),
+      true => (colors.successContainer, colors.onSuccessContainer),
+      false => (scheme.secondaryContainer, scheme.onSecondaryContainer),
+    };
     return Card(
       key: const ValueKey('awaiting-host'),
-      color: submitted ? scheme.tertiaryContainer : scheme.secondaryContainer,
-      margin: const EdgeInsets.only(top: 16),
-      child: Semantics(
-        liveRegion: true,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(icon, size: 32),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(body),
-                  ],
+      color: background,
+      margin: const EdgeInsets.only(top: QuizmoSpace.lg),
+      child: HapticCue(
+        // Felt when the green mark shows: the answer is in.
+        cue: submitted && !sending ? VibrationCue.answerLocked : null,
+        id: [
+          state.playerId,
+          round.question?.id,
+          round.startedAtHostMicros,
+          'locked',
+        ].join('/'),
+        child: Semantics(
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.all(QuizmoSpace.lg),
+            child: Row(
+              children: [
+                // The mark pops in when the state changes: the press counted.
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(icon),
+                  tween: Tween(begin: 0.6, end: 1),
+                  duration: QuizmoMotion.of(context, QuizmoMotion.slow),
+                  curve: Curves.easeOutBack,
+                  builder: (context, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: Icon(icon, size: 36, color: foreground),
                 ),
-              ),
-            ],
+                const SizedBox(width: QuizmoSpace.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontSize: 20,
+                          color: foreground,
+                        ),
+                      ),
+                      const SizedBox(height: QuizmoSpace.xs),
+                      Text(
+                        body,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: foreground,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The verdict of a revealed question for this player: right, partly right,
+/// wrong or no answer, each with its own icon and colour, in the words of
+/// [roundFeedback].
+///
+/// A reveal is a moment: the card first holds its breath for a drumroll
+/// ([_drumroll], bulbs light one after the other), then the verdict lights
+/// up and can be felt. With reduced motion the verdict stands at once.
+class _VerdictCard extends StatefulWidget {
+  const _VerdictCard({required this.game, required this.playerId, super.key});
+
+  final GameState game;
+  final String playerId;
+
+  @override
+  State<_VerdictCard> createState() => _VerdictCardState();
+}
+
+/// The beat before a verdict or a solution shows.
+const _drumroll = Duration(milliseconds: 600);
+
+class _VerdictCardState extends State<_VerdictCard>
+    with SingleTickerProviderStateMixin {
+  /// Runs through the drumroll and then the rise of the verdict.
+  late final AnimationController _show = AnimationController(
+    vsync: this,
+    duration: _drumroll + QuizmoMotion.slow,
+  );
+
+  /// Share of [_show] that the drumroll takes.
+  static final double _beat =
+      _drumroll.inMilliseconds / (_drumroll + QuizmoMotion.slow).inMilliseconds;
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (QuizmoMotion.reduced(context)) {
+      _show.value = 1;
+    } else {
+      _show.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _show.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final game = widget.game;
+    final playerId = widget.playerId;
+    final accuracy = roundAccuracy(game, playerId);
+    final (background, foreground, icon) = switch (accuracy) {
+      null => (
+        scheme.surfaceContainerHigh,
+        scheme.onSurface,
+        Icons.remove_circle_outline,
+      ),
+      >= 1 => (
+        colors.successContainer,
+        colors.onSuccessContainer,
+        Icons.check_circle,
+      ),
+      <= 0 => (scheme.errorContainer, scheme.onErrorContainer, Icons.cancel),
+      _ => (colors.warningContainer, colors.onWarningContainer, Icons.adjust),
+    };
+    final verdict = Row(
+      children: [
+        Icon(icon, size: 32, color: foreground),
+        const SizedBox(width: QuizmoSpace.md),
+        Expanded(
+          child: Text(
+            roundFeedback(game, playerId, context: context),
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: foreground,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+    return AnimatedBuilder(
+      animation: _show,
+      builder: (context, _) {
+        final rolling = _show.value < _beat;
+        // 0 → 1 while the verdict rises into place.
+        final rise = rolling
+            ? 0.0
+            : QuizmoMotion.enter.transform(
+                ((_show.value - _beat) / (1 - _beat)).clamp(0.0, 1.0),
+              );
+        return Card(
+          // Keeps the verdict off the answer controls (e.g. the buzzer).
+          margin: const EdgeInsets.only(bottom: QuizmoSpace.lg),
+          color: rolling ? scheme.surfaceContainerHigh : background,
+          child: Padding(
+            padding: const EdgeInsets.all(QuizmoSpace.lg),
+            child: rolling
+                ? ExcludeSemantics(
+                    child: SizedBox(
+                      height: 32,
+                      child: _DrumrollBulbs(
+                        progress: _show.value / _beat,
+                        lit: colors.stageGlow,
+                        dim: scheme.outlineVariant,
+                      ),
+                    ),
+                  )
+                : HapticCue(
+                    // Felt when the verdict lights up.
+                    cue: switch (accuracy) {
+                      null => null,
+                      >= 1 => VibrationCue.right,
+                      <= 0 => VibrationCue.wrong,
+                      _ => null,
+                    },
+                    id: [
+                      playerId,
+                      game.round.question?.id,
+                      game.round.startedAtHostMicros,
+                      'verdict',
+                    ].join('/'),
+                    child: Opacity(
+                      opacity: rise,
+                      child: Transform.translate(
+                        offset: Offset(0, 8 * (1 - rise)),
+                        child: verdict,
+                      ),
+                    ),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Five bulbs that light one after the other while [progress] runs to 1.
+class _DrumrollBulbs extends StatelessWidget {
+  const _DrumrollBulbs({
+    required this.progress,
+    required this.lit,
+    required this.dim,
+  });
+
+  final double progress;
+  final Color lit;
+  final Color dim;
+
+  static const _count = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = (progress * (_count + 1)).floor();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var index = 0; index < _count; index++)
+          Container(
+            width: 12,
+            height: 12,
+            margin: const EdgeInsets.symmetric(horizontal: QuizmoSpace.sm),
+            decoration: BoxDecoration(
+              color: index < on ? lit : dim,
+              shape: BoxShape.circle,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Holds [child] back for the drumroll of the reveal and then fades it in;
+/// it keeps its place meanwhile, so nothing jumps. No wait with reduced
+/// motion.
+class _AfterDrumroll extends StatelessWidget {
+  const _AfterDrumroll({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (QuizmoMotion.reduced(context)) return child;
+    final total = _drumroll + QuizmoMotion.base;
+    final beat = _drumroll.inMilliseconds / total.inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total,
+      builder: (context, value, child) => Opacity(
+        opacity: value < beat ? 0 : (value - beat) / (1 - beat),
+        child: child,
+      ),
+      child: child,
     );
   }
 }
@@ -1765,7 +2318,7 @@ class _DailyDoubleWagerViewState extends State<DailyDoubleWagerView> {
   Widget build(BuildContext context) {
     final wager = int.tryParse(controller.text.trim());
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1822,7 +2375,7 @@ class DeviceCheckBanner extends StatelessWidget {
     return Material(
       color: scheme.tertiaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(QuizmoSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1832,7 +2385,7 @@ class DeviceCheckBanner extends StatelessWidget {
               ),
               style: TextStyle(color: scheme.onTertiaryContainer),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: QuizmoSpace.sm),
             Listener(
               key: const ValueKey('device-check-tap'),
               onPointerDown: (_) {
@@ -1851,6 +2404,9 @@ class DeviceCheckBanner extends StatelessWidget {
                 );
               },
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 onPressed: () {},
                 icon: const Icon(Icons.touch_app),
                 label: Text(context.tr('Hier tippen')),

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
 class AutopilotPanel extends StatefulWidget {
@@ -75,87 +76,104 @@ class _AutopilotPanelState extends State<AutopilotPanel> {
     final seconds = due == null
         ? null
         : ((due - widget.engine.hostNowMicros) / 1000000).ceil().clamp(0, 9999);
-    return ExpansionTile(
-      key: const ValueKey('autopilot'),
-      tilePadding: EdgeInsets.zero,
-      leading: Icon(
-        autopilot.enabled ? Icons.smart_toy : Icons.smart_toy_outlined,
-      ),
-      title: Text(context.tr('Autopilot')),
-      subtitle: Text(
-        !autopilot.enabled
-            ? context.tr('Aus: Du steuerst das Quiz.')
-            : planned == null
-            ? context.tr('An · wartet (z. B. auf das Zeitlimit oder dich)')
-            : context.tr('An · {0} in {1} s', [
-                context.tr(planned.label),
-                seconds,
-              ]),
-      ),
-      children: [
-        SwitchListTile(
-          key: const ValueKey('autopilot-switch'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.tr('Quiz ohne Spielleitung weiterlaufen lassen')),
+    return Padding(
+      padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: const ValueKey('autopilot'),
+          // A card of its own below the panel: same surface, same inset.
+          tilePadding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.lg),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            QuizmoSpace.lg,
+            0,
+            QuizmoSpace.lg,
+            QuizmoSpace.lg,
+          ),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: Icon(
+            autopilot.enabled ? Icons.smart_toy : Icons.smart_toy_outlined,
+          ),
+          title: Text(context.tr('Autopilot')),
           subtitle: Text(
-            context.tr(
-              'Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.',
-            ),
+            !autopilot.enabled
+                ? context.tr('Aus: Du steuerst das Quiz.')
+                : planned == null
+                ? context.tr('An · wartet (z. B. auf das Zeitlimit oder dich)')
+                : context.tr('An · {0} in {1} s', [
+                    context.tr(planned.label),
+                    seconds,
+                  ]),
           ),
-          value: autopilot.enabled,
-          onChanged: (on) =>
-              setState(() => on ? autopilot.start() : autopilot.stop()),
-        ),
-        _seconds(
-          'Pause vor der Frage: {0} s',
-          settings.pauseBeforeQuestion,
-          (value) => _settings(
-            AutopilotSettings(
-              pauseBeforeQuestion: value,
-              pauseAfterReveal: settings.pauseAfterReveal,
-              openAnswerTime: settings.openAnswerTime,
-              bettingTime: settings.bettingTime,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('autopilot-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                context.tr('Quiz ohne Spielleitung weiterlaufen lassen'),
+              ),
+              subtitle: Text(
+                context.tr(
+                  'Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.',
+                ),
+              ),
+              value: autopilot.enabled,
+              onChanged: (on) =>
+                  setState(() => on ? autopilot.start() : autopilot.stop()),
             ),
-          ),
-        ),
-        _seconds(
-          'Lösung zeigen: {0} s',
-          settings.pauseAfterReveal,
-          (value) => _settings(
-            AutopilotSettings(
-              pauseBeforeQuestion: settings.pauseBeforeQuestion,
-              pauseAfterReveal: value,
-              openAnswerTime: settings.openAnswerTime,
-              bettingTime: settings.bettingTime,
-            ),
-          ),
-        ),
-        _seconds(
-          'Antwortzeit ohne Zeitlimit: {0} s',
-          settings.openAnswerTime,
-          (value) => _settings(
-            AutopilotSettings(
-              pauseBeforeQuestion: settings.pauseBeforeQuestion,
-              pauseAfterReveal: settings.pauseAfterReveal,
-              openAnswerTime: value,
-              bettingTime: settings.bettingTime,
-            ),
-          ),
-        ),
-        if (widget.engine.state.game.poker != null)
-          _seconds(
-            'Setzen (Pokerchips): {0} s',
-            settings.bettingTime,
-            (value) => _settings(
-              AutopilotSettings(
-                pauseBeforeQuestion: settings.pauseBeforeQuestion,
-                pauseAfterReveal: settings.pauseAfterReveal,
-                openAnswerTime: settings.openAnswerTime,
-                bettingTime: value,
+            _seconds(
+              'Pause vor der Frage: {0} s',
+              settings.pauseBeforeQuestion,
+              (value) => _settings(
+                AutopilotSettings(
+                  pauseBeforeQuestion: value,
+                  pauseAfterReveal: settings.pauseAfterReveal,
+                  openAnswerTime: settings.openAnswerTime,
+                  bettingTime: settings.bettingTime,
+                ),
               ),
             ),
-          ),
-      ],
+            _seconds(
+              'Lösung zeigen: {0} s',
+              settings.pauseAfterReveal,
+              (value) => _settings(
+                AutopilotSettings(
+                  pauseBeforeQuestion: settings.pauseBeforeQuestion,
+                  pauseAfterReveal: value,
+                  openAnswerTime: settings.openAnswerTime,
+                  bettingTime: settings.bettingTime,
+                ),
+              ),
+            ),
+            _seconds(
+              'Antwortzeit ohne Zeitlimit: {0} s',
+              settings.openAnswerTime,
+              (value) => _settings(
+                AutopilotSettings(
+                  pauseBeforeQuestion: settings.pauseBeforeQuestion,
+                  pauseAfterReveal: settings.pauseAfterReveal,
+                  openAnswerTime: value,
+                  bettingTime: settings.bettingTime,
+                ),
+              ),
+            ),
+            if (widget.engine.state.game.poker != null)
+              _seconds(
+                'Setzen (Pokerchips): {0} s',
+                settings.bettingTime,
+                (value) => _settings(
+                  AutopilotSettings(
+                    pauseBeforeQuestion: settings.pauseBeforeQuestion,
+                    pauseAfterReveal: settings.pauseAfterReveal,
+                    openAnswerTime: settings.openAnswerTime,
+                    bettingTime: value,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@
 /// working after the host has closed the session.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -14,6 +15,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/models/game_protocol.dart';
+import '../../core/models/media_attachment.dart';
 import '../../core/models/score_chart.dart';
 import 'protocol_chart_pdf.dart';
 import '../common/protocol_labels.dart';
@@ -45,7 +47,23 @@ Future<Uint8List> buildProtocolPdf(
   Uint8List? Function(String emoji)? emoji,
   pw.Font? emojiFont,
   (int, int)? chartRange,
+  int? accentColor,
+  MediaAsset? logo,
 }) {
+  // The quiz design (#97): headings in the accent colour, logo on top.
+  final accent = accentColor == null
+      ? null
+      : PdfColor.fromInt(0xFF000000 | accentColor);
+  final logoImage = switch (logo) {
+    MediaAsset(:final mimeType, :final bytes?)
+        when mimeType == 'image/svg+xml' =>
+      pw.SvgImage(svg: utf8.decode(bytes)),
+    MediaAsset(:final mimeType, :final bytes?)
+        when mimeType == 'image/png' || mimeType == 'image/jpeg' =>
+      pw.Image(pw.MemoryImage(bytes)),
+    // The pdf package cannot embed WebP; the protocol goes without logo.
+    _ => null,
+  };
   final fallback = [?emojiFont];
   final theme = pw.ThemeData.withFont(
     base: regular,
@@ -135,7 +153,7 @@ Future<Uint8List> buildProtocolPdf(
 
   pw.Widget heading(String value) => pw.Padding(
     padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
-    child: text(value, pw.TextStyle(font: bold, fontSize: 14)),
+    child: text(value, pw.TextStyle(font: bold, fontSize: 14, color: accent)),
   );
 
   final unit = protocolUnit(protocol, tr);
@@ -162,7 +180,16 @@ Future<Uint8List> buildProtocolPdf(
         ),
       ),
       build: (context) => [
-        text(protocol.title, pw.TextStyle(font: bold, fontSize: 20)),
+        if (logoImage != null)
+          pw.Align(
+            alignment: pw.Alignment.centerLeft,
+            child: pw.SizedBox(height: 40, child: logoImage),
+          ),
+        if (logoImage != null) pw.SizedBox(height: 8),
+        text(
+          protocol.title,
+          pw.TextStyle(font: bold, fontSize: 20, color: accent),
+        ),
         pw.SizedBox(height: 4),
         text(
           '${tr('Spielprotokoll')} · ${tr(protocolFormatKey(protocol.format))}'
@@ -324,6 +351,8 @@ Future<bool> downloadProtocolPdf(
   GameProtocol protocol,
   Translate tr, {
   (int, int)? chartRange,
+  int? accentColor,
+  MediaAsset? logo,
 }) async {
   final regular = pw.Font.ttf(
     await rootBundle.load('assets/fonts/protocol/Roboto-Regular.ttf'),
@@ -342,6 +371,8 @@ Future<bool> downloadProtocolPdf(
     emoji: rasterizeEmoji,
     emojiFont: emojiFont,
     chartRange: chartRange,
+    accentColor: accentColor,
+    logo: logo,
   );
   final saved = await FilePicker.saveFile(
     dialogTitle: tr('Protokoll als PDF speichern'),
