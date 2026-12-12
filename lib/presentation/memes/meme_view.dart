@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 
 import '../../core/models/models.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_library_access.dart';
 
@@ -211,16 +212,43 @@ class MemeView extends StatelessWidget {
     template: template,
     builder: (context, image) {
       if (image == null || image.asset.data == null) {
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
         return AspectRatio(
           aspectRatio: 4 / 3,
           child: Container(
             key: const ValueKey('meme-missing-template'),
-            alignment: Alignment.center,
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              context.tr('Diese Vorlage fehlt auf diesem Gerät.'),
-              textAlign: TextAlign.center,
+            color: scheme.surfaceContainerHighest,
+            padding: const EdgeInsets.all(QuizmoSpace.lg),
+            // Scales with the picture it stands for: readable on the TV,
+            // never cut off in a small tile.
+            child: FractionallySizedBox(
+              widthFactor: 0.85,
+              child: FittedBox(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 32,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: QuizmoSpace.sm),
+                      Text(
+                        context.tr('Diese Vorlage fehlt auf diesem Gerät.'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -274,6 +302,40 @@ class MemeView extends StatelessWidget {
       );
     },
   );
+}
+
+/// The edge of a meme on a page: rounded corners and a hairline, so the
+/// picture stands apart from any background (a dark template on the dark
+/// stage, a light one on paper). It takes the size of [child].
+class MemeFrame extends StatelessWidget {
+  /// Frames [child], usually a [MemeView].
+  const MemeFrame({
+    required this.child,
+    this.radius = QuizmoRadius.md,
+    super.key,
+  });
+
+  /// The meme.
+  final Widget child;
+
+  /// Corner radius of the frame.
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = BorderRadius.circular(radius);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant,
+          width: 1.5,
+        ),
+      ),
+      child: ClipRRect(borderRadius: shape, child: child),
+    );
+  }
 }
 
 class _Picture extends StatefulWidget {
@@ -405,8 +467,8 @@ class MemeFontChips extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<void>(
     future: ensureMemeFonts(),
     builder: (context, _) => Wrap(
-      spacing: 8,
-      runSpacing: 4,
+      spacing: QuizmoSpace.sm,
+      runSpacing: QuizmoSpace.xs,
       children: [
         for (final (font, label) in [
           (MemeFont.roboto, 'Roboto (überall gleich)'),
