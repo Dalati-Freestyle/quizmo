@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/team_color.dart';
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 /// Lets the user pick one palette colour by tapping its swatch.
 ///
@@ -30,8 +31,8 @@ class PaletteColorPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
+    spacing: QuizmoSpace.sm,
+    runSpacing: QuizmoSpace.sm,
     children: [
       for (final color in TeamColor.values)
         Tooltip(
@@ -44,12 +45,36 @@ class PaletteColorPicker extends StatelessWidget {
               key: ValueKey('$keyPrefix-${color.index}'),
               customBorder: const CircleBorder(),
               onTap: () => onSelected(color),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Color(color.argb),
-                child: color == selected
-                    ? const Icon(Icons.check, color: Colors.white)
-                    : null,
+              // 44 px to touch; the chosen swatch gets a ring and a tick in
+              // black or white, whichever reads on the colour.
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    width: 2,
+                    color: color == selected
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Colors.transparent,
+                  ),
+                ),
+                padding: const EdgeInsets.all(3),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(color.argb),
+                  ),
+                  child: color == selected
+                      ? Icon(
+                          Icons.check,
+                          size: 20,
+                          color: Color(color.argb).computeLuminance() > 0.4
+                              ? Colors.black
+                              : Colors.white,
+                        )
+                      : null,
+                ),
               ),
             ),
           ),
