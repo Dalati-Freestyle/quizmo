@@ -188,7 +188,37 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
             PopupMenuButton<String>(
               key: const ValueKey('library-memes-menu'),
               tooltip: context.tr('Meme-Sets'),
-              icon: const Icon(Icons.mood),
+              // Like "Import" next to it: an icon on a phone, icon and
+              // word where there is room.
+              icon: compact ? const Icon(Icons.mood) : null,
+              borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+              child: compact
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: QuizmoSpace.md,
+                        vertical: QuizmoSpace.sm,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.mood,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: QuizmoSpace.sm),
+                          Text(
+                            context.tr('Meme-Sets'),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
               onSelected: (action) => switch (action) {
                 'zip' => importMemeFiles(
                   context,
@@ -231,6 +261,8 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                   value: 'new',
                   child: Text(context.tr('Neues Meme-Set')),
                 ),
+                // Tidying up stands apart from bringing sets in.
+                const PopupMenuDivider(),
                 PopupMenuItem(
                   value: 'duplicates',
                   child: Text(
@@ -282,6 +314,7 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                         // meme sets.
                         Wrap(
                           spacing: QuizmoSpace.sm,
+                          runSpacing: QuizmoSpace.xs,
                           children: [
                             for (final (value, label) in [
                               (_LibraryFilter.all, 'Alle'),
@@ -312,50 +345,23 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                             const SizedBox(height: QuizmoSpace.md),
                           ],
                           if (memes.trashedSets.isNotEmpty) ...[
-                            PanelCard(
-                              title: context.tr('Gelöschte Meme-Sets'),
-                              icon: Icons.restore_from_trash_outlined,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final set in memes.trashedSets)
-                                    ListTile(
-                                      dense: true,
-                                      title: Text(set.name),
-                                      trailing: TextButton(
-                                        onPressed:
-                                            memes.sets.containsKey(set.id)
-                                            ? null
-                                            : () => MemeLibraryAccess.instance
-                                                  .update(
-                                                    (l) => l.restoreSet(set.id),
-                                                  ),
-                                        child: Text(
-                                          context.tr('Wiederherstellen'),
-                                        ),
-                                      ),
-                                    ),
-                                  TextButton(
-                                    onPressed: () => MemeLibraryAccess.instance
-                                        .update((l) => l.purgeTrash()),
-                                    child: Text(
-                                      context.tr('Papierkorb leeren'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            _DeletedMemeSets(memes: memes),
                             const SizedBox(height: QuizmoSpace.md),
                           ],
                           if (filter == _LibraryFilter.memeSets &&
                               memes.sets.isEmpty)
-                            PanelCard(
-                              title: context.tr('Noch keine Meme-Sets'),
-                              icon: Icons.mood,
-                              child: EmptyHint(
-                                context.tr(
-                                  'Importiere einen Ordner oder ein ZIP mit Meme-Bildern (Menü mit dem Smiley). Jeder Unterordner wird ein Set.',
-                                ),
+                            _EmptyMemeSets(
+                              onImport: () => importMemeFiles(
+                                context,
+                                quizzes: state.quizzes,
+                                saveQuizzes: context
+                                    .read<QuizLibraryCubit>()
+                                    .saveVersions,
+                              ),
+                              onCreate: () => createMemeSet(
+                                context,
+                                state.quizzes,
+                                context.read<QuizLibraryCubit>().saveVersions,
                               ),
                             ),
                         ],
@@ -634,6 +640,144 @@ class _BrowserStorageNotice extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The meme sets in the trash (#116): quiet lines, restoring as the action
+/// of each, emptying the trash apart from them.
+class _DeletedMemeSets extends StatelessWidget {
+  const _DeletedMemeSets({required this.memes});
+
+  final MemeLibrary memes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PanelCard(
+      title: context.tr('Gelöschte Meme-Sets'),
+      icon: Icons.restore_from_trash_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final set in memes.trashedSets) ...[
+            Row(
+              children: [
+                Icon(
+                  Icons.collections_outlined,
+                  size: 16,
+                  color: scheme.outline,
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                Expanded(
+                  child: Text(
+                    set.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                TextButton(
+                  onPressed: memes.sets.containsKey(set.id)
+                      ? null
+                      : () => MemeLibraryAccess.instance.update(
+                          (l) => l.restoreSet(set.id),
+                        ),
+                  child: Text(context.tr('Wiederherstellen')),
+                ),
+              ],
+            ),
+            const Divider(),
+          ],
+          const SizedBox(height: QuizmoSpace.sm),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              onPressed: () =>
+                  MemeLibraryAccess.instance.update((l) => l.purgeTrash()),
+              child: Text(context.tr('Papierkorb leeren')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The library without meme sets (#116), as its sibling without quizzes:
+/// says what to do and offers both ways.
+class _EmptyMemeSets extends StatelessWidget {
+  const _EmptyMemeSets({required this.onImport, required this.onCreate});
+
+  final VoidCallback onImport;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xxl),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.lg),
+                  child: Icon(
+                    Icons.mood,
+                    size: 32,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              Text(
+                context.tr('Noch keine Meme-Sets'),
+                style: theme.textTheme.headlineMedium,
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Text(
+                context.tr(
+                  'Importiere einen Ordner oder ein ZIP mit Meme-Bildern (Menü mit dem Smiley). Jeder Unterordner wird ein Set.',
+                ),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              FilledButton.icon(
+                onPressed: onImport,
+                icon: const Icon(Icons.file_open_outlined),
+                label: Text(context.tr('Meme-Sets importieren (ZIP)')),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                onPressed: onCreate,
+                icon: const Icon(Icons.add),
+                label: Text(context.tr('Neues Meme-Set')),
+              ),
+            ],
+          ),
         ),
       ),
     );
