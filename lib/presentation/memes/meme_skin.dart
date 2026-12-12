@@ -61,9 +61,10 @@ abstract base class MemeSkin {
   /// The palette for [brightness].
   ColorScheme scheme(Brightness brightness);
 
-  /// Whether the skin only exists in the dark (a quiz design's background
-  /// still wins).
-  bool get alwaysDark => false;
+  /// The brightness of a skin that only exists in one (an arcade is dark,
+  /// a newspaper light); `null` follows the device. A quiz design's
+  /// background still wins.
+  Brightness? get fixedBrightness => null;
 
   /// Whether headlines use the body face (true) or the display and poster
   /// faces of the app (false).

@@ -26,7 +26,7 @@ final class ArcadeSkin extends MemeSkin {
   @override
   IconData get icon => Icons.videogame_asset_outlined;
   @override
-  bool get alwaysDark => true;
+  Brightness? get fixedBrightness => Brightness.dark;
   @override
   bool get plainType => false;
 

@@ -87,11 +87,21 @@ extension _MemeRules on QuizEngineBloc {
       counts[pick] = (counts[pick] ?? 0) + 1;
     }
     _memeDrafts.clear();
+    // With the shuffle on, every round after the first looks different from
+    // the one before; the first keeps the style the host picked.
+    final others = [
+      for (final style in MemeStyle.values)
+        if (style != meme.style) style,
+    ];
+    final style = meme.shuffleStyle && meme.round > 0
+        ? others[_memeRandom.nextInt(others.length)]
+        : meme.style;
     emit(
       _publish(
         _withMeme(
           game.copyWith(isStarted: true),
           meme.copyWith(
+            style: style,
             phase: MemePhase.writing,
             round: meme.round + 1,
             assignments: assignments,
@@ -436,6 +446,17 @@ extension _MemeRules on QuizEngineBloc {
     final meme = state.game.meme;
     if (meme == null || meme.style == event.style) return;
     emit(_publish(_withMeme(state.game, meme.copyWith(style: event.style))));
+  }
+
+  void _onSetMemeStyleShuffle(
+    SetMemeStyleShuffleEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null || meme.shuffleStyle == event.value) return;
+    emit(
+      _publish(_withMeme(state.game, meme.copyWith(shuffleStyle: event.value))),
+    );
   }
 
   void _onSetMemeNoTimeLimits(

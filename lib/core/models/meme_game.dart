@@ -60,7 +60,19 @@ enum MemeStyle {
   desktop,
 
   /// Quiet greys and one accent, hardly any motion.
-  gallery;
+  gallery,
+
+  /// A front page: ink on paper, memes spin in like a headline.
+  newspaper,
+
+  /// Comic panels: thick outlines, halftone dots, bursts.
+  comic,
+
+  /// Instant photos on a dark table that develop when they arrive.
+  polaroid,
+
+  /// A worn video tape: tracking lines, colour fringes, glitches.
+  vhs;
 
   /// The style of a new party.
   static const MemeStyle standard = MemeStyle.stickers;
@@ -400,6 +412,7 @@ final class MemeState extends Equatable {
     this.scoring = const MemeScoring(),
     this.noTimeLimits = false,
     this.style = MemeStyle.standard,
+    this.shuffleStyle = false,
     this.phase = MemePhase.lobby,
     this.round = 0,
     this.assignments = const {},
@@ -435,6 +448,7 @@ final class MemeState extends Equatable {
     scoring: MemeScoring.fromJson(json.readObject('scoring')),
     noTimeLimits: json.readBool('noTimeLimits'),
     style: MemeStyle.byName(json['style']),
+    shuffleStyle: json.readBool('shuffleStyle', orElse: false),
     phase: MemePhase._byName(json.readString('phase')),
     round: json.readInt('round'),
     assignments: _readMap(json, 'assignments', (value) => value as String),
@@ -515,6 +529,9 @@ final class MemeState extends Equatable {
 
   /// Host setting: the look of the party on every device.
   final MemeStyle style;
+
+  /// Whether every round starts in another style, picked at random.
+  final bool shuffleStyle;
 
   final MemePhase phase;
 
@@ -622,6 +639,7 @@ final class MemeState extends Equatable {
     MemeScoring? scoring,
     bool? noTimeLimits,
     MemeStyle? style,
+    bool? shuffleStyle,
     MemePhase? phase,
     int? round,
     Map<String, String>? assignments,
@@ -651,6 +669,7 @@ final class MemeState extends Equatable {
     scoring: scoring ?? this.scoring,
     noTimeLimits: noTimeLimits ?? this.noTimeLimits,
     style: style ?? this.style,
+    shuffleStyle: shuffleStyle ?? this.shuffleStyle,
     phase: phase ?? this.phase,
     round: round ?? this.round,
     assignments: assignments ?? this.assignments,
@@ -689,6 +708,7 @@ final class MemeState extends Equatable {
     scoring: scoring,
     noTimeLimits: noTimeLimits,
     style: style,
+    shuffleStyle: shuffleStyle,
     missingSets: missingSets,
     templateVerdicts: templateVerdicts,
     boxSuggestions: boxSuggestions,
@@ -733,6 +753,7 @@ final class MemeState extends Equatable {
       scoring: scoring,
       noTimeLimits: noTimeLimits,
       style: style,
+      shuffleStyle: shuffleStyle,
       phase: phase,
       round: round,
       // While writing: who handed in (not what), for the status lines. In
@@ -818,6 +839,7 @@ final class MemeState extends Equatable {
     'scoring': scoring.toJson(),
     'noTimeLimits': noTimeLimits,
     'style': style.name,
+    if (shuffleStyle) 'shuffleStyle': true,
     'phase': phase.name,
     'round': round,
     'assignments': assignments,
@@ -869,6 +891,7 @@ final class MemeState extends Equatable {
     scoring,
     noTimeLimits,
     style,
+    shuffleStyle,
     phase,
     round,
     assignments,

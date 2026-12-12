@@ -88,6 +88,66 @@ class JustAudioTvSoundPlayer implements TvSoundPlayer {
   }
 }
 
+/// Plays the sounds of a Meme-Party style (`memeSting`), by asset.
+abstract interface class MemeSoundPlayer {
+  /// Plays [asset] from its start with [volume] (0–1). Must never throw.
+  Future<void> play(String asset, double volume);
+
+  /// Releases every player.
+  Future<void> dispose();
+}
+
+/// [MemeSoundPlayer] on just_audio: one player per asset, loaded with the
+/// first use. A party only ever uses the few sounds of its styles.
+class JustAudioMemeSoundPlayer implements MemeSoundPlayer {
+  final _players = <String, Future<AudioPlayer?>>{};
+  bool _disposed = false;
+
+  Future<AudioPlayer?> _load(String asset) async {
+    AudioPlayer? player;
+    try {
+      player = AudioPlayer();
+      await player.setAsset(asset).timeout(const Duration(seconds: 10));
+      return player;
+    } on Object {
+      try {
+        await player?.dispose();
+      } on Object {
+        /* Nothing to release. */
+      }
+      return null;
+    }
+  }
+
+  @override
+  Future<void> play(String asset, double volume) async {
+    if (_disposed) return;
+    try {
+      final player = await (_players[asset] ??= _load(asset));
+      if (player == null || _disposed) return;
+      await player.setVolume(volume.clamp(0.0, 1.0));
+      await player.seek(Duration.zero);
+      unawaited(player.play().catchError((Object _) {}));
+    } on Object {
+      /* Sounds are optional. */
+    }
+  }
+
+  @override
+  Future<void> dispose() async {
+    _disposed = true;
+    final players = _players.values.toList();
+    _players.clear();
+    for (final loading in players) {
+      try {
+        await (await loading)?.dispose();
+      } on Object {
+        /* Already gone. */
+      }
+    }
+  }
+}
+
 /// Whether audio or video of the stage plays by itself on the TV in [game]
 /// (a guest snapshot); a sting then stays away instead of sounding over it.
 ///
@@ -125,9 +185,14 @@ class TvSounds extends StatefulWidget {
     required this.state,
     required this.child,
     this.player,
+    this.memePlayer,
     this.now = DateTime.now,
     super.key,
   });
+
+  /// Plays the sounds of a Meme-Party. Without one the just_audio player is
+  /// used, unless [player] is replaced (tests): then the party is silent.
+  final MemeSoundPlayer? memePlayer;
 
   /// The state of the TV with its latest guest snapshot.
   final SpectatorSessionState state;
@@ -147,6 +212,9 @@ class TvSounds extends StatefulWidget {
 class _TvSoundsState extends State<TvSounds> {
   final _cues = TvStingCues();
   late final TvSoundPlayer _player = widget.player ?? JustAudioTvSoundPlayer();
+  late final MemeSoundPlayer? _memePlayer =
+      widget.memePlayer ??
+      (widget.player == null ? JustAudioMemeSoundPlayer() : null);
   GameState? _seen;
   Timer? _ticker;
   MediaVolume? _volume;
@@ -182,7 +250,11 @@ class _TvSoundsState extends State<TvSounds> {
       return;
     }
     _seen = game;
-    _play(_cues.snapshot(game));
+    final before = _cues.last;
+    final sting = _cues.snapshot(game);
+    _play(sting);
+    // A Meme-Party sounds like its style; a sting of the show goes first.
+    if (sting == null) _playMeme(memeSting(before, game));
     _watchClock();
   }
 
@@ -219,11 +291,28 @@ class _TvSoundsState extends State<TvSounds> {
     }
   }
 
+  void _playMeme((MemeStyle, MemeSting)? sound) {
+    final player = _memePlayer;
+    if (sound == null || player == null || _still) return;
+    final volume = _volume?.effective ?? 1.0;
+    if (volume <= 0) return;
+    try {
+      unawaited(
+        player
+            .play(memeStingAsset(sound.$1, sound.$2), volume)
+            .catchError((Object _) {}),
+      );
+    } on Object {
+      /* Sounds are optional. */
+    }
+  }
+
   @override
   void dispose() {
     _ticker?.cancel();
     try {
       unawaited(_player.dispose().catchError((Object _) {}));
+      unawaited(_memePlayer?.dispose().catchError((Object _) {}));
     } on Object {
       /* Nothing to release. */
     }

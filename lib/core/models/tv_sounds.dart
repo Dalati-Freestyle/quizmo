@@ -6,6 +6,7 @@
 library;
 
 import 'game_state.dart';
+import 'meme_game.dart';
 import 'quizmo_events.dart';
 
 /// A short sound of the TV.
@@ -127,3 +128,45 @@ class TvStingCues {
     return entered && game.tvSounds ? TvSting.tick : null;
   }
 }
+
+/// A short sound of a Meme-Party on the TV; every style (`MemeStyle`) has
+/// its own set.
+enum MemeSting {
+  /// A meme appears on stage for the vote.
+  arrive,
+
+  /// A rating came in for the meme on stage.
+  vote,
+
+  /// The result of a round or the end of the party is shown.
+  win,
+}
+
+/// The sound of the party for the step from the guest snapshot [before] to
+/// [after] with the style it plays in; `null` when nothing is to be heard.
+///
+/// The same rules as [tvSting]: redacted snapshots only, silence without
+/// [before] and with the TV sounds off. A rating only says that somebody
+/// rated, never how.
+(MemeStyle, MemeSting)? memeSting(GameState? before, GameState after) {
+  final meme = after.meme;
+  final old = before?.meme;
+  if (meme == null || old == null || !after.tvSounds) return null;
+  (MemeStyle, MemeSting) play(MemeSting sting) => (meme.style, sting);
+  if (meme.phase != old.phase) {
+    return switch (meme.phase) {
+      MemePhase.roundResult || MemePhase.finished => play(MemeSting.win),
+      MemePhase.voting => play(MemeSting.arrive),
+      MemePhase.lobby || MemePhase.writing => null,
+    };
+  }
+  if (meme.phase != MemePhase.voting) return null;
+  if (meme.votingIndex != old.votingIndex) return play(MemeSting.arrive);
+  int ratings(MemeState state) =>
+      state.votes['${state.votingIndex}']?.length ?? 0;
+  return ratings(meme) > ratings(old) ? play(MemeSting.vote) : null;
+}
+
+/// The asset of [sting] in [style].
+String memeStingAsset(MemeStyle style, MemeSting sting) =>
+    'assets/sounds/meme/${style.name}_${sting.name}.wav';

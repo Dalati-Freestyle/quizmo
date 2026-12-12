@@ -43,7 +43,9 @@ void main() {
         final theme = memeLookTheme(brightness, style: style);
         expect(theme.extension<QuizmoColors>()!.decorated, isFalse);
         expect(theme.colorScheme.primary, isNot(kQuizmoSeed));
-        if (skin.alwaysDark) expect(theme.brightness, Brightness.dark);
+        if (skin.fixedBrightness case final fixed?) {
+          expect(theme.brightness, fixed);
+        }
       }
       accents.add(
         memeLookTheme(Brightness.dark, style: style).colorScheme.primary,
@@ -173,7 +175,7 @@ void main() {
       await show(host());
       expect(
         tester
-            .widget<ChoiceChip>(
+            .widget<MemeStylePreview>(
               find.byKey(ValueKey('meme-style-${style.name}')),
             )
             .selected,

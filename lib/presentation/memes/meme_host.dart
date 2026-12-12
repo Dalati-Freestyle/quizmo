@@ -521,16 +521,26 @@ class MemeHostSettings extends StatelessWidget {
             runSpacing: QuizmoSpace.sm,
             children: [
               for (final style in MemeStyle.values)
-                ChoiceChip(
+                MemeStylePreview(
                   key: ValueKey('meme-style-${style.name}'),
+                  style: style,
                   selected: meme.style == style,
-                  avatar: meme.style == style
-                      ? null
-                      : Icon(memeSkinFor(style).icon, size: 18),
-                  label: Text(context.tr(memeSkinFor(style).label)),
-                  onSelected: (_) => engine.add(SetMemeStyleEvent(style)),
+                  onTap: () => engine.add(SetMemeStyleEvent(style)),
                 ),
             ],
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          SwitchListTile(
+            key: const ValueKey('meme-style-shuffle'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('Jede Runde ein anderer Stil')),
+            subtitle: Text(
+              context.tr(
+                'Ab der zweiten Runde wählt der Zufall den Stil der Runde.',
+              ),
+            ),
+            value: meme.shuffleStyle,
+            onChanged: (value) => engine.add(SetMemeStyleShuffleEvent(value)),
           ),
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Vorlagen'), style: theme.textTheme.titleSmall),

@@ -1041,6 +1041,14 @@ final class SetMemeStyleEvent extends QuizEngineEvent {
   List<Object?> get props => [style];
 }
 
+/// The host lets every round start in another style, picked at random.
+final class SetMemeStyleShuffleEvent extends QuizEngineEvent {
+  const SetMemeStyleShuffleEvent(this.value);
+  final bool value;
+  @override
+  List<Object?> get props => [value];
+}
+
 /// A player's device reports the meme sets it holds.
 final class ReportMemeSetsEvent extends QuizEngineEvent {
   const ReportMemeSetsEvent({required this.playerId, required this.available});

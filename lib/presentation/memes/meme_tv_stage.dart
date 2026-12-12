@@ -238,7 +238,12 @@ class _Announcement extends StatelessWidget {
   }
 }
 
-/// The result of a round: the best meme large, the next two beside it.
+/// Time between two memes of a reveal, and the extra beat before the best.
+const Duration _revealStep = Duration(milliseconds: 650);
+const Duration _revealBeat = Duration(milliseconds: 500);
+
+/// The result of a round: the best meme large, the next two beside it. They
+/// appear one after the other, the best one last.
 class _TvRoundResult extends StatelessWidget {
   const _TvRoundResult({required this.results, required this.game});
 
@@ -249,12 +254,20 @@ class _TvRoundResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (results.isEmpty) return const SizedBox.shrink();
-    final winner = _TvMeme(
-      result: results.first,
-      game: game,
-      title:
-          '1. ${game.players[results.first.authorId]?.name ?? results.first.authorId}',
-      wins: true,
+    // The reveal: the last place first, a beat, then the winner.
+    Duration after(int place) => _revealStep * (results.length - 1 - place);
+    final finale = results.length == 1 ? Duration.zero : after(0) + _revealBeat;
+    final winner = MemeEntrance(
+      trigger: results.first.authorId,
+      delay: finale,
+      child: _TvMeme(
+        result: results.first,
+        game: game,
+        title:
+            '1. ${game.players[results.first.authorId]?.name ?? results.first.authorId}',
+        wins: true,
+        delay: finale,
+      ),
     );
     if (results.length == 1) {
       return Center(
@@ -278,12 +291,17 @@ class _TvRoundResult extends StatelessWidget {
                   child: FractionallySizedBox(
                     heightFactor: results.length == 2 ? 0.8 : 1,
                     alignment: Alignment.bottomCenter,
-                    child: _TvMeme(
-                      result: result,
-                      game: game,
-                      seed: index,
-                      title:
-                          '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                    child: MemeEntrance(
+                      trigger: result.authorId,
+                      delay: after(index),
+                      child: _TvMeme(
+                        result: result,
+                        game: game,
+                        seed: index,
+                        delay: after(index),
+                        title:
+                            '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                      ),
                     ),
                   ),
                 ),
@@ -328,14 +346,24 @@ class _TvRoundBests extends StatelessWidget {
               for (final (index, (round, result)) in bests.indexed) ...[
                 if (index > 0) const SizedBox(width: QuizmoSpace.xl),
                 Flexible(
-                  child: _TvMeme(
-                    result: result,
-                    game: game,
-                    seed: round,
-                    // The number is the round here, not a place.
-                    label: context.tr('Runde {0}', [round]),
-                    title:
-                        game.players[result.authorId]?.name ?? result.authorId,
+                  // The wall of fame fills up round by round and every
+                  // best meme gets its finale once more.
+                  child: MemeEntrance(
+                    trigger: '$round:${result.authorId}',
+                    delay: _revealStep * index,
+                    child: _TvMeme(
+                      result: result,
+                      game: game,
+                      seed: round,
+                      wins: true,
+                      crowned: false,
+                      delay: _revealStep * index,
+                      // The number is the round here, not a place.
+                      label: context.tr('Runde {0}', [round]),
+                      title:
+                          game.players[result.authorId]?.name ??
+                          result.authorId,
+                    ),
                   ),
                 ),
               ],
@@ -356,8 +384,18 @@ class _TvMeme extends StatelessWidget {
     required this.title,
     this.label,
     this.wins = false,
+    this.crowned = true,
     this.seed = 0,
+    this.delay = Duration.zero,
   });
+
+  /// When the meme appears in a reveal: its finale and its points wait
+  /// that long.
+  final Duration delay;
+
+  /// Whether a winner is drawn large with the cup (the best of a round),
+  /// or like the others (one of several bests at the end).
+  final bool crowned;
 
   /// Place on the stage, for what differs between frames in a style.
   final int seed;
@@ -393,9 +431,11 @@ class _TvMeme extends StatelessWidget {
                     kind: MemeFxKind.winner,
                     trigger: result.authorId,
                     playOnAppear: true,
-                    child: MemeEntrance(
-                      trigger: result.authorId,
-                      child: MemeHighlight(scale: 2, seed: seed, child: view),
+                    delay: delay,
+                    child: MemeHighlight(
+                      scale: crowned ? 2 : 1.5,
+                      seed: seed,
+                      child: view,
                     ),
                   )
                 : MemeFrame(
@@ -411,7 +451,7 @@ class _TvMeme extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (wins) ...[
+            if (wins && crowned) ...[
               ExcludeSemantics(
                 child: Icon(
                   Icons.emoji_events_outlined,
@@ -427,7 +467,7 @@ class _TvMeme extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  fontSize: wins ? 44 : 30,
+                  fontSize: wins && crowned ? 44 : 30,
                   height: 1.2,
                 ),
               ),
@@ -436,11 +476,12 @@ class _TvMeme extends StatelessWidget {
             // The points roll in.
             MemeCountUp(
               value: result.points,
+              delay: delay,
               builder: (context, points) => Text(
                 context.tr('{0} Punkte', [points]),
                 maxLines: 1,
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: wins ? 36 : 26,
+                  fontSize: wins && crowned ? 36 : 26,
                   height: 1.2,
                   color: wins ? scheme.primary : scheme.onSurface,
                   fontFeatures: const [FontFeature.tabularFigures()],

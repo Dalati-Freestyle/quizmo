@@ -15,17 +15,24 @@
 /// replaces the style's, its background the ground, its font the face.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../common/quiz_design_theme.dart';
 import '../common/quizmo_theme.dart';
+import '../l10n/app_localizations.dart';
 import 'meme_skin.dart';
 import 'skins/arcade_skin.dart';
 import 'skins/chat_skin.dart';
+import 'skins/comic_skin.dart';
 import 'skins/desktop_skin.dart';
 import 'skins/gallery_skin.dart';
+import 'skins/newspaper_skin.dart';
+import 'skins/polaroid_skin.dart';
 import 'skins/sticker_skin.dart';
+import 'skins/vhs_skin.dart';
 
 export 'meme_skin.dart' show MemeFxKind, MemeSkin;
 
@@ -36,6 +43,10 @@ MemeSkin memeSkinFor(MemeStyle style) => switch (style) {
   MemeStyle.arcade => const ArcadeSkin(),
   MemeStyle.desktop => const DesktopSkin(),
   MemeStyle.gallery => const GallerySkin(),
+  MemeStyle.newspaper => const NewspaperSkin(),
+  MemeStyle.comic => const ComicSkin(),
+  MemeStyle.polaroid => const PolaroidSkin(),
+  MemeStyle.vhs => const VhsSkin(),
 };
 
 /// The skin of the look [context] stands in; the gallery outside of one.
@@ -53,9 +64,7 @@ ThemeData memeLookTheme(
   final background = design.backgroundColor;
   final effective = background != null
       ? (prefersLightText(background) ? Brightness.dark : Brightness.light)
-      : skin.alwaysDark
-      ? Brightness.dark
-      : brightness;
+      : skin.fixedBrightness ?? brightness;
   var scheme = skin.scheme(effective);
   if (design.accentColor case final accent?) {
     final seeded = ColorScheme.fromSeed(
@@ -231,12 +240,74 @@ class MemeClock extends StatelessWidget {
   static const int urgentSeconds = 5;
 
   @override
-  Widget build(BuildContext context) => memeSkinOf(context).clock(
-    context,
-    seconds: seconds,
-    total: total,
-    urgent: seconds <= urgentSeconds,
-    scale: scale,
+  Widget build(BuildContext context) {
+    final urgent = seconds <= urgentSeconds;
+    // Each of the last seconds knocks once.
+    return _MemePulse(
+      trigger: seconds,
+      active: urgent && seconds > 0,
+      child: memeSkinOf(context).clock(
+        context,
+        seconds: seconds,
+        total: total,
+        urgent: urgent,
+        scale: scale,
+      ),
+    );
+  }
+}
+
+/// Lets [child] swell once whenever [trigger] changes while [active].
+class _MemePulse extends StatefulWidget {
+  const _MemePulse({
+    required this.trigger,
+    required this.active,
+    required this.child,
+  });
+
+  final Object? trigger;
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_MemePulse> createState() => _MemePulseState();
+}
+
+class _MemePulseState extends State<_MemePulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_MemePulse oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.active || oldWidget.trigger == widget.trigger) return;
+    final duration = QuizmoMotion.of(
+      context,
+      const Duration(milliseconds: 340),
+    );
+    if (duration == Duration.zero) return;
+    _controller
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) => Transform.scale(
+      scale: 1 + 0.07 * math.sin(_controller.value * math.pi),
+      child: child,
+    ),
   );
 }
 
@@ -296,17 +367,26 @@ class MemeProgressDots extends StatelessWidget {
 
 /// Lets [child] arrive the way the style does it (slapped on, popped up,
 /// slammed in, opened in steps): once when it first appears and again
-/// whenever [trigger] changes. Stands still afterwards and skips the motion
-/// when the device asks for reduced motion.
+/// whenever [trigger] changes. With a [delay] it stays away that long first
+/// (a reveal one after the other). Stands still afterwards and skips the
+/// motion, and the wait, when the device asks for reduced motion.
 class MemeEntrance extends StatefulWidget {
   /// Animates the arrival of [child].
-  const MemeEntrance({required this.child, this.trigger, super.key});
+  const MemeEntrance({
+    required this.child,
+    this.trigger,
+    this.delay = Duration.zero,
+    super.key,
+  });
 
   /// What arrives.
   final Widget child;
 
   /// A new value plays the arrival again (the next meme, the next count).
   final Object? trigger;
+
+  /// How long [child] stays hidden before it arrives.
+  final Duration delay;
 
   @override
   State<MemeEntrance> createState() => _MemeEntranceState();
@@ -320,17 +400,19 @@ class _MemeEntranceState extends State<MemeEntrance>
   );
   bool _started = false;
 
+  /// The share of the run that is waiting.
+  double _wait = 0;
+
   void _play() {
-    final duration = QuizmoMotion.of(
-      context,
-      memeSkinOf(context).enterDuration,
-    );
-    if (duration == Duration.zero) {
+    final enter = QuizmoMotion.of(context, memeSkinOf(context).enterDuration);
+    if (enter == Duration.zero) {
       _controller.value = 1;
       return;
     }
+    final total = widget.delay + enter;
+    _wait = widget.delay.inMicroseconds / total.inMicroseconds;
     _controller
-      ..duration = duration
+      ..duration = total
       ..forward(from: 0);
   }
 
@@ -359,17 +441,27 @@ class _MemeEntranceState extends State<MemeEntrance>
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _controller,
     child: widget.child,
-    // Always through the skin, also at rest: the tree keeps its shape, so
-    // the child keeps its state when the arrival ends.
-    builder: (context, child) =>
-        memeSkinOf(context).enter(context, _controller.value, child!),
+    builder: (context, child) {
+      final value = _controller.value;
+      final waiting = value < 1 && value <= _wait;
+      final t = value >= 1
+          ? 1.0
+          : ((value - _wait) / (1 - _wait)).clamp(0.0, 1.0);
+      // Always through the skin, also at rest: the tree keeps its shape, so
+      // the child keeps its state when the arrival ends.
+      return Opacity(
+        opacity: waiting ? 0 : 1,
+        child: memeSkinOf(context).enter(context, t, child!),
+      );
+    },
   );
 }
 
 /// Plays the style's effect of [kind] over [child] (stickers, reactions,
 /// sparks, pop-up windows) whenever [trigger] changes, and with
-/// [playOnAppear] once when it first appears. One shot, drawn above the
-/// child, never in the way of a tap, invisible to screen readers.
+/// [playOnAppear] once when it first appears, after [delay]. One shot,
+/// drawn above the child, never in the way of a tap, invisible to screen
+/// readers.
 class MemeFx extends StatefulWidget {
   /// Plays effects over [child].
   const MemeFx({
@@ -377,6 +469,7 @@ class MemeFx extends StatefulWidget {
     required this.kind,
     this.trigger,
     this.playOnAppear = false,
+    this.delay = Duration.zero,
     super.key,
   });
 
@@ -389,6 +482,9 @@ class MemeFx extends StatefulWidget {
   /// Whether the effect also plays when the widget first appears (a win).
   final bool playOnAppear;
 
+  /// How long the effect waits before it starts.
+  final Duration delay;
+
   @override
   State<MemeFx> createState() => _MemeFxState();
 }
@@ -400,16 +496,19 @@ class _MemeFxState extends State<MemeFx> with SingleTickerProviderStateMixin {
   );
   bool _started = false;
   int _seed = 0;
+  double _wait = 0;
 
   void _play() {
-    final duration = QuizmoMotion.of(
+    final fx = QuizmoMotion.of(
       context,
       memeSkinOf(context).fxDuration(widget.kind),
     );
-    if (duration == Duration.zero) return;
+    if (fx == Duration.zero) return;
+    final total = widget.delay + fx;
     _seed += 17;
+    _wait = widget.delay.inMicroseconds / total.inMicroseconds;
     _controller
-      ..duration = duration
+      ..duration = total
       ..forward(from: 0);
   }
 
@@ -438,6 +537,7 @@ class _MemeFxState extends State<MemeFx> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => CustomPaint(
     foregroundPainter: _FxPainter(
       progress: _controller,
+      wait: _wait,
       skin: memeSkinOf(context),
       kind: widget.kind,
       scheme: Theme.of(context).colorScheme,
@@ -450,6 +550,7 @@ class _MemeFxState extends State<MemeFx> with SingleTickerProviderStateMixin {
 class _FxPainter extends CustomPainter {
   _FxPainter({
     required this.progress,
+    required this.wait,
     required this.skin,
     required this.kind,
     required this.scheme,
@@ -457,6 +558,7 @@ class _FxPainter extends CustomPainter {
   }) : super(repaint: progress);
 
   final Animation<double> progress;
+  final double wait;
   final MemeSkin skin;
   final MemeFxKind kind;
   final ColorScheme scheme;
@@ -464,13 +566,15 @@ class _FxPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = progress.value;
-    if (t >= 1 || size.isEmpty) return;
+    final value = progress.value;
+    if (value >= 1 || value <= wait || size.isEmpty) return;
+    final t = (value - wait) / (1 - wait);
     skin.paintFx(canvas, size, t: t, kind: kind, scheme: scheme, seed: seed);
   }
 
   @override
   bool shouldRepaint(_FxPainter oldDelegate) =>
+      wait != oldDelegate.wait ||
       skin != oldDelegate.skin ||
       kind != oldDelegate.kind ||
       scheme != oldDelegate.scheme ||
@@ -480,22 +584,196 @@ class _FxPainter extends CustomPainter {
   bool? hitTest(Offset position) => false;
 }
 
-/// Counts up to [value] once when it appears (points rolling in) and builds
-/// with the number on the way. Shows [value] at once with reduced motion.
+/// Counts up to [value] once when it appears (points rolling in), after
+/// [delay], and builds with the number on the way. Shows [value] at once
+/// with reduced motion.
 class MemeCountUp extends StatelessWidget {
   /// Counts up to [value].
-  const MemeCountUp({required this.value, required this.builder, super.key});
+  const MemeCountUp({
+    required this.value,
+    required this.builder,
+    this.delay = Duration.zero,
+    super.key,
+  });
 
   final int value;
+
+  /// How long the count stays at zero first.
+  final Duration delay;
 
   /// Draws the number.
   final Widget Function(BuildContext context, int value) builder;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: value.toDouble()),
-    duration: QuizmoMotion.of(context, const Duration(milliseconds: 1100)),
-    curve: Curves.easeOutCubic,
-    builder: (context, shown, _) => builder(context, shown.round()),
+  Widget build(BuildContext context) {
+    final count = QuizmoMotion.of(context, const Duration(milliseconds: 1100));
+    final total = count == Duration.zero ? count : delay + count;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.toDouble()),
+      duration: total,
+      curve: total == Duration.zero
+          ? Curves.linear
+          : Interval(
+              delay.inMicroseconds / total.inMicroseconds,
+              1,
+              curve: Curves.easeOutCubic,
+            ),
+      builder: (context, shown, _) => builder(context, shown.round()),
+    );
+  }
+}
+
+/// A style in the host's picker: a small meme in the frame and on the
+/// ground of [style], with its name. Shows what the party will look like
+/// before anybody sees it.
+class MemeStylePreview extends StatelessWidget {
+  /// Creates the card of [style].
+  const MemeStylePreview({
+    required this.style,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final MemeStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final outer = Theme.of(context).colorScheme;
+    final skin = memeSkinFor(style);
+    final name = context.tr(skin.label);
+    final corners = BorderRadius.circular(QuizmoRadius.md);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: name,
+      excludeSemantics: true,
+      child: Theme(
+        data: memeLookTheme(Theme.of(context).brightness, style: style),
+        child: Builder(
+          builder: (context) {
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
+            return Container(
+              width: 136,
+              foregroundDecoration: BoxDecoration(
+                borderRadius: corners,
+                border: Border.all(
+                  color: selected ? outer.primary : outer.outlineVariant,
+                  width: selected ? 3 : 1,
+                ),
+              ),
+              child: Material(
+                color: scheme.surface,
+                borderRadius: corners,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 92,
+                        child: ClipRect(
+                          child: skin.backdrop(
+                            context,
+                            Center(
+                              child: SizedBox(
+                                width: 84,
+                                child: skin.frame(
+                                  context,
+                                  const _MiniMeme(),
+                                  seed: 2,
+                                  highlight: selected,
+                                  scale: 0.55,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      ColoredBox(
+                        color: scheme.surfaceContainerHigh,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QuizmoSpace.sm,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                selected ? Icons.check_circle : skin.icon,
+                                size: 16,
+                                color: selected
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: QuizmoFonts.body,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// A stand-in for a meme: a picture with a caption above and below.
+class _MiniMeme extends StatelessWidget {
+  const _MiniMeme();
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 4 / 3,
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF5B7CFA), Color(0xFFB65BD8), Color(0xFFFF8A5B)],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final width in const [0.8, 0.6])
+              FractionallySizedBox(
+                widthFactor: width,
+                child: Container(
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
   );
 }
