@@ -17,6 +17,7 @@ import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_look.dart';
 import 'meme_library_access.dart';
+import 'meme_server_access.dart';
 
 /// Family name of the bundled Roboto Bold (Apache 2.0, the protocol font).
 const memeRobotoFamily = 'QuizmoMemeRoboto';
@@ -130,8 +131,23 @@ double _fitMemeFontSize(
   return low;
 }
 
+/// Where the picture of a meme stands while it is not on screen yet.
+enum MemePictureStatus {
+  /// The bytes are at hand (or this device simply does not hold them).
+  settled,
+
+  /// The picture is being loaded from the server.
+  loading,
+
+  /// Loading from the server failed; `retry` asks again.
+  failed,
+}
+
 /// The picture bytes of [imageId] from this device's meme library (or from
-/// [template] when it carries them).
+/// [template] when it carries them). In a party with server sets
+/// ([MemeServerPictures]) a picture this device does not hold is loaded by
+/// its id from the server: [builder] is then called with
+/// [MemePictureStatus.loading] first and never blocks.
 class MemePictureBytes extends StatelessWidget {
   /// Resolves the bytes of [imageId].
   const MemePictureBytes({
@@ -142,24 +158,159 @@ class MemePictureBytes extends StatelessWidget {
   });
 
   final String imageId;
+
+  /// The template with bytes when at hand, or what the game knows about it
+  /// (type, poster) without bytes.
   final MemeImage? template;
-  final Widget Function(BuildContext context, MemeImage? image) builder;
+
+  /// Builds with the template and its bytes; `image` is `null` (or without
+  /// bytes) while [MemePictureStatus] is not settled and when the picture
+  /// is missing. `retry` is set after a failure.
+  final Widget Function(
+    BuildContext context,
+    MemeImage? image,
+    MemePictureStatus status,
+    VoidCallback? retry,
+  )
+  builder;
 
   @override
   Widget build(BuildContext context) {
     if (template case final image? when image.asset.data != null) {
-      return builder(context, image);
+      return builder(context, image, MemePictureStatus.settled, null);
     }
     final access = MemeLibraryAccess.instance;
+    final remote =
+        MemeServerPictures.enabledIn(context) &&
+        MemeServerAccess.instance.store != null;
     return FutureBuilder<void>(
       future: access.ready,
       builder: (context, snapshot) => ValueListenableBuilder<MemeLibrary?>(
         valueListenable: access.library,
-        builder: (context, library, _) =>
-            builder(context, library?.images[imageId]),
+        builder: (context, library, _) {
+          final local = library?.images[imageId];
+          // This device's own copy first; the server only once the library
+          // is read and does not have the picture.
+          if (!remote || library == null || local?.asset.data != null) {
+            return builder(context, local, MemePictureStatus.settled, null);
+          }
+          return _ServerPicture(
+            imageId: imageId,
+            template: template,
+            builder: builder,
+          );
+        },
       ),
     );
   }
+}
+
+/// Loads one picture by id from the server's meme store: the same picture
+/// is requested once however many views show it, a failure is tried again
+/// a few times on its own (a TV has nobody to tap) and can be retried by
+/// hand.
+class _ServerPicture extends StatefulWidget {
+  const _ServerPicture({
+    required this.imageId,
+    required this.template,
+    required this.builder,
+  });
+
+  final String imageId;
+  final MemeImage? template;
+  final Widget Function(
+    BuildContext context,
+    MemeImage? image,
+    MemePictureStatus status,
+    VoidCallback? retry,
+  )
+  builder;
+
+  @override
+  State<_ServerPicture> createState() => _ServerPictureState();
+}
+
+class _ServerPictureState extends State<_ServerPicture> {
+  /// Pauses before the automatic retries.
+  static const _retryAfter = [
+    Duration(seconds: 2),
+    Duration(seconds: 6),
+    Duration(seconds: 15),
+  ];
+
+  MemeImage? image;
+  bool failed = false;
+  int _attempt = 0;
+  int _retries = 0;
+  Timer? _retry;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(_ServerPicture oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageId != widget.imageId) {
+      _retries = 0;
+      _start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  /// Takes the picture from memory, or asks the server.
+  void _start() {
+    _retry?.cancel();
+    final attempt = ++_attempt;
+    final access = MemeServerAccess.instance;
+    final id = widget.imageId;
+    image = access.cachedPicture(id, template: widget.template);
+    failed = false;
+    if (image != null) return;
+    unawaited(
+      access
+          .loadPicture(id, template: widget.template)
+          .then(
+            (loaded) {
+              if (!mounted || attempt != _attempt) return;
+              setState(() => image = loaded);
+            },
+            onError: (Object _) {
+              if (!mounted || attempt != _attempt) return;
+              setState(() => failed = true);
+              if (_retries < _retryAfter.length) {
+                _retry = Timer(_retryAfter[_retries++], () {
+                  if (mounted) setState(_start);
+                });
+              }
+            },
+          ),
+    );
+  }
+
+  void _retryNow() {
+    _retries = 0;
+    setState(_start);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    image,
+    image != null
+        ? MemePictureStatus.settled
+        : failed
+        ? MemePictureStatus.failed
+        : MemePictureStatus.loading,
+    failed ? _retryNow : null,
+  );
 }
 
 /// A meme: [imageId] with [texts] in [boxes] (the template's boxes as the
@@ -193,6 +344,7 @@ class MemeView extends StatelessWidget {
         : template?.effectiveBoxes ?? MemeTextBox.classic,
     texts: entry.texts,
     extras: entry.extras,
+    template: template,
   );
 
   final String imageId;
@@ -200,7 +352,9 @@ class MemeView extends StatelessWidget {
   final List<String> texts;
   final List<MemeExtraText> extras;
 
-  /// Template with bytes, when at hand (editor).
+  /// Template with bytes when at hand (editor), or what the game knows
+  /// about it without bytes (type and poster of a picture that is loaded
+  /// from the server).
   final MemeImage? template;
 
   /// Shows the hints of empty boxes (the player's editor).
@@ -221,14 +375,34 @@ class MemeView extends StatelessWidget {
   Widget _meme(BuildContext context) => MemePictureBytes(
     imageId: imageId,
     template: template,
-    builder: (context, image) {
+    builder: (context, image, status, retry) {
       if (image == null || image.asset.data == null) {
         final theme = Theme.of(context);
         final scheme = theme.colorScheme;
+        // Three states, each with its own icon and words. Loading stands
+        // still (no spinner): nothing animates without end, and the
+        // picture replaces it as soon as it is there.
+        final (key, icon, text) = switch (status) {
+          MemePictureStatus.settled => (
+            'meme-missing-template',
+            Icons.image_not_supported_outlined,
+            'Diese Vorlage fehlt auf diesem Gerät.',
+          ),
+          MemePictureStatus.loading => (
+            'meme-loading-template',
+            Icons.cloud_download_outlined,
+            'Bild wird geladen …',
+          ),
+          MemePictureStatus.failed => (
+            'meme-failed-template',
+            Icons.cloud_off_outlined,
+            'Bild konnte nicht geladen werden.',
+          ),
+        };
         return AspectRatio(
           aspectRatio: 4 / 3,
           child: Container(
-            key: const ValueKey('meme-missing-template'),
+            key: ValueKey(key),
             color: scheme.surfaceContainerHighest,
             padding: const EdgeInsets.all(QuizmoSpace.lg),
             // Scales with the picture it stands for: readable on the TV,
@@ -243,19 +417,26 @@ class MemeView extends StatelessWidget {
                     children: [
                       ExcludeSemantics(
                         child: Icon(
-                          Icons.image_not_supported_outlined,
+                          icon,
                           size: 32,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: QuizmoSpace.sm),
                       Text(
-                        context.tr('Diese Vorlage fehlt auf diesem Gerät.'),
+                        context.tr(text),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
+                      if (retry != null)
+                        TextButton.icon(
+                          key: const ValueKey('meme-retry-template'),
+                          onPressed: retry,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(context.tr('Erneut versuchen')),
+                        ),
                     ],
                   ),
                 ),

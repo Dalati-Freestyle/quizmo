@@ -2402,5 +2402,10 @@
   "Titelseite": "Front page",
   "Comic": "Comic",
   "Sofortbild": "Instant photo",
-  "Videokassette": "Video tape"
+  "Videokassette": "Video tape",
+  "Bild wird geladen …": "Loading picture …",
+  "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.": "Nobody has to import sets on the server: every device loads only the pictures it is showing.",
+  "Vorlagen werden vom Server geladen …": "Loading templates from the server …",
+  "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "The set “{0}” could not be loaded from the server. Check the connection and try again.",
+  "Auf dem Server · {0} Vorlagen": "On the server · {0} templates"
 }

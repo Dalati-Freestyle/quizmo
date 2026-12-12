@@ -20,6 +20,7 @@ import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
 import 'meme_render.dart';
+import 'meme_server_access.dart';
 import 'meme_view.dart';
 
 /// The Meme-Party view of the joined player in [state].
@@ -65,14 +66,16 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   Widget build(BuildContext context) => MemeLook(
     style: meme.style,
     design: widget.state.game!.design,
-    child: MemeBackdrop(child: _view()),
+    // Pictures of server sets are loaded by id when the state shows them.
+    child: MemeServerPictures.forParty(meme, child: MemeBackdrop(child: _view())),
   );
 
   Widget _view() => ValueListenableBuilder<MemeLibrary?>(
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
       if (library != null) _report(library);
-      final missing = library?.missing(meme.sets) ?? const <MemeSetRef>[];
+      // Sets on the server are never missing: nobody imports them.
+      final missing = library?.missing(meme.localSets) ?? const <MemeSetRef>[];
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final finished = meme.phase == MemePhase.finished;
@@ -426,6 +429,9 @@ class _WritingState extends State<_Writing> {
               child: MemeView(
                 key: const ValueKey('meme-editor-preview'),
                 imageId: template.id,
+                // What the game knows about the picture (type, poster), for
+                // a template that is loaded from the server.
+                template: template,
                 boxes: boxes,
                 texts: entry.texts,
                 extras: [

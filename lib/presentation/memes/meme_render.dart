@@ -14,6 +14,7 @@ import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
+import 'meme_server_access.dart';
 import 'meme_view.dart';
 
 /// Longest side of a rendered meme in pixels; larger templates are scaled
@@ -148,17 +149,30 @@ void _paintBox(Canvas canvas, Size size, MemeTextBox box, String text) {
   canvas.restore();
 }
 
-/// The PNG of [result] from this device's meme library; `null` when the
-/// template is missing here.
+/// The PNG of [result] from this device's meme library, or, in a party
+/// with server sets, with the picture loaded by id from the server; `null`
+/// when the template is missing here (or cannot be loaded).
 Future<Uint8List?> renderMemeResult(MemeResult result, MemeState? meme) async {
   final library = await MemeLibraryAccess.instance.load();
-  final template = library.images[result.entry.imageId];
+  final id = result.entry.imageId;
+  final known = meme?.templates[id];
+  var template = library.images[id];
+  if (template?.asset.data == null && (meme?.usesServerSets ?? false)) {
+    try {
+      template = await MemeServerAccess.instance.loadPicture(
+        id,
+        template: known,
+      );
+    } on Object {
+      template = null;
+    }
+  }
   if (template == null || template.asset.data == null) return null;
   return renderMemePng(
     template: template,
     boxes: result.boxes.isNotEmpty
         ? result.boxes
-        : (meme?.templates[template.id] ?? template).effectiveBoxes,
+        : (known ?? template).effectiveBoxes,
     texts: result.entry.texts,
     extras: result.entry.extras,
   );

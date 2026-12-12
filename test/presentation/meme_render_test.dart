@@ -9,8 +9,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:quizmo/core/data/meme_library_repository.dart';
 import 'package:quizmo/core/models/models.dart';
+import 'package:quizmo/core/net/meme_server_store.dart';
 import 'package:quizmo/presentation/memes/meme_library_access.dart';
 import 'package:quizmo/presentation/memes/meme_render.dart';
+import 'package:quizmo/presentation/memes/meme_server_access.dart';
+
+/// A server's meme store holding [pictures]; records what is asked for.
+class _Store implements MemeServerStore {
+  _Store(Iterable<MemeImage> pictures)
+    : _pictures = {for (final image in pictures) image.id: image.asset.bytes!};
+
+  final Map<String, Uint8List> _pictures;
+  final requested = <String>[];
+
+  @override
+  Future<Uint8List> asset(String assetId) async {
+    requested.add(assetId);
+    return _pictures[assetId] ??
+        (throw const MemeServerException('404', statusCode: 404));
+  }
+
+  @override
+  Uint8List? cachedAsset(String assetId) => null;
+
+  @override
+  Future<List<MemeServerSetInfo>> catalog() async => const [];
+
+  @override
+  Future<MemeServerSet> loadSet(String setId) =>
+      throw const MemeServerException('404', statusCode: 404);
+}
 
 MemeImage _template(int width, int height) => MemeImage(
   asset: MediaAsset.upload(
@@ -138,5 +166,52 @@ void main() {
       'runde-01-platz-1-Anna.png',
       'runde-02-platz-1-Ben.png',
     ]);
+  });
+
+  testWidgets('a meme of a server set is drawn with the picture loaded by id', (
+    tester,
+  ) async {
+    // This device holds no set; the party plays one from the server.
+    MemeLibraryAccess.use(MemeLibraryAccess(MemeLibraryRepository.memory()));
+    final template = _template(200, 100);
+    final store = _Store([template]);
+    MemeServerAccess.use(MemeServerAccess(store));
+    addTearDown(() => MemeServerAccess.use(MemeServerAccess(null)));
+    final meme = MemeState.start(
+      const MemeFormat(
+        sets: [MemeSetRef(id: 'big', versionId: 'v', name: 'Kiste')],
+      ),
+      [template],
+      serverSets: const [MemeSetRef(id: 'big', versionId: 'v', name: 'Kiste')],
+    );
+    final result = MemeResult(
+      authorId: 'a',
+      entry: MemeEntry(imageId: template.id, texts: const ['OBEN']),
+      boxes: MemeTextBox.classic,
+    );
+    final png = (await tester.runAsync(() => renderMemeResult(result, meme)))!;
+    final decoded = img.decodePng(png)!;
+    expect((decoded.width, decoded.height), (200, 100));
+    expect(_changed(png), greaterThan(0));
+    expect(store.requested, [template.id]);
+
+    // The same template in a party of local sets is simply missing here,
+    // and the server is not asked.
+    final local = await tester.runAsync(
+      () => renderMemeResult(result, meme.copyWith(serverSetIds: const {})),
+    );
+    expect(local, isNull);
+    expect(store.requested, [template.id]);
+    // A picture the server does not have is missing, not an error.
+    final gone = await tester.runAsync(
+      () => renderMemeResult(
+        MemeResult(
+          authorId: 'a',
+          entry: MemeEntry(imageId: _template(202, 100).id),
+        ),
+        meme,
+      ),
+    );
+    expect(gone, isNull);
   });
 }

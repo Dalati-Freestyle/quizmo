@@ -1,6 +1,8 @@
 /// Live bookkeeping of a Meme-Party (#116): assignments, captions, ratings
-/// and results. Pictures never travel: only template ids, text boxes and
-/// texts, every device renders from its own meme library.
+/// and results. Pictures never travel through the game: only template ids,
+/// text boxes and texts. Every device renders from its own meme library,
+/// or, for sets that live on the server ([MemeState.serverSetIds]), loads
+/// the one picture it shows by id from the server's meme store.
 library;
 
 import 'package:equatable/equatable.dart';
@@ -431,6 +433,7 @@ final class MemeState extends Equatable {
     this.ownMemeOnStage = false,
     this.templateVerdicts = const {},
     this.boxSuggestions = const [],
+    this.serverSetIds = const {},
   });
 
   /// Restores the state from [json].
@@ -506,10 +509,33 @@ final class MemeState extends Equatable {
     boxSuggestions: json['boxSuggestions'] == null
         ? const []
         : json.readList('boxSuggestions', MemeBoxSuggestion.fromJson),
+    serverSetIds: json['serverSets'] == null
+        ? const {}
+        : json.readStringList('serverSets').toSet(),
   );
 
   /// The sets played (id and version).
   final List<MemeSetRef> sets;
+
+  /// Ids of the [sets] that live on the server the party is hosted on
+  /// (`/memes/…` of the web client's origin) instead of on every device.
+  ///
+  /// A runtime fact, not part of the quiz: a quiz stores plain
+  /// [MemeSetRef]s (no schema change), and the host decides when hosting
+  /// by looking the references up in the server's catalog. It travels with
+  /// the state (also to guests, see [forGuests]) so that every device knows
+  /// that nobody has to hold these sets and that their pictures are loaded
+  /// one by one, by id, when the state shows them.
+  final Set<String> serverSetIds;
+
+  /// Whether any set of the party lives on the server.
+  bool get usesServerSets => serverSetIds.isNotEmpty;
+
+  /// The sets every device must hold itself (all but the server sets).
+  List<MemeSetRef> get localSets => [
+    for (final ref in sets)
+      if (!serverSetIds.contains(ref.id)) ref,
+  ];
 
   /// The playable templates without bytes (ids and boxes), host side all of
   /// them; guests get only the ones they need right now.
@@ -658,7 +684,9 @@ final class MemeState extends Equatable {
     bool? ownMemeOnStage,
     Map<String, Map<String, MemeTemplateVerdict>>? templateVerdicts,
     List<MemeBoxSuggestion>? boxSuggestions,
+    Set<String>? serverSetIds,
   }) => MemeState(
+    serverSetIds: serverSetIds ?? this.serverSetIds,
     sets: sets ?? this.sets,
     templates: templates ?? this.templates,
     rounds: rounds,
@@ -712,22 +740,35 @@ final class MemeState extends Equatable {
     missingSets: missingSets,
     templateVerdicts: templateVerdicts,
     boxSuggestions: boxSuggestions,
+    serverSetIds: serverSetIds,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
-  /// bytes).
-  factory MemeState.start(MemeFormat format, Iterable<MemeImage> templates) =>
-      MemeState(
-        sets: format.sets,
-        templates: {
-          for (final template in templates) template.id: template.withoutData(),
-        },
-        rounds: format.rounds,
-        writeSeconds: format.writeSeconds,
-        voteSeconds: format.voteSeconds,
-        rerolls: format.rerolls,
-        extraTexts: format.extraTexts,
-      );
+  /// bytes). [serverSets] are the sets of the format that are played from
+  /// the server, as its catalog names them (their version and name replace
+  /// the ones the quiz stored).
+  factory MemeState.start(
+    MemeFormat format,
+    Iterable<MemeImage> templates, {
+    Iterable<MemeSetRef> serverSets = const [],
+  }) {
+    final server = {for (final ref in serverSets) ref.id: ref};
+    return MemeState(
+      sets: [for (final ref in format.sets) server[ref.id] ?? ref],
+      serverSetIds: {
+        for (final ref in format.sets)
+          if (server.containsKey(ref.id)) ref.id,
+      },
+      templates: {
+        for (final template in templates) template.id: template.withoutData(),
+      },
+      rounds: format.rounds,
+      writeSeconds: format.writeSeconds,
+      voteSeconds: format.voteSeconds,
+      rerolls: format.rerolls,
+      extraTexts: format.extraTexts,
+    );
+  }
 
   /// What a TV may see: the meme on stage without its author, the results
   /// once revealed; who captions a template (not which), no captions in
@@ -738,6 +779,9 @@ final class MemeState extends Equatable {
     );
     return MemeState(
       sets: sets,
+      // Guests must know which sets they need not hold and that the
+      // pictures of the templates below are fetched by id.
+      serverSetIds: serverSetIds,
       templates: {
         for (final id in [
           for (final author in shown) ?entries[author]?.imageId,
@@ -881,6 +925,7 @@ final class MemeState extends Equatable {
       },
     if (boxSuggestions.isNotEmpty)
       'boxSuggestions': [for (final s in boxSuggestions) s.toJson()],
+    if (serverSetIds.isNotEmpty) 'serverSets': serverSetIds.toList(),
   };
 
   @override
@@ -914,6 +959,7 @@ final class MemeState extends Equatable {
     ownMemeOnStage,
     templateVerdicts,
     boxSuggestions,
+    serverSetIds,
   ];
 }
 

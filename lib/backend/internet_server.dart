@@ -9,6 +9,7 @@ import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'handlers/static_handlers.dart';
+import 'meme_store_routes.dart';
 import 'self_paced_host.dart';
 import 'web_client_bundle.dart';
 
@@ -35,10 +36,15 @@ final class InternetServer {
     this.roomLifetime = const Duration(hours: 12),
     this.accessKey,
     this.selfPaced,
+    this.memeStore = const MemeStoreRoutes(null),
   });
 
   /// Self-paced runs (#113), stored by the relay; `null` disables them.
   final SelfPacedHost? selfPaced;
+
+  /// Server-hosted meme sets (`/memes/...`), read from a store on disk;
+  /// without a directory the catalog is empty.
+  final MemeStoreRoutes memeStore;
 
   final Uri publicOrigin;
   final WebClientBundle webClient;
@@ -143,6 +149,8 @@ final class InternetServer {
             '{"service":"quizmo-relay"}',
             headers: {'content-type': 'application/json'},
           );
+        } else if (request.url.pathSegments case ['memes', ...]) {
+          response = await memeStore.handle(request);
         } else if (path == 'relay/host' && request.method == 'GET') {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
