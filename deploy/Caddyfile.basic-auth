@@ -7,6 +7,9 @@
 # WebSocket connection (which browsers do not always authenticate with Basic
 # Auth) works on every mobile and desktop browser.
 #
+# Server-hosted meme sets (`/memes/...`, see README.md) are protected the same
+# way: the relay does not authenticate them itself.
+#
 # Required environment of the caddy service:
 #   QUIZMO_DOMAIN, QUIZMO_ACCESS_KEY (same value as for the quizmo service,
 #   32-128 characters A-Z a-z 0-9 _ -), QUIZMO_BASIC_AUTH_USER and

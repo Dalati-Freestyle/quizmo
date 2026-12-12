@@ -10,6 +10,9 @@ services:
     # Self-paced runs (#113) survive restarts and updates.
     volumes:
       - quizmo_data:/data
+      # Optional: server-hosted meme sets (see README.md), filled on the host
+      # by `dart run tool/import_meme_store.dart <archive-or-folder> ./memes`.
+      # - ./memes:/data/memes:ro
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

@@ -69,6 +69,43 @@ Quizzes published for self-paced play live on the server until 30 days after
 their deadline. They are stored in `QUIZMO_DATA_DIR` (`/data` in the image);
 keep the `quizmo_data` volume of `compose.yaml` so runs survive updates.
 
+## Server-hosted meme sets (optional)
+
+Meme-Party templates can stay on the server instead of being imported on
+every device. The relay serves them from `QUIZMO_DATA_DIR/memes` (`/data/memes`
+in the image) and only ever reads that directory:
+
+```text
+memes/catalog.json        list of the sets          -> GET /memes/catalog
+memes/sets/<setId>.json   one set (pictures, boxes) -> GET /memes/sets/<setId>
+memes/i/<sha256>          one picture, video, poster -> GET /memes/i/<sha256>
+```
+
+Fill it with the import tool from a checkout of the repository, from a
+`*.quizmo-memes.zip` archive or a folder of pictures:
+
+```sh
+dart run tool/import_meme_store.dart <archive-or-folder> <data-dir>/memes
+```
+
+With `compose.yaml` the simplest way is to run the tool into `./memes` next to
+this file and enable the commented read-only mount `./memes:/data/memes:ro`
+of the `quizmo` service (the files must be readable by uid 10001). Without the
+mount, copy the directory into the volume:
+`docker compose cp ./memes quizmo:/data/`. No restart is needed after an
+import; a missing directory simply is an empty catalog.
+
+Pictures are streamed from disk one by one (with byte ranges for videos) and
+cached by the browser, so a set of several gigabytes fits the container's
+memory limit. Plan the disk space of the volume or folder accordingly.
+
+**Access:** the relay does not authenticate these routes. With the plain
+`Caddyfile` everybody who knows the address can list and download the sets;
+use `Caddyfile.basic-auth` or Google sign-in (both below) for anything that is
+not meant to be public. There every `/memes/...` request needs the Basic Auth login or the
+access cookie of an invitation link, like the rest of the site, so guests of
+a game load the pictures without typing a password.
+
 ## Basic Auth with QR access links (optional)
 
 To keep a deployment private, use `Caddyfile.basic-auth` instead of
@@ -93,6 +130,35 @@ Anyone holding an invitation can open the site until the cookie expires, so
 treat the key like a guest password and rotate it (new key in `.env`, restart
 both services) when a link leaked. Keep the key different from the Basic Auth
 password. Without `QUIZMO_ACCESS_KEY` links stay unchanged.
+
+## Google sign-in (optional)
+
+To let only named people in, put Google sign-in in front of the whole site
+instead of Basic Auth. Everybody (host, players, TV) signs in with a Google
+account, and only the addresses in `google-auth-emails.txt` pass. The relay
+itself stays unchanged: [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)
+does the sign-in and Caddy asks it before every request, including the
+WebSocket of a game and `/memes/...`.
+
+1. In the Google Cloud console create an OAuth client of type "Web
+   application" (an existing project is fine; a client of its own keeps the
+   consent screen and the secret separate from other apps). Authorized
+   redirect URI: `https://YOUR_DOMAIN/oauth2/callback`.
+2. In `.env` set `QUIZMO_GOOGLE_CLIENT_ID`, `QUIZMO_GOOGLE_CLIENT_SECRET` and
+   `QUIZMO_GOOGLE_COOKIE_SECRET` (`openssl rand -base64 32 | tr '+/' '-_'`).
+   Leave `QUIZMO_ACCESS_KEY` unset: an invitation link must not open the site
+   on its own.
+3. Copy `google-auth-emails.example.txt` to `google-auth-emails.txt` and list
+   one allowed address per line. The file is not committed.
+4. Start with both files:
+   `docker compose -f compose.yaml -f compose.google-auth.yaml up -d`.
+
+Changing the list needs `docker compose restart oauth2-proxy`. A sign-in lasts
+`QUIZMO_GOOGLE_SESSION` (a week by default); a running game keeps its
+connection, a reconnect after that time asks for a new sign-in. Players open
+the invitation link or QR code as before and are sent through Google once.
+`/api/health` stays reachable without a session for monitoring. Pin
+`QUIZMO_OAUTH2_PROXY_IMAGE` to a current release of oauth2-proxy.
 
 For local-only development without TLS:
 
