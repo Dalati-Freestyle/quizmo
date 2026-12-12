@@ -37,15 +37,21 @@
     }
 
     handle {
-        # 2xx: signed in with a listed address. 401: send the browser to
-        # Google and bring it back to the page it asked for.
+        # 2xx: signed in with a listed address. 401: start the sign-in and
+        # hand over the address that was asked for with all its parameters,
+        # so an invitation link ends in its room after the sign-in. (A
+        # redirect with `rd=` would lose every parameter after the first.)
         forward_auth oauth2-proxy:4180 {
             uri /oauth2/auth
             header_up X-Real-IP {remote_host}
 
             @unauthenticated status 401
             handle_response @unauthenticated {
-                redir * /oauth2/sign_in?rd={scheme}://{host}{uri} 302
+                reverse_proxy oauth2-proxy:4180 {
+                    rewrite /oauth2/sign_in
+                    header_up X-Real-IP {remote_host}
+                    header_up X-Forwarded-Uri {http.request.orig_uri}
+                }
             }
         }
         request_body {

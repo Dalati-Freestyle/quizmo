@@ -160,6 +160,11 @@ the invitation link or QR code as before and are sent through Google once.
 `/api/health` stays reachable without a session for monitoring. Pin
 `QUIZMO_OAUTH2_PROXY_IMAGE` to a current release of oauth2-proxy.
 
+Behind a Caddy that already serves other sites, do not use
+`compose.google-auth.yaml` as it is: add the `oauth2-proxy` service to the
+network of that Caddy and copy the site block of `Caddyfile.google-auth` into
+its Caddyfile.
+
 For local-only development without TLS:
 
 ```sh
