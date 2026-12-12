@@ -255,9 +255,22 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   teaches an AI to write `quizmo-meme-boxes.json` (own `version`, `core/data/meme_box_suggestions.dart`), matched
   by file name; applied on the set page (tagged pictures only when asked) or read along with a folder/ZIP import.
   `test/core/data/ai_meme_guide_test.dart` reads every example of both guides; keep them in step.
-* **Pictures never travel over the network.** Every device (players, the TV as a tab/window on the host device)
+* **Pictures never travel through the game.** Every device (players, the TV as a tab/window on the host device)
   renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
   report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
+* **Server sets** (hosted website only) are the one exception to "every device holds the set": the server that
+  delivers the web client offers sets below its own origin (`/memes/catalog`, `/memes/sets/<id>` with templates
+  as `MemeImage.toJson(includeData: false)`, `/memes/i/<sha256>`; client `core/net/meme_server_store.dart`,
+  `MemeServerStore` with a byte-bounded LRU and shared requests; app-wide `MemeServerAccess`, which is `null`
+  outside a browser, and an unreachable catalog simply means "no server sets", never an error). A quiz still
+  stores plain `MemeSetRef`s (no schema change): `memeSetPlaysFromServer` decides at host time from the catalog,
+  `memePartyState` / `memeStateFor` build the templates from the set's metadata, and the result is the runtime
+  field `MemeState.serverSetIds` (in `forGuests`). Server sets are never "missing" (`MemeState.localSets` is what
+  the engine and the player's import card check; a mixed party still needs its local sets). Pictures are loaded
+  **one by one, by id, when the state shows them** (`MemePictureBytes` inside `MemeServerPictures`, the device's
+  own library first; still placeholder, automatic and manual retry; `renderMemeResult` for saving): never
+  preload a set, and never put an id into a guest snapshot earlier than before. Lists of templates must build
+  lazily (`MemeTemplateReviewPage`). Box changes of a server template apply to the running game only.
 * Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
   authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
   `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); points

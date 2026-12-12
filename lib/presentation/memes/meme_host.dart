@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
+import '../../core/net/meme_server_store.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -17,25 +18,37 @@ import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
 import 'meme_render.dart';
+import 'meme_server_access.dart';
 import 'meme_set_picker.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
 
-/// The lobby state of [quiz] with the templates of [library]; `null` for
-/// other formats.
-MemeState? memeStateFor(Quiz quiz, MemeLibrary library) {
+/// The lobby state of [quiz] with the templates of [library] and of the
+/// server sets loaded for it ([serverSets] by set id, by default the ones
+/// [MemeServerAccess] loaded when hosting or the preview started); `null`
+/// for other formats.
+///
+/// Whether a set of the quiz is a server set is decided here, at host time
+/// ([memeSetPlaysFromServer]); the quiz file stores no such mark.
+MemeState? memeStateFor(
+  Quiz quiz,
+  MemeLibrary library, {
+  Map<String, MemeServerSet>? serverSets,
+}) {
   if (quiz.format case final MemeFormat format) {
-    return MemeState.start(format, [
-      for (final ref in format.sets)
-        if (library.sets[ref.id] case final set?) ...library.imagesOf(set),
-    ]);
+    return memePartyState(
+      format,
+      library,
+      serverSets: serverSets ?? MemeServerAccess.instance.loadedSets,
+    );
   }
   return null;
 }
 
 /// Before hosting a Meme-Party: the host confirms or changes the sets (all
-/// must be on this device in the chosen version) and gets the quiz to host,
-/// or `null` when cancelled. Other quizzes come back unchanged.
+/// must be on this device in the chosen version, or on the server) and gets
+/// the quiz to host, or `null` when cancelled. Other quizzes come back
+/// unchanged.
 Future<Quiz?> prepareMemeHosting(
   BuildContext context,
   Quiz quiz, {
@@ -44,6 +57,9 @@ Future<Quiz?> prepareMemeHosting(
 }) async {
   if (quiz.format is! MemeFormat) return quiz;
   await MemeLibraryAccess.instance.load();
+  // Known before the dialog opens, so a server set never looks missing
+  // for a moment. Without a server this returns at once.
+  await MemeServerAccess.instance.loadCatalog(refresh: true);
   if (!context.mounted) return null;
   return showDialog<Quiz>(
     context: context,
@@ -70,12 +86,63 @@ class _PrepareDialog extends StatefulWidget {
 class _PrepareDialogState extends State<_PrepareDialog> {
   late MemeFormat format = widget.quiz.format as MemeFormat;
 
+  /// Loading the templates of the server sets.
+  bool _loading = false;
+
+  /// Name of the server set that could not be loaded.
+  String? _failed;
+
+  /// Loads the templates of the chosen server sets (no pictures) and hands
+  /// back the quiz with the sets as the server names them.
+  Future<void> _host(MemeLibrary library) async {
+    final access = MemeServerAccess.instance;
+    final navigator = Navigator.of(context);
+    final server = access.serverSetsOf(format.sets, library);
+    if (server.isNotEmpty) {
+      setState(() {
+        _loading = true;
+        _failed = null;
+      });
+      try {
+        await access.loadSets(format.sets, library);
+      } on MemeServerSetFailure catch (failure) {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _failed = failure.setName;
+          });
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
+    final byId = {for (final set in server) set.id: set.ref};
+    navigator.pop(
+      widget.quiz.copyWith(
+        format: format.copyWith(
+          sets: [for (final ref in format.sets) byId[ref.id] ?? ref],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<MemeLibrary?>(
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
-      final missing = library?.missing(format.sets) ?? format.sets;
-      final ready = format.sets.isNotEmpty && missing.isEmpty;
+      final onServer = {
+        for (final set in MemeServerAccess.instance.serverSetsOf(
+          format.sets,
+          library ?? const MemeLibrary(),
+        ))
+          set.id,
+      };
+      final missing = [
+        for (final ref in library?.missing(format.sets) ?? format.sets)
+          if (!onServer.contains(ref.id)) ref,
+      ];
+      final ready = format.sets.isNotEmpty && missing.isEmpty && !_loading;
+      final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
         title: Text(context.tr('Meme-Party hosten')),
         content: SizedBox(
@@ -89,12 +156,66 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                     'Gespielt werden diese Meme-Sets. Alle Geräte brauchen sie in genau dieser Version; die Bilder werden nicht übers Netz geschickt.',
                   ),
                 ),
+                if (MemeServerAccess.instance.catalog.value.isNotEmpty) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  Text(
+                    context.tr(
+                      'Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.',
+                    ),
+                  ),
+                ],
                 const SizedBox(height: QuizmoSpace.md),
                 MemeSetPicker(
                   selected: format.sets,
-                  onChanged: (sets) =>
-                      setState(() => format = format.copyWith(sets: sets)),
+                  onChanged: (sets) => setState(() {
+                    format = format.copyWith(sets: sets);
+                    _failed = null;
+                  }),
                 ),
+                if (_loading) ...[
+                  const SizedBox(height: QuizmoSpace.md),
+                  Text(
+                    context.tr('Vorlagen werden vom Server geladen …'),
+                    key: const ValueKey('meme-prepare-loading'),
+                  ),
+                  const SizedBox(height: QuizmoSpace.xs),
+                  const LinearProgressIndicator(),
+                ],
+                if (_failed case final name?) ...[
+                  const SizedBox(height: QuizmoSpace.md),
+                  DecoratedBox(
+                    key: const ValueKey('meme-prepare-server-error'),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(QuizmoSpace.md),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              Icons.cloud_off_outlined,
+                              size: 20,
+                              color: scheme.onErrorContainer,
+                            ),
+                          ),
+                          const SizedBox(width: QuizmoSpace.md),
+                          Expanded(
+                            child: Text(
+                              context.tr(
+                                'Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.',
+                                [name],
+                              ),
+                              style: TextStyle(color: scheme.onErrorContainer),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if (missing.isNotEmpty) ...[
                   const SizedBox(height: QuizmoSpace.md),
                   OutlinedButton.icon(
@@ -120,9 +241,7 @@ class _PrepareDialogState extends State<_PrepareDialog> {
           FilledButton(
             key: const ValueKey('meme-prepare-host'),
             onPressed: ready
-                ? () =>
-                      Navigator.of(context)
-                          .pop(widget.quiz.copyWith(format: format))
+                ? () => _host(library ?? const MemeLibrary())
                 : null,
             child: Text(context.tr('Hosten')),
           ),
@@ -143,7 +262,8 @@ class MemeHostPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MemeLook(
     style: game.meme!.style,
-    child: Builder(builder: _panel),
+    // Pictures of server sets are loaded by id when the game shows them.
+    child: MemeServerPictures.forParty(game.meme, child: Builder(builder: _panel)),
   );
 
   Widget _panel(BuildContext context) {

@@ -1,0 +1,47 @@
+# Google sign-in for everyone (see README.md, "Google sign-in"). Use it on top
+# of compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.google-auth.yaml up -d
+#
+# Needs in .env: QUIZMO_GOOGLE_CLIENT_ID, QUIZMO_GOOGLE_CLIENT_SECRET,
+# QUIZMO_GOOGLE_COOKIE_SECRET, and next to this file google-auth-emails.txt
+# with one allowed address per line.
+services:
+  caddy:
+    volumes:
+      - ./Caddyfile.google-auth:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [oauth2-proxy]
+  oauth2-proxy:
+    image: ${QUIZMO_OAUTH2_PROXY_IMAGE:-quay.io/oauth2-proxy/oauth2-proxy:v7.15.6}
+    environment:
+      OAUTH2_PROXY_PROVIDER: google
+      OAUTH2_PROXY_CLIENT_ID: ${QUIZMO_GOOGLE_CLIENT_ID:?Set QUIZMO_GOOGLE_CLIENT_ID in .env}
+      OAUTH2_PROXY_CLIENT_SECRET: ${QUIZMO_GOOGLE_CLIENT_SECRET:?Set QUIZMO_GOOGLE_CLIENT_SECRET in .env}
+      OAUTH2_PROXY_COOKIE_SECRET: ${QUIZMO_GOOGLE_COOKIE_SECRET:?Set QUIZMO_GOOGLE_COOKIE_SECRET in .env}
+      OAUTH2_PROXY_REDIRECT_URL: https://${QUIZMO_DOMAIN:?Set QUIZMO_DOMAIN in .env}/oauth2/callback
+      # Only the listed addresses get in; no domain is allowed as a whole.
+      OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE: /etc/oauth2-proxy/emails.txt
+      # Back to exactly the page that was asked for (invitation links).
+      OAUTH2_PROXY_WHITELIST_DOMAINS: ${QUIZMO_DOMAIN}
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      # Caddy only asks "may this request pass?"; nothing is proxied here.
+      OAUTH2_PROXY_UPSTREAMS: static://202
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_HTTPONLY: "true"
+      OAUTH2_PROXY_COOKIE_SAMESITE: lax
+      # How long a sign-in lasts. A running game keeps its connection, but a
+      # reconnect after this time needs a new sign-in.
+      OAUTH2_PROXY_COOKIE_EXPIRE: ${QUIZMO_GOOGLE_SESSION:-168h}
+    volumes:
+      - ./google-auth-emails.txt:/etc/oauth2-proxy/emails.txt:ro
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [backend]
