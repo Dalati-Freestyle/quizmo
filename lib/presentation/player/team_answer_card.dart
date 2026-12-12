@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../common/question_result_view.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'player_session_cubit.dart';
 
@@ -39,18 +40,18 @@ class TeamAnswerCard extends StatelessWidget {
     final replaced = !mine && own != null && !sameAnswerContent(own, valid);
     return Card(
       key: const ValueKey('team-answer'),
-      margin: const EdgeInsets.only(top: 16),
+      margin: const EdgeInsets.only(top: QuizmoSpace.lg),
       color: scheme.secondaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.groups),
-                const SizedBox(width: 12),
+                Icon(Icons.groups, color: scheme.onSecondaryContainer),
+                const SizedBox(width: QuizmoSpace.md),
                 Expanded(
                   child: Semantics(
                     liveRegion: true,
@@ -59,32 +60,40 @@ class TeamAnswerCard extends StatelessWidget {
                         answerLabel(valid, question, context: context),
                         mine ? context.tr('dir') : name,
                       ]),
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
             if (replaced) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               Text(
                 context.tr('{0} hat die Teamantwort geändert.', [name]),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w700,
+                  color: scheme.onSecondaryContainer,
                 ),
               ),
             ],
             if (answers.isFinal) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               Text(
                 context.tr(
                   'Die Spielleitung hat eure Antwort schon bewertet. Sie kann nicht mehr geändert werden.',
                 ),
+                style: TextStyle(color: scheme.onSecondaryContainer),
               ),
             ] else if (replaced && state.mayEditAnswer) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               OutlinedButton.icon(
                 key: const ValueKey('resend-own-answer'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  foregroundColor: scheme.onSecondaryContainer,
+                ),
                 onPressed: () => onResend(own),
                 icon: const Icon(Icons.replay),
                 label: Text(context.tr('Meine Antwort wieder einsetzen')),
@@ -114,18 +123,22 @@ class AdoptedAnswerCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       key: const ValueKey('adopted-answer'),
-      margin: const EdgeInsets.only(top: 16),
+      margin: const EdgeInsets.only(top: QuizmoSpace.lg),
       color: scheme.tertiaryContainer,
       child: Semantics(
         liveRegion: true,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(QuizmoSpace.lg),
           child: Row(
             children: [
-              const Icon(Icons.hourglass_bottom),
-              const SizedBox(width: 12),
+              Icon(Icons.hourglass_bottom, color: scheme.onTertiaryContainer),
+              const SizedBox(width: QuizmoSpace.md),
               Expanded(
                 child: Text(
+                  style: TextStyle(
+                    color: scheme.onTertiaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
                   mine
                       ? context.tr(
                           'Zeit abgelaufen: Deine Eingabe wurde übernommen.',
