@@ -12,6 +12,7 @@ import 'media_playback.dart';
 import 'media_playback_source.dart';
 import 'media_timeline.dart';
 import 'media_volume.dart';
+import 'quizmo_theme.dart';
 
 import 'package:flutter/material.dart';
 
@@ -415,6 +416,12 @@ class _LoadedMediaState extends State<_LoadedMedia> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Icon(
+                    Icons.broken_image_outlined,
+                    size: 40,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: QuizmoSpace.sm),
                   Text(
                     context.tr('Medium konnte nicht geladen werden.'),
                     style: const TextStyle(fontSize: 22),
@@ -462,21 +469,37 @@ class _LoadedMediaState extends State<_LoadedMedia> {
             final progress = cache!.progress(widget.attachment.asset!.id);
             return reserved(
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(QuizmoSpace.md),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       context.tr('Preloading media...'),
-                      style: const TextStyle(fontSize: 22),
+                      style: TextStyle(
+                        fontSize: 22,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    LinearProgressIndicator(value: progress?.fraction),
-                    if (progress != null)
+                    const SizedBox(height: QuizmoSpace.sm),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: progress?.fraction,
+                        minHeight: 6,
+                      ),
+                    ),
+                    if (progress != null) ...[
+                      const SizedBox(height: QuizmoSpace.sm),
                       Text(
                         '${(progress.received / (1024 * 1024)).toStringAsFixed(1)}'
                         '${progress.total == null ? "" : " / ${(progress.total! / (1024 * 1024)).toStringAsFixed(1)}"} MiB',
-                        style: const TextStyle(fontSize: 22),
+                        style: TextStyle(
+                          fontSize: 22,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -899,7 +922,7 @@ class _StillPlayer extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 72),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(QuizmoRadius.lg),
       ),
       alignment: Alignment.center,
       child: FittedBox(
@@ -940,8 +963,11 @@ class _PausedByHost extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.pause_circle_outline),
-          const SizedBox(width: 8),
+          Icon(
+            Icons.pause_circle_outline,
+            color: QuizmoColors.of(context).warning,
+          ),
+          const SizedBox(width: QuizmoSpace.sm),
           Flexible(
             child: Text(
               context.tr('Von der Spielleitung pausiert'),
@@ -1045,6 +1071,12 @@ Widget _mediaFailure(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        Icon(
+          Icons.error_outline,
+          size: 40,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        const SizedBox(height: QuizmoSpace.sm),
         Text(context.tr(message), style: const TextStyle(fontSize: 22)),
         TextButton.icon(
           onPressed: retry,
@@ -1089,8 +1121,21 @@ class _AttachmentImageState extends State<_AttachmentImage> {
       : Image.memory(
           bytes,
           fit: BoxFit.contain,
-          errorBuilder: (_, _, _) =>
-              Text(context.tr("Bild konnte nicht geladen werden.")),
+          errorBuilder: (context, _, _) => Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.broken_image_outlined,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                Flexible(
+                  child: Text(context.tr("Bild konnte nicht geladen werden.")),
+                ),
+              ],
+            ),
+          ),
         );
 }
 
@@ -1264,7 +1309,7 @@ class _AudioViewState extends State<_AudioView>
             snapshot.data?.processingState != ProcessingState.completed;
         return Row(
           children: [
-            IconButton(
+            IconButton.filledTonal(
               tooltip: locked
                   ? context.tr('Von der Spielleitung pausiert')
                   : playing
@@ -1323,7 +1368,11 @@ class _AudioViewState extends State<_AudioView>
             if (widget.attachment.playbackLimitSeconds case final limit?)
               Text(
                 context.tr('Limit: {0} s', [limit]),
-                style: const TextStyle(fontSize: 18),
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             const MediaVolumeControl(),
           ],
@@ -1522,7 +1571,7 @@ class _VideoViewState extends State<_VideoView>
         ),
         Row(
           children: [
-            IconButton(
+            IconButton.filledTonal(
               tooltip: locked
                   ? context.tr('Von der Spielleitung pausiert')
                   : controller.value.isPlaying

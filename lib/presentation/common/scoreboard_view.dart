@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 
 import '../../core/models/models.dart';
 import 'elimination_label.dart';
+import 'quizmo_theme.dart';
 
 /// Renders solo or team standings, depending on [GameState.mode].
 ///
@@ -158,7 +159,7 @@ class _TeamStandings extends StatelessWidget {
             (player) => player.teamId == team.id,
           ))
             Padding(
-              padding: const EdgeInsets.only(left: 28, bottom: 2),
+              padding: const EdgeInsets.only(left: QuizmoSpace.xxxl, bottom: 2),
               child: Row(
                 children: [
                   Expanded(
@@ -179,7 +180,7 @@ class _TeamStandings extends StatelessWidget {
                 ],
               ),
             ),
-          const SizedBox(height: 6),
+          const SizedBox(height: QuizmoSpace.sm),
         ],
       ],
     );
@@ -228,55 +229,117 @@ class _ScoreRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // The leader carries the amber accent, but only once somebody scored.
+    final leads = rank == 1 && points > 0;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.sm,
+        vertical: QuizmoSpace.sm,
+      ),
       decoration: BoxDecoration(
         color: isHighlighted
-            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.45)
-            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(10),
-        border: accent == null
-            ? null
-            : Border(left: BorderSide(color: accent!, width: 4)),
+            ? scheme.primaryContainer.withValues(alpha: 0.55)
+            : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+        // The own row has an outline too, not only another fill.
+        border: Border.all(
+          color: isHighlighted ? scheme.primary : Colors.transparent,
+          width: 1.5,
+        ),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 22,
-            child: Text('$rank.', style: theme.textTheme.labelMedium),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: isHighlighted
-                        ? FontWeight.w800
-                        : FontWeight.w600,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (accent case final accent?) ...[
+              Container(
+                width: 4,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                ),
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
+            ],
+            Center(
+              widthFactor: 1,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 28),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QuizmoSpace.xs,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: leads ? scheme.tertiary : null,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                ),
+                child: Text(
+                  '$rank.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: leads ? scheme.onTertiary : scheme.onSurfaceVariant,
                   ),
                 ),
-                if (detail case final detail?)
-                  Text(
-                    detail,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+              ),
+            ),
+            const SizedBox(width: QuizmoSpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: isHighlighted
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (isHighlighted) ...[
+                        const SizedBox(width: QuizmoSpace.xs),
+                        Icon(
+                          Icons.person_pin_circle,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                      ],
+                    ],
                   ),
-              ],
+                  if (detail case final detail?)
+                    Text(
+                      detail,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          Text(
-            '$points',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            const SizedBox(width: QuizmoSpace.sm),
+            Center(
+              widthFactor: 1,
+              child: Text(
+                '$points',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 20,
+                  color: leads ? scheme.tertiary : null,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

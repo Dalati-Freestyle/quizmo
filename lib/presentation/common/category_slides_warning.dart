@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 /// Some questions have a slide for their category, others do not: with
 /// "category slide before every question" only some get one.
@@ -26,20 +27,21 @@ class CategorySlidesWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    // Attention, not an error: the quiz still runs.
+    final colors = QuizmoColors.of(context);
     return Container(
       key: const ValueKey('category-slides-warning'),
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+      padding: const EdgeInsets.all(QuizmoSpace.md),
       decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: colors.warningContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber, color: scheme.onErrorContainer),
-          const SizedBox(width: 12),
+          Icon(Icons.warning_amber, color: colors.onWarningContainer),
+          const SizedBox(width: QuizmoSpace.md),
           Expanded(
             child: Text(
               [
@@ -50,7 +52,7 @@ class CategorySlidesWarning extends StatelessWidget {
                 if (categories.isNotEmpty)
                   context.tr('Ohne Folie: {0}', [categories.join(', ')]),
               ].join(' '),
-              style: TextStyle(color: scheme.onErrorContainer),
+              style: TextStyle(color: colors.onWarningContainer),
             ),
           ),
         ],

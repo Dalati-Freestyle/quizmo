@@ -83,9 +83,13 @@ class _MediaTimelineState extends State<MediaTimeline> {
             widget.duration == null
                 ? formatMediaTime(shown)
                 : '${formatMediaTime(shown)} / ${formatMediaTime(widget.duration!)}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
-              fontFeatures: [FontFeature.tabularFigures()],
+              // Quieter while nothing can be moved (paused by the host).
+              color: widget.onSeek == null || total == 0
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : null,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),

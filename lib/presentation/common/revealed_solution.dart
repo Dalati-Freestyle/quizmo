@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 /// The solution of a revealed question, set apart from the answers (#56):
 /// a tinted box with a check mark and the heading "Lösung", so it never looks
@@ -16,7 +17,7 @@ class RevealedSolution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final size = fontSize ?? textTheme.titleMedium?.fontSize ?? 16;
     return Semantics(
@@ -26,9 +27,9 @@ class RevealedSolution extends StatelessWidget {
       child: DecoratedBox(
         key: const ValueKey('revealed-solution'),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: scheme.primary, width: 2),
+          color: colors.successContainer,
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
+          border: Border.all(color: colors.success, width: 2),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -38,7 +39,7 @@ class RevealedSolution extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.check_circle, color: scheme.primary, size: size * 1.4),
+              Icon(Icons.check_circle, color: colors.success, size: size * 1.4),
               SizedBox(width: size * 0.5),
               Expanded(
                 child: Column(
@@ -50,15 +51,15 @@ class RevealedSolution extends StatelessWidget {
                         fontSize: size * 0.7,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: scheme.onPrimaryContainer,
+                        color: colors.onSuccessContainer,
                       ),
                     ),
                     Text(
                       label,
                       style: TextStyle(
                         fontSize: size,
-                        fontWeight: FontWeight.bold,
-                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                        color: colors.onSuccessContainer,
                       ),
                     ),
                   ],
@@ -104,12 +105,17 @@ enum AnswerVerdict {
     open => 'Offen',
   };
 
-  Color color(ColorScheme scheme) => switch (this) {
-    correct => Colors.green.shade700,
-    partial => Colors.orange.shade800,
-    wrong => scheme.error,
-    open => scheme.outline,
-  };
+  Color color(ColorScheme scheme) {
+    final colors = scheme.brightness == Brightness.dark
+        ? QuizmoColors.dark
+        : QuizmoColors.light;
+    return switch (this) {
+      correct => colors.success,
+      partial => colors.warning,
+      wrong => scheme.error,
+      open => scheme.outline,
+    };
+  }
 }
 
 /// One answer below the solution: verdict icon, name and answer, the own
@@ -153,7 +159,9 @@ class RevealedAnswerRow extends StatelessWidget {
         decoration: own
             ? BoxDecoration(
                 color: scheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                // The own answer has an outline too, not only a fill.
+                border: Border.all(color: scheme.primary),
               )
             : null,
         child: Row(
@@ -177,7 +185,7 @@ class RevealedAnswerRow extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: '$name: ',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     TextSpan(text: answer),
                   ],
