@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/quiz_design_theme.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/design_templates.dart';
 import 'media_upload.dart';
@@ -65,9 +66,9 @@ class DesignEditorPanel extends StatelessWidget {
               'Logo, Farben und Schrift für TV und Spielergeräte. Ohne Angaben sieht alles aus wie gewohnt.',
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           _LogoRow(design: design, onChanged: onChanged),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           _ColorRow(
             key: const ValueKey('design-accent'),
             label: context.tr('Akzentfarbe'),
@@ -78,7 +79,7 @@ class DesignEditorPanel extends StatelessWidget {
                   : design.copyWith(accentColor: color),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           _ColorRow(
             key: const ValueKey('design-background'),
             label: context.tr('Hintergrundfarbe'),
@@ -89,11 +90,14 @@ class DesignEditorPanel extends StatelessWidget {
                   : design.copyWith(backgroundColor: color),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(context.tr('Schrift')),
-          const SizedBox(height: 4),
+          const SizedBox(height: QuizmoSpace.md),
+          Text(
+            context.tr('Schrift'),
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          const SizedBox(height: QuizmoSpace.xs),
           Wrap(
-            spacing: 8,
+            spacing: QuizmoSpace.sm,
             children: [
               for (final font in QuizFont.values)
                 ChoiceChip(
@@ -118,23 +122,23 @@ class DesignEditorPanel extends StatelessWidget {
             ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           _DesignPreview(design: design),
           for (final warning in design.warnings)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
               child: Row(
                 children: [
                   Icon(
                     Icons.warning_amber_rounded,
-                    color: Theme.of(context).colorScheme.error,
+                    color: QuizmoColors.of(context).warning,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: QuizmoSpace.sm),
                   Expanded(child: Text(_warningText(context, warning))),
                 ],
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           _TemplateRow(
             design: design,
             store: store ?? DesignTemplateStore.instance,
@@ -209,15 +213,15 @@ class _LogoRowState extends State<_LogoRow> {
     final logo = widget.design.logo;
     return Row(
       children: [
-        Text(context.tr('Logo')),
-        const SizedBox(width: 16),
+        Text(context.tr('Logo'), style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(width: QuizmoSpace.lg),
         if (logo != null) ...[
           DesignLogo(design: widget.design, height: 48),
-          const SizedBox(width: 8),
+          const SizedBox(width: QuizmoSpace.sm),
         ],
         Flexible(
           child: Wrap(
-            spacing: 8,
+            spacing: QuizmoSpace.sm,
             children: [
               OutlinedButton.icon(
                 key: const ValueKey('design-logo-pick'),
@@ -301,7 +305,12 @@ class _ColorRowState extends State<_ColorRow> {
     children: [
       Row(
         children: [
-          Expanded(child: Text(widget.label)),
+          Expanded(
+            child: Text(
+              widget.label,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
           SizedBox(
             width: 160,
             child: TextField(
@@ -324,10 +333,10 @@ class _ColorRowState extends State<_ColorRow> {
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: QuizmoSpace.xs),
       Wrap(
-        spacing: 6,
-        runSpacing: 6,
+        spacing: QuizmoSpace.xs,
+        runSpacing: QuizmoSpace.xs,
         children: [
           for (final (color, name) in kDesignSwatches)
             Tooltip(
@@ -345,7 +354,7 @@ class _ColorRowState extends State<_ColorRow> {
                   },
                   child: CircleAvatar(
                     radius: 14,
-                    backgroundColor: Colors.grey,
+                    backgroundColor: Theme.of(context).colorScheme.outline,
                     child: CircleAvatar(
                       radius: 13,
                       backgroundColor: Color(0xFF000000 | color),
@@ -393,10 +402,10 @@ class _DesignPreview extends StatelessWidget {
         final theme = Theme.of(context);
         return Container(
           key: const ValueKey('design-preview'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(QuizmoSpace.lg),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(QuizmoRadius.lg),
             border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: Column(
@@ -405,7 +414,8 @@ class _DesignPreview extends StatelessWidget {
               Row(
                 children: [
                   DesignLogo(design: design, height: 32),
-                  if (design.logo != null) const SizedBox(width: 12),
+                  if (design.logo != null)
+                    const SizedBox(width: QuizmoSpace.md),
                   Expanded(
                     child: Text(
                       context.tr('Vorschau'),
@@ -414,20 +424,23 @@ class _DesignPreview extends StatelessWidget {
                       ),
                     ),
                   ),
-                  FilledButton(
-                    // The app theme stretches filled buttons to full width.
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                    ),
-                    onPressed: () {},
-                    child: Text(context.tr('Antwort senden')),
-                  ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.md),
+              // On its own line: the side column of the editor is narrow.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  // The app theme stretches filled buttons to full width.
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                  onPressed: () {},
+                  child: Text(context.tr('Antwort senden')),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: QuizmoSpace.xs,
+                runSpacing: QuizmoSpace.xs,
                 children: [
                   for (final color in TeamColor.values.take(8))
                     Chip(
@@ -496,8 +509,8 @@ class _TemplateRowState extends State<_TemplateRow> {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
+    spacing: QuizmoSpace.sm,
+    runSpacing: QuizmoSpace.sm,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       OutlinedButton.icon(

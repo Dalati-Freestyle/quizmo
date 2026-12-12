@@ -10,6 +10,7 @@ import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
 import 'package:quizmo/presentation/app.dart';
 import 'package:quizmo/presentation/common/quiz_design_theme.dart';
+import 'package:quizmo/presentation/common/quizmo_theme.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/spectator/spectator_session_cubit.dart';
 import 'package:quizmo/presentation/spectator/tv_canvas.dart';
@@ -109,14 +110,15 @@ void main() {
         game: GameState(design: QuizDesign(backgroundColor: 0x2D6A4F)),
       ),
     );
-    final box = tester.widget<ColoredBox>(
-      find
-          .descendant(
-            of: find.byType(TvCanvas),
-            matching: find.byType(ColoredBox),
-          )
-          .first,
+    // The stage backdrop paints the surface colour of the designed theme.
+    expect(
+      find.descendant(
+        of: find.byType(TvCanvas),
+        matching: find.byType(QuizmoBackdrop),
+      ),
+      findsOneWidget,
     );
-    expect(box.color, const Color(0xFF2D6A4F));
+    final theme = Theme.of(tester.element(find.byType(TvScreen)));
+    expect(theme.colorScheme.surface, const Color(0xFF2D6A4F));
   });
 }
