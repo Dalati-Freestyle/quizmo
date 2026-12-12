@@ -1,17 +1,22 @@
-/// Chooses the meme sets of a Meme-Party from this device's library (#116).
+/// Chooses the meme sets of a Meme-Party from this device's library (#116)
+/// and, on a server that has some, from the sets on the server.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../../core/net/meme_server_store.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_library_access.dart';
+import 'meme_server_access.dart';
 import 'meme_view.dart' show MemeStill;
 
-/// Check boxes for the sets of the library; sets of the quiz that are
-/// missing here (or in another version) are named.
+/// Check boxes for the sets of the library and the sets on the server
+/// (marked with a cloud; nobody has to hold them); sets of the quiz that
+/// are missing here (or in another version) and not on the server are
+/// named.
 class MemeSetPicker extends StatefulWidget {
   /// Creates the picker for [selected].
   const MemeSetPicker({
@@ -35,10 +40,21 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
   void initState() {
     super.initState();
     MemeLibraryAccess.instance.load().ignore();
+    // Without a server (apps, LAN) this stays empty and nothing shows.
+    MemeServerAccess.instance.loadCatalog().ignore();
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<MemeLibrary?>(
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<List<MemeServerSetInfo>>(
+        valueListenable: MemeServerAccess.instance.catalog,
+        builder: (context, catalog, _) => _picker(context, catalog),
+      );
+
+  Widget _picker(
+    BuildContext context,
+    List<MemeServerSetInfo> catalog,
+  ) => ValueListenableBuilder<MemeLibrary?>(
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
       if (library == null) return const LinearProgressIndicator();
@@ -48,11 +64,25 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
         color: scheme.onSurfaceVariant,
       );
       final chosen = {for (final ref in widget.selected) ref.id: ref};
-      final missing = library.missing(widget.selected);
+      final onServer = {for (final set in catalog) set.id: set};
+      // A set the server plays is not missing, whatever this device holds.
+      final missing = [
+        for (final ref in library.missing(widget.selected))
+          if (!memeSetPlaysFromServer(
+            ref,
+            library,
+            onServer[ref.id]?.versionId,
+          ))
+            ref,
+      ];
+      final serverOnly = [
+        for (final set in catalog)
+          if (!library.sets.containsKey(set.id)) set,
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (library.sets.isEmpty)
+          if (library.sets.isEmpty && catalog.isEmpty)
             EmptyHint(
               context.tr(
                 'Noch keine Meme-Sets auf diesem Gerät. Importiere sie in der Bibliothek (Menü mit dem Smiley).',
@@ -68,11 +98,43 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
               value: chosen.containsKey(set.id),
               title: Text(set.name, style: theme.textTheme.titleSmall),
               subtitle: Text(
-                context.tr('{0} Vorlagen', [set.imageIds.length]),
+                // The same set in the same version on the server: guests
+                // need not hold it.
+                onServer[set.id]?.versionId == set.versionId
+                    ? context.tr('Auf dem Server · {0} Vorlagen', [
+                        set.imageIds.length,
+                      ])
+                    : context.tr('{0} Vorlagen', [set.imageIds.length]),
                 style: quiet,
               ),
               // A look into the set: its first pictures.
               secondary: _SetPeek(images: library.imagesOf(set)),
+              onChanged: (value) => widget.onChanged([
+                for (final ref in widget.selected)
+                  if (ref.id != set.id) ref,
+                if (value ?? false) set.ref,
+              ]),
+            ),
+          // Sets that live on the server: a cloud and the words say so. No
+          // pictures here, nothing of the set is loaded for the choice.
+          for (final set in serverOnly)
+            CheckboxListTile(
+              key: ValueKey('meme-pick-server-${set.id}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: chosen.containsKey(set.id),
+              title: Text(set.name, style: theme.textTheme.titleSmall),
+              subtitle: Text(
+                context.tr('Auf dem Server · {0} Vorlagen', [set.count]),
+                style: quiet,
+              ),
+              secondary: ExcludeSemantics(
+                child: Icon(
+                  Icons.cloud_outlined,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
               onChanged: (value) => widget.onChanged([
                 for (final ref in widget.selected)
                   if (ref.id != set.id) ref,

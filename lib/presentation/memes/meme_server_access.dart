@@ -1,0 +1,237 @@
+/// The meme sets of the server this app was loaded from (#116, server-hosted
+/// sets): the catalog for the set pickers, the templates of the sets a host
+/// plays, and single pictures for the views.
+///
+/// Only the hosted website has such a server: there the store answers below
+/// the page's own origin. Everywhere else (apps, a LAN host's web player,
+/// a server without meme sets) the feature is simply absent: no server sets
+/// are offered and nothing is reported.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../core/models/models.dart';
+import '../../core/net/meme_server_store.dart';
+
+/// Access to the server's meme store for the whole app.
+class MemeServerAccess {
+  /// Creates access on [store]; `null` means "no server sets here".
+  MemeServerAccess(this.store);
+
+  /// The access of this app.
+  static MemeServerAccess instance = MemeServerAccess(_originStore());
+
+  /// Replaces [instance] (tests).
+  @visibleForTesting
+  static void use(MemeServerAccess access) => instance = access;
+
+  /// The store of the page's own origin in a browser, `null` elsewhere.
+  ///
+  /// Same origin on purpose: the browser then sends the proxy's Basic Auth
+  /// or access cookie by itself, and host, players and TV of a hosted party
+  /// all reach the same store without being told an address.
+  static MemeServerStore? _originStore() {
+    if (!kIsWeb) return null;
+    final page = Uri.base;
+    if (page.scheme != 'http' && page.scheme != 'https') return null;
+    return HttpMemeServerStore(Uri.parse(page.origin));
+  }
+
+  /// The store, or `null` where there is none.
+  final MemeServerStore? store;
+
+  /// The sets the server offers; empty until loaded, without a store and
+  /// when the server cannot be reached.
+  final ValueNotifier<List<MemeServerSetInfo>> catalog = ValueNotifier(
+    const [],
+  );
+
+  /// The server sets loaded for hosting or a preview, by set id.
+  final Map<String, MemeServerSet> loadedSets = {};
+
+  Future<List<MemeServerSetInfo>>? _catalogLoad;
+
+  /// The catalog entry of the set [id], if the server has it.
+  MemeServerSetInfo? info(String id) =>
+      catalog.value.where((set) => set.id == id).firstOrNull;
+
+  /// Loads the catalog once ([refresh] asks again). Never fails: a server
+  /// without meme store, or none at all, has no sets.
+  Future<List<MemeServerSetInfo>> loadCatalog({bool refresh = false}) {
+    final store = this.store;
+    if (store == null) return Future.value(const []);
+    if (refresh) _catalogLoad = null;
+    return _catalogLoad ??= () async {
+      try {
+        final sets = await store.catalog();
+        catalog.value = sets;
+        return sets;
+      } on Object {
+        // Asked again the next time somebody needs it.
+        _catalogLoad = null;
+        return catalog.value;
+      }
+    }();
+  }
+
+  /// The sets of [refs] that are played from the server on a device with
+  /// [library], as the catalog names them (see [memeSetPlaysFromServer]).
+  List<MemeServerSetInfo> serverSetsOf(
+    Iterable<MemeSetRef> refs,
+    MemeLibrary library,
+  ) => [
+    for (final ref in refs)
+      if (info(ref.id) case final set?
+          when memeSetPlaysFromServer(ref, library, set.versionId))
+        set,
+  ];
+
+  /// Loads the templates (without pictures) of the server sets among
+  /// [refs] into [loadedSets]. Throws [MemeServerSetFailure] naming the
+  /// first set the server did not deliver.
+  Future<void> loadSets(Iterable<MemeSetRef> refs, MemeLibrary library) async {
+    final store = this.store;
+    if (store == null) return;
+    for (final set in serverSetsOf(refs, library)) {
+      if (loadedSets[set.id]?.versionId == set.versionId) continue;
+      try {
+        loadedSets[set.id] = await store.loadSet(set.id);
+      } on Object catch (error) {
+        throw MemeServerSetFailure(set.name, error);
+      }
+    }
+  }
+
+  /// Best effort before a preview: catalog and sets of [quiz], so the
+  /// preview plays server sets like a hosted game. Without a reachable
+  /// server nothing changes.
+  Future<void> prepare(Quiz quiz, MemeLibrary library) async {
+    if (store == null) return;
+    if (quiz.format case final MemeFormat format) {
+      await loadCatalog();
+      try {
+        await loadSets(format.sets, library);
+      } on MemeServerSetFailure {
+        // The preview then shows the set as missing, as before.
+      }
+    }
+  }
+
+  /// Built assets by their bytes: as long as the store keeps the bytes of a
+  /// picture, every view gets the same asset (no second Base64 copy, the
+  /// same bytes for the image cache).
+  static final _assets = Expando<MediaAsset>('MemeServerAccess.assets');
+
+  MediaAsset _asset(String id, String? mimeType, Uint8List bytes) =>
+      _assets[bytes] ??= MediaAsset.fetched(
+        id: id,
+        mimeType:
+            mimeType ??
+            MediaAsset.sniffPictureType(bytes) ??
+            (throw const MemeServerException('Unbekanntes Bildformat.')),
+        bytes: bytes,
+      );
+
+  MemeImage _image(
+    String id,
+    MemeImage? template,
+    Uint8List bytes,
+    Uint8List? poster,
+  ) {
+    final asset = _asset(id, template?.asset.mimeType, bytes);
+    final still = template?.poster;
+    return MemeImage(
+      asset: asset,
+      name: template?.name ?? '',
+      boxes: template?.boxes ?? const [],
+      poster: still != null && poster != null && asset.mimeType == 'video/mp4'
+          ? _asset(still.id, still.mimeType, poster)
+          : null,
+    );
+  }
+
+  /// The template [id] with its bytes when they are in memory already
+  /// (shown without a loading state). [template] is what the game knows
+  /// about it (type, poster, boxes); without it the type is read from the
+  /// bytes.
+  MemeImage? cachedPicture(String id, {MemeImage? template}) {
+    final store = this.store;
+    final bytes = store?.cachedAsset(id);
+    if (store == null || bytes == null) return null;
+    try {
+      return _image(id, template, bytes, switch (template?.poster) {
+        final poster? => store.cachedAsset(poster.id),
+        null => null,
+      });
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Loads the template [id] with its bytes from the server (and the
+  /// poster of a video; a poster that fails is left out). Throws when there
+  /// is no store or the picture cannot be loaded.
+  Future<MemeImage> loadPicture(String id, {MemeImage? template}) async {
+    final store = this.store;
+    if (store == null) {
+      throw const MemeServerException('Kein Server mit Meme-Sets.');
+    }
+    final poster = switch (template?.poster) {
+      final poster? =>
+        store
+            .asset(poster.id)
+            .then<Uint8List?>((bytes) => bytes, onError: (Object _) => null),
+      null => Future<Uint8List?>.value(),
+    };
+    final bytes = await store.asset(id);
+    try {
+      return _image(id, template, bytes, await poster);
+    } on JsonContractException catch (error) {
+      throw MemeServerException(error.message);
+    }
+  }
+}
+
+/// A server set could not be loaded for hosting.
+final class MemeServerSetFailure implements Exception {
+  /// Creates the failure for the set called [setName].
+  const MemeServerSetFailure(this.setName, this.cause);
+
+  final String setName;
+  final Object cause;
+
+  @override
+  String toString() => 'MemeServerSetFailure($setName): $cause';
+}
+
+/// Tells the meme views below whether the party plays sets from the server:
+/// only then a picture this device does not hold is loaded by id (a party
+/// of local sets keeps showing "missing on this device").
+class MemeServerPictures extends InheritedWidget {
+  /// Enables loading by id for [child] when [enabled].
+  const MemeServerPictures({
+    required this.enabled,
+    required super.child,
+    super.key,
+  });
+
+  /// The scope for the party [meme].
+  MemeServerPictures.forParty(MemeState? meme, {required super.child, super.key})
+    : enabled = meme?.usesServerSets ?? false;
+
+  final bool enabled;
+
+  /// Whether pictures may be loaded from the server here.
+  static bool enabledIn(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<MemeServerPictures>()
+          ?.enabled ??
+      false;
+
+  @override
+  bool updateShouldNotify(MemeServerPictures oldWidget) =>
+      oldWidget.enabled != enabled;
+}

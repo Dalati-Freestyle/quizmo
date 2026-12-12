@@ -339,7 +339,9 @@ final class MemeImage extends Equatable {
       ? copyWith(poster: other.poster)
       : this;
 
-  /// The template without picture bytes (wire, references).
+  /// The template without picture bytes (wire, references). The poster
+  /// stays as a reference too, so a device that loads the pictures of a
+  /// server set by id knows which still belongs to a video.
   MemeImage withoutData() => MemeImage(
     asset: MediaAsset(
       id: asset.id,
@@ -348,6 +350,14 @@ final class MemeImage extends Equatable {
     ),
     name: name,
     boxes: boxes,
+    poster: switch (poster) {
+      final poster? => MediaAsset(
+        id: poster.id,
+        mimeType: poster.mimeType,
+        sentAspectRatio: poster.aspectRatio,
+      ),
+      null => null,
+    },
   );
 
   /// Serializes the template; [includeData] embeds the bytes.

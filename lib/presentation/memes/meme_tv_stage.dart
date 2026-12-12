@@ -11,6 +11,7 @@ import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_host.dart';
 import 'meme_look.dart';
+import 'meme_server_access.dart';
 import 'meme_view.dart';
 
 /// The main TV stage while a Meme-Party round runs.
@@ -24,7 +25,13 @@ class TvMemeStage extends StatelessWidget {
   Widget build(BuildContext context) => MemeLook(
     style: game.meme!.style,
     design: game.design,
-    child: Builder(builder: (context) => MemeBackdrop(child: _stage(context))),
+    // Pictures of server sets are loaded by id when the snapshot shows them.
+    child: MemeServerPictures.forParty(
+      game.meme,
+      child: Builder(
+        builder: (context) => MemeBackdrop(child: _stage(context)),
+      ),
+    ),
   );
 
   Widget _stage(BuildContext context) {

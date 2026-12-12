@@ -121,13 +121,23 @@ final class MediaAsset extends Equatable {
     if (decoded.isEmpty || sha256.convert(decoded).toString() != id) {
       throw const JsonContractException('Beschädigtes Medien-Asset.');
     }
+    final valid = _signatureFits(decoded, mimeType);
+    if (!valid) {
+      throw const JsonContractException(
+        'Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.',
+      );
+    }
+  }
+
+  /// Whether [decoded] starts like a file of [mimeType].
+  static bool _signatureFits(Uint8List decoded, String mimeType) {
     bool starts(List<int> signature) =>
         decoded.length >= signature.length &&
         signature.indexed.every((e) => decoded[e.$1] == e.$2);
     String chunk(int start, int end) => decoded.length < end
         ? ''
         : String.fromCharCodes(decoded.sublist(start, end));
-    final valid = switch (mimeType) {
+    return switch (mimeType) {
       'image/png' => starts([137, 80, 78, 71, 13, 10, 26, 10]),
       'image/jpeg' => starts([255, 216, 255]),
       'image/webp' => chunk(0, 4) == 'RIFF' && chunk(8, 12) == 'WEBP',
@@ -141,11 +151,48 @@ final class MediaAsset extends Equatable {
       'image/svg+xml' => _safeSvg(utf8.decode(decoded)),
       _ => false,
     };
-    if (!valid) {
+  }
+
+  /// The picture or video format [bytes] start like (PNG, JPEG, WebP, GIF
+  /// or MP4), `null` for anything else. For bytes that arrive without
+  /// their type (a meme template fetched by id).
+  static String? sniffPictureType(Uint8List bytes) {
+    for (final type in const [
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'image/gif',
+      'video/mp4',
+    ]) {
+      if (_signatureFits(bytes, type)) return type;
+    }
+    return null;
+  }
+
+  /// An asset around [bytes] that were fetched by their [id] from a server
+  /// the app trusts (the meme store of the own origin). The file signature
+  /// is checked, the SHA-256 is not computed again: hashing megabytes
+  /// would freeze a browser tab, and the server addresses by content. The
+  /// [bytes] are kept as they are (no decoding from [data] later).
+  factory MediaAsset.fetched({
+    required String id,
+    required String mimeType,
+    required Uint8List bytes,
+  }) {
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(id) ||
+        bytes.isEmpty ||
+        !_signatureFits(bytes, mimeType)) {
       throw const JsonContractException(
         'Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.',
       );
     }
+    final asset = MediaAsset(
+      id: id,
+      mimeType: mimeType,
+      data: base64Encode(bytes),
+    );
+    _decoded[asset] = bytes;
+    return asset;
   }
 
   JsonMap toJson({bool includeData = true}) => {

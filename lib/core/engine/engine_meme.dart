@@ -4,7 +4,9 @@ part of 'quiz_engine_bloc.dart';
 /// meme and points from the ratings. Pictures never travel through the
 /// engine, only template ids, boxes and texts.
 extension _MemeRules on QuizEngineBloc {
-  /// Players who can play a round: joined, and their device holds every set.
+  /// Players who can play a round: joined, and their device holds every set
+  /// it must hold itself (sets on the server are never missing, see
+  /// [MemeState.serverSetIds]).
   List<String> _memeEligible(GameState game, MemeState meme) => [
     for (final id in game.orderedPlayerIds)
       if (meme.missingSets[id]?.isEmpty ?? true) id,
@@ -487,8 +489,10 @@ extension _MemeRules on QuizEngineBloc {
     final available = {
       for (final ref in event.available) ref.id: ref.versionId,
     };
+    // Only the sets a device must hold itself can be missing: the pictures
+    // of a server set are loaded by id, whatever the device reports.
     final missing = [
-      for (final ref in meme.sets)
+      for (final ref in meme.localSets)
         if (available[ref.id] != ref.versionId) ref.id,
     ];
     if (meme.missingSets[event.playerId] case final known?

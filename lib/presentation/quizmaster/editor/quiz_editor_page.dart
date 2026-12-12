@@ -17,6 +17,8 @@ import '../../../core/data/quiz_history.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/quizmo_theme.dart';
+import '../../memes/meme_library_access.dart';
+import '../../memes/meme_server_access.dart';
 import 'collab_owner.dart';
 import 'editor_link.dart';
 import 'quiz_history_access.dart';
@@ -254,9 +256,21 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
           );
           return;
         }
-        Navigator.of(context).push(
+        void open() => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => QuizPreviewPage(quiz: draft)),
         );
+        // A Meme-Party with sets on the server previews like it is hosted:
+        // their templates (no pictures) are loaded first. Without a server,
+        // or when it cannot be reached, the preview opens as before.
+        final server = MemeServerAccess.instance;
+        if (draft.format is! MemeFormat || server.store == null) {
+          open();
+          return;
+        }
+        unawaited(() async {
+          await server.prepare(draft, await MemeLibraryAccess.instance.load());
+          if (context.mounted) open();
+        }());
       }
 
       final undoButton = IconButton(

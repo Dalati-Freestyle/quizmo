@@ -1,8 +1,13 @@
 /// The host's look at the templates of a Meme-Party (#116): every template
-/// of the played sets at once, filtered to the ones players found bad or
-/// proposed text boxes for; a suggestion is applied (library and running
-/// game) or discarded, the boxes can also be edited by hand.
+/// of the played sets, filtered to the ones players found bad or proposed
+/// text boxes for; a suggestion is applied (library and running game) or
+/// discarded, the boxes can also be edited by hand.
+///
+/// The list is built row by row as it scrolls: a server set may hold
+/// thousands of templates, and only the pictures on screen are loaded.
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,6 +18,7 @@ import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_library_access.dart';
+import 'meme_server_access.dart';
 import 'meme_view.dart';
 import 'meme_look.dart';
 
@@ -117,66 +123,90 @@ class _MemeTemplateReviewPageState extends State<MemeTemplateReviewPage> {
               .length
               .compareTo(meme.suggestionsFor(a).length);
         });
-      return Scaffold(
-        appBar: AppBar(title: Text(context.tr('Meme-Vorlagen'))),
-        body: ListView(
-          padding: const EdgeInsets.all(QuizmoSpace.lg),
-          children: [
-            Wrap(
-              spacing: QuizmoSpace.sm,
-              runSpacing: QuizmoSpace.xs,
-              children: [
-                for (final (value, label) in [
-                  (MemeTemplateFilter.all, 'Alle ({0})'),
-                  (MemeTemplateFilter.badlyRated, 'Schlecht bewertet ({0})'),
-                  (MemeTemplateFilter.suggestions, 'Feldvorschläge ({0})'),
-                ])
-                  ChoiceChip(
-                    key: ValueKey('meme-review-filter-${value.name}'),
-                    selected: filter == value,
-                    onSelected: (_) => setState(() => filter = value),
-                    label: Text(
-                      context.tr(label, [
-                        meme.templates.keys
-                            .where((id) => shows(id, value))
-                            .length,
-                      ]),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: QuizmoSpace.lg),
-            if (ids.isEmpty)
-              Text(
-                context.tr('Keine Vorlagen in dieser Auswahl.'),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              )
-            else
-              Wrap(
-                spacing: QuizmoSpace.md,
-                runSpacing: QuizmoSpace.md,
-                children: [
-                  for (final id in ids)
-                    _TemplateTile(
-                      key: ValueKey('meme-review-$id'),
-                      meme: meme,
-                      template: meme.templates[id]!,
-                      onOpen: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MemeLook(
-                            child: MemeTemplateDetailPage(
-                              engine: widget.engine,
-                              imageId: id,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+      final filters = Wrap(
+        spacing: QuizmoSpace.sm,
+        runSpacing: QuizmoSpace.xs,
+        children: [
+          for (final (value, label) in [
+            (MemeTemplateFilter.all, 'Alle ({0})'),
+            (MemeTemplateFilter.badlyRated, 'Schlecht bewertet ({0})'),
+            (MemeTemplateFilter.suggestions, 'Feldvorschläge ({0})'),
+          ])
+            ChoiceChip(
+              key: ValueKey('meme-review-filter-${value.name}'),
+              selected: filter == value,
+              onSelected: (_) => setState(() => filter = value),
+              label: Text(
+                context.tr(label, [
+                  meme.templates.keys.where((id) => shows(id, value)).length,
+                ]),
               ),
-          ],
+            ),
+        ],
+      );
+      Widget tile(String id) => _TemplateTile(
+        key: ValueKey('meme-review-$id'),
+        meme: meme,
+        template: meme.templates[id]!,
+        onOpen: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MemeLook(
+              child: MemeTemplateDetailPage(engine: widget.engine, imageId: id),
+            ),
+          ),
+        ),
+      );
+      return MemeServerPictures.forParty(
+        meme,
+        child: Scaffold(
+          appBar: AppBar(title: Text(context.tr('Meme-Vorlagen'))),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              // As many tiles next to each other as fit; the rows are
+              // built lazily, so only the templates on screen exist (and
+              // only their pictures are loaded).
+              const gap = QuizmoSpace.md;
+              final width = constraints.maxWidth - 2 * QuizmoSpace.lg;
+              final columns = math.max(
+                1,
+                ((width + gap) / (_TemplateTile.width + gap)).floor(),
+              );
+              final rows = (ids.length / columns).ceil();
+              return ListView.builder(
+                padding: const EdgeInsets.all(QuizmoSpace.lg),
+                itemCount: 1 + math.max(1, rows),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
+                      child: filters,
+                    );
+                  }
+                  if (ids.isEmpty) {
+                    return Text(
+                      context.tr('Keine Vorlagen in dieser Auswahl.'),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    );
+                  }
+                  final row = ids.skip((index - 1) * columns).take(columns);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: gap),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (place, id) in row.indexed) ...[
+                          if (place > 0) const SizedBox(width: gap),
+                          Flexible(child: tile(id)),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       );
     },
@@ -195,12 +225,15 @@ class _TemplateTile extends StatelessWidget {
   final MemeImage template;
   final VoidCallback onOpen;
 
+  /// Width of a tile.
+  static const double width = 220;
+
   @override
   Widget build(BuildContext context) {
     final verdicts = meme.verdictsOf(template.id);
     final suggestions = meme.suggestionsFor(template.id).length;
     return SizedBox(
-      width: 220,
+      width: width,
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -219,6 +252,7 @@ class _TemplateTile extends StatelessWidget {
                       child: MemeBoxesPreview(
                         imageId: template.id,
                         boxes: template.effectiveBoxes,
+                        template: template,
                       ),
                     ),
                   ),
@@ -293,11 +327,16 @@ class MemeBoxesPreview extends StatelessWidget {
   const MemeBoxesPreview({
     required this.imageId,
     required this.boxes,
+    this.template,
     super.key,
   });
 
   final String imageId;
   final List<MemeTextBox> boxes;
+
+  /// What the game knows about the template (for a picture that is loaded
+  /// from the server).
+  final MemeImage? template;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +344,7 @@ class MemeBoxesPreview extends StatelessWidget {
     return MemeView(
       imageId: imageId,
       boxes: boxes,
+      template: template,
       showHints: true,
       overlay: (context, size) => Stack(
         children: [
@@ -355,7 +395,8 @@ class MemeTemplateDetailPage extends StatelessWidget {
   final QuizEngineBloc engine;
   final String imageId;
 
-  /// Gives the template [boxes] in this device's library and the game.
+  /// Gives the template [boxes] in this device's library and the game. A
+  /// template that only lives on the server changes for this game only.
   Future<void> _apply(List<MemeTextBox> boxes) async {
     await MemeLibraryAccess.instance.update(
       (library) => switch (library.images[imageId]) {
@@ -369,12 +410,26 @@ class MemeTemplateDetailPage extends StatelessWidget {
 
   Future<void> _edit(BuildContext context, MemeImage current) async {
     final library = await MemeLibraryAccess.instance.load();
-    final image = library.images[imageId];
+    var image = library.images[imageId];
+    if (image == null && engine.state.game.meme?.usesServerSets == true) {
+      // The editor needs the picture: the one of a server set is loaded.
+      try {
+        image = await MemeServerAccess.instance.loadPicture(
+          imageId,
+          template: current,
+        );
+      } on Object {
+        image = null;
+      }
+    }
     if (image == null || !context.mounted) return;
+    final picture = image;
     final edited = await Navigator.of(context).push<MemeImage>(
       MaterialPageRoute(
         builder: (_) => MemeLook(
-          child: MemeBoxEditorPage(image: image.copyWith(boxes: current.boxes)),
+          child: MemeBoxEditorPage(
+            image: picture.copyWith(boxes: current.boxes),
+          ),
         ),
       ),
     );
@@ -409,129 +464,136 @@ class MemeTemplateDetailPage extends StatelessWidget {
         child: Center(
           heightFactor: 1,
           child: MemeFrame(
-            child: MemeBoxesPreview(imageId: imageId, boxes: boxes),
+            child: MemeBoxesPreview(
+              imageId: imageId,
+              boxes: boxes,
+              template: template,
+            ),
           ),
         ),
       );
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            template.name.isEmpty ? context.tr('Vorlage') : template.name,
+      return MemeServerPictures.forParty(
+        meme,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(
+              template.name.isEmpty ? context.tr('Vorlage') : template.name,
+            ),
           ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(QuizmoSpace.lg),
-          children: [
-            Text(
-              context.tr('Aktuelle Textfelder'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: QuizmoSpace.sm),
-            picture(template.effectiveBoxes),
-            const SizedBox(height: QuizmoSpace.sm),
-            MemeVerdictLine(
-              good: verdicts.good,
-              bad: verdicts.bad,
-              suggestions: suggestions.length,
-            ),
-            if (verdictNames.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: QuizmoSpace.xs),
-                child: Text(
-                  verdictNames.join(' · '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            const SizedBox(height: QuizmoSpace.md),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                key: const ValueKey('meme-review-edit'),
-                onPressed: locked ? null : () => _edit(context, template),
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(context.tr('Textfelder bearbeiten')),
-              ),
-            ),
-            if (locked)
-              Padding(
-                padding: const EdgeInsets.only(top: QuizmoSpace.sm),
-                child: Text(
-                  context.tr(
-                    'Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.',
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            const Divider(height: QuizmoSpace.xl),
-            Text(
-              context.tr('Feldvorschläge'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: QuizmoSpace.sm),
-            if (suggestions.isEmpty)
+          body: ListView(
+            padding: const EdgeInsets.all(QuizmoSpace.lg),
+            children: [
               Text(
-                context.tr('Noch keine Vorschläge.'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                context.tr('Aktuelle Textfelder'),
+                style: theme.textTheme.titleMedium,
               ),
-            for (final suggestion in suggestions)
-              Card(
-                key: ValueKey('meme-suggestion-${suggestion.playerId}'),
-                child: Padding(
-                  padding: const EdgeInsets.all(QuizmoSpace.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      picture(suggestion.boxes),
-                      const SizedBox(height: QuizmoSpace.sm),
-                      Text(
-                        context.tr('Von {0}, Runde {1}: {2} Textfelder', [
-                          game.players[suggestion.playerId]?.name ??
-                              suggestion.playerId,
-                          suggestion.round,
-                          suggestion.boxes.length,
-                        ]),
-                      ),
-                      const SizedBox(height: QuizmoSpace.sm),
-                      Wrap(
-                        spacing: QuizmoSpace.sm,
-                        runSpacing: QuizmoSpace.xs,
-                        children: [
-                          FilledButton.icon(
-                            key: ValueKey(
-                              'meme-suggestion-apply-${suggestion.playerId}',
-                            ),
-                            onPressed: locked
-                                ? null
-                                : () => _apply(suggestion.boxes),
-                            icon: const Icon(Icons.check),
-                            label: Text(context.tr('Übernehmen')),
-                          ),
-                          OutlinedButton.icon(
-                            key: ValueKey(
-                              'meme-suggestion-dismiss-${suggestion.playerId}',
-                            ),
-                            onPressed: () => engine.add(
-                              DismissMemeSuggestionEvent(
-                                imageId: imageId,
-                                playerId: suggestion.playerId,
-                              ),
-                            ),
-                            icon: const Icon(Icons.close),
-                            label: Text(context.tr('Verwerfen')),
-                          ),
-                        ],
-                      ),
-                    ],
+              const SizedBox(height: QuizmoSpace.sm),
+              picture(template.effectiveBoxes),
+              const SizedBox(height: QuizmoSpace.sm),
+              MemeVerdictLine(
+                good: verdicts.good,
+                bad: verdicts.bad,
+                suggestions: suggestions.length,
+              ),
+              if (verdictNames.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+                  child: Text(
+                    verdictNames.join(' · '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
+              const SizedBox(height: QuizmoSpace.md),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('meme-review-edit'),
+                  onPressed: locked ? null : () => _edit(context, template),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(context.tr('Textfelder bearbeiten')),
+                ),
               ),
-          ],
+              if (locked)
+                Padding(
+                  padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                  child: Text(
+                    context.tr(
+                      'Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              const Divider(height: QuizmoSpace.xl),
+              Text(
+                context.tr('Feldvorschläge'),
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              if (suggestions.isEmpty)
+                Text(
+                  context.tr('Noch keine Vorschläge.'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              for (final suggestion in suggestions)
+                Card(
+                  key: ValueKey('meme-suggestion-${suggestion.playerId}'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(QuizmoSpace.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        picture(suggestion.boxes),
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Text(
+                          context.tr('Von {0}, Runde {1}: {2} Textfelder', [
+                            game.players[suggestion.playerId]?.name ??
+                                suggestion.playerId,
+                            suggestion.round,
+                            suggestion.boxes.length,
+                          ]),
+                        ),
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Wrap(
+                          spacing: QuizmoSpace.sm,
+                          runSpacing: QuizmoSpace.xs,
+                          children: [
+                            FilledButton.icon(
+                              key: ValueKey(
+                                'meme-suggestion-apply-${suggestion.playerId}',
+                              ),
+                              onPressed: locked
+                                  ? null
+                                  : () => _apply(suggestion.boxes),
+                              icon: const Icon(Icons.check),
+                              label: Text(context.tr('Übernehmen')),
+                            ),
+                            OutlinedButton.icon(
+                              key: ValueKey(
+                                'meme-suggestion-dismiss-${suggestion.playerId}',
+                              ),
+                              onPressed: () => engine.add(
+                                DismissMemeSuggestionEvent(
+                                  imageId: imageId,
+                                  playerId: suggestion.playerId,
+                                ),
+                              ),
+                              icon: const Icon(Icons.close),
+                              label: Text(context.tr('Verwerfen')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     },
