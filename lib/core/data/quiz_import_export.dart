@@ -28,7 +28,7 @@ final class QuizImportUpdateRequiredException extends QuizImportException {
   }) : super(message);
 
   /// Schema version the installed app cannot yet import.
-  final int requiredSchemaVersion;
+  final int requiredSchemaVersion;aa
 }
 
 /// Encodes [quiz] as one human-readable `*.quizmo.json` document.

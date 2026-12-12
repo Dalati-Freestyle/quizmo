@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/data/meme_archive.dart';
+import '../../core/data/meme_box_suggestions.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/engine/meme_duplicates.dart';
 import '../../core/models/models.dart';
@@ -896,6 +897,83 @@ class _MemeSetPageState extends State<MemeSetPage> {
     }
   }
 
+  /// Applies the text boxes an AI suggested (`docs/ai-meme-guide.md`).
+  Future<void> _applyAiBoxes() async {
+    try {
+      final contents = await pickMemeBoxFile(
+        dialogTitle: context.tr('KI-Textfelder übernehmen'),
+      );
+      if (contents == null || !mounted) return;
+      final boxes = parseMemeBoxFile(contents);
+      final library = await access.load();
+      final set = library.sets[widget.setId];
+      if (set == null || !mounted) return;
+      final matching = [
+        for (final image in library.imagesOf(set))
+          if (boxes.containsKey(image.name.toLowerCase())) image,
+      ];
+      final tagged = matching.where((image) => image.isTagged).length;
+      var overwrite = false;
+      if (tagged > 0) {
+        final choice = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(context.tr('KI-Textfelder übernehmen')),
+            content: Text(
+              context.tr(
+                '{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?',
+                [matching.length, tagged],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(context.tr('Cancel')),
+              ),
+              TextButton(
+                key: const ValueKey('meme-ai-only-missing'),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(context.tr('Nur Bilder ohne Textfelder')),
+              ),
+              FilledButton(
+                key: const ValueKey('meme-ai-overwrite'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(context.tr('Alle überschreiben')),
+              ),
+            ],
+          ),
+        );
+        if (choice == null || !mounted) return;
+        overwrite = choice;
+      }
+      var applied = 0;
+      var unmatched = const <String>[];
+      await access.update((library) {
+        final result = applyMemeBoxSuggestions(
+          library,
+          widget.setId,
+          boxes,
+          overwrite: overwrite,
+        );
+        applied = result.applied;
+        unmatched = result.unmatched;
+        return result.library;
+      });
+      if (!mounted) return;
+      _snack(
+        context,
+        unmatched.isEmpty
+            ? context.tr('Textfelder für {0} Bilder übernommen.', [applied])
+            : context.tr(
+                'Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}',
+                [applied, unmatched.take(5).join(', ')],
+              ),
+      );
+    } on MemeBoxFileException catch (error) {
+      if (mounted) _snack(context, context.tr(error.message));
+    }
+  }
+
   Future<void> _edit(MemeImage image) async {
     final edited = await Navigator.of(context).push<MemeImage>(
       MaterialPageRoute(builder: (_) => MemeBoxEditorPage(image: image)),
@@ -939,6 +1017,12 @@ class _MemeSetPageState extends State<MemeSetPage> {
                 icon: const Icon(Icons.delete_outline),
                 label: Text(context.tr('{0} entfernen', [selected.length])),
               ),
+            IconButton(
+              key: const ValueKey('meme-set-ai-boxes'),
+              tooltip: context.tr('KI-Textfelder übernehmen'),
+              onPressed: _applyAiBoxes,
+              icon: const Icon(Icons.auto_awesome_outlined),
+            ),
             IconButton(
               tooltip: context.tr('Als ZIP exportieren'),
               onPressed: () => exportMemeSets(context, [set]),

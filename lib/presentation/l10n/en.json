@@ -2327,5 +2327,15 @@
   "Überspringen": "Skip",
   "Nach links": "Move left",
   "Nach rechts": "Move right",
-  "Weißer Kasten hinter dem Text": "White box behind the text"
+  "Weißer Kasten hinter dem Text": "White box behind the text",
+  "Meme-Vorlagen mit KI taggen": "Tag meme templates with AI",
+  "Anleitung für ChatGPT, Claude & Co. herunterladen. Die KI schlägt für hochgeladene Meme-Bilder Textfelder vor (z. B. unter jeder Figur); die Datei übernimmst du auf der Seite des Meme-Sets.": "Download the guide for ChatGPT, Claude & co. The AI suggests text boxes for uploaded meme pictures (e.g. below every character); you apply the file on the page of the meme set.",
+  "KI-Textfelder übernehmen": "Apply AI text boxes",
+  "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?": "{0} pictures match, {1} of them already have text boxes. Overwrite them?",
+  "Nur Bilder ohne Textfelder": "Only pictures without text boxes",
+  "Alle überschreiben": "Overwrite all",
+  "Textfelder für {0} Bilder übernommen.": "Text boxes applied to {0} pictures.",
+  "Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}": "Text boxes applied to {0} pictures. Without a matching picture: {1}",
+  "Die Datei enthält keine Quizmo-Textfelder (quizmo-meme-boxes).": "The file contains no Quizmo text boxes (quizmo-meme-boxes).",
+  "Die Datei braucht eine \"version\".": "The file needs a \"version\"."
 }

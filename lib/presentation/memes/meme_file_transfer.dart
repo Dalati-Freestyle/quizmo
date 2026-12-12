@@ -2,6 +2,7 @@
 /// where the platform allows it, a whole folder.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -22,6 +23,18 @@ Future<PickedMemeFile?> pickMemeZip({required String dialogTitle}) async {
   );
   if (file == null) return null;
   return (name: file.name, bytes: await file.readAsBytes());
+}
+
+/// Opens a picker for an AI box file (`quizmo-meme-boxes.json`), `null` on
+/// cancel.
+Future<String?> pickMemeBoxFile({required String dialogTitle}) async {
+  final file = await FilePicker.pickFile(
+    dialogTitle: dialogTitle,
+    type: FileType.custom,
+    allowedExtensions: const ['json'],
+  );
+  if (file == null) return null;
+  return utf8.decode(await file.readAsBytes(), allowMalformed: true);
 }
 
 /// Opens a picker for pictures (PNG, JPEG, WebP), empty on cancel.

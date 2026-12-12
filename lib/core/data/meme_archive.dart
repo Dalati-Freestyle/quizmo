@@ -17,6 +17,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import '../models/models.dart';
+import 'meme_box_suggestions.dart';
 
 /// Marks a Quizmo meme archive in its manifest.
 const memeArchiveKind = 'quizmo-memes';
@@ -253,8 +254,9 @@ IncomingMemeSet _readSet(String folder, Map<String, Uint8List> files) {
 
 /// Builds new sets from plain files: every top folder is a set, pictures in
 /// the root form a set called [fallbackName]. A `name.json` next to a picture
-/// gives its text boxes. Unsupported files are listed in
-/// [MemeArchive.skipped].
+/// gives its text boxes; so does a `quizmo-meme-boxes.json` (written by an
+/// AI, `docs/ai-meme-guide.md`) in the picture's folder or the root.
+/// Unsupported files are listed in [MemeArchive.skipped].
 MemeArchive memeSetsFromFiles(
   Map<String, Uint8List> files, {
   required String fallbackName,
@@ -262,6 +264,22 @@ MemeArchive memeSetsFromFiles(
   final byFolder = <String, List<MemeImage>>{};
   final skipped = <String>[];
   final paths = files.keys.toList()..sort();
+  // AI box files by directory ('' = root, applies everywhere).
+  final suggested = <String, Map<String, List<MemeTextBox>>>{};
+  for (final path in paths) {
+    if (memeMatchName(path) != memeMatchName(memeBoxFileName) ||
+        !path.toLowerCase().endsWith('.json')) {
+      continue;
+    }
+    final directory = path.contains('/')
+        ? path.substring(0, path.lastIndexOf('/') + 1)
+        : '';
+    try {
+      suggested[directory] = parseMemeBoxFile(utf8.decode(files[path]!));
+    } on Object {
+      skipped.add(path);
+    }
+  }
   for (final path in paths) {
     if (path.toLowerCase().endsWith('.json')) continue;
     final slash = path.indexOf('/');
@@ -288,6 +306,12 @@ MemeArchive memeSetsFromFiles(
           : sidecar!.readList('boxes', MemeTextBox.fromJson);
     } on Object {
       boxes = const [];
+    }
+    if (boxes.isEmpty) {
+      boxes =
+          suggested[directory]?[memeMatchName(file)] ??
+          suggested['']?[memeMatchName(file)] ??
+          const [];
     }
     final images = byFolder.putIfAbsent(folder, () => []);
     if (images.any((image) => image.id == asset.id)) continue;

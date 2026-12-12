@@ -88,7 +88,7 @@ class _SettingsPageState extends State<SettingsPage> {
         .push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  Future<void> _downloadGuide() async {
+  Future<void> _downloadGuide({bool memes = false}) async {
     final messenger = ScaffoldMessenger.of(context);
     final saved = context.tr('Anleitung gespeichert.');
     final failed = context.tr('Die Anleitung konnte nicht gespeichert werden.');
@@ -96,7 +96,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final german = Localizations.localeOf(context).languageCode == 'de';
     try {
       await ai_guide.loadLibrary();
-      if (await ai_guide.saveAiQuizGuide(dialogTitle: title, german: german)) {
+      final save = memes ? ai_guide.saveAiMemeGuide : ai_guide.saveAiQuizGuide;
+      if (await save(dialogTitle: title, german: german)) {
         messenger.showSnackBar(SnackBar(content: Text(saved)));
       }
     } on Object {
@@ -239,6 +240,19 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               trailing: const Icon(Icons.download_outlined),
               onTap: _downloadGuide,
+            ),
+            // The meme tagging skill (#116).
+            ListTile(
+              key: const ValueKey('settings-ai-meme-guide'),
+              leading: const Icon(Icons.mood),
+              title: Text(context.tr('Meme-Vorlagen mit KI taggen')),
+              subtitle: Text(
+                context.tr(
+                  'Anleitung für ChatGPT, Claude & Co. herunterladen. Die KI schlägt für hochgeladene Meme-Bilder Textfelder vor (z. B. unter jeder Figur); die Datei übernimmst du auf der Seite des Meme-Sets.',
+                ),
+              ),
+              trailing: const Icon(Icons.download_outlined),
+              onTap: () => _downloadGuide(memes: true),
             ),
           ],
           const Divider(height: 48),

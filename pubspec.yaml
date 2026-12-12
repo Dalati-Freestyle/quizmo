@@ -124,6 +124,10 @@ flutter:
     # as in the repository (single source, see docs/ai-quiz-guide.md).
     - docs/ai-quiz-guide.md
     - docs/ai-quiz-guide.en.md
+    # Guide for AI assistants that tag meme templates (#116), same files as in
+    # the repository (docs/ai-meme-guide.md).
+    - docs/ai-meme-guide.md
+    - docs/ai-meme-guide.en.md
 
   # To add assets to your application, add an assets section, like this:
   # assets:

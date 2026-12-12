@@ -245,6 +245,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   (`core/data/meme_import.dart`) never store a picture twice; a known set is aligned (default), merged (similar new
   pictures only when selected, duplicate check `core/engine/meme_duplicates.dart`), copied or skipped; box conflicts
   take the local or the imported boxes, never a mix. A broken or newer archive imports nothing.
+* AI tagging skill: `docs/ai-meme-guide.md` / `.en.md` (settings → "Meme-Vorlagen mit KI taggen", app language)
+  teaches an AI to write `quizmo-meme-boxes.json` (own `version`, `core/data/meme_box_suggestions.dart`), matched
+  by file name; applied on the set page (tagged pictures only when asked) or read along with a folder/ZIP import.
+  `test/core/data/ai_meme_guide_test.dart` reads every example of both guides; keep them in step.
 * **Pictures never travel over the network.** Every device (players, the TV as a tab/window on the host device)
   renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
   report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
