@@ -17,6 +17,7 @@ import '../quizmaster/autopilot_panel.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_set_picker.dart';
+import 'meme_template_review.dart';
 import 'meme_view.dart';
 
 /// The lobby state of [quiz] with the templates of [library]; `null` for
@@ -522,6 +523,19 @@ class MemeHostSettings extends StatelessWidget {
               ),
             ),
           ),
+          const Divider(height: QuizmoSpace.xl),
+          Text(context.tr('Vorlagen'), style: theme.textTheme.titleSmall),
+          const SizedBox(height: QuizmoSpace.xs),
+          Text(
+            context.tr(
+              'Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.',
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          MemeTemplateReviewButton(meme: meme, engine: engine),
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Geräte'), style: theme.textTheme.titleSmall),
           if (players.isEmpty)

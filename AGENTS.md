@@ -267,6 +267,12 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Views: `MemeHostPanel` (live round) and `MemeHostSettings` (questions section) in `buildGameSections`,
   `MemePlayerView` (deferred) in `PlayerGameColumn`, `TvMemeStage` in `TvScreen`; the host-only export of the meme
   quiz with its sets sits in the session access section.
+* Template feedback: while captioning a player rates the own template (`MemeTemplateVerdictAction` →
+  `MemeState.templateVerdicts`) and may hand in the own extra boxes as a box suggestion (`suggestBoxes` →
+  `MemeBoxSuggestion`: the template's boxes plus the extras, no texts). Both are host-only (a player sees the own
+  verdict) and survive a reset. The host reviews them in `MemeTemplateReviewPage` (button in `MemeHostSettings`,
+  filters all / rated bad / suggestions); applying (`ApplyMemeBoxesEvent`, between rounds only) changes the library
+  and the running game. `MemeResult.boxes` keeps the boxes a meme was rated with, so later changes never move texts.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs

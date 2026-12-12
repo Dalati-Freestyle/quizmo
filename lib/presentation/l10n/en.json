@@ -2363,5 +2363,21 @@
   "Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.": "The host sees the boxes (without your texts) and can apply them for everyone.",
   "Die Vorlage ist": "This template is",
   "gut": "good",
-  "schlecht": "bad"
+  "schlecht": "bad",
+  "Vorlagen ansehen ({0})": "View templates ({0})",
+  "{0} schlecht bewertet · {1} Feldvorschläge": "{0} rated bad · {1} box suggestions",
+  "Meme-Vorlagen": "Meme templates",
+  "Alle ({0})": "All ({0})",
+  "Schlecht bewertet ({0})": "Rated bad ({0})",
+  "Feldvorschläge ({0})": "Box suggestions ({0})",
+  "Keine Vorlagen in dieser Auswahl.": "No templates in this selection.",
+  "{0} gut, {1} schlecht, {2} Feldvorschläge": "{0} good, {1} bad, {2} box suggestions",
+  "Aktuelle Textfelder": "Current text boxes",
+  "Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.": "During a round the text boxes stay as they are. You can apply changes after the round.",
+  "Feldvorschläge": "Box suggestions",
+  "Noch keine Vorschläge.": "No suggestions yet.",
+  "Von {0}, Runde {1}: {2} Textfelder": "By {0}, round {1}: {2} text boxes",
+  "Verwerfen": "Discard",
+  "Vorlagen": "Templates",
+  "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "While captioning, players rate their template and can propose their own text boxes."
 }

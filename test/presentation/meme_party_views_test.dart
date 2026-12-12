@@ -16,6 +16,7 @@ import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/memes/meme_host.dart';
 import 'package:quizmo/presentation/memes/meme_library_access.dart';
 import 'package:quizmo/presentation/memes/meme_player_view.dart';
+import 'package:quizmo/presentation/memes/meme_template_review.dart';
 import 'package:quizmo/presentation/memes/meme_view.dart';
 import 'package:quizmo/presentation/player/player_page.dart';
 import 'package:quizmo/presentation/player/player_session_cubit.dart';
@@ -388,5 +389,83 @@ void main() {
     // test of this file may add one more).
     expect(suggestion.boxes.length, greaterThan(MemeTextBox.classic.length));
     expect(suggestion.boxes.take(2), MemeTextBox.classic);
+  });
+
+  testWidgets('the host reviews templates and applies a box suggestion', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = PreviewSession(quiz, meme: memeStateFor(quiz, library));
+    addTearDown(session.close);
+    final anna = session.addParticipant(name: 'Anna');
+    final ben = session.addParticipant(name: 'Ben');
+    session.send(const StartGameEvent());
+    session.send(const StartMemeRoundEvent());
+    await tester.runAsync(session.flush);
+    MemeState meme() => session.engine.state.game.meme!;
+    final image = meme().assignments[anna]!;
+    const extra = MemeTextBox(left: 0.2, top: 0.4, right: 0.8, bottom: 0.6);
+    session
+      ..send(
+        RateMemeTemplateEvent(
+          playerId: anna,
+          imageId: image,
+          verdict: MemeTemplateVerdict.bad,
+        ),
+      )
+      ..send(
+        SubmitMemeEvent(
+          playerId: anna,
+          entry: MemeEntry(
+            imageId: image,
+            extras: const [MemeExtraText(box: extra, text: 'x')],
+          ),
+          suggestBoxes: true,
+        ),
+      )
+      ..send(
+        SubmitMemeEvent(
+          playerId: ben,
+          entry: MemeEntry(imageId: meme().assignments[ben]!),
+        ),
+      )
+      ..send(const NextMemeEvent(votingIndex: 0))
+      ..send(const NextMemeEvent(votingIndex: 1));
+    await tester.runAsync(session.flush);
+    expect(meme().phase, MemePhase.roundResult);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: MemeTemplateReviewPage(engine: session.engine),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MemeBoxesPreview), findsNWidgets(4));
+    await tester.tap(
+      find.byKey(const ValueKey('meme-review-filter-badlyRated')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MemeBoxesPreview), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('meme-review-filter-suggestions')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('meme-review-$image')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('meme-suggestion-apply-$anna')));
+    await tester.runAsync(() async {
+      await MemeLibraryAccess.instance.load();
+      await session.flush();
+    });
+    await tester.pumpAndSettle();
+    expect(meme().templates[image]!.boxes, [...MemeTextBox.classic, extra]);
+    expect(meme().boxSuggestions, isEmpty);
+    expect(MemeLibraryAccess.instance.library.value!.images[image]!.boxes, [
+      ...MemeTextBox.classic,
+      extra,
+    ]);
   });
 }

@@ -2363,5 +2363,21 @@
   "Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.": "Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.",
   "Die Vorlage ist": "Die Vorlage ist",
   "gut": "gut",
-  "schlecht": "schlecht"
+  "schlecht": "schlecht",
+  "Vorlagen ansehen ({0})": "Vorlagen ansehen ({0})",
+  "{0} schlecht bewertet · {1} Feldvorschläge": "{0} schlecht bewertet · {1} Feldvorschläge",
+  "Meme-Vorlagen": "Meme-Vorlagen",
+  "Alle ({0})": "Alle ({0})",
+  "Schlecht bewertet ({0})": "Schlecht bewertet ({0})",
+  "Feldvorschläge ({0})": "Feldvorschläge ({0})",
+  "Keine Vorlagen in dieser Auswahl.": "Keine Vorlagen in dieser Auswahl.",
+  "{0} gut, {1} schlecht, {2} Feldvorschläge": "{0} gut, {1} schlecht, {2} Feldvorschläge",
+  "Aktuelle Textfelder": "Aktuelle Textfelder",
+  "Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.": "Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.",
+  "Feldvorschläge": "Feldvorschläge",
+  "Noch keine Vorschläge.": "Noch keine Vorschläge.",
+  "Von {0}, Runde {1}: {2} Textfelder": "Von {0}, Runde {1}: {2} Textfelder",
+  "Verwerfen": "Verwerfen",
+  "Vorlagen": "Vorlagen",
+  "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen."
 }
