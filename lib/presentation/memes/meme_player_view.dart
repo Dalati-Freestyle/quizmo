@@ -140,6 +140,11 @@ class _Writing extends StatefulWidget {
   State<_Writing> createState() => _WritingState();
 }
 
+/// The caption in progress, kept outside the view: a rebuilt view (a new
+/// connection, another screen in between) continues with the texts and the
+/// own extra text boxes of the same round and template.
+({String key, List<String> texts, List<MemeExtraText> extras})? _keptCaption;
+
 class _WritingState extends State<_Writing> {
   late final List<TextEditingController> texts;
   final extras = <(MemeTextBox, TextEditingController)>[];
@@ -152,14 +157,37 @@ class _WritingState extends State<_Writing> {
   String? get imageId => meme.assignments[widget.state.playerId];
   MemeImage? get template => imageId == null ? null : meme.templates[imageId];
 
+  String get _captionKey => '${widget.state.playerId}|${meme.round}|$imageId';
+
   @override
   void initState() {
     super.initState();
+    final kept = _keptCaption?.key == _captionKey ? _keptCaption : null;
     texts = [
-      for (final _ in template?.effectiveBoxes ?? const <MemeTextBox>[])
-        TextEditingController()..addListener(_changed),
+      for (final (index, _)
+          in (template?.effectiveBoxes ?? const <MemeTextBox>[]).indexed)
+        TextEditingController(
+          text: kept != null && index < kept.texts.length
+              ? kept.texts[index]
+              : '',
+        )..addListener(_changed),
     ];
+    for (final extra in kept?.extras ?? const <MemeExtraText>[]) {
+      extras.add((
+        extra.box,
+        TextEditingController(text: extra.text)..addListener(_changed),
+      ));
+    }
   }
+
+  void _keep() => _keptCaption = (
+    key: _captionKey,
+    texts: [for (final controller in texts) controller.text],
+    extras: [
+      for (final (box, controller) in extras)
+        MemeExtraText(box: box, text: controller.text),
+    ],
+  );
 
   @override
   void dispose() {
@@ -171,6 +199,7 @@ class _WritingState extends State<_Writing> {
   }
 
   void _changed() {
+    _keep();
     setState(() {});
     _draft?.cancel();
     _draft = Timer(const Duration(milliseconds: 400), () => _send(done: false));
@@ -208,6 +237,7 @@ class _WritingState extends State<_Writing> {
       ));
       selectedExtra = extras.length - 1;
     });
+    _keep();
   }
 
   void _setExtra(int index, MemeTextBox box) {

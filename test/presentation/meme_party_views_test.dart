@@ -248,4 +248,74 @@ void main() {
       expect(tester.state<ScrollableState>(list.first).position.pixels, offset);
     }
   });
+
+  testWidgets('a rebuilt view keeps the texts and own extra boxes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = PreviewSession(quiz, meme: memeStateFor(quiz, library));
+    addTearDown(session.close);
+    final anna = session.addParticipant(name: 'Anna');
+    session.addParticipant(name: 'Ben');
+    session.send(const StartGameEvent());
+    session.send(const StartMemeRoundEvent());
+    await tester.runAsync(session.flush);
+    final player = PlayerSessionCubit.local(
+      playerId: anna,
+      initialGame: session.guestGameFor(anna),
+      snapshots: session.guestSnapshotsFor(anna),
+      send: session.send,
+      now: () => session.clock.nowMicros,
+    );
+    addTearDown(player.close);
+    Widget board() => MaterialApp(
+      localizationsDelegates: const [AppLocalizations.delegate],
+      home: Scaffold(
+        body: BlocProvider.value(
+          value: player,
+          child: const LocalPlayerBoard(),
+        ),
+      ),
+    );
+    await tester.pumpWidget(board());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('meme-text-0')), 'Oben');
+    await tester.tap(find.byKey(const ValueKey('meme-add-extra')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('meme-extra-0')),
+        matching: find.byType(TextField),
+      ),
+      'Extra',
+    );
+    await tester.pumpAndSettle();
+
+    // The view goes away (e.g. a reconnect) and comes back.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(board());
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('meme-text-0')))
+          .controller!
+          .text,
+      'Oben',
+    );
+    expect(find.byKey(const ValueKey('meme-extra-0')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const ValueKey('meme-extra-0')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      'Extra',
+    );
+  });
 }
