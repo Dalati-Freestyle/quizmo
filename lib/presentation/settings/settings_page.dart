@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../l10n/app_localizations.dart';
 import '../common/app_update.dart';
+import '../common/quizmo_theme.dart';
 import 'home_assistant_settings.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
@@ -104,181 +105,336 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Widget _link({
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    IconData trailing = Icons.chevron_right,
+  }) => ListTile(
+    key: key,
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: QuizmoSpace.lg,
+      vertical: QuizmoSpace.xs,
+    ),
+    leading: Icon(icon),
+    title: Text(title),
+    subtitle: Text(subtitle),
+    trailing: Icon(trailing),
+    onTap: onTap,
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.tr('Settings'))),
-    body: BlocBuilder<LocaleCubit, LocaleSettingsState>(
-      builder: (context, state) => ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            context.tr('Language'),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.tr(
-              'Use the system or browser language, or choose a language for this device.',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('Settings'))),
+      body: BlocBuilder<LocaleCubit, LocaleSettingsState>(
+        builder: (context, state) => ListView(
+          // The column keeps a reading width; the list scrolls edge to edge.
+          padding: EdgeInsets.symmetric(
+            horizontal: ((MediaQuery.sizeOf(context).width - 720) / 2).clamp(
+              QuizmoSpace.lg,
+              double.infinity,
             ),
+            vertical: QuizmoSpace.xl,
           ),
-          const SizedBox(height: 20),
-          RadioGroup<LanguagePreference>(
-            groupValue: state.preference,
-            onChanged: (value) {
-              if (value != null) context.read<LocaleCubit>().select(value);
-            },
-            child: Column(
+          children: [
+            _SettingsSection(
+              title: context.tr('Language'),
+              description: context.tr(
+                'Use the system or browser language, or choose a language for this device.',
+              ),
+              padded: false,
               children: [
-                RadioListTile(
-                  value: LanguagePreference.system,
-                  title: Text(context.tr('System language')),
+                RadioGroup<LanguagePreference>(
+                  groupValue: state.preference,
+                  onChanged: (value) {
+                    if (value != null) context.read<LocaleCubit>().select(value);
+                  },
+                  child: Column(
+                    children: [
+                      RadioListTile(
+                        value: LanguagePreference.system,
+                        title: Text(context.tr('System language')),
+                      ),
+                      const Divider(indent: QuizmoSpace.lg),
+                      const RadioListTile(
+                        value: LanguagePreference.de,
+                        title: Text('Deutsch'),
+                      ),
+                      const Divider(indent: QuizmoSpace.lg),
+                      const RadioListTile(
+                        value: LanguagePreference.en,
+                        title: Text('English'),
+                      ),
+                    ],
+                  ),
                 ),
-                const RadioListTile(
-                  value: LanguagePreference.de,
-                  title: Text('Deutsch'),
+                if (state.error != null) ...[
+                  const Divider(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      QuizmoSpace.lg,
+                      QuizmoSpace.md,
+                      QuizmoSpace.sm,
+                      QuizmoSpace.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.error_outline, color: scheme.error),
+                        const SizedBox(width: QuizmoSpace.md),
+                        Expanded(
+                          child: Text(
+                            context.tr(state.error!),
+                            style: TextStyle(color: scheme.error),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => context.read<LocaleCubit>().select(
+                            state.preference,
+                          ),
+                          child: Text(context.tr('Retry')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (!widget.hostSettings) ...[
+              _SettingsSection(
+                title: context.tr('Medien'),
+                children: const [MediaPreloadSwitch()],
+              ),
+              _SettingsSection(
+                title: context.tr('Vibration'),
+                children: const [
+                  SizedBox(height: QuizmoSpace.sm),
+                  VibrationStrengthTile(),
+                  SizedBox(height: QuizmoSpace.sm),
+                ],
+              ),
+            ],
+            if (widget.hostSettings)
+              _SettingsSection(
+                title: context.tr('Spielleitung'),
+                padded: false,
+                children: [
+                  _link(
+                    key: const ValueKey('settings-admin-layout'),
+                    icon: Icons.dashboard_customize_outlined,
+                    title: context.tr('Admin-Ansicht anpassen'),
+                    subtitle: context.tr(
+                      'Reihenfolge, Farben und sichtbare Bereiche',
+                    ),
+                    onTap: () => _open(() async {
+                      await admin_layout.loadLibrary();
+                      return admin_layout.DashboardLayoutSettingsPage();
+                    }),
+                  ),
+                  const Divider(indent: 56),
+                  _link(
+                    key: const ValueKey('settings-tech-check'),
+                    icon: Icons.network_check,
+                    title: context.tr('Technikcheck-Grenzwerte'),
+                    subtitle: context.tr(
+                      'Ab welcher Laufzeit der Technikcheck warnt',
+                    ),
+                    onTap: () => _open(() async {
+                      await tech_check_settings.loadLibrary();
+                      return tech_check_settings.TechCheckSettingsPage();
+                    }),
+                  ),
+                  if (!kIsWeb) ...[
+                    const Divider(indent: 56),
+                    _link(
+                      key: const ValueKey('settings-guest-wifi'),
+                      icon: Icons.wifi,
+                      title: context.tr('Gäste-WLAN'),
+                      subtitle: context.tr(
+                        'WLAN-Code, der auf dem TV angezeigt werden kann',
+                      ),
+                      onTap: () => _open(() async {
+                        await guest_wifi.loadLibrary();
+                        return guest_wifi.GuestWifiSettingsPage();
+                      }),
+                    ),
+                  ],
+                  // Smart home events (#111): only the host device in the LAN.
+                  if (!kIsWeb) ...[
+                    const Divider(indent: 56),
+                    _link(
+                      key: const ValueKey('settings-home-assistant'),
+                      icon: Icons.lightbulb_outline,
+                      title: 'Home Assistant',
+                      subtitle: context.tr(
+                        'Licht und Geräte reagieren auf das Quiz',
+                      ),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const HomeAssistantDialog(),
+                      ),
+                    ),
+                  ],
+                  const Divider(indent: 56),
+                  _link(
+                    key: const ValueKey('settings-ai-guide'),
+                    icon: Icons.auto_awesome_outlined,
+                    title: context.tr('Quiz mit KI erstellen'),
+                    subtitle: context.tr(
+                      'Anleitung für ChatGPT, Claude & Co. herunterladen. Die KI erstellt damit im Gespräch eine importierbare Quizdatei.',
+                    ),
+                    trailing: Icons.download_outlined,
+                    onTap: _downloadGuide,
+                  ),
+                ],
+              ),
+            _SettingsSection(
+              title: context.tr(kIsWeb ? 'App' : 'Updates'),
+              children: [
+                if (kIsWeb)
+                  const AppDownloadTile()
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+                    child: UpdateSettingsSection(updates: widget.updates),
+                  ),
+              ],
+            ),
+            // Things most people never need, apart from the rest.
+            _SettingsSection(
+              title: context.tr('Advanced settings'),
+              icon: Icons.tune,
+              children: [
+                const MediaUploadSettings(),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.md),
+                  child: FutureBuilder<void>(
+                    future: _advancedLoad,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return Row(
+                          children: [
+                            Icon(Icons.error_outline, color: scheme.error),
+                            const SizedBox(width: QuizmoSpace.md),
+                            Expanded(
+                              child: Text(
+                                context.tr('Could not load advanced settings.'),
+                                style: TextStyle(color: scheme.error),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        // About the height of the loaded content: no jump.
+                        return const SizedBox(
+                          height: 96,
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      return advanced.ExampleQuizSettings(
+                        onChanged: widget.onExamplesChanged,
+                      );
+                    },
+                  ),
                 ),
-                const RadioListTile(
-                  value: LanguagePreference.en,
-                  title: Text('English'),
+              ],
+            ),
+            const SizedBox(height: QuizmoSpace.sm),
+            widget.loadVersion == null
+                ? const AppVersionLabel()
+                : AppVersionLabel(load: widget.loadVersion!),
+            const SizedBox(height: QuizmoSpace.lg),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A titled group of settings on one card.
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({
+    required this.title,
+    required this.children,
+    this.description,
+    this.icon,
+    this.padded = true,
+  });
+
+  final String title;
+
+  /// What the group is about, under the title.
+  final String? description;
+
+  /// Marks a group that stands apart (advanced settings).
+  final IconData? icon;
+  final List<Widget> children;
+
+  /// Whether the card pads its content; list tiles bring their own padding.
+  final bool padded;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
+            child: Row(
+              children: [
+                if (icon case final icon?) ...[
+                  Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: QuizmoSpace.sm),
+                ],
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.titleLarge),
+                  ),
                 ),
               ],
             ),
           ),
-          if (state.error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              context.tr(state.error!),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            TextButton(
-              onPressed: () =>
-                  context.read<LocaleCubit>().select(state.preference),
-              child: Text(context.tr('Retry')),
+          if (description case final description?) ...[
+            const SizedBox(height: QuizmoSpace.xs),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
+              child: Text(
+                description,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
-          if (!widget.hostSettings) ...[
-            const Divider(height: 48),
-            Text(
-              context.tr('Medien'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const MediaPreloadSwitch(),
-            const Divider(height: 48),
-            Text(
-              context.tr('Vibration'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const VibrationStrengthTile(),
-          ],
-          if (widget.hostSettings) ...[
-            const Divider(height: 48),
-            Text(
-              context.tr('Spielleitung'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            ListTile(
-              key: const ValueKey('settings-admin-layout'),
-              leading: const Icon(Icons.dashboard_customize_outlined),
-              title: Text(context.tr('Admin-Ansicht anpassen')),
-              subtitle: Text(
-                context.tr('Reihenfolge, Farben und sichtbare Bereiche'),
+          const SizedBox(height: QuizmoSpace.md),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: padded
+                  ? const EdgeInsets.symmetric(
+                      horizontal: QuizmoSpace.lg,
+                      vertical: QuizmoSpace.sm,
+                    )
+                  : const EdgeInsets.symmetric(vertical: QuizmoSpace.xs),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
               ),
-              onTap: () => _open(() async {
-                await admin_layout.loadLibrary();
-                return admin_layout.DashboardLayoutSettingsPage();
-              }),
             ),
-            ListTile(
-              key: const ValueKey('settings-tech-check'),
-              leading: const Icon(Icons.network_check),
-              title: Text(context.tr('Technikcheck-Grenzwerte')),
-              subtitle: Text(
-                context.tr('Ab welcher Laufzeit der Technikcheck warnt'),
-              ),
-              onTap: () => _open(() async {
-                await tech_check_settings.loadLibrary();
-                return tech_check_settings.TechCheckSettingsPage();
-              }),
-            ),
-            if (!kIsWeb)
-              ListTile(
-                key: const ValueKey('settings-guest-wifi'),
-                leading: const Icon(Icons.wifi),
-                title: Text(context.tr('Gäste-WLAN')),
-                subtitle: Text(
-                  context.tr('WLAN-Code, der auf dem TV angezeigt werden kann'),
-                ),
-                onTap: () => _open(() async {
-                  await guest_wifi.loadLibrary();
-                  return guest_wifi.GuestWifiSettingsPage();
-                }),
-              ),
-            // Smart home events (#111): only the host device in the LAN.
-            if (!kIsWeb)
-              ListTile(
-                key: const ValueKey('settings-home-assistant'),
-                leading: const Icon(Icons.lightbulb_outline),
-                title: const Text('Home Assistant'),
-                subtitle: Text(
-                  context.tr('Licht und Geräte reagieren auf das Quiz'),
-                ),
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => const HomeAssistantDialog(),
-                ),
-              ),
-            ListTile(
-              key: const ValueKey('settings-ai-guide'),
-              leading: const Icon(Icons.auto_awesome_outlined),
-              title: Text(context.tr('Quiz mit KI erstellen')),
-              subtitle: Text(
-                context.tr(
-                  'Anleitung für ChatGPT, Claude & Co. herunterladen. Die KI erstellt damit im Gespräch eine importierbare Quizdatei.',
-                ),
-              ),
-              trailing: const Icon(Icons.download_outlined),
-              onTap: _downloadGuide,
-            ),
-          ],
-          const Divider(height: 48),
-          Text(
-            context.tr(kIsWeb ? 'App' : 'Updates'),
-            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 8),
-          if (kIsWeb)
-            const AppDownloadTile()
-          else
-            UpdateSettingsSection(updates: widget.updates),
-          const Divider(height: 48),
-          Text(
-            context.tr('Advanced settings'),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          const MediaUploadSettings(),
-          const SizedBox(height: 12),
-          FutureBuilder<void>(
-            future: _advancedLoad,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text(context.tr('Could not load advanced settings.'));
-              }
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              return advanced.ExampleQuizSettings(
-                onChanged: widget.onExamplesChanged,
-              );
-            },
-          ),
-          const Divider(height: 48),
-          widget.loadVersion == null
-              ? const AppVersionLabel()
-              : AppVersionLabel(load: widget.loadVersion!),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
