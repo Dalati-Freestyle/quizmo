@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/data/quiz_history.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'quiz_library_cubit.dart';
 
@@ -30,13 +31,42 @@ class _TrashDialogState extends State<TrashDialog> {
       child: FutureBuilder<QuizHistory>(
         future: _history,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return Text('${snapshot.error}');
+          final scheme = Theme.of(context).colorScheme;
+          if (snapshot.hasError) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.error_outline, size: 20, color: scheme.error),
+                const SizedBox(width: QuizmoSpace.sm),
+                Expanded(
+                  child: Text(
+                    '${snapshot.error}',
+                    style: TextStyle(color: scheme.error),
+                  ),
+                ),
+              ],
+            );
+          }
           final trash = snapshot.data?.trash;
           if (trash == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const SizedBox(
+              height: 96,
+              child: Center(child: CircularProgressIndicator()),
+            );
           }
           if (trash.isEmpty) {
-            return Text(context.tr('Der Papierkorb ist leer.'));
+            return Row(
+              children: [
+                Icon(Icons.delete_outline, color: scheme.outline),
+                const SizedBox(width: QuizmoSpace.md),
+                Expanded(
+                  child: Text(
+                    context.tr('Der Papierkorb ist leer.'),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            );
           }
           return ListView(
             shrinkWrap: true,
@@ -45,7 +75,10 @@ class _TrashDialogState extends State<TrashDialog> {
                 ListTile(
                   key: ValueKey('trash-${entry.id}'),
                   contentPadding: EdgeInsets.zero,
-                  title: Text(entry.name),
+                  title: Text(
+                    entry.name,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                   subtitle: Text(
                     context.tr('Gelöscht am {0}', [
                       MaterialLocalizations.of(context)
@@ -53,6 +86,7 @@ class _TrashDialogState extends State<TrashDialog> {
                     ]),
                   ),
                   trailing: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       TextButton(
                         onPressed: () async {
@@ -78,7 +112,11 @@ class _TrashDialogState extends State<TrashDialog> {
       ),
     ),
     actions: [
+      // Emptying cannot be undone: quiet, and in the colour of a deletion.
       TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+        ),
         onPressed: () async {
           await widget.cubit.purgeTrash();
           _reload();

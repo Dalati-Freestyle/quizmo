@@ -9,6 +9,7 @@ import 'package:equatable/equatable.dart';
 
 import 'jeopardy.dart';
 import 'json.dart';
+import 'meme.dart';
 import 'snowflake.dart';
 
 /// When standard quizzes publish solutions, verdicts and standings to guests.
@@ -58,6 +59,14 @@ sealed class QuizFormat extends Equatable {
       scoring: SnowflakeScoring.fromName(json.readString('scoring')),
     ),
     KnockoutFormat.type => KnockoutFormat(lives: json.readInt('lives')),
+    MemeFormat.type => MemeFormat(
+      sets: json.readList('sets', MemeSetRef.fromJson),
+      rounds: json.readInt('rounds'),
+      writeSeconds: json.readInt('writeSeconds'),
+      voteSeconds: json.readInt('voteSeconds'),
+      rerolls: json.readInt('rerolls'),
+      extraTexts: json.readInt('extraTexts'),
+    ),
     final unknown => throw JsonContractException(
       'Unknown quiz format "$unknown".',
     ),
@@ -188,4 +197,97 @@ final class KnockoutFormat extends QuizFormat {
 
   @override
   List<Object?> get props => [lives];
+}
+
+/// "Meme-Party" (quiz schema 27, #116): every player captions a random
+/// template of the [sets] per round, then the group rates the memes. A meme
+/// quiz has no questions; the points come only from the ratings.
+final class MemeFormat extends QuizFormat {
+  /// Creates the format.
+  const MemeFormat({
+    this.sets = const [],
+    this.rounds = 5,
+    this.writeSeconds = 120,
+    this.voteSeconds = 20,
+    this.rerolls = 30,
+    this.extraTexts = 3,
+  });
+
+  /// Wire tag of the format.
+  static const String type = 'meme';
+
+  /// The template sets played, each in the version the quiz was saved with.
+  final List<MemeSetRef> sets;
+
+  /// Number of rounds (1–50).
+  final int rounds;
+
+  /// Time to caption a template; 0 = no limit.
+  final int writeSeconds;
+
+  /// Time to rate one meme; 0 = no limit.
+  final int voteSeconds;
+
+  /// New templates a player may draw per round (0–999).
+  final int rerolls;
+
+  /// Free text boxes a player may add to a template (0–5).
+  final int extraTexts;
+
+  @override
+  String get label => 'Meme-Party';
+
+  /// Problems of the settings; empty when they are valid.
+  List<String> get validationErrors => [
+    if (sets.isEmpty) 'Eine Meme-Party braucht mindestens ein Meme-Set.',
+    if (sets.map((set) => set.id).toSet().length != sets.length)
+      'Ein Meme-Set ist doppelt ausgewählt.',
+    if (rounds < 1 || rounds > 50) 'Eine Meme-Party hat 1 bis 50 Runden.',
+    if (writeSeconds < 0 ||
+        writeSeconds > 3600 ||
+        voteSeconds < 0 ||
+        voteSeconds > 600)
+      'Ungültiges Zeitlimit der Meme-Party.',
+    if (rerolls < 0 || rerolls > 999) 'Neu ziehen: 0 bis 999 Mal pro Runde.',
+    if (extraTexts < 0 || extraTexts > 5)
+      'Höchstens fünf eigene Zusatztexte pro Meme.',
+  ];
+
+  /// Returns a copy with selected fields replaced.
+  MemeFormat copyWith({
+    List<MemeSetRef>? sets,
+    int? rounds,
+    int? writeSeconds,
+    int? voteSeconds,
+    int? rerolls,
+    int? extraTexts,
+  }) => MemeFormat(
+    sets: sets ?? this.sets,
+    rounds: rounds ?? this.rounds,
+    writeSeconds: writeSeconds ?? this.writeSeconds,
+    voteSeconds: voteSeconds ?? this.voteSeconds,
+    rerolls: rerolls ?? this.rerolls,
+    extraTexts: extraTexts ?? this.extraTexts,
+  );
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'sets': [for (final set in sets) set.toJson()],
+    'rounds': rounds,
+    'writeSeconds': writeSeconds,
+    'voteSeconds': voteSeconds,
+    'rerolls': rerolls,
+    'extraTexts': extraTexts,
+  };
+
+  @override
+  List<Object?> get props => [
+    sets,
+    rounds,
+    writeSeconds,
+    voteSeconds,
+    rerolls,
+    extraTexts,
+  ];
 }

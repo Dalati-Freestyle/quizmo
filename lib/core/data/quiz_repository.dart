@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 
 import '../models/models.dart';
+import 'background.dart';
 import 'sample_quiz.dart';
 
 /// Describes an unavailable or malformed local quiz library.
@@ -93,55 +94,7 @@ final class PersistentQuizRepository implements QuizRepository {
       );
     }
 
-    try {
-      final decoded = jsonDecode(contents);
-      if (decoded is! Map) {
-        throw const QuizRepositoryException(
-          'The local quiz library is not a JSON object.',
-        );
-      }
-      final json = Map<String, Object?>.from(decoded);
-      final schemaVersion = json.readInt('schemaVersion');
-      if (schemaVersion != _schemaVersion) {
-        throw QuizRepositoryException(
-          'Unsupported local library schemaVersion $schemaVersion. '
-          'Expected $_schemaVersion.',
-        );
-      }
-      final quizzes = <Quiz>[];
-      final newer = <_NewerQuiz>[];
-      for (final entry in json.readList('quizzes', (quiz) => quiz)) {
-        try {
-          quizzes.add(Quiz.fromJson(entry));
-        } on QuizSchemaUpdateRequiredException catch (error) {
-          // Written by a newer Quizmo: keep it untouched instead of rejecting
-          // the whole library (older schemas are migrated by Quiz.fromJson).
-          newer.add((version: error.requiredVersion, json: entry));
-        }
-      }
-      final defaultIds = json.containsKey('defaultQuizIds')
-          ? json.readStringList('defaultQuizIds').toSet()
-          : _legacyDefaultIds(quizzes);
-      return (
-        quizzes: List<Quiz>.unmodifiable(quizzes),
-        defaultIds: defaultIds,
-        newer: newer,
-      );
-    } on QuizRepositoryException {
-      rethrow;
-    } on FormatException catch (error) {
-      throw QuizRepositoryException(
-        'The local quiz library contains invalid JSON: ${error.message}',
-      );
-    } on JsonContractException catch (error) {
-      throw QuizRepositoryException(
-        'The local quiz library is invalid: ${error.message}',
-      );
-    } on QuizValidationException catch (error) {
-      throw QuizRepositoryException(
-        'The local quiz library is invalid: ${error.messages.join(' ')}',
-      );
-    }
+    return _decodeInBackground(contents);
   }
 
   @override
@@ -193,8 +146,15 @@ final class PersistentQuizRepository implements QuizRepository {
     List<Quiz> quizzes,
     Set<String> defaultIds,
     List<_NewerQuiz> newer,
-  ) => _store.write(
-    const JsonEncoder.withIndent('  ').convert({
+  ) async => _store.write(await _encodeLibrary(quizzes, defaultIds, newer));
+
+  // Static, so the closure captures nothing but its arguments.
+  static Future<String> _encodeLibrary(
+    List<Quiz> quizzes,
+    Set<String> defaultIds,
+    List<_NewerQuiz> newer,
+  ) => runInBackground(
+    () => const JsonEncoder.withIndent('  ').convert({
       'schemaVersion': _schemaVersion,
       'quizzes': [
         ...quizzes.map((quiz) => quiz.toJson()),
@@ -255,6 +215,63 @@ String? _idOf(Object? json) => switch (json) {
   {'id': final String id} => id,
   _ => null,
 };
+
+/// Decodes the library document [contents] (in a background isolate on
+/// `dart:io`; see `background.dart`).
+Future<_Library> _decodeInBackground(String contents) =>
+    runInBackground(() => _decodeLibrary(contents));
+
+_Library _decodeLibrary(String contents) {
+  try {
+    final decoded = jsonDecode(contents);
+    if (decoded is! Map) {
+      throw const QuizRepositoryException(
+        'The local quiz library is not a JSON object.',
+      );
+    }
+    final json = Map<String, Object?>.from(decoded);
+    final schemaVersion = json.readInt('schemaVersion');
+    if (schemaVersion != PersistentQuizRepository._schemaVersion) {
+      throw QuizRepositoryException(
+        'Unsupported local library schemaVersion $schemaVersion. '
+        'Expected ${PersistentQuizRepository._schemaVersion}.',
+      );
+    }
+    final quizzes = <Quiz>[];
+    final newer = <_NewerQuiz>[];
+    for (final entry in json.readList('quizzes', (quiz) => quiz)) {
+      try {
+        quizzes.add(Quiz.fromJson(entry));
+      } on QuizSchemaUpdateRequiredException catch (error) {
+        // Written by a newer Quizmo: keep it untouched instead of rejecting
+        // the whole library (older schemas are migrated by Quiz.fromJson).
+        newer.add((version: error.requiredVersion, json: entry));
+      }
+    }
+    final defaultIds = json.containsKey('defaultQuizIds')
+        ? json.readStringList('defaultQuizIds').toSet()
+        : _legacyDefaultIds(quizzes);
+    return (
+      quizzes: List<Quiz>.unmodifiable(quizzes),
+      defaultIds: defaultIds,
+      newer: newer,
+    );
+  } on QuizRepositoryException {
+    rethrow;
+  } on FormatException catch (error) {
+    throw QuizRepositoryException(
+      'The local quiz library contains invalid JSON: ${error.message}',
+    );
+  } on JsonContractException catch (error) {
+    throw QuizRepositoryException(
+      'The local quiz library is invalid: ${error.message}',
+    );
+  } on QuizValidationException catch (error) {
+    throw QuizRepositoryException(
+      'The local quiz library is invalid: ${error.messages.join(' ')}',
+    );
+  }
+}
 
 typedef _NewerQuiz = ({int version, Object? json});
 

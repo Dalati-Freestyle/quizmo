@@ -17,6 +17,7 @@ import 'collab/collab_editor_page.dart' deferred as collab;
 import 'cohost/cohost_page.dart' deferred as cohost;
 import 'selfpaced/self_paced_page.dart' deferred as selfpaced;
 import '../core/net/self_paced_client.dart' show selfPacedRunOf;
+import 'common/quizmo_theme.dart';
 import 'common/role_selection_page.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/locale_cubit.dart';
@@ -51,36 +52,12 @@ class QuizmoApp extends StatefulWidget {
   /// Whether the spectator screen replaces the role selection as home page.
   final bool startAsTv;
 
-  /// Seed colour of the generated Material 3 scheme.
-  static const Color seedColor = Color(0xFF5E6AD2);
+  /// Seed colour of the brand, see `common/quizmo_theme.dart`.
+  static const Color seedColor = kQuizmoSeed;
 
-  /// Builds the Material 3 theme for [brightness].
-  static ThemeData buildTheme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-    );
-    return ThemeData(
-      colorScheme: scheme,
-      useMaterial3: true,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      cardTheme: CardThemeData(
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        ),
-      ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-        isDense: true,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-      ),
-    );
-  }
+  /// Builds the Quizmo theme for [brightness].
+  static ThemeData buildTheme(Brightness brightness) =>
+      buildQuizmoTheme(brightness);
 }
 
 class _QuizmoAppState extends State<QuizmoApp> {

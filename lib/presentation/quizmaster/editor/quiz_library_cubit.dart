@@ -152,6 +152,29 @@ final class QuizLibraryCubit extends Cubit<QuizLibraryState> {
     }
   }
 
+  /// Saves [quizzes] (an imported Meme-Party, or quizzes following their
+  /// meme sets, #116); a quiz with a known id becomes a new version of it.
+  Future<void> saveVersions(List<Quiz> quizzes) async {
+    if (quizzes.isEmpty) return;
+    emit(state.copyWith(isBusy: true, clearError: true));
+    try {
+      for (final quiz in quizzes) {
+        final saved = quiz.copyWith(updatedAt: _now().toUtc());
+        saved.validate();
+        await _repository.save(saved);
+        await history.update((h) => h.withVersion(saved, _now().toUtc()));
+      }
+      emit(
+        QuizLibraryState(
+          quizzes: await _repository.loadAll(),
+          isLoading: false,
+        ),
+      );
+    } on Object catch (error) {
+      emit(state.copyWith(isBusy: false, error: _errorMessage(error)));
+    }
+  }
+
   /// Deletes [quiz] from the library.
   Future<void> delete(Quiz quiz) async {
     emit(state.copyWith(isBusy: true, clearError: true));

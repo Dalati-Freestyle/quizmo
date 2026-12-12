@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/engine/geo.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 /// A marker on a [LocationMap].
 final class LocationPin {
@@ -141,13 +142,29 @@ class _LocationMapState extends State<LocationMap> {
             child: Material(
               key: const ValueKey('map-unavailable'),
               color: Theme.of(context).colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(QuizmoRadius.sm),
               child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  context.tr(
-                    'Die Karte konnte nicht geladen werden. Sie braucht Internet.',
-                  ),
+                padding: const EdgeInsets.all(QuizmoSpace.sm),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                          'Die Karte konnte nicht geladen werden. Sie braucht Internet.',
+                        ),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -267,12 +284,18 @@ class LocationResultView extends StatelessWidget {
             '${index + 1}. ${nameOf(guess.playerId)}: ${formatDistance(guess.km)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: fontSize),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         if (guesses.length > maxRows)
           Text(
             context.tr('… und {0} weitere', [guesses.length - maxRows]),
-            style: TextStyle(fontSize: fontSize),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
       ],
     );

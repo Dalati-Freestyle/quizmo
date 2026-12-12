@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../common/media_preload_view.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
 /// One line per player device and TV: loaded, loading (%), switched off or
@@ -28,7 +29,7 @@ class MediaPreloadStatusView extends StatelessWidget {
           key: const ValueKey('media-preload-status'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: QuizmoSpace.lg),
             Text(
               context.tr('Medien-Sync ({0} Dateien, {1})', [
                 manifest.items.length,
@@ -39,7 +40,9 @@ class MediaPreloadStatusView extends StatelessWidget {
             if (devices.isEmpty)
               Text(
                 context.tr('Noch kein Gerät meldet seinen Stand.'),
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             for (final device in devices)
               ListTile(
@@ -60,7 +63,7 @@ class MediaPreloadStatusView extends StatelessWidget {
     final (icon, color, text) = switch (status.phase) {
       MediaPreloadPhase.done => (
         Icons.check_circle,
-        Colors.green.shade700,
+        QuizmoColors.of(context).success,
         context.tr('alle Medien geladen'),
       ),
       MediaPreloadPhase.loading => (
@@ -70,7 +73,7 @@ class MediaPreloadStatusView extends StatelessWidget {
       ),
       MediaPreloadPhase.disabled => (
         Icons.block,
-        scheme.outline,
+        scheme.onSurfaceVariant,
         context.tr('Vorladen deaktiviert'),
       ),
       MediaPreloadPhase.failed => (
@@ -85,8 +88,11 @@ class MediaPreloadStatusView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, color: color, size: 18),
-        const SizedBox(width: 6),
-        Text(text),
+        const SizedBox(width: QuizmoSpace.sm),
+        Text(
+          text,
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+        ),
       ],
     );
   }

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/vibration_strength.dart';
 import '../common/device_vibration.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
 /// The vibration strength of this device, stored per device.
@@ -58,6 +59,19 @@ class VibrationSettings {
   Future<VibrationResult> signal() async {
     await load();
     return vibrateDevice(strength.value);
+  }
+
+  /// Lets the player feel [cue] (answer logged in, right, wrong) in the
+  /// stored strength. An extra to what the screen shows: silent with "Aus",
+  /// on devices that cannot vibrate and whenever the device refuses.
+  Future<void> cue(VibrationCue cue) async {
+    try {
+      await load();
+      if (vibrationSupport != VibrationSupport.available) return;
+      await vibrateDevice(strength.value.cue(cue));
+    } on Object {
+      // Optional: nothing to tell the player.
+    }
   }
 }
 
@@ -117,6 +131,8 @@ class _VibrationStrengthTileState extends State<VibrationStrengthTile> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            // The button stands at the field, not at field plus helper text.
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: DropdownButtonFormField<VibrationStrength>(
@@ -152,9 +168,12 @@ class _VibrationStrengthTileState extends State<VibrationStrengthTile> {
                       : null,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: QuizmoSpace.md),
               OutlinedButton.icon(
                 key: const ValueKey('vibration-test'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
                 onPressed: available ? _test : null,
                 icon: const Icon(Icons.vibration),
                 label: Text(context.tr('Testen')),
@@ -163,8 +182,16 @@ class _VibrationStrengthTileState extends State<VibrationStrengthTile> {
           ),
           if (_message case final message?)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(context.tr(message)),
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.tr(message),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
           if (available &&
               widget.androidBrowser &&

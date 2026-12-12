@@ -28,7 +28,19 @@ final class MediaAsset extends Equatable {
   final String id;
   final String mimeType;
   final String? data;
-  Uint8List? get bytes => data == null ? null : base64Decode(data!);
+
+  /// The decoded [data]. Decoded once per asset and kept as long as the asset
+  /// lives: views ask on every rebuild, and a new list each time made
+  /// pictures decode again and again (`MemoryImage` compares bytes by
+  /// identity). Treat the list as read-only.
+  Uint8List? get bytes {
+    final data = this.data;
+    if (data == null) return null;
+    return _decoded[this] ??= base64Decode(data);
+  }
+
+  static final _decoded = Expando<Uint8List>('MediaAsset.bytes');
+
   String get route => '/api/media/$id';
 
   /// Aspect ratio sent by the host along with a reference without bytes.
@@ -56,6 +68,7 @@ final class MediaAsset extends Equatable {
       'png' => 'image/png',
       'jpg' || 'jpeg' => 'image/jpeg',
       'webp' => 'image/webp',
+      'gif' => 'image/gif',
       'svg' => 'image/svg+xml',
       'mp3' => 'audio/mpeg',
       'wav' => 'audio/wav',
@@ -94,6 +107,7 @@ final class MediaAsset extends Equatable {
           'image/png',
           'image/jpeg',
           'image/webp',
+          'image/gif',
           'image/svg+xml',
           'audio/mpeg',
           'audio/wav',
@@ -117,6 +131,7 @@ final class MediaAsset extends Equatable {
       'image/png' => starts([137, 80, 78, 71, 13, 10, 26, 10]),
       'image/jpeg' => starts([255, 216, 255]),
       'image/webp' => chunk(0, 4) == 'RIFF' && chunk(8, 12) == 'WEBP',
+      'image/gif' => chunk(0, 6) == 'GIF87a' || chunk(0, 6) == 'GIF89a',
       'audio/wav' => chunk(0, 4) == 'RIFF' && chunk(8, 12) == 'WAVE',
       'audio/ogg' => chunk(0, 4) == 'OggS',
       'audio/mpeg' =>

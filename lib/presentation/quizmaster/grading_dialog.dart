@@ -14,6 +14,7 @@ import '../common/question_result_view.dart';
 import '../l10n/app_localizations.dart';
 import '../common/media_playback.dart';
 import '../common/quiz_markdown.dart';
+import '../common/quizmo_theme.dart';
 
 /// One line of the pop-up: a team, or a player without a team.
 final class GradingRow {
@@ -365,40 +366,111 @@ class GradingDialog extends StatelessWidget {
             ),
           if (rows.isEmpty)
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(context.tr('Niemand hat geantwortet.')),
+              padding: const EdgeInsets.all(QuizmoSpace.xl),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.inbox_outlined,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(
+                    child: Text(
+                      context.tr('Niemand hat geantwortet.'),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
         ];
+        // How far the host is, the shortcuts, and below them the one button
+        // that books everything.
         final actions = Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
+          padding: const EdgeInsets.fromLTRB(
+            QuizmoSpace.lg,
+            QuizmoSpace.md,
+            QuizmoSpace.lg,
+            QuizmoSpace.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  context.tr('{0} von {1} bewertet', [graded, needed]),
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              if (recommendable)
-                OutlinedButton.icon(
-                  key: const ValueKey('accept-recommendations'),
-                  onPressed: () => selection.acceptRecommendations(
-                    rows.where((row) => row.needsVerdict),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: QuizmoSpace.md,
+                runSpacing: QuizmoSpace.sm,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          open > 0
+                              ? Icons.pending_outlined
+                              : Icons.check_circle,
+                          size: 20,
+                          color: open > 0
+                              ? QuizmoColors.of(context).warning
+                              : QuizmoColors.of(context).success,
+                        ),
+                        const SizedBox(width: QuizmoSpace.sm),
+                        Flexible(
+                          child: Text(
+                            context.tr('{0} von {1} bewertet', [
+                              graded,
+                              needed,
+                            ]),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  icon: const Icon(Icons.auto_awesome),
-                  label: Text(context.tr('Empfehlungen übernehmen')),
-                ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.tr('Später')),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: QuizmoSpace.sm,
+                    runSpacing: QuizmoSpace.sm,
+                    children: [
+                      if (recommendable)
+                        OutlinedButton.icon(
+                          key: const ValueKey('accept-recommendations'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
+                          onPressed: () => selection.acceptRecommendations(
+                            rows.where((row) => row.needsVerdict),
+                          ),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: Text(context.tr('Empfehlungen übernehmen')),
+                        ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(context.tr('Später')),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+              const SizedBox(height: QuizmoSpace.md),
               FilledButton.icon(
                 key: const ValueKey('confirm-grades'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 onPressed: open > 0 ? null : () => _confirm(game, rows),
                 icon: const Icon(Icons.fact_check_outlined),
                 label: Text(
@@ -425,7 +497,13 @@ class GradingDialog extends StatelessWidget {
               child: SingleChildScrollView(primary: false, child: header),
             ),
             const Divider(height: 1),
-            Flexible(child: ListView(shrinkWrap: true, children: list)),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+                children: list,
+              ),
+            ),
             const Divider(height: 1),
             actions,
           ],
@@ -440,29 +518,41 @@ class GradingDialog extends StatelessWidget {
     final notes = question.adminNotes.trim();
     return Padding(
       key: const ValueKey('grading-header'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(
+        QuizmoSpace.xl,
+        QuizmoSpace.xl,
+        QuizmoSpace.xl,
+        QuizmoSpace.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             context.tr('Antworten bewerten'),
-            style: theme.textTheme.titleMedium,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: QuizmoSpace.xs),
           QuizMarkdown(question.prompt, style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.md),
+          // The reference the host judges against: the same look as the
+          // solution card of the live round.
           DecoratedBox(
             decoration: BoxDecoration(
-              color: theme.colorScheme.tertiaryContainer,
-              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(QuizmoRadius.md),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(QuizmoSpace.md),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.lightbulb_outline),
-                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.verified_outlined,
+                    color: QuizmoColors.of(context).success,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
                   Expanded(
                     child: Text(
                       solution.isEmpty
@@ -472,7 +562,9 @@ class GradingDialog extends StatelessWidget {
                                   ? context.tr(solution)
                                   : solution,
                             ]),
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -554,16 +646,53 @@ class _GradingTileState extends State<_GradingTile> {
       if (row.adopted) context.tr('beim Ablauf übernommen'),
       if (row.practice) context.tr('Nur Übung'),
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final verdict = widget.selection[row.id];
+    // Open answers stand out (brighter surface, "pending" mark); judged ones
+    // step back and carry their verdict as an icon.
+    final open = row.needsVerdict && verdict == null;
+    final IconData stateIcon;
+    final Color stateColor;
+    if (verdict == true) {
+      stateIcon = Icons.check_circle;
+      stateColor = colors.success;
+    } else if (verdict == false) {
+      stateIcon = Icons.cancel;
+      stateColor = scheme.error;
+    } else if (row.needsVerdict) {
+      stateIcon = Icons.pending_outlined;
+      stateColor = colors.warning;
+    } else {
+      stateIcon = Icons.remove_circle_outline;
+      stateColor = scheme.onSurfaceVariant;
+    }
+    return AnimatedContainer(
+      duration: QuizmoMotion.of(context, QuizmoMotion.fast),
+      margin: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.lg,
+        vertical: QuizmoSpace.xs,
+      ),
+      padding: const EdgeInsets.all(QuizmoSpace.md),
+      decoration: BoxDecoration(
+        color: open ? scheme.surfaceContainerHighest : scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        border: Border.all(
+          color: open ? scheme.outline : scheme.outlineVariant,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              ExcludeSemantics(
+                child: Icon(stateIcon, size: 20, color: stateColor),
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
               if (row.color case final color?) ...[
-                Icon(Icons.circle, size: 14, color: color),
-                const SizedBox(width: 8),
+                Icon(Icons.circle, size: 12, color: color),
+                const SizedBox(width: QuizmoSpace.sm),
               ],
               Expanded(
                 child: Text.rich(
@@ -571,12 +700,16 @@ class _GradingTileState extends State<_GradingTile> {
                     children: [
                       TextSpan(
                         text: row.name,
-                        style: theme.textTheme.titleMedium,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       if (marks.isNotEmpty)
                         TextSpan(
                           text: '  ${marks.join(' · ')}',
-                          style: theme.textTheme.bodySmall,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                     ],
                   ),
@@ -594,9 +727,15 @@ class _GradingTileState extends State<_GradingTile> {
           if (widget.picture case final bytes?)
             Image.memory(bytes, height: 220, fit: BoxFit.contain)
           else if (typed)
+            // The answer is what the host reads: the largest text of the row.
             SelectableText(
               answerLabel(answer, widget.question, context: context),
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontFamily: QuizmoFonts.body,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0,
+                height: 1.25,
+              ),
             )
           else
             Text(
@@ -607,23 +746,47 @@ class _GradingTileState extends State<_GradingTile> {
               ),
               style: TextStyle(
                 fontStyle: FontStyle.italic,
-                color: theme.colorScheme.outline,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           if (row.recommendation case final recommendation?)
-            Text(context.tr(recommendation), style: theme.textTheme.bodySmall),
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.auto_awesome,
+                      size: 14,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: QuizmoSpace.xs),
+                  Expanded(
+                    child: Text(
+                      context.tr(recommendation),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (row.playerId != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: QuizmoSpace.md),
             Row(
               children: [
                 for (final correct in [true, false]) ...[
-                  if (!correct) const SizedBox(width: 12),
+                  if (!correct) const SizedBox(width: QuizmoSpace.sm),
                   Expanded(child: _choice(context, correct)),
                 ],
               ],
             ),
             if (_showReason) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               TextFormField(
                 initialValue: widget.selection.reasons[row.id],
                 decoration: InputDecoration(
@@ -643,7 +806,10 @@ class _GradingTileState extends State<_GradingTile> {
     final scheme = Theme.of(context).colorScheme;
     final row = widget.row;
     final selected = widget.selection[row.id] == correct;
-    final color = correct ? const Color(0xFF2E7D32) : const Color(0xFFC62828);
+    final colors = QuizmoColors.of(context);
+    final (fill, onFill) = correct
+        ? (colors.success, colors.onSuccess)
+        : (scheme.error, scheme.onError);
     final label = Text(context.tr(correct ? 'Richtig' : 'Falsch'));
     final icon = Icon(
       correct
@@ -655,15 +821,22 @@ class _GradingTileState extends State<_GradingTile> {
       row.id,
       selected && !row.needsVerdict ? null : correct,
     );
+    const size = Size(0, 56);
+    const text = TextStyle(
+      fontFamily: QuizmoFonts.body,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    );
     return Semantics(
       key: ValueKey('grade-${row.id}-$correct'),
       selected: selected,
       child: selected
           ? FilledButton.icon(
               style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 52),
-                backgroundColor: color,
-                foregroundColor: Colors.white,
+                minimumSize: size,
+                backgroundColor: fill,
+                foregroundColor: onFill,
+                textStyle: text,
               ),
               onPressed: press,
               icon: icon,
@@ -671,8 +844,9 @@ class _GradingTileState extends State<_GradingTile> {
             )
           : OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 52),
+                minimumSize: size,
                 foregroundColor: scheme.onSurface,
+                textStyle: text,
               ),
               onPressed: press,
               icon: icon,

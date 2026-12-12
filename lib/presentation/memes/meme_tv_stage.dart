@@ -1,0 +1,508 @@
+/// The TV stage of a Meme-Party (#116): the round's status, the meme being
+/// rated and the results. Renders from the guest snapshot only; the pictures
+/// come from the meme library of the device the TV runs on (the host's).
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../core/models/models.dart';
+import '../common/host_clock.dart';
+import '../common/quizmo_theme.dart';
+import '../l10n/app_localizations.dart';
+import 'meme_host.dart';
+import 'meme_look.dart';
+import 'meme_view.dart';
+
+/// The main TV stage while a Meme-Party round runs.
+class TvMemeStage extends StatelessWidget {
+  /// Creates the stage for [game] (a guest snapshot).
+  const TvMemeStage({required this.game, super.key});
+
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) => MemeLook(
+    style: game.meme!.style,
+    design: game.design,
+    child: Builder(builder: (context) => MemeBackdrop(child: _stage(context))),
+  );
+
+  Widget _stage(BuildContext context) {
+    final meme = game.meme!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      key: const ValueKey('tv-meme-stage'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Which round this is, and the clock of the phase at the other end.
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: MemeOverline(
+                meme.round == 0
+                    ? context.tr('Meme-Party')
+                    : context.tr('Meme-Party · Runde {0} von {1}', [
+                        meme.round,
+                        meme.rounds,
+                      ]),
+                size: 24,
+                color: scheme.primary,
+              ),
+            ),
+            // The clock takes room only while one runs, so the line beside it
+            // is not cut short next to the standings.
+            if (meme.deadlineMicros case final deadline?) ...[
+              const SizedBox(width: QuizmoSpace.xl),
+              Flexible(
+                flex: 2,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: _TvCountdown(
+                    deadline: deadline,
+                    total: memePhaseSeconds(meme),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: QuizmoSpace.lg),
+        // What happens now leads the stage, like the prompt of a question.
+        Text(
+          memePhaseText(context, meme),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.headlineLarge?.copyWith(fontSize: 52),
+        ),
+        const SizedBox(height: QuizmoSpace.xl),
+        Expanded(
+          child: switch (meme.phase) {
+            MemePhase.lobby => _Announcement(
+              text: context.tr('Gleich geht es los.'),
+            ),
+            MemePhase.writing => _Announcement(
+              text: context.tr(
+                'Alle beschriften gerade ihre Vorlage auf dem Handy.',
+              ),
+              // How many memes are in, as a number and one segment each.
+              done: meme.entries.length,
+              total: meme.assignments.isEmpty
+                  ? meme.entries.length
+                  : meme.assignments.length,
+            ),
+            MemePhase.voting => switch (meme.currentEntry) {
+              final entry? => Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      // The next meme arrives in the style of the party and
+                      // every rating that comes in shows around it.
+                      child: MemeFx(
+                        kind: MemeFxKind.vote,
+                        trigger:
+                            '${meme.votingIndex}:${meme.votes['${meme.votingIndex}']?.length ?? 0}',
+                        child: MemeEntrance(
+                          trigger: meme.votingIndex,
+                          child: MemeFrame(
+                            radius: QuizmoRadius.lg,
+                            seed: meme.votingIndex,
+                            scale: 2,
+                            child: MemeView.entry(
+                              entry,
+                              meme.templates[entry.imageId],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: QuizmoSpace.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.how_to_vote_outlined,
+                          size: 28,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: QuizmoSpace.md),
+                      Text(
+                        context.tr('{0} Bewertungen', [
+                          meme.votes['${meme.votingIndex}']?.length ?? 0,
+                        ]),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 24,
+                          height: 1.2,
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              null => const SizedBox.shrink(),
+            },
+            MemePhase.roundResult => _TvRoundResult(
+              results: meme.results.take(3).toList(),
+              game: game,
+            ),
+            MemePhase.finished => _TvRoundBests(game: game),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// The clock of the phase: a line that runs out and the time at its end;
+/// the last five seconds turn rose.
+class _TvCountdown extends StatelessWidget {
+  const _TvCountdown({required this.deadline, required this.total});
+  final int deadline;
+  final int total;
+  @override
+  Widget build(BuildContext context) {
+    final now = HostClock.maybeOf(context);
+    if (now == null) return const SizedBox.shrink();
+    return MemeSecondsLeft(
+      deadlineMicros: deadline,
+      now: now,
+      builder: (context, seconds) =>
+          MemeClock(seconds: seconds, total: total, scale: 2.5),
+    );
+  }
+}
+
+/// A phase without a picture: the sentence in the middle of the stage, and
+/// with [total] how many memes are in (a large counter and one segment per
+/// player).
+class _Announcement extends StatelessWidget {
+  const _Announcement({required this.text, this.done = 0, this.total = 0});
+
+  final String text;
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (total > 0) ...[
+            // Every meme that comes in knocks on the counter.
+            MemeEntrance(
+              trigger: done,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '$done'),
+                    TextSpan(
+                      text: ' / $total',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+                key: const ValueKey('tv-meme-progress'),
+                maxLines: 1,
+                style: theme.textTheme.displayLarge?.copyWith(
+                  fontSize: 168,
+                  height: 1,
+                  letterSpacing: -4,
+                  color: scheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.xl),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: MemeProgressDots(done: done, total: total, scale: 2.5),
+            ),
+            const SizedBox(height: QuizmoSpace.xxl),
+          ],
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontSize: 36,
+              fontWeight: FontWeight.w500,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Time between two memes of a reveal, and the extra beat before the best.
+const Duration _revealStep = Duration(milliseconds: 650);
+const Duration _revealBeat = Duration(milliseconds: 500);
+
+/// The result of a round: the best meme large, the next two beside it. They
+/// appear one after the other, the best one last.
+class _TvRoundResult extends StatelessWidget {
+  const _TvRoundResult({required this.results, required this.game});
+
+  /// The best three (or fewer), best first.
+  final List<MemeResult> results;
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    if (results.isEmpty) return const SizedBox.shrink();
+    // The reveal: the last place first, a beat, then the winner.
+    Duration after(int place) => _revealStep * (results.length - 1 - place);
+    final finale = results.length == 1 ? Duration.zero : after(0) + _revealBeat;
+    final winner = MemeEntrance(
+      trigger: results.first.authorId,
+      delay: finale,
+      child: _TvMeme(
+        result: results.first,
+        game: game,
+        title:
+            '1. ${game.players[results.first.authorId]?.name ?? results.first.authorId}',
+        wins: true,
+        delay: finale,
+      ),
+    );
+    if (results.length == 1) {
+      return Center(
+        child: FractionallySizedBox(widthFactor: 0.7, child: winner),
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 7, child: winner),
+        const SizedBox(width: QuizmoSpace.xxl),
+        Expanded(
+          flex: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, result) in results.indexed.skip(1)) ...[
+                if (index > 1) const SizedBox(height: QuizmoSpace.xl),
+                Expanded(
+                  // A single runner-up does not outgrow the winner.
+                  child: FractionallySizedBox(
+                    heightFactor: results.length == 2 ? 0.8 : 1,
+                    alignment: Alignment.bottomCenter,
+                    child: MemeEntrance(
+                      trigger: result.authorId,
+                      delay: after(index),
+                      child: _TvMeme(
+                        result: result,
+                        game: game,
+                        seed: index,
+                        delay: after(index),
+                        title:
+                            '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The end of the party: the best meme of every round, side by side.
+class _TvRoundBests extends StatelessWidget {
+  const _TvRoundBests({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bests = [
+      for (final (index, round) in game.meme!.history.indexed)
+        if (round.isNotEmpty) (index + 1, round.first),
+    ].take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('Die besten Memes jeder Runde'),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 30,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: QuizmoSpace.lg),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final (index, (round, result)) in bests.indexed) ...[
+                if (index > 0) const SizedBox(width: QuizmoSpace.xl),
+                Flexible(
+                  // The wall of fame fills up round by round and every
+                  // best meme gets its finale once more.
+                  child: MemeEntrance(
+                    trigger: '$round:${result.authorId}',
+                    delay: _revealStep * index,
+                    child: _TvMeme(
+                      result: result,
+                      game: game,
+                      seed: round,
+                      wins: true,
+                      crowned: false,
+                      delay: _revealStep * index,
+                      // The number is the round here, not a place.
+                      label: context.tr('Runde {0}', [round]),
+                      title:
+                          game.players[result.authorId]?.name ??
+                          result.authorId,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A meme with its author below: name, points and ratings. The winner has
+/// the accent line and its points in the accent colour.
+class _TvMeme extends StatelessWidget {
+  const _TvMeme({
+    required this.result,
+    required this.game,
+    required this.title,
+    this.label,
+    this.wins = false,
+    this.crowned = true,
+    this.seed = 0,
+    this.delay = Duration.zero,
+  });
+
+  /// When the meme appears in a reveal: its finale and its points wait
+  /// that long.
+  final Duration delay;
+
+  /// Whether a winner is drawn large with the cup (the best of a round),
+  /// or like the others (one of several bests at the end).
+  final bool crowned;
+
+  /// Place on the stage, for what differs between frames in a style.
+  final int seed;
+
+  final MemeResult result;
+  final GameState game;
+
+  /// Name of the author, with the place where there is one.
+  final String title;
+
+  /// Small line above the name (the round).
+  final String? label;
+  final bool wins;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final view = MemeView.entry(
+      result.entry,
+      game.meme!.templates[result.entry.imageId],
+      boxes: result.boxes,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: wins
+                // The winner arrives last and sets off the style's finale.
+                ? MemeFx(
+                    kind: MemeFxKind.winner,
+                    trigger: result.authorId,
+                    playOnAppear: true,
+                    delay: delay,
+                    child: MemeHighlight(
+                      scale: crowned ? 2 : 1.5,
+                      seed: seed,
+                      child: view,
+                    ),
+                  )
+                : MemeFrame(
+                    radius: QuizmoRadius.lg,
+                    seed: seed,
+                    scale: 1.5,
+                    child: view,
+                  ),
+          ),
+        ),
+        const SizedBox(height: QuizmoSpace.lg),
+        if (label case final label?) MemeOverline(label, size: 20),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (wins && crowned) ...[
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.emoji_events_outlined,
+                  size: 44,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: QuizmoSpace.md),
+            ],
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontSize: wins && crowned ? 44 : 30,
+                  height: 1.2,
+                ),
+              ),
+            ),
+            const SizedBox(width: QuizmoSpace.lg),
+            // The points roll in.
+            MemeCountUp(
+              value: result.points,
+              delay: delay,
+              builder: (context, points) => Text(
+                context.tr('{0} Punkte', [points]),
+                maxLines: 1,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: wins && crowned ? 36 : 26,
+                  height: 1.2,
+                  color: wins ? scheme.primary : scheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: QuizmoSpace.xs),
+        // Many ratings wrap instead of being cut off.
+        MemeTally(
+          result: result,
+          size: wins ? 28 : 24,
+          fontSize: wins ? 26 : 22,
+        ),
+      ],
+    );
+  }
+}

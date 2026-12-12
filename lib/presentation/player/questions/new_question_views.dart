@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../../core/models/models.dart';
 import '../../common/location_map.dart';
 import '../../common/pin_picture.dart';
+import '../../common/quizmo_theme.dart';
 
 /// How a question view behaves when the team shares one answer: it stays
 /// editable after sending, and sending again replaces [valid].
@@ -37,27 +38,69 @@ class AnswerSubmitButton extends StatelessWidget {
   final bool replaces;
   final VoidCallback? onPressed;
 
+  /// Height of the main action of an answer: easy to hit with a thumb.
+  static const height = 56.0;
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
+    const size = Size.fromHeight(height);
     if (!sent) {
       return FilledButton(
+        style: FilledButton.styleFrom(minimumSize: size),
         onPressed: onPressed,
         child: Text(replaces ? context.tr('Antwort ersetzen') : label),
       );
     }
+    // Sent: the button turns into a green receipt and stays that way.
     return FilledButton.icon(
       key: const ValueKey('answer-sent'),
       onPressed: null,
       style: FilledButton.styleFrom(
-        disabledBackgroundColor: scheme.tertiary,
-        disabledForegroundColor: scheme.onTertiary,
+        minimumSize: size,
+        disabledBackgroundColor: colors.success,
+        disabledForegroundColor: colors.onSuccess,
       ),
       icon: const Icon(Icons.check_circle),
       label: Text(context.tr('Gesendet')),
     );
   }
 }
+
+/// Type of the question text on a player device: the largest text of the
+/// page, one step smaller for a long question so it still fits a phone.
+TextStyle? promptStyle(BuildContext context, Question question) {
+  final text = Theme.of(context).textTheme;
+  return question.prompt.length <= 60
+      ? text.headlineMedium
+      : text.headlineSmall;
+}
+
+/// Decoration of an answer field: roomier than a form field, with input in
+/// a size that is readable at arm's length.
+InputDecoration answerFieldDecoration({
+  required String labelText,
+  String? hintText,
+  String? helperText,
+  String? suffixText,
+  String? errorText,
+}) => InputDecoration(
+  labelText: labelText,
+  hintText: hintText,
+  helperText: helperText,
+  suffixText: suffixText,
+  errorText: errorText,
+  errorMaxLines: 3,
+  isDense: false,
+  contentPadding: const EdgeInsets.symmetric(
+    horizontal: QuizmoSpace.lg,
+    vertical: QuizmoSpace.lg,
+  ),
+);
+
+/// Text style of what a player types as an answer.
+TextStyle? answerInputStyle(BuildContext context) =>
+    Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18);
 
 class ShortAnswerQuestionView extends StatefulWidget {
   const ShortAnswerQuestionView({
@@ -102,7 +145,10 @@ class _ShortAnswerQuestionViewState extends State<ShortAnswerQuestionView> {
         controller: controller,
         enabled: widget.enabled,
         maxLength: 2000,
-        decoration: InputDecoration(labelText: context.tr("Deine Antwort")),
+        style: answerInputStyle(context),
+        decoration: answerFieldDecoration(
+          labelText: context.tr("Deine Antwort"),
+        ),
         onChanged: (text) {
           setState(() {});
           widget.onChanged?.call(text.trim().isEmpty ? null : text.trim());
@@ -188,26 +234,14 @@ class _OrderingQuestionViewState extends State<OrderingQuestionView> {
     children: [
       for (final (i, item) in items.indexed)
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Text('${i + 1}.'),
-              const SizedBox(width: 12),
-              Expanded(child: Text(item.label)),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: context.tr("{0} nach oben", [item.label]),
-                onPressed: widget.enabled && i > 0 ? () => move(i, -1) : null,
-                icon: const Icon(Icons.arrow_upward),
-              ),
-              IconButton(
-                tooltip: context.tr("{0} nach unten", [item.label]),
-                onPressed: widget.enabled && i < items.length - 1
-                    ? () => move(i, 1)
-                    : null,
-                icon: const Icon(Icons.arrow_downward),
-              ),
-            ],
+          padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+          child: _OrderingRow(
+            position: i + 1,
+            label: item.label,
+            onUp: widget.enabled && i > 0 ? () => move(i, -1) : null,
+            onDown: widget.enabled && i < items.length - 1
+                ? () => move(i, 1)
+                : null,
           ),
         ),
       const SizedBox(height: 16),
@@ -221,6 +255,76 @@ class _OrderingQuestionViewState extends State<OrderingQuestionView> {
       ),
     ],
   );
+}
+
+/// One item of an ordering question: its place, its text and the two
+/// buttons that move it.
+class _OrderingRow extends StatelessWidget {
+  const _OrderingRow({
+    required this.position,
+    required this.label,
+    required this.onUp,
+    required this.onDown,
+  });
+
+  final int position;
+  final String label;
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          QuizmoSpace.md,
+          QuizmoSpace.xs,
+          QuizmoSpace.xs,
+          QuizmoSpace.xs,
+        ),
+        child: Row(
+          children: [
+            Text(
+              '$position.',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 20,
+                color: scheme.primary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(width: QuizmoSpace.md),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+                child: Text(
+                  label,
+                  style: theme.textTheme.titleMedium?.copyWith(height: 1.25),
+                ),
+              ),
+            ),
+            const SizedBox(width: QuizmoSpace.xs),
+            IconButton(
+              tooltip: context.tr("{0} nach oben", [label]),
+              onPressed: onUp,
+              icon: const Icon(Icons.arrow_upward),
+            ),
+            IconButton(
+              tooltip: context.tr("{0} nach unten", [label]),
+              onPressed: onDown,
+              icon: const Icon(Icons.arrow_downward),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class MatchingQuestionView extends StatefulWidget {
@@ -272,7 +376,10 @@ class _MatchingQuestionViewState extends State<MatchingQuestionView> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Builder(
                 builder: (context) {
-                  final label = Text(left.label);
+                  final label = Text(
+                    left.label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  );
                   final used = pairs.values.toSet();
                   final right = widget.question.displayRightItems;
                   final options = [
@@ -283,6 +390,9 @@ class _MatchingQuestionViewState extends State<MatchingQuestionView> {
                       .where((r) => r.id == pairs[left.id])
                       .firstOrNull;
                   final field = OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
                     icon: const Icon(Icons.expand_more),
                     label: Text(selected?.label ?? context.tr("Zuordnen")),
                     onPressed: !widget.enabled
@@ -421,7 +531,8 @@ class _EstimationQuestionViewState extends State<EstimationQuestionView> {
                 decimal: true,
                 signed: true,
               ),
-        decoration: InputDecoration(
+        style: answerInputStyle(context),
+        decoration: answerFieldDecoration(
           labelText: context.tr("Deine Schätzung"),
           hintText: format.isTime ? format.pattern : null,
           // A plain number in a time format is seconds: show the time.
@@ -507,7 +618,7 @@ class _TrueFalseQuestionViewState extends State<TrueFalseQuestionView> {
     };
     Widget option(bool value, IconData icon, String label) {
       final selected = chosen == value;
-      return FilledButton.icon(
+      return FilledButton.tonalIcon(
         key: ValueKey('true-false-$value'),
         onPressed:
             widget.enabled && (team == null ? chosen == null : counts != value)
@@ -516,13 +627,18 @@ class _TrueFalseQuestionViewState extends State<TrueFalseQuestionView> {
                 widget.onSubmit(value);
               }
             : null,
-        style: selected
-            ? FilledButton.styleFrom(
-                disabledBackgroundColor: scheme.tertiary,
-                disabledForegroundColor: scheme.onTertiary,
-                side: BorderSide(color: scheme.onTertiaryContainer, width: 2),
-              )
-            : null,
+        // The chosen side keeps its colour (and gets a check and an
+        // outline) after the press locked both buttons.
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 72),
+          textStyle: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+          backgroundColor: selected ? scheme.primaryContainer : null,
+          foregroundColor: selected ? scheme.onPrimaryContainer : null,
+          disabledBackgroundColor: selected ? scheme.primaryContainer : null,
+          disabledForegroundColor: selected ? scheme.onPrimaryContainer : null,
+          side: selected ? BorderSide(color: scheme.primary, width: 2) : null,
+        ),
         icon: Icon(selected ? Icons.check_circle : icon),
         label: Text(
           [
@@ -533,13 +649,32 @@ class _TrueFalseQuestionViewState extends State<TrueFalseQuestionView> {
       );
     }
 
-    return Wrap(
-      spacing: 16,
-      runSpacing: 16,
-      children: [
-        option(true, Icons.check, "Wahr"),
-        option(false, Icons.close, "Falsch"),
-      ],
+    final yes = option(true, Icons.check, "Wahr");
+    final no = option(false, Icons.close, "Falsch");
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Side by side when both fit, else one below the other: always the
+        // full width, never two small pills.
+        final narrow =
+            constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
+            300;
+        return narrow
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  yes,
+                  const SizedBox(height: QuizmoSpace.md),
+                  no,
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: yes),
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(child: no),
+                ],
+              );
+      },
     );
   }
 }
@@ -597,7 +732,7 @@ class _LocationQuestionViewState extends State<LocationQuestionView> {
         SizedBox(
           height: height,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(QuizmoRadius.md),
             child: LocationMap(
               center: widget.question.startCenter,
               zoom: widget.question.startZoom,

@@ -42,7 +42,12 @@ class JokerEditorPanel extends StatelessWidget {
           context.tr(
             "Ohne eingeschalteten Joker spielt das Quiz ohne Joker. Jedes Team bekommt jeden eingeschalteten Joker so oft wie angegeben; ein Team kann pro Frage nur von einem Joker betroffen sein.",
           ),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.45,
+          ),
         ),
+        const SizedBox(height: 8),
         for (final template in kJokerTemplates)
           if (template.isSupportedBy(quiz.format))
             _JokerTile(

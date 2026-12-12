@@ -68,6 +68,14 @@ Pending approvals and short-lived read capabilities are not restored: unadmitted
 guests must request admission again. This changes session recovery, not the
 portable quiz schema.
 
+The players section also holds **Reactions and chat** with the switch **TV
+sounds** (on by default): the TV then plays a short sound when a question
+starts, once a second in the last five seconds of the answer clock, at the
+reveal, at the first buzz of a buzzer round and for the winner. The sounds
+follow the TV's own volume and stay silent while audio or video of the question
+plays by itself; a browser that blocks sound until a key is pressed simply
+plays none. The switch is a setting of the session, not of the quiz.
+
 ## Final report and CSV export
 
 The last reveal does not end the game: players and TVs keep the solution of the

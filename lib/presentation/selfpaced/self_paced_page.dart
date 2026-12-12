@@ -11,6 +11,9 @@ import '../../core/models/models.dart';
 import '../../core/net/self_paced_client.dart';
 import '../common/question_media_view.dart';
 import '../common/quiz_markdown.dart';
+import '../common/quizmo_logo.dart';
+import '../common/circus.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../player/questions/multiple_choice_question_view.dart';
 import '../player/questions/new_question_views.dart';
@@ -48,6 +51,10 @@ class _SelfPacedPageState extends State<SelfPacedPage> {
   SelfPacedResults? _results;
   ({String participantId, String token})? _me;
   String? _error;
+
+  /// The name this device joined with in this visit; marks the own entry in
+  /// the results.
+  String? _ownName;
   bool _busy = false;
   Timer? _ticker;
 
@@ -133,6 +140,7 @@ class _SelfPacedPageState extends State<SelfPacedPage> {
       );
       await _store.saveParticipation(_run, me.participantId, me.token);
       _me = me;
+      _ownName = _name.text.trim();
       await _next();
     } on Object catch (error) {
       if (mounted) setState(() => _error = _describe(error));
@@ -217,34 +225,55 @@ class _SelfPacedPageState extends State<SelfPacedPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_info?.title ?? _results?.title ?? 'Quizmo')),
-    body: SafeArea(
+  Widget build(BuildContext context) {
+    // Start, waiting and end stand in the stage light; questions and results
+    // need the calm ground.
+    final onStage = switch (_phase) {
+      _Phase.loading || _Phase.error || _Phase.start || _Phase.done => true,
+      _Phase.playing || _Phase.results => false,
+    };
+    final body = SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: BoxConstraints(maxWidth: onStage ? 520 : 760),
           child: switch (_phase) {
             _Phase.loading => const Center(child: CircularProgressIndicator()),
             _Phase.error => _Message(
-              icon: Icons.error_outline,
+              icon: Icons.cloud_off_outlined,
+              tone: _MessageTone.error,
               text: _error ?? '',
-              action: TextButton(
+              action: FilledButton.tonalIcon(
                 onPressed: () {
                   setState(() => _phase = _Phase.loading);
                   unawaited(_load());
                 },
-                child: Text(context.tr('Erneut versuchen')),
+                icon: const Icon(Icons.refresh),
+                label: Text(context.tr('Erneut versuchen')),
               ),
             ),
             _Phase.start => _startView(context),
             _Phase.playing => _questionView(context),
             _Phase.done => _doneView(context),
-            _Phase.results => SelfPacedResultsView(results: _results!),
+            _Phase.results => SelfPacedResultsView(
+              results: _results!,
+              ownName: _ownName,
+            ),
           },
         ),
       ),
-    ),
-  );
+    );
+    return Scaffold(
+      extendBodyBehindAppBar: onStage,
+      appBar: AppBar(
+        backgroundColor: onStage ? Colors.transparent : null,
+        // The start view names the quiz itself, large.
+        title: _phase == _Phase.start
+            ? const QuizmoLogo(size: 32)
+            : Text(_info?.title ?? _results?.title ?? 'Quizmo'),
+      ),
+      body: onStage ? QuizmoBackdrop(child: body) : body,
+    );
+  }
 
   String _deadlineText(BuildContext context, DateTime deadline) {
     final local = deadline.toLocal();
@@ -256,46 +285,124 @@ class _SelfPacedPageState extends State<SelfPacedPage> {
   Widget _startView(BuildContext context) {
     final info = _info!;
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(info.title, style: theme.textTheme.headlineMedium),
-        if (info.description.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(info.description),
-        ],
-        const SizedBox(height: 16),
-        Text(
-          context.tr(
-            '{0} Fragen, jede mit eigener Zeit. Du spielst allein und kannst nicht zurück. Teilnahme bis {1}; danach siehst du Rangliste und Lösungen über diesen Link.',
-            ['${info.questions}', _deadlineText(context, info.deadline)],
-          ),
-        ),
-        const SizedBox(height: 24),
-        TextField(
-          controller: _name,
-          maxLength: 40,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: context.tr('Dein Name'),
-            border: const OutlineInputBorder(),
-          ),
-          onSubmitted: (_) => unawaited(_join()),
-        ),
-        if (_error case final error?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              error,
-              style: TextStyle(color: theme.colorScheme.error),
+    final scheme = theme.colorScheme;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(QuizmoSpace.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The way in: awning, then the ticket with the title and, on its
+          // stub, the deadline people look for again.
+          const AwningBand(),
+          const SizedBox(height: QuizmoSpace.md),
+          TicketCard(
+            // Room for a deadline on two lines, also with large text.
+            stubExtent: 24 + MediaQuery.textScalerOf(context).scale(72),
+            padding: const EdgeInsets.symmetric(
+              horizontal: QuizmoSpace.lg,
+              vertical: QuizmoSpace.md,
+            ),
+            stub: MergeSemantics(
+              child: Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(QuizmoSpace.sm),
+                      child: Icon(
+                        Icons.event_outlined,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('Teilnahme bis'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          _deadlineText(context, info.deadline),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(info.title, style: theme.textTheme.displaySmall),
+                if (info.description.isNotEmpty) ...[
+                  const SizedBox(height: QuizmoSpace.md),
+                  Text(
+                    info.description,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-        FilledButton.icon(
-          onPressed: _busy ? null : () => unawaited(_join()),
-          icon: const Icon(Icons.play_arrow),
-          label: Text(context.tr('Los geht’s')),
-        ),
-      ],
+          const SizedBox(height: QuizmoSpace.lg),
+          Text(
+            context.tr(
+              '{0} Fragen, jede mit eigener Zeit. Du spielst allein und kannst nicht zurück. Teilnahme bis {1}; danach siehst du Rangliste und Lösungen über diesen Link.',
+              ['${info.questions}', _deadlineText(context, info.deadline)],
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.xl),
+          TextField(
+            controller: _name,
+            maxLength: 40,
+            autofocus: true,
+            textInputAction: TextInputAction.go,
+            textCapitalization: TextCapitalization.words,
+            style: theme.textTheme.titleMedium,
+            decoration: InputDecoration(
+              labelText: context.tr('Dein Name'),
+              prefixIcon: const Icon(Icons.person_outline),
+              isDense: false,
+              // The reason stands at the field it belongs to.
+              errorText: _error,
+              errorMaxLines: 3,
+            ),
+            onSubmitted: (_) => unawaited(_join()),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              onPressed: _busy ? null : () => unawaited(_join()),
+              icon: _busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.play_arrow),
+              label: Text(context.tr('Los geht’s')),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -303,17 +410,20 @@ class _SelfPacedPageState extends State<SelfPacedPage> {
     final points = (_turn as SelfPacedTurnDone?)?.points ?? 0;
     return _Message(
       icon: Icons.flag_outlined,
+      tone: _MessageTone.accent,
+      headline: context.tr('{0} Pkt.', ['$points']),
       text: context.tr(
         'Geschafft! Du hast {0} Punkte. Rangliste und Lösungen gibt es ab {1} über diesen Link.',
         ['$points', _deadlineText(context, _info!.deadline)],
       ),
-      action: TextButton(
+      action: OutlinedButton.icon(
         onPressed: () => unawaited(
           _loadResults().catchError((Object error) {
             if (mounted) setState(() => _error = _describe(error));
           }),
         ),
-        child: Text(context.tr('Ergebnisse ansehen')),
+        icon: const Icon(Icons.leaderboard_outlined),
+        label: Text(context.tr('Ergebnisse ansehen')),
       ),
       error: _error,
     );
@@ -472,95 +582,231 @@ class _SelfPacedPageState extends State<SelfPacedPage> {
     };
 
     final seconds = left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                context.tr('Frage {0} von {1}', [
-                  '${turn.number}',
-                  '${turn.count}',
-                ]),
-                style: theme.textTheme.titleMedium,
+    final scheme = theme.colorScheme;
+    // Amber while the time runs out, the error colour for the last seconds;
+    // the number itself always says how much is left.
+    final urgent = timeUp || seconds <= 5;
+    final running = !urgent && seconds <= 10;
+    final clockFill = urgent
+        ? scheme.errorContainer
+        : running
+        ? scheme.tertiaryContainer
+        : scheme.surfaceContainerHigh;
+    final clockInk = urgent
+        ? scheme.onErrorContainer
+        : running
+        ? scheme.onTertiaryContainer
+        : scheme.onSurface;
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        QuizmoSpace.lg,
+        QuizmoSpace.sm,
+        QuizmoSpace.lg,
+        QuizmoSpace.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('Frage {0} von {1}', [
+                    '${turn.number}',
+                    '${turn.count}',
+                  ]),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
-            ),
-            Icon(
-              Icons.timer_outlined,
-              color: seconds <= 5 ? theme.colorScheme.error : null,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              timeUp
-                  ? context.tr('Zeit abgelaufen')
-                  : seconds >= 120
-                  ? '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}'
-                  : '$seconds s',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: seconds <= 5 ? theme.colorScheme.error : null,
+              const SizedBox(width: QuizmoSpace.md),
+              AnimatedContainer(
+                duration: QuizmoMotion.of(context, QuizmoMotion.base),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QuizmoSpace.md,
+                  vertical: QuizmoSpace.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: clockFill,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      timeUp ? Icons.timer_off_outlined : Icons.timer_outlined,
+                      size: 20,
+                      color: clockInk,
+                    ),
+                    const SizedBox(width: QuizmoSpace.xs),
+                    Text(
+                      timeUp
+                          ? context.tr('Zeit abgelaufen')
+                          : seconds >= 120
+                          ? '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}'
+                          : '$seconds s',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: clockInk,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(value: (turn.number - 1) / turn.count),
-        const SizedBox(height: 16),
-        if (question is! MultipleChoiceQuestion) ...[
-          QuizMarkdown(question.prompt, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 16),
-        ],
-        QuestionMediaView(media: question.stageMedia, baseUri: baseUri),
-        const SizedBox(height: 16),
-        if (_error case final error?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              error,
-              style: TextStyle(color: theme.colorScheme.error),
+            ],
+          ),
+          const SizedBox(height: QuizmoSpace.md),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+            child: LinearProgressIndicator(
+              value: (turn.number - 1) / turn.count,
+              minHeight: 6,
             ),
           ),
-        input,
+        ],
+      ),
+    );
+    // Progress and clock stay in view while a long question scrolls.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        const Divider(),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(QuizmoSpace.lg),
+            children: [
+              if (question is! MultipleChoiceQuestion) ...[
+                QuizMarkdown(
+                  question.prompt,
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: QuizmoSpace.lg),
+              ],
+              QuestionMediaView(media: question.stageMedia, baseUri: baseUri),
+              const SizedBox(height: QuizmoSpace.lg),
+              if (_error case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+                  child: _ErrorLine(error),
+                ),
+              input,
+            ],
+          ),
+        ),
       ],
     );
   }
 }
 
+/// What went wrong, with an icon so colour is not the only signal.
+class _ErrorLine extends StatelessWidget {
+  const _ErrorLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, size: 20, color: scheme.error),
+          const SizedBox(width: QuizmoSpace.sm),
+          Expanded(
+            child: Text(text, style: TextStyle(color: scheme.error)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _MessageTone { neutral, accent, error }
+
 class _Message extends StatelessWidget {
   const _Message({
     required this.icon,
     required this.text,
+    this.tone = _MessageTone.neutral,
+    this.headline,
     this.action,
     this.error,
   });
 
   final IconData icon;
   final String text;
+  final _MessageTone tone;
+
+  /// The one thing to see first (the points), above [text].
+  final String? headline;
   final Widget? action;
   final String? error;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 48),
-        const SizedBox(height: 16),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        if (error case final error?) ...[
-          const SizedBox(height: 8),
-          Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (fill, ink) = switch (tone) {
+      _MessageTone.neutral => (
+        scheme.surfaceContainerHigh,
+        scheme.onSurfaceVariant,
+      ),
+      _MessageTone.accent => (
+        scheme.tertiaryContainer,
+        scheme.onTertiaryContainer,
+      ),
+      _MessageTone.error => (scheme.errorContainer, scheme.onErrorContainer),
+    };
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(QuizmoSpace.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+            child: Padding(
+              padding: const EdgeInsets.all(QuizmoSpace.lg),
+              child: Icon(icon, size: 40, color: ink),
+            ),
           ),
+          const SizedBox(height: QuizmoSpace.xl),
+          if (headline case final headline?) ...[
+            Text(
+              headline,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.displayMedium?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.md),
+          ],
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: headline == null
+                ? theme.textTheme.titleMedium
+                : theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
+          ),
+          if (error case final error?) ...[
+            const SizedBox(height: QuizmoSpace.lg),
+            _ErrorLine(error),
+          ],
+          if (action case final action?) ...[
+            const SizedBox(height: QuizmoSpace.xl),
+            action,
+          ],
         ],
-        ?action,
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

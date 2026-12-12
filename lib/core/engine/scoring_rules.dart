@@ -10,6 +10,7 @@ import 'package:equatable/equatable.dart';
 
 import '../models/joker.dart';
 import '../models/json.dart';
+import '../models/meme_game.dart';
 
 /// The immutable outcome of applying a [ScoringRule] to one submission.
 final class ScoreDelta extends Equatable {
@@ -396,4 +397,84 @@ Map<String, double> snowflakeShares(
     for (final entry in answerKeys.entries)
       entry.key: shareOf(sizes[entry.value]!),
   };
+}
+
+// Meme-Party (#116) ----------------------------------------------------------
+
+/// The ratings one meme received.
+typedef MemeTally = ({int likes, int neutrals, int dislikes, int buddies});
+
+/// Counts the ratings of [authorId]'s meme: a voter who gave the meme the
+/// Meme Buddy counts as a buddy (two likes) instead of the own rating.
+MemeTally tallyMeme(
+  String authorId,
+  Map<String, MemeVote> votes,
+  Map<String, String> buddies,
+) {
+  var likes = 0;
+  var neutrals = 0;
+  var dislikes = 0;
+  var buddyCount = 0;
+  final voters = {
+    ...votes.keys,
+    for (final entry in buddies.entries)
+      if (entry.value == authorId) entry.key,
+  };
+  for (final voter in voters) {
+    if (voter == authorId) continue;
+    if (buddies[voter] == authorId) {
+      buddyCount++;
+      continue;
+    }
+    switch (votes[voter]) {
+      case MemeVote.like:
+        likes++;
+      case MemeVote.neutral:
+        neutrals++;
+      case MemeVote.dislike:
+        dislikes++;
+      case null:
+        break;
+    }
+  }
+  return (
+    likes: likes,
+    neutrals: neutrals,
+    dislikes: dislikes,
+    buddies: buddyCount,
+  );
+}
+
+/// The approval share of a meme: (likes + 2 × buddies − dislikes) divided by
+/// the [possibleVoters] (everybody but the author), at least 0. Buddies can
+/// lift it above 1.
+double memeApproval(MemeTally tally, int possibleVoters) {
+  if (possibleVoters <= 0) return 0;
+  final approval =
+      (tally.likes + 2 * tally.buddies - tally.dislikes) / possibleVoters;
+  return approval < 0 ? 0 : approval;
+}
+
+/// What the author of a meme gets for a round:
+///
+/// base points (likes, neutrals, dislikes, a buddy worth two likes)
+/// × (1 + multiplier × approval share)
+/// × the share of the other memes the author rated
+/// × (1 − buddy malus) when the author gave no Meme Buddy.
+///
+/// Rounded to whole points.
+int memeRoundPoints({
+  required MemeTally tally,
+  required int possibleVoters,
+  required MemeScoring scoring,
+  required double ratedShare,
+  required bool gaveBuddy,
+}) {
+  final base =
+      (tally.likes + 2 * tally.buddies) * scoring.like +
+      tally.neutrals * scoring.neutral +
+      tally.dislikes * scoring.dislike;
+  final factor = 1 + scoring.multiplier * memeApproval(tally, possibleVoters);
+  final malus = gaveBuddy ? 1 : 1 - scoring.buddyMalusPercent / 100;
+  return (base * factor * ratedShare.clamp(0, 1) * malus).round();
 }

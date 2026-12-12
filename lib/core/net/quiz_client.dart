@@ -240,6 +240,12 @@ class QuizClient {
     _send(VoteMessage(entryId));
   }
 
+  /// Sends a Meme-Party action (#116).
+  void sendMeme(MemeAction action) {
+    if (_playerId == null) return;
+    _send(MemeMessage(action));
+  }
+
   /// Sends a live reaction.
   void react(Reaction reaction) {
     if (_playerId == null) return;

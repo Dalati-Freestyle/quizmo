@@ -86,10 +86,17 @@ class InfoSlideView extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: hasMedia ? 2 : 3,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: hasMedia ? 64 : 96,
-              fontWeight: FontWeight.w900,
-            ),
+            // A short title is announced in the poster face, like an act;
+            // a long one stays in the headline face so it remains readable.
+            style:
+                (slide.title.trim().length <= 32
+                        ? theme.textTheme.displayLarge
+                        : theme.textTheme.headlineLarge)
+                    ?.copyWith(
+                      fontSize: hasMedia ? 64 : 96,
+                      height: 1.1,
+                      color: theme.colorScheme.primary,
+                    ),
           ),
         if (_hasText) ...[
           SizedBox(height: hasMedia ? 12 : 24),
@@ -100,7 +107,7 @@ class InfoSlideView extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: hasMedia ? 34 : 40,
-              color: theme.colorScheme.onSurfaceVariant,
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ],

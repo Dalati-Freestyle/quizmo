@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'player_session_cubit.dart';
 
@@ -34,15 +35,46 @@ class SubmissionStatusView extends StatelessWidget {
       ),
     };
     if (message.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final (background, foreground) = switch (state.submissionStatus) {
+      SubmissionStatus.accepted when state.isConnected => (
+        colors.successContainer,
+        colors.onSuccessContainer,
+      ),
+      SubmissionStatus.uncertain => (
+        colors.warningContainer,
+        colors.onWarningContainer,
+      ),
+      SubmissionStatus.rejected => (
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+      ),
+      _ => (scheme.surfaceContainerHigh, scheme.onSurface),
+    };
     return Semantics(
       liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+      child: AnimatedContainer(
+        duration: QuizmoMotion.of(context, QuizmoMotion.base),
+        color: background,
+        padding: const EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.lg,
+          vertical: QuizmoSpace.sm,
+        ),
         child: Row(
           children: [
-            Icon(icon),
-            const SizedBox(width: 8),
-            Expanded(child: Text(context.tr(message))),
+            Icon(icon, size: 20, color: foreground),
+            const SizedBox(width: QuizmoSpace.sm),
+            Expanded(
+              child: Text(
+                context.tr(message),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
       ),

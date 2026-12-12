@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'background.dart';
 import 'quiz_repository.dart';
 
 /// Persists the library document as a file in [directory].
@@ -34,7 +35,8 @@ final class FileQuizLibraryStore implements QuizLibraryStore {
     final File file;
     try {
       file = await _file('library.json');
-      if (await file.exists()) return await file.readAsString();
+      // Decoding hundreds of megabytes of UTF-8 would stall the UI.
+      if (await file.exists()) return await _readInBackground(file.path);
     } on FileSystemException catch (error) {
       throw QuizRepositoryException(
         'The local quiz library cannot be read: ${error.message}',
@@ -48,9 +50,9 @@ final class FileQuizLibraryStore implements QuizLibraryStore {
     try {
       final directory = await _directory();
       await directory.create(recursive: true);
-      final pending = File(p.join(directory.path, 'library.pending'));
-      await pending.writeAsString(contents, flush: true);
-      await pending.rename(p.join(directory.path, 'library.json'));
+      final pending = p.join(directory.path, 'library.pending');
+      await _writeInBackground(pending, contents);
+      await File(pending).rename(p.join(directory.path, 'library.json'));
     } on FileSystemException catch (error) {
       throw QuizRepositoryException(
         'The local quiz library cannot be saved: ${error.message}. '
@@ -63,4 +65,13 @@ final class FileQuizLibraryStore implements QuizLibraryStore {
       // The file is authoritative now; a stale legacy copy is only unused.
     }
   }
+
+  // Static, so the closures capture nothing but their arguments.
+  static Future<String> _readInBackground(String path) =>
+      runInBackground(() => File(path).readAsStringSync());
+
+  static Future<void> _writeInBackground(String path, String contents) =>
+      runInBackground(
+        () => File(path).writeAsStringSync(contents, flush: true),
+      );
 }

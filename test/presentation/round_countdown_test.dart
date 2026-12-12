@@ -102,7 +102,7 @@ void main() {
     expect(find.byKey(const ValueKey('round-countdown')), findsNothing);
   });
 
-  testWidgets('an expired clock shows a deep red 0 on phones', (tester) async {
+  testWidgets('an expired clock shows a 0 in the error colours on phones', (tester) async {
     Future<void> pumpAt(double width) async {
       tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;
@@ -121,9 +121,17 @@ void main() {
     addTearDown(tester.view.reset);
     await pumpAt(360);
     expect(find.text('0'), findsOneWidget);
+    final scheme = Theme.of(tester.element(find.text('0'))).colorScheme;
+    expect(tester.widget<Text>(find.text('0')).style?.color, scheme.onError);
     expect(
-      tester.widget<Text>(find.text('0')).style?.color,
-      const Color(0xFFB71C1C),
+      (tester
+                  .widget<AnimatedContainer>(
+                    find.byKey(const ValueKey('round-countdown')),
+                  )
+                  .decoration!
+              as BoxDecoration)
+          .color,
+      scheme.error,
     );
     await pumpAt(1200);
     expect(find.text("Time's up"), findsOneWidget);

@@ -93,6 +93,25 @@ AutopilotStep? nextAutopilotStep(
     return Duration(microseconds: rest < 0 ? 0 : rest);
   }
 
+  // A Meme-Party moves through writing and rating by itself (deadlines or
+  // everybody done); the autopilot only starts the next round (#116).
+  if (game.meme case final meme?) {
+    return switch (meme.phase) {
+      MemePhase.lobby => AutopilotStep(
+        const StartMemeRoundEvent(),
+        settings.pauseBeforeQuestion,
+        'Meme-Runde startet',
+      ),
+      MemePhase.roundResult => AutopilotStep(
+        const StartMemeRoundEvent(),
+        settings.pauseAfterReveal,
+        meme.round < meme.rounds
+            ? 'Nächste Meme-Runde startet'
+            : 'Meme-Party wird beendet',
+      ),
+      MemePhase.writing || MemePhase.voting || MemePhase.finished => null,
+    };
+  }
   final poker = game.poker;
   if (poker != null && poker.betting) {
     if (poker.questionHidden && !poker.stakesBeforeReveal) {

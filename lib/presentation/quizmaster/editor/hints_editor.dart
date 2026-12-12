@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'media_editor.dart';
 import 'markdown_field.dart';
@@ -87,12 +88,29 @@ class _HintsEditorState extends State<HintsEditor> {
             ),
           ),
         if (!widget.costsPoints)
-          Text(context.tr('Im Pokerchips-Format sind Tipps immer kostenlos.')),
+          Text(
+            context.tr('Im Pokerchips-Format sind Tipps immer kostenlos.'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         for (final (index, hint) in _hints.indexed)
           ListTile(
             key: ValueKey('hint-$index'),
             contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(radius: 14, child: Text('${index + 1}')),
+            leading: CircleAvatar(
+              radius: 14,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+              child: Text(
+                '${index + 1}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
             title: Text(
               markdownToPlain(hint.text).trim().isEmpty
                   ? context.tr('Tipp {0}', [index + 1])
@@ -170,14 +188,14 @@ class _HintEditorDialogState extends State<HintEditorDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Room for the floating label of the first field.
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               MarkdownField(
                 key: const ValueKey('hint-text'),
                 initialValue: _text,
                 label: context.tr('Text'),
                 onChanged: (value) => setState(() => _text = value),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               if (widget.costsPoints) ...[
                 TextFormField(
                   key: const ValueKey('hint-cost'),
@@ -192,7 +210,7 @@ class _HintEditorDialogState extends State<HintEditorDialog> {
                   ),
                   onChanged: (value) => setState(() => _cost = value),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: QuizmoSpace.md),
               ],
               MediaEditor(
                 title: context.tr('Medien des Tipps'),
@@ -203,12 +221,25 @@ class _HintEditorDialogState extends State<HintEditorDialog> {
               ),
               for (final error in errors)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    context.tr(error),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                  padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          context.tr(error),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],

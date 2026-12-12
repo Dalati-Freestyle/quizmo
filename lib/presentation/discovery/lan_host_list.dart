@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/net/lan_discovery.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'lan_discovery_backend.dart';
 
@@ -61,68 +62,208 @@ class _LanHostListState extends State<LanHostList> with WidgetsBindingObserver {
   Widget build(BuildContext context) =>
       BlocBuilder<LanDiscoveryCubit, LanDiscoveryState>(
         bloc: _discovery,
-        builder: (context, state) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('LAN games'),
-                    style: Theme.of(context).textTheme.titleMedium,
+        builder: (context, state) {
+          final theme = Theme.of(context);
+          final scheme = theme.colorScheme;
+          final colors = QuizmoColors.of(context);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('LAN games'),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.tr('Refresh LAN games'),
+                    onPressed: widget.busy ? null : _discovery.refresh,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+              // The bar keeps its place, so nothing jumps when the search
+              // starts or ends.
+              SizedBox(
+                height: 4,
+                child: state.searching
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                        child: const LinearProgressIndicator(minHeight: 4),
+                      )
+                    : null,
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              if (state.problem case final problem?)
+                _LanNotice(
+                  icon: Icons.wifi_off,
+                  fill: colors.warningContainer,
+                  ink: colors.onWarningContainer,
+                  text: context.tr(lanDiscoveryProblemMessage(problem)),
+                )
+              else ...[
+                Text(
+                  context.tr(
+                    'Select a host, then enter your name to join. If none appears, check that both devices use the same LAN; guest Wi-Fi or blocked multicast can prevent discovery. QR codes, links and manual addresses still work.',
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.4,
                   ),
                 ),
-                IconButton(
-                  tooltip: context.tr('Refresh LAN games'),
-                  onPressed: widget.busy ? null : _discovery.refresh,
-                  icon: const Icon(Icons.refresh),
+                if (state.hosts.isEmpty && !state.searching)
+                  Padding(
+                    padding: const EdgeInsets.only(top: QuizmoSpace.md),
+                    child: _LanNotice(
+                      icon: Icons.search_off,
+                      fill: scheme.surfaceContainer,
+                      ink: scheme.onSurfaceVariant,
+                      text: context.tr('No reachable LAN hosts found yet.'),
+                    ),
+                  ),
+                for (final host in state.hosts)
+                  Padding(
+                    padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                    child: _LanHostTile(
+                      host: host,
+                      enabled: !widget.busy,
+                      onSelected: widget.onSelected,
+                    ),
+                  ),
+              ],
+              const SizedBox(height: QuizmoSpace.lg),
+            ],
+          );
+        },
+      );
+}
+
+/// A state of the search in words, with an icon.
+class _LanNotice extends StatelessWidget {
+  const _LanNotice({
+    required this.icon,
+    required this.fill,
+    required this.ink,
+    required this.text,
+  });
+
+  final IconData icon;
+  final Color fill;
+  final Color ink;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(QuizmoSpace.md),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: ink),
+          const SizedBox(width: QuizmoSpace.md),
+          Expanded(
+            child: Text(text, style: TextStyle(color: ink, height: 1.4)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A game found in the LAN: name, address and whether it answers.
+class _LanHostTile extends StatelessWidget {
+  const _LanHostTile({
+    required this.host,
+    required this.enabled,
+    required this.onSelected,
+  });
+
+  final LanHost host;
+  final bool enabled;
+  final ValueChanged<Uri> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final uri = host.reachableUri;
+    final reachable = uri != null;
+    final muted = scheme.onSurface.withValues(alpha: 0.6);
+    return Material(
+      color: reachable ? scheme.surfaceContainer : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.md,
+          vertical: QuizmoSpace.xs,
+        ),
+        leading: Icon(
+          reachable ? Icons.lan_outlined : Icons.wifi_off,
+          color: reachable ? scheme.primary : muted,
+        ),
+        title: Text(
+          host.service.name,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: reachable ? null : muted,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              reachable
+                  ? uri.toString()
+                  : host.service.addresses
+                        .map((uri) => uri.toString())
+                        .join('\n'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: reachable ? scheme.onSurfaceVariant : muted,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Icon(
+                  reachable ? Icons.check_circle : Icons.error_outline,
+                  size: 16,
+                  color: reachable ? colors.success : scheme.error,
+                ),
+                const SizedBox(width: QuizmoSpace.xs),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      reachable
+                          ? 'Reachable'
+                          : 'Unreachable - check host or firewall',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: reachable ? colors.success : scheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
-            if (state.searching) const LinearProgressIndicator(),
-            if (state.problem case final problem?)
-              Text(context.tr(lanDiscoveryProblemMessage(problem)))
-            else ...[
-              Text(
-                context.tr(
-                  'Select a host, then enter your name to join. If none appears, check that both devices use the same LAN; guest Wi-Fi or blocked multicast can prevent discovery. QR codes, links and manual addresses still work.',
-                ),
-              ),
-              if (state.hosts.isEmpty && !state.searching)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(context.tr('No reachable LAN hosts found yet.')),
-                ),
-              for (final host in state.hosts)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    host.reachableUri == null
-                        ? Icons.wifi_off
-                        : Icons.lan_outlined,
-                  ),
-                  title: Text(host.service.name),
-                  subtitle: Text(
-                    [
-                      if (host.reachableUri case final uri?)
-                        uri.toString()
-                      else
-                        ...host.service.addresses.map((uri) => uri.toString()),
-                      context.tr(
-                        host.reachableUri == null
-                            ? 'Unreachable - check host or firewall'
-                            : 'Reachable',
-                      ),
-                    ].join('\n'),
-                  ),
-                  enabled: !widget.busy && host.reachableUri != null,
-                  onTap: host.reachableUri == null
-                      ? null
-                      : () => widget.onSelected(host.reachableUri!),
-                ),
-            ],
-            const SizedBox(height: 16),
           ],
         ),
-      );
+        trailing: reachable ? const Icon(Icons.chevron_right) : null,
+        enabled: enabled && reachable,
+        onTap: reachable ? () => onSelected(uri) : null,
+      ),
+    );
+  }
 }

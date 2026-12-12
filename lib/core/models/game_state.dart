@@ -13,6 +13,7 @@ import 'player.dart';
 import 'info_slide.dart';
 import 'joker.dart';
 import 'knockout.dart';
+import 'meme_game.dart';
 import 'media_attachment.dart';
 import 'poker.dart';
 import 'social.dart';
@@ -20,6 +21,7 @@ import 'question.dart';
 import 'round.dart';
 import 'report_round.dart';
 import 'roster_change.dart';
+import 'quiz_design.dart';
 import 'quiz_format.dart';
 import 'score.dart';
 import 'snowflake.dart';
@@ -110,8 +112,10 @@ final class GameState extends Equatable {
     this.jeopardy,
     this.poker,
     this.knockout,
+    this.meme,
     this.jokers,
     this.slides = const [],
+    this.design = QuizDesign.none,
     this.activeSlide,
     this.shownSlideIds = const {},
     this.snowflake,
@@ -120,6 +124,7 @@ final class GameState extends Equatable {
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.chatEnabled = true,
     this.chatOnTv = false,
+    this.tvSounds = true,
     this.mutedPlayerIds = const {},
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
@@ -185,6 +190,10 @@ final class GameState extends Equatable {
       final JsonMap value => PokerState.fromJson(value),
       null => null,
     },
+    meme: switch (json.readObjectOrNull('meme')) {
+      final JsonMap value => MemeState.fromJson(value),
+      null => null,
+    },
     knockout: switch (json.readObjectOrNull('knockout')) {
       final JsonMap value => KnockoutState.fromJson(value),
       null => null,
@@ -196,6 +205,10 @@ final class GameState extends Equatable {
     slides: json['slides'] == null
         ? const []
         : json.readList('slides', InfoSlide.fromJson),
+    design: switch (json.readObjectOrNull('design')) {
+      final JsonMap value => QuizDesign.fromJson(value),
+      null => QuizDesign.none,
+    },
     activeSlide: switch (json.readObjectOrNull('activeSlide')) {
       final JsonMap value => InfoSlide.fromJson(value),
       null => null,
@@ -214,6 +227,7 @@ final class GameState extends Equatable {
     ),
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
+    tvSounds: json.readBool('tvSounds', orElse: true),
     mutedPlayerIds: json['mutedPlayerIds'] == null
         ? const {}
         : json.readStringList('mutedPlayerIds').toSet(),
@@ -305,12 +319,20 @@ final class GameState extends Equatable {
   /// Lives of a knock-out session (schema 21), else `null`. Public.
   final KnockoutState? knockout;
 
+  /// Live state of a Meme-Party (#116); guests get [MemeState.forGuests],
+  /// each player [MemeState.personalizedFor].
+  final MemeState? meme;
+
   /// Jokers of the session, `null` when the quiz has none. Public: every
   /// guest may see which jokers are left and who played one.
   final JokerState? jokers;
 
   /// Interstitial slides of the quiz (host only, like [questionBank]).
   final List<InfoSlide> slides;
+
+  /// Logo, colours and font of the quiz (#97). Public: guests get it with
+  /// the logo as a reference only ([QuizDesign.forGuests]).
+  final QuizDesign design;
 
   /// The slide on the TV and the player devices, `null` when none is shown.
   /// It is shown while no question is running (or one is revealed).
@@ -349,6 +371,10 @@ final class GameState extends Equatable {
 
   /// Whether the TV shows the latest chat messages; host setting.
   final bool chatOnTv;
+
+  /// Whether the TV plays its short sounds (question start, countdown,
+  /// reveal, first buzz, winner); host setting, public in guest snapshots.
+  final bool tvSounds;
 
   /// Players the host muted in the chat (host only).
   final Set<String> mutedPlayerIds;
@@ -731,6 +757,8 @@ final class GameState extends Equatable {
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
+      design: design.forGuests(),
+      meme: meme?.forGuests(),
       activeSlide: activeSlide?.forWire(includeMediaData: includeMediaData),
       totalQuestionCount: questionBank.isEmpty
           ? totalQuestionCount
@@ -815,6 +843,9 @@ final class GameState extends Equatable {
   /// [guest] (a public guest snapshot of this state) with the poker view of
   /// [playerId]'s team, which sees its own stake.
   GameState personalizedFor(GameState guest, String? playerId) {
+    if (meme case final meme? when playerId != null) {
+      guest = guest.copyWith(meme: meme.personalizedFor(playerId));
+    }
     final teamId = players[playerId]?.teamId;
     if (teamId == null || (poker == null && jokers == null)) return guest;
     return guest.copyWith(
@@ -910,8 +941,10 @@ final class GameState extends Equatable {
     Object? jeopardy = _unset,
     Object? poker = _unset,
     Object? knockout = _unset,
+    Object? meme = _unset,
     Object? jokers = _unset,
     List<InfoSlide>? slides,
+    QuizDesign? design,
     Object? activeSlide = _unset,
     Set<String>? shownSlideIds,
     Object? hostTimeMicros = _unset,
@@ -933,6 +966,7 @@ final class GameState extends Equatable {
     ReactionPolicy? reactionPolicy,
     bool? chatEnabled,
     bool? chatOnTv,
+    bool? tvSounds,
     Set<String>? mutedPlayerIds,
     bool? allowTeamRename,
     bool? allowTeamCreation,
@@ -944,6 +978,7 @@ final class GameState extends Equatable {
     reactionPolicy: reactionPolicy ?? this.reactionPolicy,
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
+    tvSounds: tvSounds ?? this.tvSounds,
     mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
     allowTeamRename: allowTeamRename ?? this.allowTeamRename,
     allowTeamCreation: allowTeamCreation ?? this.allowTeamCreation,
@@ -967,8 +1002,10 @@ final class GameState extends Equatable {
     knockout: identical(knockout, _unset)
         ? this.knockout
         : knockout as KnockoutState?,
+    meme: identical(meme, _unset) ? this.meme : meme as MemeState?,
     jokers: identical(jokers, _unset) ? this.jokers : jokers as JokerState?,
     slides: slides ?? this.slides,
+    design: design ?? this.design,
     activeSlide: identical(activeSlide, _unset)
         ? this.activeSlide
         : activeSlide as InfoSlide?,
@@ -1009,9 +1046,11 @@ final class GameState extends Equatable {
     'jeopardy': jeopardy?.toJson(),
     'poker': poker?.toJson(),
     if (knockout != null) 'knockout': knockout!.toJson(),
+    if (meme != null) 'meme': meme!.toJson(),
     if (jokers != null) 'jokers': jokers!.toJson(),
     if (slides.isNotEmpty)
       'slides': slides.map((slide) => slide.toJson()).toList(growable: false),
+    if (!design.isDefault) 'design': design.toJson(),
     if (activeSlide != null) 'activeSlide': activeSlide!.toJson(),
     if (shownSlideIds.isNotEmpty) 'shownSlideIds': shownSlideIds.toList(),
     // Only written when set: saved games of older versions stay complete.
@@ -1022,6 +1061,7 @@ final class GameState extends Equatable {
       'reactionPolicy': reactionPolicy.name,
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
+    if (!tvSounds) 'tvSounds': false,
     if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
     if (!allowTeamRename) 'allowTeamRename': false,
     if (!allowTeamCreation) 'allowTeamCreation': false,
@@ -1057,8 +1097,10 @@ final class GameState extends Equatable {
     jeopardy,
     poker,
     knockout,
+    meme,
     jokers,
     slides,
+    design,
     activeSlide,
     shownSlideIds,
     snowflake,
@@ -1067,6 +1109,7 @@ final class GameState extends Equatable {
     reactionPolicy,
     chatEnabled,
     chatOnTv,
+    tvSounds,
     mutedPlayerIds,
     allowTeamRename,
     allowTeamCreation,
