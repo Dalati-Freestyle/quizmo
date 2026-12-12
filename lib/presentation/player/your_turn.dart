@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/vibration_settings.dart';
 import 'player_session_cubit.dart';
@@ -145,7 +146,7 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
     final shown = _shown;
     return Stack(
       children: [
@@ -163,7 +164,7 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
                   : Center(
                       child: Material(
                         key: const ValueKey('your-turn'),
-                        color: scheme.error,
+                        color: colors.marquee,
                         elevation: 8,
                         borderRadius: BorderRadius.circular(16),
                         child: Padding(
@@ -178,7 +179,7 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
                                 context.tr('Du bist dran!'),
                                 style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(
-                                      color: scheme.onError,
+                                      color: colors.onMarquee,
                                       fontWeight: FontWeight.w800,
                                     ),
                               ),
@@ -192,7 +193,7 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
                                 PlayerTurn.stake => context.tr(
                                   'Setz jetzt deine Chips.',
                                 ),
-                              }, style: TextStyle(color: scheme.onError)),
+                              }, style: TextStyle(color: colors.onMarquee)),
                             ],
                           ),
                         ),

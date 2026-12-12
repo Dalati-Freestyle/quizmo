@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../../core/models/models.dart';
+import '../../common/adaptive_layout.dart';
 import '../../common/question_media_view.dart';
+import '../../common/quizmo_theme.dart';
 import '../../settings/media_upload_settings.dart';
 import 'image_optimization_dialog.dart';
 import 'media_upload.dart';
@@ -120,172 +122,269 @@ class _MediaEditorState extends State<MediaEditor> {
           .showSnackBar(SnackBar(content: Text(message)));
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      height: 1.45,
+    );
+    PopupMenuItem<_MediaKind> entry(
+      _MediaKind kind,
+      IconData icon,
+      String label,
+    ) => PopupMenuItem(
+      value: kind,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+          const SizedBox(width: QuizmoSpace.md),
+          Text(context.tr(label)),
+        ],
+      ),
+    );
+    return PanelCard(
+      title: widget.title,
+      icon: Icons.perm_media_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-          PopupMenuButton<_MediaKind>(
-            enabled: !loading,
-            onSelected: add,
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _MediaKind.image,
-                child: Text(context.tr("Bild hochladen")),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PopupMenuButton<_MediaKind>(
+              enabled: !loading,
+              onSelected: add,
+              itemBuilder: (_) => [
+                entry(_MediaKind.image, Icons.image_outlined, "Bild hochladen"),
+                entry(
+                  _MediaKind.audio,
+                  Icons.audiotrack_outlined,
+                  "Audio hochladen",
+                ),
+                entry(_MediaKind.video, Icons.movie_outlined, "MP4 hochladen"),
+                entry(
+                  _MediaKind.youtube,
+                  Icons.smart_display_outlined,
+                  "YouTube-Link",
+                ),
+                entry(_MediaKind.code, Icons.code, "Code-Snippet"),
+                entry(_MediaKind.geo, Icons.map_outlined, "Kartenausschnitt"),
+              ],
+              // Looks like the outlined buttons of the editor; the menu
+              // button itself handles focus, hover and the tap.
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                  border: Border.all(
+                    color: loading ? scheme.outlineVariant : scheme.outline,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: QuizmoSpace.lg,
+                    vertical: QuizmoSpace.md,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.add,
+                        size: 18,
+                        color: loading ? scheme.outline : scheme.primary,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Flexible(
+                        child: Text(
+                          context.tr("Anhang hinzufügen"),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: loading ? scheme.outline : scheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: QuizmoSpace.xs),
+                      Icon(
+                        Icons.arrow_drop_down,
+                        size: 18,
+                        color: loading ? scheme.outline : scheme.primary,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              PopupMenuItem(
-                value: _MediaKind.audio,
-                child: Text(context.tr("Audio hochladen")),
-              ),
-              PopupMenuItem(
-                value: _MediaKind.video,
-                child: Text(context.tr("MP4 hochladen")),
-              ),
-              PopupMenuItem(
-                value: _MediaKind.youtube,
-                child: Text(context.tr("YouTube-Link")),
-              ),
-              PopupMenuItem(
-                value: _MediaKind.code,
-                child: Text(context.tr("Code-Snippet")),
-              ),
-              PopupMenuItem(
-                value: _MediaKind.geo,
-                child: Text(context.tr("Kartenausschnitt")),
-              ),
-            ],
-            child: Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(context.tr("Anhang hinzufügen")),
             ),
           ),
+          const SizedBox(height: QuizmoSpace.sm),
           if (loading) const LinearProgressIndicator(),
           for (final (i, attachment) in media.indexed)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text(attachment.caption)),
-                        IconButton(
-                          tooltip: context.tr("Anhang entfernen"),
-                          onPressed: () {
-                            setState(() => media.removeAt(i));
+            Padding(
+              padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+              // A Material of its own: the switches paint their ink on it.
+              child: Material(
+                color: scheme.surfaceContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                  side: BorderSide(color: scheme.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    QuizmoSpace.md,
+                    QuizmoSpace.xs,
+                    QuizmoSpace.md,
+                    QuizmoSpace.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              attachment.caption,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: context.tr("Anhang entfernen"),
+                            onPressed: () {
+                              setState(() => media.removeAt(i));
+                              publish();
+                            },
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.tr("Details ausblenden")),
+                        subtitle: Text(
+                          context.tr(
+                            "Keine Beschriftung oder Dateinamen auf Spieler- und TV-Ansichten. YouTube kann eigene Titel einblenden; für Videos ohne Titel MP4 hochladen.",
+                          ),
+                        ),
+                        value: attachment.hideDetails,
+                        onChanged: (value) {
+                          setState(
+                            () =>
+                                media[i] = attachment.withHiddenDetails(value),
+                          );
+                          publish();
+                        },
+                      ),
+                      if (attachment case VideoAttachment(youtubeId: _?))
+                        const YoutubeEmbedWarning(),
+                      QuestionMediaView(
+                        media: [attachment],
+                        maxMediaHeight: 360,
+                      ),
+                      if (attachment case ImageAttachment(:final asset)
+                          when asset.bytes != null &&
+                              hasGpsMetadata(asset.bytes!))
+                        Padding(
+                          key: const ValueKey('gps-warning'),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: QuizmoSpace.sm,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                size: 18,
+                                color: scheme.error,
+                              ),
+                              const SizedBox(width: QuizmoSpace.sm),
+                              Expanded(
+                                child: Text(
+                                  context.tr(
+                                    'Achtung: Dieses Foto enthält GPS-Koordinaten des Aufnahmeorts. Wer die Datei herunterlädt, kann den Ort auslesen. Entferne sie vor dem Hochladen, wenn der Ort geheim bleiben soll.',
+                                  ),
+                                  style: TextStyle(color: scheme.error),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (attachment is AudioAttachment ||
+                          attachment is VideoAttachment &&
+                              attachment.asset != null)
+                        Text(
+                          context.tr(
+                            'Playback depends on the device, browser and installed codecs. MP4 is a container, not a codec guarantee. H.264 video with AAC audio and MP3 audio are usually the most compatible choices. Test on every player and TV device before the quiz.',
+                          ),
+                          style: quiet,
+                        ),
+                      if (attachment is ImageAttachment)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(context.tr("Zoom erlauben")),
+                          value: attachment.zoom,
+                          onChanged: (v) {
+                            setState(
+                              () => media[i] = ImageAttachment(
+                                asset: attachment.asset,
+                                caption: attachment.caption,
+                                hideDetails: attachment.hideDetails,
+                                zoom: v,
+                              ),
+                            );
                             publish();
                           },
-                          icon: const Icon(Icons.delete_outline),
                         ),
-                      ],
-                    ),
-                    SwitchListTile(
-                      title: Text(context.tr("Details ausblenden")),
-                      subtitle: Text(
-                        context.tr(
-                          "Keine Beschriftung oder Dateinamen auf Spieler- und TV-Ansichten. YouTube kann eigene Titel einblenden; für Videos ohne Titel MP4 hochladen.",
-                        ),
-                      ),
-                      value: attachment.hideDetails,
-                      onChanged: (value) {
-                        setState(
-                          () => media[i] = attachment.withHiddenDetails(value),
-                        );
-                        publish();
-                      },
-                    ),
-                    if (attachment case VideoAttachment(youtubeId: _?))
-                      const YoutubeEmbedWarning(),
-                    QuestionMediaView(media: [attachment], maxMediaHeight: 360),
-                    if (attachment case ImageAttachment(:final asset)
-                        when asset.bytes != null &&
-                            hasGpsMetadata(asset.bytes!))
-                      Padding(
-                        key: const ValueKey('gps-warning'),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          context.tr(
-                            'Achtung: Dieses Foto enthält GPS-Koordinaten des Aufnahmeorts. Wer die Datei herunterlädt, kann den Ort auslesen. Entferne sie vor dem Hochladen, wenn der Ort geheim bleiben soll.',
+                      if (attachment is AudioAttachment) ...[
+                        const SizedBox(height: QuizmoSpace.md),
+                        TextFormField(
+                          key: ValueKey(attachment.asset.id),
+                          initialValue:
+                              attachment.playbackLimitSeconds?.toString() ?? '',
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              "Abspiellimit in Sekunden (optional)",
+                            ),
                           ),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    if (attachment is AudioAttachment ||
-                        attachment is VideoAttachment &&
-                            attachment.asset != null)
-                      Text(
-                        context.tr(
-                          'Playback depends on the device, browser and installed codecs. MP4 is a container, not a codec guarantee. H.264 video with AAC audio and MP3 audio are usually the most compatible choices. Test on every player and TV device before the quiz.',
-                        ),
-                      ),
-                    if (attachment is ImageAttachment)
-                      SwitchListTile(
-                        title: Text(context.tr("Zoom erlauben")),
-                        value: attachment.zoom,
-                        onChanged: (v) {
-                          setState(
-                            () => media[i] = ImageAttachment(
+                          keyboardType: TextInputType.number,
+                          validator: (v) =>
+                              v == null ||
+                                  v.isEmpty ||
+                                  (int.tryParse(v) ?? 0) > 0
+                              ? null
+                              : context.tr("Positive Sekunden angeben."),
+                          onChanged: (v) {
+                            media[i] = AudioAttachment(
                               asset: attachment.asset,
                               caption: attachment.caption,
                               hideDetails: attachment.hideDetails,
-                              zoom: v,
+                              softPlaybackLimit: attachment.softPlaybackLimit,
+                              playbackLimitSeconds: v.isEmpty
+                                  ? null
+                                  : int.tryParse(v) ?? 0,
+                            );
+                            publish();
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(context.tr("Weiches Abspiellimit")),
+                          subtitle: Text(
+                            context.tr(
+                              "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.",
                             ),
-                          );
-                          publish();
-                        },
-                      ),
-                    if (attachment is AudioAttachment) ...[
-                      TextFormField(
-                        key: ValueKey(attachment.asset.id),
-                        initialValue:
-                            attachment.playbackLimitSeconds?.toString() ?? '',
-                        decoration: InputDecoration(
-                          labelText: context.tr(
-                            "Abspiellimit in Sekunden (optional)",
                           ),
+                          value: attachment.softPlaybackLimit,
+                          onChanged: (value) {
+                            setState(
+                              () => media[i] = MediaAttachment.fromJson({
+                                ...media[i].toJson(),
+                                'softPlaybackLimit': value,
+                              }),
+                            );
+                            publish();
+                          },
                         ),
-                        keyboardType: TextInputType.number,
-                        validator: (v) =>
-                            v == null || v.isEmpty || (int.tryParse(v) ?? 0) > 0
-                            ? null
-                            : context.tr("Positive Sekunden angeben."),
-                        onChanged: (v) {
-                          media[i] = AudioAttachment(
-                            asset: attachment.asset,
-                            caption: attachment.caption,
-                            hideDetails: attachment.hideDetails,
-                            softPlaybackLimit: attachment.softPlaybackLimit,
-                            playbackLimitSeconds: v.isEmpty
-                                ? null
-                                : int.tryParse(v) ?? 0,
-                          );
-                          publish();
-                        },
-                      ),
-                      SwitchListTile(
-                        title: Text(context.tr("Weiches Abspiellimit")),
-                        subtitle: Text(
-                          context.tr(
-                            "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.",
-                          ),
-                        ),
-                        value: attachment.softPlaybackLimit,
-                        onChanged: (value) {
-                          setState(
-                            () => media[i] = MediaAttachment.fromJson({
-                              ...media[i].toJson(),
-                              'softPlaybackLimit': value,
-                            }),
-                          );
-                          publish();
-                        },
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -295,11 +394,12 @@ class _MediaEditorState extends State<MediaEditor> {
                   ? "Dateien: keine Größengrenze (erweiterte Einstellungen). Karten und YouTube benötigen Internet."
                   : "Dateien: maximal 20 MiB. Karten und YouTube benötigen Internet.",
             ),
+            style: quiet,
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// YouTube often refuses embedding; players then have to open the video on
@@ -311,11 +411,11 @@ class YoutubeEmbedWarning extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+      padding: const EdgeInsets.all(QuizmoSpace.md),
       decoration: BoxDecoration(
         color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(QuizmoRadius.sm),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,13 +502,15 @@ class _AttachmentDialogState extends State<_AttachmentDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Room for the floating label of the first field.
+            const SizedBox(height: QuizmoSpace.sm),
             TextField(
               controller: caption,
               decoration: InputDecoration(
                 labelText: context.tr("Beschriftung (optional)"),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             TextField(
               controller: first,
               minLines: widget.kind == _MediaKind.code ? 5 : 1,
@@ -421,7 +523,7 @@ class _AttachmentDialogState extends State<_AttachmentDialog> {
                 },
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             if (widget.kind == _MediaKind.youtube) const YoutubeEmbedWarning(),
             if (widget.kind != _MediaKind.youtube)
               TextField(
@@ -432,7 +534,7 @@ class _AttachmentDialogState extends State<_AttachmentDialog> {
                       : context.tr("Längengrad"),
                 ),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             if (widget.kind == _MediaKind.geo)
               TextField(
                 controller: third,
@@ -440,7 +542,29 @@ class _AttachmentDialogState extends State<_AttachmentDialog> {
                   labelText: context.tr("Zoom (1–18)"),
                 ),
               ),
-            if (error != null) Text(context.tr(error!)),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Expanded(
+                      child: Text(
+                        context.tr(error!),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

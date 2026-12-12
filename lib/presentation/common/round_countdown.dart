@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
+import 'circus.dart';
+import 'quizmo_theme.dart';
 
 /// Remaining answer time of [game]'s round at host instant [hostNowMicros].
 ///
@@ -43,7 +45,7 @@ Duration? remainingAnswerTime(
 /// synchronisation (local time minus the measured offset), so the value
 /// matches the TV instead of the possibly skewed device clock.
 class RoundCountdown extends StatefulWidget {
-  /// Below this screen width an expired timer shows only a deep red `0`.
+  /// Below this screen width an expired timer shows only a `0` on red.
   static const compactCountdownWidth = 600.0;
 
   /// Creates the countdown.
@@ -61,7 +63,7 @@ class RoundCountdown extends StatefulWidget {
   /// Space a floating countdown covers at the top of the content below it.
   static const floatingHeight = 40.0;
 
-  /// Drawn above scrolling content (with a shadow and no bottom gap), so it
+  /// Drawn above scrolling content (opaque, without a bottom gap), so it
   /// stays visible wherever the player scrolls.
   final bool floating;
 
@@ -103,16 +105,71 @@ class _RoundCountdownState extends State<RoundCountdown> {
     final scheme = Theme.of(context).colorScheme;
     final urgent = remaining <= const Duration(seconds: 5);
     final expired = remaining == Duration.zero;
-    // Phones only show a deep red 0; the text would crowd the question.
+    // Phones only show a 0 on red; the text would crowd the question.
     final compact =
         MediaQuery.sizeOf(context).width < RoundCountdown.compactCountdownWidth;
     final expiredText = context.tr("Time's up");
     final label = expired
         ? (compact ? '0' : expiredText)
         : '${(remaining.inMilliseconds / 1000).ceil()} s';
-    final deepRed = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFFF5252)
-        : const Color(0xFFB71C1C);
+    // Calm while there is time, the red accent for the last seconds, the
+    // error role when over.
+    final (background, foreground, border) = expired
+        ? (scheme.error, scheme.onError, scheme.error)
+        : urgent
+        ? (scheme.tertiary, scheme.onTertiary, scheme.tertiary)
+        : (
+            scheme.surfaceContainerHigh,
+            scheme.onSurface,
+            scheme.outlineVariant,
+          );
+    final chip = _chip(
+      context,
+      label: label,
+      expiredText: expiredText,
+      urgent: urgent,
+      expired: expired,
+      background: background,
+      foreground: foreground,
+      border: border,
+    );
+    if (!widget.floating) return chip;
+    // On a phone the clock is also a fuse that burns down next to the
+    // number, on the page colour so that nothing scrolls through it.
+    final question = widget.game.round.question!;
+    final total =
+        question.timeLimit +
+        (widget.game.jokers?.extraTimeFor(widget.teamId) ?? Duration.zero);
+    return ColoredBox(
+      color: scheme.surface,
+      child: Row(
+        children: [
+          Expanded(
+            child: FuseBar(
+              remaining: total.inMicroseconds <= 0
+                  ? 0
+                  : remaining.inMicroseconds / total.inMicroseconds,
+              urgent: urgent,
+              height: 8,
+            ),
+          ),
+          const SizedBox(width: QuizmoSpace.md),
+          chip,
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(
+    BuildContext context, {
+    required String label,
+    required String expiredText,
+    required bool urgent,
+    required bool expired,
+    required Color background,
+    required Color foreground,
+    required Color border,
+  }) {
     return Semantics(
       liveRegion: urgent,
       label: context.tr('Verbleibende Zeit: {0}', [
@@ -121,46 +178,48 @@ class _RoundCountdownState extends State<RoundCountdown> {
       child: ExcludeSemantics(
         // Keeps the chip off the question below it (also on phones).
         child: Padding(
-          padding: EdgeInsets.only(bottom: widget.floating ? 0 : 12),
-          child: Container(
+          padding: EdgeInsets.only(
+            bottom: widget.floating ? 0 : QuizmoSpace.md,
+          ),
+          child: AnimatedContainer(
             key: const ValueKey('round-countdown'),
+            duration: QuizmoMotion.of(context, QuizmoMotion.base),
             padding: widget.floating
-                ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
-                : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                ? const EdgeInsets.symmetric(
+                    horizontal: QuizmoSpace.md,
+                    vertical: QuizmoSpace.sm,
+                  )
+                : const EdgeInsets.symmetric(
+                    horizontal: QuizmoSpace.md,
+                    vertical: QuizmoSpace.xs,
+                  ),
             decoration: BoxDecoration(
-              color: urgent ? scheme.errorContainer : scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: widget.floating
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x40000000),
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ]
-                  : null,
+              // Opaque with a hairline: it floats above scrolling content.
+              color: background,
+              borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+              border: Border.all(color: border),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.timer_outlined,
-                  size: 16,
-                  color: urgent
-                      ? scheme.onErrorContainer
-                      : scheme.onSecondaryContainer,
+                  expired
+                      ? Icons.timer_off_outlined
+                      : urgent
+                      ? Icons.timer
+                      : Icons.timer_outlined,
+                  size: 18,
+                  color: foreground,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: QuizmoSpace.xs),
                 Text(
                   label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    color: expired && compact
-                        ? deepRed
-                        : urgent
-                        ? scheme.onErrorContainer
-                        : scheme.onSecondaryContainer,
+                    color: foreground,
                   ),
                 ),
               ],

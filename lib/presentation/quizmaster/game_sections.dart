@@ -24,6 +24,7 @@ import '../common/joker_texts.dart';
 import '../common/elimination_label.dart';
 import '../common/knockout_texts.dart';
 import '../common/scoreboard_view.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
@@ -91,10 +92,22 @@ Map<DashboardSection, Widget> _gameSections(
               context.tr(
                 "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.",
               ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: QuizmoSpace.md),
+            // The one call to action of the lobby.
             FilledButton.icon(
               key: const ValueKey('start-quiz'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                textStyle: const TextStyle(
+                  fontFamily: QuizmoFonts.body,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onPressed: () => engine.add(const StartGameEvent()),
               icon: const Icon(Icons.play_arrow),
               label: Text(context.tr("Quiz jetzt starten")),
@@ -102,7 +115,7 @@ Map<DashboardSection, Widget> _gameSections(
             // Whether the devices have the media before the first question.
             MediaPreloadStatusView(engine: engine),
             for (final extra in startExtras) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               extra,
             ],
           ],
@@ -178,10 +191,12 @@ Map<DashboardSection, Widget> _gameSections(
           children: [
             _BlockedTvNotice(screens: engine.mediaScreens),
             Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: QuizmoSpace.sm,
+              runSpacing: QuizmoSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: () =>
                       engine.add(const ControlTvMediaEvent(TvMediaAction.play)),
                   icon: const Icon(Icons.play_arrow),
@@ -201,10 +216,30 @@ Map<DashboardSection, Widget> _gameSections(
                   icon: const Icon(Icons.replay),
                   label: Text(context.tr("Neu starten")),
                 ),
-                Text(
-                  game.tvMediaPaused
-                      ? context.tr('Überall pausiert')
-                      : context.tr('TV spielt, andere Geräte nur auf Wunsch.'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      game.tvMediaPaused
+                          ? Icons.pause_circle_outline
+                          : Icons.tv,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Flexible(
+                      child: Text(
+                        game.tvMediaPaused
+                            ? context.tr('Überall pausiert')
+                            : context.tr(
+                                'TV spielt, andere Geräte nur auf Wunsch.',
+                              ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -231,8 +266,11 @@ Map<DashboardSection, Widget> _gameSections(
                     ? context.tr("Einsatzphase")
                     : context.tr("Antwortphase"),
               ]),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: QuizmoSpace.lg),
             // Who sees the stakes of the other teams (#81).
             DropdownButtonFormField<StakeVisibility>(
               key: const ValueKey('stake-visibility'),
@@ -274,21 +312,48 @@ Map<DashboardSection, Widget> _gameSections(
                   label: Text(context.tr("Einsätze aufdecken")),
                 ),
               ),
+            const SizedBox(height: QuizmoSpace.sm),
             if (poker.minStake > 0 || poker.maxStake != null)
               Text(
                 context.tr("Einsatz pro Frage: {0}–{1} Chips", [
                   poker.minStake,
                   poker.maxStake ?? context.tr("alle"),
                 ]),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             for (final team in game.teams.values)
-              Text(
-                context.tr("{0}: {1} Chips · Einsatz: {2}", [
-                  team.name,
-                  poker.chips[team.id] ?? 0,
-                  poker.wagers[team.id] ?? "–",
-                ]),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Icon(
+                        Icons.circle,
+                        size: 12,
+                        color: Color(team.colorValue),
+                      ),
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Expanded(
+                      child: Text(
+                        context.tr("{0}: {1} Chips · Einsatz: {2}", [
+                          team.name,
+                          poker.chips[team.id] ?? 0,
+                          poker.wagers[team.id] ?? "–",
+                        ]),
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+            const SizedBox(height: QuizmoSpace.md),
             if (poker.betting &&
                 poker.questionHidden &&
                 poker.stakesBeforeReveal) ...[
@@ -299,7 +364,11 @@ Map<DashboardSection, Widget> _gameSections(
                 ),
               ),
               if (poker.allStakesIn(game.teams.keys)) const AllStakesInNotice(),
+              const SizedBox(height: QuizmoSpace.sm),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 key: const ValueKey('close-stakes-reveal'),
                 onPressed: () => engine.add(const OpenPokerAnswersEvent()),
                 child: Text(context.tr("Einsätze schließen & Frage aufdecken")),
@@ -311,13 +380,21 @@ Map<DashboardSection, Widget> _gameSections(
                   [poker.category ?? "–"],
                 ),
               ),
+              const SizedBox(height: QuizmoSpace.sm),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 onPressed: () => engine.add(const RevealPokerQuestionEvent()),
                 child: Text(context.tr("Frage aufdecken")),
               ),
             ] else if (poker.betting) ...[
               if (poker.allStakesIn(game.teams.keys)) const AllStakesInNotice(),
+              const SizedBox(height: QuizmoSpace.sm),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 onPressed: () => engine.add(const OpenPokerAnswersEvent()),
                 child: Text(
                   context.tr("Einsätze schließen & Antworten öffnen"),
@@ -620,14 +697,14 @@ class _BlockedTvNotice extends StatelessWidget {
     builder: (context, snapshot) => snapshot.data ?? false
         ? Padding(
             key: const ValueKey('tv-media-blocked'),
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
             child: Row(
               children: [
                 Icon(
                   Icons.volume_off,
                   color: Theme.of(context).colorScheme.error,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: QuizmoSpace.sm),
                 Expanded(
                   child: Text(
                     context.tr(
@@ -649,26 +726,26 @@ class AllStakesInNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
     return Container(
       key: const ValueKey('all-stakes-in'),
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+      padding: const EdgeInsets.all(QuizmoSpace.md),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: colors.successContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
       ),
       child: Row(
         children: [
-          Icon(Icons.check_circle, color: scheme.onPrimaryContainer),
-          const SizedBox(width: 12),
+          Icon(Icons.check_circle, color: colors.onSuccessContainer),
+          const SizedBox(width: QuizmoSpace.md),
           Expanded(
             child: Text(
               context.tr(
                 "Alle Einsätze sind da. Du kannst die Einsätze jetzt schließen.",
               ),
               style: TextStyle(
-                color: scheme.onPrimaryContainer,
+                color: colors.onSuccessContainer,
                 fontWeight: FontWeight.w700,
               ),
             ),

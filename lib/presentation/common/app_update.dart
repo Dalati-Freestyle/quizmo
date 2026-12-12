@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/models/app_release.dart';
 import '../../core/net/release_feed.dart';
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 import 'self_update.dart';
 
 /// Whether the installed app looks for updates when it starts.
@@ -204,8 +205,13 @@ Future<void> installUpdate(BuildContext context, AppRelease release) async {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               LinearProgressIndicator(value: value),
-              const SizedBox(height: 12),
-              Text(value == null ? '' : '${(value * 100).round()} %'),
+              const SizedBox(height: QuizmoSpace.md),
+              Text(
+                value == null ? '' : '${(value * 100).round()} %',
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
         ),
@@ -263,47 +269,74 @@ class _UpdateBannerState extends State<UpdateBanner> {
       final update = status.findings.update;
       if (update == null) return const SizedBox.shrink();
       final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      // Informative, not an alarm: a raised surface with the brand colour
+      // only on the icon and the one action.
       return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
         child: Card(
           key: const ValueKey('update-banner'),
-          color: theme.colorScheme.primaryContainer,
+          color: scheme.surfaceContainerHigh,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+              QuizmoSpace.lg,
+              QuizmoSpace.lg,
+              QuizmoSpace.lg,
+              QuizmoSpace.md,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.system_update_alt,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        context.tr('Quizmo {0} ist verfügbar', [update.label]),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onPrimaryContainer,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(QuizmoSpace.sm),
+                        child: Icon(
+                          Icons.system_update_alt,
+                          color: scheme.onPrimaryContainer,
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: QuizmoSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('Quizmo {0} ist verfügbar', [
+                              update.label,
+                            ]),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          Text(
+                            context.tr('Installiert: {0}', [status.installed]),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  context.tr('Installiert: {0}', [status.installed]),
-                  style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: QuizmoSpace.md),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: QuizmoSpace.sm,
+                  runSpacing: QuizmoSpace.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     FilledButton.icon(
                       key: const ValueKey('update-install'),
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40),
+                        minimumSize: const Size(0, 44),
                       ),
                       onPressed: () => installUpdate(context, update),
                       icon: const Icon(Icons.download),
@@ -314,11 +347,17 @@ class _UpdateBannerState extends State<UpdateBanner> {
                       ),
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
                       onPressed: () => _openPage(update.page),
                       child: Text(context.tr('Was ist neu?')),
                     ),
                     TextButton(
                       key: const ValueKey('update-dismiss'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
                       onPressed: () => _updates.dismissed.value = true,
                       child: Text(context.tr('Später')),
                     ),
@@ -398,8 +437,49 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
             ),
             if (text.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(text, key: const ValueKey('update-status')),
+                padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+                child: Row(
+                  children: [
+                    // The state as icon and words, never colour alone.
+                    SizedBox.square(
+                      dimension: 20,
+                      child: switch (status) {
+                        // Still on purpose: the check can take as long as
+                        // the network does.
+                        UpdateChecking() => Icon(
+                          Icons.sync,
+                          size: 20,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        UpdateFailed() => Icon(
+                          Icons.cloud_off_outlined,
+                          size: 20,
+                          color: theme.colorScheme.error,
+                        ),
+                        UpdateChecked() when update != null => Icon(
+                          Icons.system_update_alt,
+                          size: 20,
+                          color: theme.colorScheme.primary,
+                        ),
+                        _ => Icon(
+                          Icons.check_circle_outline,
+                          size: 20,
+                          color: QuizmoColors.of(context).success,
+                        ),
+                      },
+                    ),
+                    const SizedBox(width: QuizmoSpace.md),
+                    Expanded(
+                      child: Text(
+                        text,
+                        key: const ValueKey('update-status'),
+                        style: status is UpdateFailed
+                            ? TextStyle(color: theme.colorScheme.error)
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             Wrap(
               spacing: 8,
@@ -407,6 +487,9 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
               children: [
                 OutlinedButton.icon(
                   key: const ValueKey('update-check-now'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                  ),
                   onPressed: status is UpdateChecking ? null : _updates.check,
                   icon: const Icon(Icons.refresh),
                   label: Text(context.tr('Jetzt prüfen')),
@@ -414,7 +497,7 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
                 if (update != null)
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
+                      minimumSize: const Size(0, 44),
                     ),
                     onPressed: () => installUpdate(context, update),
                     icon: const Icon(Icons.download),
@@ -427,10 +510,10 @@ class _UpdateSettingsSectionState extends State<UpdateSettingsSection> {
               ],
             ),
             if (beta != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               Card(
                 key: const ValueKey('update-newer-beta'),
-                color: theme.colorScheme.surfaceContainerHighest,
+                color: theme.colorScheme.surfaceContainerHigh,
                 child: ListTile(
                   leading: const Icon(Icons.science_outlined),
                   title: Text(

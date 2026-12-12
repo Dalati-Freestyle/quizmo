@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/engine/meme_text_areas.dart';
 import '../../core/models/models.dart';
+import '../common/adaptive_layout.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_view.dart';
 
@@ -68,7 +70,11 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // The marks on the picture are gold in both themes (with dark content
+    // on it): the ink of the light theme would vanish on a dark picture.
+    final colors = QuizmoColors.of(context);
     final picture = MemeView(
       imageId: widget.image.id,
       template: widget.image,
@@ -124,7 +130,8 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
               size: size,
               index: index,
               selected: index == selected,
-              color: scheme.primary,
+              color: colors.marquee,
+              onColor: colors.onMarquee,
               onSelect: () => setState(() => selected = index),
               onChanged: (next) => _set(index, next),
             ),
@@ -139,7 +146,7 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    border: Border.all(color: scheme.primary, width: 2),
+                    border: Border.all(color: colors.marquee, width: 2),
                   ),
                 ),
               ),
@@ -147,6 +154,21 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
         ],
       ),
     );
+    void save() {
+      final edited = widget.image.copyWith(boxes: boxes);
+      if (edited.validationErrors.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(edited.validationErrors.map(context.tr).join(' ')),
+          ),
+        );
+        return;
+      }
+      Navigator.of(context).pop(edited);
+    }
+
+    // On a phone the bar keeps room for the name: detecting becomes an icon.
+    final compact = !formFactorOf(context).isWide;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -155,31 +177,30 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
               : context.tr('Textfelder: {0}', [widget.image.name]),
         ),
         actions: [
-          TextButton.icon(
-            key: const ValueKey('meme-box-suggest'),
-            onPressed: _suggest,
-            icon: const Icon(Icons.auto_fix_high),
-            label: Text(context.tr('Textfelder erkennen')),
-          ),
-          TextButton.icon(
+          if (compact)
+            IconButton(
+              key: const ValueKey('meme-box-suggest'),
+              tooltip: context.tr('Textfelder erkennen'),
+              onPressed: _suggest,
+              icon: const Icon(Icons.auto_fix_high),
+            )
+          else
+            TextButton.icon(
+              key: const ValueKey('meme-box-suggest'),
+              onPressed: _suggest,
+              icon: const Icon(Icons.auto_fix_high),
+              label: Text(context.tr('Textfelder erkennen')),
+            ),
+          const SizedBox(width: QuizmoSpace.xs),
+          // Saving is the marked action of the page.
+          FilledButton.tonalIcon(
             key: const ValueKey('meme-box-save'),
-            onPressed: () {
-              final edited = widget.image.copyWith(boxes: boxes);
-              if (edited.validationErrors.isNotEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      edited.validationErrors.map(context.tr).join(' '),
-                    ),
-                  ),
-                );
-                return;
-              }
-              Navigator.of(context).pop(edited);
-            },
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: save,
             icon: const Icon(Icons.check),
             label: Text(context.tr('Speichern')),
           ),
+          const SizedBox(width: QuizmoSpace.sm),
         ],
       ),
       body: LayoutBuilder(
@@ -200,6 +221,10 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
             context.tr(
               'Ziehe auf dem Bild ein Rechteck auf, um ein Textfeld anzulegen. Ein Feld lässt sich verschieben und an der Ecke unten rechts vergrößern. Ohne eigene Felder gibt es Text oben und unten.',
             ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.45,
+            ),
           );
           if (wide) {
             return Row(
@@ -208,23 +233,40 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
                 Expanded(
                   flex: 3,
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(
+                      QuizmoSpace.lg,
+                      QuizmoSpace.lg,
+                      QuizmoSpace.sm,
+                      QuizmoSpace.lg,
+                    ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         help,
-                        const SizedBox(height: 12),
+                        const SizedBox(height: QuizmoSpace.md),
                         Flexible(child: picture),
                       ],
                     ),
                   ),
                 ),
-                SizedBox(width: 380, child: list),
+                SizedBox(width: 400, child: list),
               ],
             );
           }
           return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [help, const SizedBox(height: 12), picture, list],
+            padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.lg),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.lg),
+                child: help,
+              ),
+              const SizedBox(height: QuizmoSpace.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.lg),
+                child: picture,
+              ),
+              list,
+            ],
           );
         },
       ),
@@ -239,6 +281,7 @@ class _BoxHandle extends StatefulWidget {
     required this.index,
     required this.selected,
     required this.color,
+    required this.onColor,
     required this.onSelect,
     required this.onChanged,
     super.key,
@@ -248,7 +291,12 @@ class _BoxHandle extends StatefulWidget {
   final Size size;
   final int index;
   final bool selected;
+
+  /// Colour of the frame, the number and the corner.
   final Color color;
+
+  /// Content on [color].
+  final Color onColor;
   final VoidCallback onSelect;
   final ValueChanged<MemeTextBox> onChanged;
 
@@ -329,29 +377,39 @@ class _BoxHandleState extends State<_BoxHandle> {
             onPointerCancel: _up,
             child: Stack(
               children: [
+                // A dark hairline around the gold frame: the frame shows on
+                // bright and on dark parts of the picture.
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       border: Border.all(
-                        color: color,
-                        width: widget.selected ? 3 : 1.5,
+                        color: widget.onColor.withValues(alpha: 0.6),
                       ),
-                      color: color.withValues(
-                        alpha: widget.selected ? 0.12 : 0.04,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(1),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: color,
+                            width: widget.selected ? 3 : 1.5,
+                          ),
+                          color: color.withValues(
+                            alpha: widget.selected ? 0.12 : 0.04,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
                 Positioned(
-                  left: 2,
-                  top: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  left: 1,
+                  top: 1,
+                  child: _BoxNumber(
+                    index: widget.index,
                     color: color,
-                    child: Text(
-                      '${widget.index + 1}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
+                    onColor: widget.onColor,
+                    corner: true,
                   ),
                 ),
                 // Inside the box, so the whole corner can be grabbed.
@@ -371,13 +429,13 @@ class _BoxHandleState extends State<_BoxHandle> {
                           decoration: BoxDecoration(
                             color: color,
                             borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(8),
+                              topLeft: Radius.circular(QuizmoRadius.sm),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.open_in_full,
                             size: 16,
-                            color: Colors.white,
+                            color: widget.onColor,
                           ),
                         ),
                       ),
@@ -389,6 +447,59 @@ class _BoxHandleState extends State<_BoxHandle> {
         ),
       ),
     );
+  }
+}
+
+/// The number of a box: on the picture and, the same, in the list.
+class _BoxNumber extends StatelessWidget {
+  const _BoxNumber({
+    required this.index,
+    required this.color,
+    required this.onColor,
+    this.corner = false,
+  });
+
+  final int index;
+  final Color color;
+  final Color onColor;
+
+  /// Sits in the corner of its box on the picture (small, square corners
+  /// towards the frame).
+  final bool corner;
+
+  @override
+  Widget build(BuildContext context) {
+    final number = Container(
+      constraints: BoxConstraints(
+        minWidth: corner ? 16 : 28,
+        minHeight: corner ? 16 : 28,
+      ),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: corner
+            ? const BorderRadius.only(
+                bottomRight: Radius.circular(QuizmoRadius.sm),
+              )
+            : BorderRadius.circular(QuizmoRadius.sm),
+      ),
+      child: Text(
+        '${index + 1}',
+        style: TextStyle(
+          color: onColor,
+          fontSize: corner ? 12 : 14,
+          fontWeight: FontWeight.w700,
+          height: 1.2,
+        ),
+      ),
+    );
+    // In the list the title next to it already says the number.
+    return corner
+        ? number
+        : ExcludeSemantics(
+            child: SizedBox.square(dimension: 28, child: number),
+          );
   }
 }
 
@@ -410,41 +521,73 @@ class _BoxList extends StatelessWidget {
   final VoidCallback? onAdd;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    shrinkWrap: true,
-    physics: const ClampingScrollPhysics(),
-    padding: const EdgeInsets.all(12),
-    children: [
-      for (final (index, box) in boxes.indexed)
-        Card(
-          child: ExpansionTile(
-            key: ValueKey('meme-box-tile-$index-${index == selected}'),
-            initiallyExpanded: index == selected,
-            onExpansionChanged: (open) {
-              if (open) onSelect(index);
-            },
-            title: Text(context.tr('Textfeld {0}', [index + 1])),
-            subtitle: box.hint.isEmpty ? null : Text(box.hint),
-            trailing: IconButton(
-              tooltip: context.tr('Textfeld löschen'),
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => onRemove(index),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
+    return ListView(
+      shrinkWrap: true,
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.all(QuizmoSpace.lg),
+      children: [
+        for (final (index, box) in boxes.indexed) ...[
+          Card(
+            clipBehavior: Clip.antiAlias,
+            // The box being edited is framed, as it is on the picture.
+            shape: index == selected
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                    side: BorderSide(color: scheme.primary, width: 2),
+                  )
+                : null,
+            child: ExpansionTile(
+              key: ValueKey('meme-box-tile-$index-${index == selected}'),
+              initiallyExpanded: index == selected,
+              onExpansionChanged: (open) {
+                if (open) onSelect(index);
+              },
+              // The card is the frame; the tile draws no lines of its own.
+              shape: const Border(),
+              collapsedShape: const Border(),
+              leading: _BoxNumber(
+                index: index,
+                color: colors.marquee,
+                onColor: colors.onMarquee,
+              ),
+              title: Text(context.tr('Textfeld {0}', [index + 1])),
+              subtitle: box.hint.isEmpty ? null : Text(box.hint),
+              trailing: IconButton(
+                tooltip: context.tr('Textfeld löschen'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => onRemove(index),
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                QuizmoSpace.lg,
+                QuizmoSpace.xs,
+                QuizmoSpace.lg,
+                QuizmoSpace.lg,
+              ),
+              children: [
+                _BoxFields(
+                  box: box,
+                  onChanged: (next) => onChanged(index, next),
+                ),
+              ],
             ),
-            childrenPadding: const EdgeInsets.all(12),
-            children: [
-              _BoxFields(box: box, onChanged: (next) => onChanged(index, next)),
-            ],
           ),
+          const SizedBox(height: QuizmoSpace.sm),
+        ],
+        OutlinedButton.icon(
+          key: const ValueKey('meme-box-add'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(44),
+          ),
+          onPressed: onAdd,
+          icon: const Icon(Icons.add),
+          label: Text(context.tr('Textfeld hinzufügen')),
         ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        key: const ValueKey('meme-box-add'),
-        onPressed: onAdd,
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('Textfeld hinzufügen')),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _BoxFields extends StatelessWidget {
@@ -459,8 +602,7 @@ class _BoxFields extends StatelessWidget {
       String label,
       double value,
       MemeTextBox Function(double) set,
-    ) => SizedBox(
-      width: 80,
+    ) => Expanded(
       child: TextFormField(
         key: ValueKey('$label-${(value * 100).round()}'),
         initialValue: '${(value * 100).round()}',
@@ -474,24 +616,32 @@ class _BoxFields extends StatelessWidget {
         },
       ),
     );
+    final theme = Theme.of(context);
+    final label = theme.textTheme.labelLarge;
+    final note = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        // Four equal fields in one line.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             percent(
               context.tr('Links'),
               box.left,
               (v) => box.copyWith(left: v),
             ),
+            const SizedBox(width: QuizmoSpace.sm),
             percent(context.tr('Oben'), box.top, (v) => box.copyWith(top: v)),
+            const SizedBox(width: QuizmoSpace.sm),
             percent(
               context.tr('Rechts'),
               box.right,
               (v) => box.copyWith(right: v),
             ),
+            const SizedBox(width: QuizmoSpace.sm),
             percent(
               context.tr('Unten'),
               box.bottom,
@@ -499,7 +649,7 @@ class _BoxFields extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: QuizmoSpace.xs),
         Row(
           children: [
             for (final (icon, dx, dy, label) in [
@@ -515,6 +665,7 @@ class _BoxFields extends StatelessWidget {
               ),
           ],
         ),
+        const SizedBox(height: QuizmoSpace.sm),
         TextFormField(
           initialValue: box.hint,
           maxLength: 80,
@@ -531,40 +682,40 @@ class _BoxFields extends StatelessWidget {
           ),
           onChanged: (text) => onChanged(box.copyWith(defaultText: text)),
         ),
-        const SizedBox(height: 8),
-        SegmentedButton<MemeTextStyle>(
-          segments: [
-            ButtonSegment(
-              value: MemeTextStyle.outline,
-              label: Text(context.tr('Weiß mit Rand')),
-            ),
-            ButtonSegment(
-              value: MemeTextStyle.plainDark,
-              label: Text(context.tr('Schwarz')),
-            ),
-            ButtonSegment(
-              value: MemeTextStyle.plainLight,
-              label: Text(context.tr('Weiß')),
-            ),
+        const SizedBox(height: QuizmoSpace.sm),
+        // Chips as for the font below: three segments in one line cut the
+        // longest label off in the side column and on a phone.
+        Wrap(
+          spacing: QuizmoSpace.sm,
+          runSpacing: QuizmoSpace.xs,
+          children: [
+            for (final (value, text) in const [
+              (MemeTextStyle.outline, 'Weiß mit Rand'),
+              (MemeTextStyle.plainDark, 'Schwarz'),
+              (MemeTextStyle.plainLight, 'Weiß'),
+            ])
+              ChoiceChip(
+                label: Text(context.tr(text)),
+                selected: box.style == value,
+                onSelected: (_) => onChanged(box.copyWith(style: value)),
+              ),
           ],
-          selected: {box.style},
-          onSelectionChanged: (value) =>
-              onChanged(box.copyWith(style: value.single)),
         ),
-        const SizedBox(height: 8),
-        Text(context.tr('Schrift')),
-        const SizedBox(height: 4),
+        const SizedBox(height: QuizmoSpace.lg),
+        Text(context.tr('Schrift'), style: label),
+        const SizedBox(height: QuizmoSpace.xs),
         MemeFontChips(
           selected: box.font,
           onSelected: (font) => onChanged(box.copyWith(font: font)),
         ),
+        const SizedBox(height: QuizmoSpace.xs),
         Text(
           context.tr(
             'Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto.',
           ),
-          style: Theme.of(context).textTheme.bodySmall,
+          style: note,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: QuizmoSpace.sm),
         // Text on a white box, e.g. over a busy part of the picture.
         SwitchListTile(
           key: const ValueKey('meme-box-white'),
@@ -578,7 +729,7 @@ class _BoxFields extends StatelessWidget {
           ),
           title: Text(context.tr('Weißer Kasten hinter dem Text')),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: QuizmoSpace.sm),
         SegmentedButton<MemeTextAlign>(
           segments: [
             ButtonSegment(
@@ -601,8 +752,8 @@ class _BoxFields extends StatelessWidget {
           onSelectionChanged: (value) =>
               onChanged(box.copyWith(align: value.single)),
         ),
-        const SizedBox(height: 8),
-        Text(context.tr('Drehung: {0}°', [box.rotation.round()])),
+        const SizedBox(height: QuizmoSpace.lg),
+        Text(context.tr('Drehung: {0}°', [box.rotation.round()]), style: label),
         Slider(
           value: box.rotation.clamp(-45, 45),
           min: -45,

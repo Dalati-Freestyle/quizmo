@@ -16,6 +16,7 @@ import '../quizmaster/pool/question_pool_page.dart' deferred as question_pool;
 import 'adaptive_layout.dart';
 import 'app_update.dart';
 import 'quizmo_logo.dart';
+import 'quizmo_theme.dart';
 import '../settings/settings_page.dart';
 import '../quizmaster/recovery/recovery_gate.dart';
 
@@ -41,18 +42,19 @@ class RoleSelectionPage extends StatelessWidget {
               )
             : embeddedServerSupported
             ? context.tr(
-                "Starts the embedded HTTP and web socket server on this device. Players join over your local network.",
+                "Run the quiz from this device. Players join over your Wi-Fi in any browser.",
               )
             : context.tr("Hosting is unavailable on this platform."),
         actionLabel: context.tr("Open quizmaster dashboard"),
         enabled: embeddedServerSupported,
+        primary: true,
         onPressed: () => _chooseQuizAndHost(context),
       ),
       _RoleCard(
         icon: Icons.sports_esports,
         title: context.tr("Join as player"),
         description: context.tr(
-          "Connect to a host on your network, pick a team and get a buzzer that is corrected for your network latency.",
+          "Find a host on your network, pick a team and play. Your buzzer stays fair on slow Wi-Fi.",
         ),
         actionLabel: context.tr("Open player view"),
         enabled: true,
@@ -61,87 +63,164 @@ class RoleSelectionPage extends StatelessWidget {
       ),
     ];
 
+    final hero = Column(
+      crossAxisAlignment: isWide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const QuizmoLogo(size: 64),
+        const SizedBox(height: QuizmoSpace.xl),
+        // The name never wraps: it shrinks on a narrow column instead.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: isWide
+              ? AlignmentDirectional.centerStart
+              : Alignment.center,
+          child: Text(
+            'Quizmo',
+            maxLines: 1,
+            softWrap: false,
+            style: theme.textTheme.displayLarge?.copyWith(
+              fontSize: isWide ? 96 : 64,
+              height: 1,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: QuizmoSpace.md),
+        SizedBox(width: isWide ? 360 : 220, child: const MarqueeLights()),
+        const SizedBox(height: QuizmoSpace.lg),
+        Text(
+          context.tr("Local-first, multi-device quiz platform"),
+          textAlign: isWide ? TextAlign.start : TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+
+    final toolStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(48),
+    );
+    final tools = <Widget>[
+      OutlinedButton.icon(
+        style: toolStyle,
+        onPressed: () => _openQuizLibrary(context),
+        icon: const Icon(Icons.library_books_outlined),
+        label: Text(context.tr("Manage quiz library")),
+      ),
+      // The question pool is its own place (#4), next to the
+      // library instead of inside it.
+      OutlinedButton.icon(
+        style: toolStyle,
+        key: const ValueKey('open-question-pool'),
+        onPressed: () => _openQuestionPool(context),
+        icon: const Icon(Icons.inventory_2_outlined),
+        label: Text(context.tr("Fragenpool")),
+      ),
+    ];
+
+    final footer = Column(
+      crossAxisAlignment: isWide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          kIsWeb
+              ? context.tr(
+                  "Create quizzes here or join with the invitation link from your host.",
+                )
+              : context.tr(
+                  "Tip: to try it alone, host here and join from two browser tabs.",
+                ),
+          textAlign: isWide ? TextAlign.start : TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.outline,
+          ),
+        ),
+        if (kIsWeb) ...[
+          const SizedBox(height: QuizmoSpace.sm),
+          const AppDownloadLink(),
+        ],
+      ],
+    );
+
+    final actions = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Reveal(order: 1, child: cards[0]),
+        const SizedBox(height: QuizmoSpace.lg),
+        _Reveal(order: 2, child: cards[1]),
+        const SizedBox(height: QuizmoSpace.lg),
+        _Reveal(
+          order: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tools[0],
+              const SizedBox(height: QuizmoSpace.sm),
+              tools[1],
+            ],
+          ),
+        ),
+      ],
+    );
+
     return Scaffold(
-      appBar: AppBar(actions: const [SettingsButton()]),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!kIsWeb) const UpdateBanner(),
-                  const Center(child: QuizmoLogo(size: 112)),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Quizmo',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr("Local-first, multi-device quiz platform"),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  if (isWide)
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        actions: const [SettingsButton()],
+      ),
+      body: QuizmoBackdrop(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(QuizmoSpace.xl),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: isWide ? 1040 : 520),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!kIsWeb) const UpdateBanner(),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Expanded(child: cards[0]),
-                          const SizedBox(width: 16),
-                          Expanded(child: cards[1]),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    cards[0],
-                    const SizedBox(height: 16),
-                    cards[1],
-                  ],
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: () => _openQuizLibrary(context),
-                    icon: const Icon(Icons.library_books_outlined),
-                    label: Text(context.tr("Manage quiz library")),
-                  ),
-                  const SizedBox(height: 8),
-                  // The question pool is its own place (#4), next to the
-                  // library instead of inside it.
-                  OutlinedButton.icon(
-                    key: const ValueKey('open-question-pool'),
-                    onPressed: () => _openQuestionPool(context),
-                    icon: const Icon(Icons.inventory_2_outlined),
-                    label: Text(context.tr("Fragenpool")),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    kIsWeb
-                        ? context.tr(
-                            "Create quizzes here or join with the invitation link from your host.",
-                          )
-                        : context.tr(
-                            "Tip: start the host here, then open the Flutter web build in two browser tabs to simulate players.",
+                          Expanded(
+                            flex: 5,
+                            child: _Reveal(
+                              order: 0,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  hero,
+                                  const SizedBox(height: QuizmoSpace.xxl),
+                                  footer,
+                                ],
+                              ),
+                            ),
                           ),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.outline,
-                    ),
-                  ),
-                  if (kIsWeb) ...[
-                    const SizedBox(height: 8),
-                    const Center(child: AppDownloadLink()),
+                          const SizedBox(width: QuizmoSpace.xxxl),
+                          Expanded(flex: 6, child: actions),
+                        ],
+                      )
+                    else ...[
+                      _Reveal(order: 0, child: hero),
+                      const SizedBox(height: QuizmoSpace.xxl),
+                      actions,
+                      const SizedBox(height: QuizmoSpace.xl),
+                      footer,
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -191,6 +270,35 @@ class RoleSelectionPage extends StatelessWidget {
   }
 }
 
+/// One step of the page-load reveal: fades and rises into place, later for
+/// a higher [order]. Stands still when the device asks for reduced motion.
+class _Reveal extends StatelessWidget {
+  const _Reveal({required this.order, required this.child});
+
+  final int order;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (QuizmoMotion.reduced(context)) return child;
+    const step = 70;
+    final total = QuizmoMotion.slow.inMilliseconds + order * step;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: total),
+      curve: Interval(order * step / total, 1, curve: QuizmoMotion.enter),
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, 16 * (1 - value)),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _RoleCard extends StatelessWidget {
   const _RoleCard({
     required this.icon,
@@ -199,6 +307,7 @@ class _RoleCard extends StatelessWidget {
     required this.actionLabel,
     required this.enabled,
     required this.onPressed,
+    this.primary = false,
   });
 
   final IconData icon;
@@ -208,40 +317,65 @@ class _RoleCard extends StatelessWidget {
   final bool enabled;
   final VoidCallback onPressed;
 
+  /// Whether this is the main path of the screen (filled action).
+  final bool primary;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(QuizmoSpace.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: Icon(icon, color: theme.colorScheme.onPrimaryContainer),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: primary
+                        ? scheme.tertiaryContainer
+                        : scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(QuizmoSpace.md),
+                    child: Icon(
+                      icon,
+                      color: primary
+                          ? scheme.onTertiaryContainer
+                          : scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: QuizmoSpace.lg),
+                Expanded(
+                  child: Text(title, style: theme.textTheme.headlineSmall),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: QuizmoSpace.md),
             Text(
               description,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
+                height: 1.45,
               ),
             ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: enabled ? onPressed : null,
-              child: Text(actionLabel),
-            ),
+            const SizedBox(height: QuizmoSpace.lg),
+            if (primary)
+              FilledButton(
+                onPressed: enabled ? onPressed : null,
+                child: Text(actionLabel),
+              )
+            else
+              FilledButton.tonal(
+                onPressed: enabled ? onPressed : null,
+                child: Text(actionLabel),
+              ),
           ],
         ),
       ),

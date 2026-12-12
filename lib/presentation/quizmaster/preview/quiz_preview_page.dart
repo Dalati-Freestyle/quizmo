@@ -13,6 +13,7 @@ import '../../../core/models/models.dart';
 import '../../../core/simulation/bot_decisions.dart';
 import '../../../core/simulation/preview_session.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../player/player_page.dart';
 import '../../player/player_session_cubit.dart';
@@ -185,12 +186,34 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
           builder: (context, constraints) => Column(
             children: [
               if (_busy) const LinearProgressIndicator(),
+              // What this screen is, quietly: it must not look like a live
+              // game, but it is not a warning either.
               Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  context.tr(
-                    'Isolated preview: unsaved draft, no room, no saved scores.',
-                  ),
+                padding: const EdgeInsets.fromLTRB(
+                  QuizmoSpace.lg,
+                  QuizmoSpace.xs,
+                  QuizmoSpace.lg,
+                  QuizmoSpace.sm,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.science_outlined,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                          'Isolated preview: unsaved draft, no room, no saved scores.',
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               ConstrainedBox(
@@ -199,10 +222,12 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
                 ),
                 child: SingleChildScrollView(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QuizmoSpace.lg,
+                    ),
                     child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: QuizmoSpace.sm,
+                      runSpacing: QuizmoSpace.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         SegmentedButton<int>(
@@ -225,6 +250,9 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
                               setState(() => _view = value.single),
                         ),
                         FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
                           onPressed: _busy ? null : _addParticipant,
                           icon: const Icon(Icons.person_add_alt),
                           label: Text(context.tr('Add test participant')),
@@ -246,6 +274,15 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
                           context.tr('Simulation: {0} ms', [
                             _session.clock.nowMicros ~/ 1000,
                           ]),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                         ),
                         SizedBox(
                           width: 140,
@@ -285,13 +322,37 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
                 ),
               ),
               if (_error != null)
-                Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: QuizmoSpace.lg,
+                    vertical: QuizmoSpace.sm,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               if (_view == 1)
                 Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: QuizmoSpace.lg,
+                    vertical: QuizmoSpace.sm,
+                  ),
                   child: DropdownButton<String>(
                     isExpanded: true,
                     value: _selectedPlayer,
@@ -311,6 +372,7 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
                     onChanged: _selectPlayer,
                   ),
                 ),
+              const SizedBox(height: QuizmoSpace.sm),
               const Divider(),
               Expanded(
                 child: switch (_view) {
@@ -397,9 +459,17 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
               children: [
                 for (final participant in _session.participants)
                   ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(
+                      participant.bot == null
+                          ? Icons.person_outline
+                          : Icons.smart_toy_outlined,
+                    ),
                     title: Text(
                       game.players[participant.player.id]?.name ??
                           participant.player.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
                       participant.bot == null

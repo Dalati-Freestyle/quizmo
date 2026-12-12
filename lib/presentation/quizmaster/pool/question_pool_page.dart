@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../core/data/question_pool_repository.dart';
 import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../editor/question_editor.dart';
 import '../editor/quiz_file_transfer.dart';
@@ -133,7 +134,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                           shortfall.available,
                         ]),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               Text(tr('Fragen werden nicht wiederholt.')),
             ],
           ),
@@ -256,7 +257,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
               child: Row(
                 children: [
                   Icon(template.icon),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: QuizmoSpace.md),
                   Text(context.tr(template.label)),
                 ],
               ),
@@ -365,6 +366,10 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                 child: Text(context.tr('Abbrechen')),
               ),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                ),
                 onPressed: () => Navigator.pop(dialogContext, true),
                 child: Text(context.tr('Löschen')),
               ),
@@ -453,6 +458,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final results = [
       for (final entry in _pool.search(_filter))
         if (!_onlyUnused || entry.timesUsed == 0) entry,
@@ -489,32 +495,51 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
           ],
         ],
       ),
+      // What can be done with the ticked questions stays attached to the
+      // list while it scrolls.
       bottomNavigationBar: widget.picking || _selected.isEmpty
           ? null
-          : SafeArea(
-              child: Material(
-                key: const ValueKey('pool-selection-bar'),
-                color: theme.colorScheme.secondaryContainer,
+          : Material(
+              key: const ValueKey('pool-selection-bar'),
+              color: scheme.surfaceContainerHigh,
+              shape: Border(top: BorderSide(color: scheme.outlineVariant)),
+              child: SafeArea(
+                top: false,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                    horizontal: QuizmoSpace.lg,
+                    vertical: QuizmoSpace.sm,
                   ),
                   child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
+                    spacing: QuizmoSpace.md,
+                    runSpacing: QuizmoSpace.xs,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(
-                        context.tr('{0} ausgewählt', [_selected.length]),
-                        style: theme.textTheme.titleSmall,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_box_outlined,
+                            size: 20,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: QuizmoSpace.sm),
+                          Text(
+                            context.tr('{0} ausgewählt', [_selected.length]),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                       FilledButton.icon(
                         key: const ValueKey('pool-complete'),
                         // The app theme stretches filled buttons; in this bar
                         // it sits next to the count.
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 40),
+                          minimumSize: const Size(0, 44),
                         ),
                         onPressed: _completeSelection,
                         icon: const Icon(Icons.edit_note),
@@ -531,6 +556,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                 ),
               ),
             ),
+      // The selection bar takes the place of "new question" while it shows.
       floatingActionButton: widget.picking
           ? FloatingActionButton.extended(
               key: const ValueKey('pool-take'),
@@ -538,6 +564,8 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
               icon: const Icon(Icons.playlist_add),
               label: Text(context.tr('{0} übernehmen', [_selected.length])),
             )
+          : _selected.isNotEmpty
+          ? null
           : FloatingActionButton.extended(
               key: const ValueKey('pool-new'),
               onPressed: _loading ? null : _create,
@@ -547,148 +575,305 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  context.tr(_error!),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
+          ? _PoolMessage(
+              icon: Icons.error_outline,
+              text: context.tr(_error!),
+              color: scheme.error,
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              children: [
-                TextField(
-                  key: const ValueKey('pool-search'),
-                  decoration: InputDecoration(
-                    labelText: context.tr('Suchen'),
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  onChanged: (text) =>
-                      setState(() => _filter = _filter.copyWith(text: text)),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                // One readable column, like the quiz library.
+                final side = ((constraints.maxWidth - _maxListWidth) / 2).clamp(
+                  QuizmoSpace.lg,
+                  double.infinity,
+                );
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(side, QuizmoSpace.lg, side, 96),
                   children: [
-                    for (final difficulty in PoolDifficulty.values)
-                      FilterChip(
-                        label: Text(context.tr(difficulty.labelKey)),
-                        selected: _filter.difficulties.contains(difficulty),
-                        onSelected: (on) => setState(
-                          () => _filter = _filter.copyWith(
-                            difficulties: on
-                                ? {..._filter.difficulties, difficulty}
-                                : ({..._filter.difficulties}
-                                    ..remove(difficulty)),
-                          ),
-                        ),
+                    TextField(
+                      key: const ValueKey('pool-search'),
+                      decoration: InputDecoration(
+                        labelText: context.tr('Suchen'),
+                        prefixIcon: const Icon(Icons.search),
                       ),
-                    for (final kind in kinds)
-                      FilterChip(
-                        label: Text(context.tr(kind)),
-                        selected: _filter.kinds.contains(kind),
-                        onSelected: (on) => setState(
-                          () => _filter = _filter.copyWith(
-                            kinds: on
-                                ? {..._filter.kinds, kind}
-                                : ({..._filter.kinds}..remove(kind)),
-                          ),
-                        ),
+                      onChanged: (text) => setState(
+                        () => _filter = _filter.copyWith(text: text),
                       ),
-                    // Find what still lacks metadata, to complete it.
-                    for (final gap in PoolGap.values)
-                      FilterChip(
-                        key: ValueKey('pool-gap-${gap.name}'),
-                        avatar: const Icon(Icons.help_outline, size: 16),
-                        label: Text(context.tr(gap.labelKey)),
-                        selected: _filter.missing.contains(gap),
-                        onSelected: (on) => setState(
-                          () => _filter = _filter.copyWith(
-                            missing: on
-                                ? {..._filter.missing, gap}
-                                : ({..._filter.missing}..remove(gap)),
-                          ),
-                        ),
-                      ),
-                    FilterChip(
-                      key: const ValueKey('pool-only-unused'),
-                      avatar: const Icon(Icons.fiber_new_outlined, size: 16),
-                      label: Text(context.tr('Nur unbenutzte')),
-                      selected: _onlyUnused,
-                      onSelected: (on) => setState(() => _onlyUnused = on),
                     ),
-                    for (final tag in _pool.tags)
-                      FilterChip(
-                        key: ValueKey('pool-tag-$tag'),
-                        avatar: const Icon(Icons.sell_outlined, size: 16),
-                        label: Text(tag),
-                        selected: _filter.tags.contains(tag),
-                        onSelected: (on) => setState(
-                          () => _filter = _filter.copyWith(
-                            tags: on
-                                ? {..._filter.tags, tag}
-                                : ({..._filter.tags}..remove(tag)),
+                    const SizedBox(height: QuizmoSpace.md),
+                    // Filters in groups of one kind each: difficulty, question
+                    // kind, what is missing or unused, tags.
+                    _FilterGroup(
+                      icon: Icons.signal_cellular_alt,
+                      label: context.tr("Schwierigkeit"),
+                      chips: [
+                        for (final difficulty in PoolDifficulty.values)
+                          _PoolChip(
+                            label: context.tr(difficulty.labelKey),
+                            selected: _filter.difficulties.contains(difficulty),
+                            onSelected: (on) => setState(
+                              () => _filter = _filter.copyWith(
+                                difficulties: on
+                                    ? {..._filter.difficulties, difficulty}
+                                    : ({..._filter.difficulties}
+                                        ..remove(difficulty)),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    _FilterGroup(
+                      icon: Icons.quiz_outlined,
+                      label: context.tr("Fragetyp"),
+                      chips: [
+                        for (final kind in kinds)
+                          _PoolChip(
+                            label: context.tr(kind),
+                            selected: _filter.kinds.contains(kind),
+                            onSelected: (on) => setState(
+                              () => _filter = _filter.copyWith(
+                                kinds: on
+                                    ? {..._filter.kinds, kind}
+                                    : ({..._filter.kinds}..remove(kind)),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    _FilterGroup(
+                      icon: Icons.rule,
+                      label: context.tr("Lücken"),
+                      chips: [
+                        // Find what still lacks metadata, to complete it.
+                        for (final gap in PoolGap.values)
+                          _PoolChip(
+                            key: ValueKey('pool-gap-${gap.name}'),
+                            avatar: Icons.help_outline,
+                            label: context.tr(gap.labelKey),
+                            selected: _filter.missing.contains(gap),
+                            onSelected: (on) => setState(
+                              () => _filter = _filter.copyWith(
+                                missing: on
+                                    ? {..._filter.missing, gap}
+                                    : ({..._filter.missing}..remove(gap)),
+                              ),
+                            ),
+                          ),
+                        _PoolChip(
+                          key: const ValueKey('pool-only-unused'),
+                          avatar: Icons.fiber_new_outlined,
+                          label: context.tr('Nur unbenutzte'),
+                          selected: _onlyUnused,
+                          onSelected: (on) => setState(() => _onlyUnused = on),
+                        ),
+                      ],
+                    ),
+                    if (_pool.tags.isNotEmpty)
+                      _FilterGroup(
+                        icon: Icons.sell_outlined,
+                        label: context.tr("Tags"),
+                        chips: [
+                          for (final tag in _pool.tags)
+                            _PoolChip(
+                              key: ValueKey('pool-tag-$tag'),
+                              label: tag,
+                              selected: _filter.tags.contains(tag),
+                              onSelected: (on) => setState(
+                                () => _filter = _filter.copyWith(
+                                  tags: on
+                                      ? {..._filter.tags, tag}
+                                      : ({..._filter.tags}..remove(tag)),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: QuizmoSpace.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.tr('{0} von {1} Fragen', [
+                              results.length,
+                              _pool.entries.length,
+                            ]),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
+                        if (results.isNotEmpty)
+                          TextButton(
+                            key: const ValueKey('pool-select-all'),
+                            onPressed: () => setState(
+                              () => _selected.addAll(results.map((e) => e.id)),
+                            ),
+                            child: Text(context.tr('Alle Treffer auswählen')),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: QuizmoSpace.xs),
+                    const Divider(),
+                    if (_pool.entries.isEmpty)
+                      _PoolMessage(
+                        icon: Icons.inventory_2_outlined,
+                        text: context.tr(
+                          'Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.',
+                        ),
+                      )
+                    else if (results.isEmpty)
+                      _PoolMessage(
+                        key: const ValueKey('pool-no-results'),
+                        icon: Icons.search_off,
+                        text: context.tr(
+                          'Keine Fragen passen zu Suche und Filtern.',
+                        ),
                       ),
+                    for (final entry in results) ...[
+                      _EntryTile(
+                        entry: entry,
+                        picking: widget.picking,
+                        selected: _selected.contains(entry.id),
+                        onSelected: (on) => setState(
+                          () => on
+                              ? _selected.add(entry.id)
+                              : _selected.remove(entry.id),
+                        ),
+                        onAction: (action) => _onAction(entry, action),
+                      ),
+                      const Divider(),
+                    ],
                   ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr('{0} von {1} Fragen', [
-                          results.length,
-                          _pool.entries.length,
-                        ]),
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    ),
-                    if (results.isNotEmpty)
-                      TextButton(
-                        key: const ValueKey('pool-select-all'),
-                        onPressed: () => setState(
-                          () => _selected.addAll(results.map((e) => e.id)),
-                        ),
-                        child: Text(context.tr('Alle Treffer auswählen')),
-                      ),
-                  ],
-                ),
-                if (_pool.entries.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      context.tr(
-                        'Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.',
-                      ),
-                    ),
-                  )
-                else if (results.isEmpty)
-                  Padding(
-                    key: const ValueKey('pool-no-results'),
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      context.tr('Keine Fragen passen zu Suche und Filtern.'),
-                    ),
-                  ),
-                for (final entry in results)
-                  _EntryTile(
-                    entry: entry,
-                    picking: widget.picking,
-                    selected: _selected.contains(entry.id),
-                    onSelected: (on) => setState(
-                      () => on
-                          ? _selected.add(entry.id)
-                          : _selected.remove(entry.id),
-                    ),
-                    onAction: (action) => _onAction(entry, action),
-                  ),
-              ],
+                );
+              },
             ),
+    );
+  }
+
+  /// Widest the list gets on a desktop.
+  static const double _maxListWidth = 960;
+}
+
+/// An empty or failed pool view: an icon and what it means.
+class _PoolMessage extends StatelessWidget {
+  const _PoolMessage({
+    required this.icon,
+    required this.text,
+    this.color,
+    super.key,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tone = color ?? theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        vertical: QuizmoSpace.xxl,
+        horizontal: QuizmoSpace.xl,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 40, color: color ?? theme.colorScheme.outline),
+          const SizedBox(height: QuizmoSpace.md),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(color: tone),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One group of filter chips, led by an icon that says what they filter.
+class _FilterGroup extends StatelessWidget {
+  const _FilterGroup({
+    required this.icon,
+    required this.label,
+    required this.chips,
+  });
+
+  final IconData icon;
+
+  /// What the chips of this group filter by (tooltip and screen reader).
+  final String label;
+  final List<Widget> chips;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // As tall as a chip's touch area, so it lines up with the first row.
+      SizedBox(
+        height: 48,
+        width: 32,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Tooltip(
+            message: label,
+            child: Icon(
+              icon,
+              size: 18,
+              semanticLabel: label,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ),
+        ),
+      ),
+      Expanded(
+        child: Wrap(spacing: QuizmoSpace.sm, children: chips),
+      ),
+    ],
+  );
+}
+
+/// A filter of the pool. Selected: filled, framed in the brand colour and
+/// ticked, so the state never rests on colour alone.
+class _PoolChip extends StatelessWidget {
+  const _PoolChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.avatar,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+  final IconData? avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilterChip(
+      avatar: avatar == null || selected
+          ? null
+          : Icon(avatar, size: 16, color: scheme.onSurfaceVariant),
+      label: Text(label),
+      selected: selected,
+      onSelected: onSelected,
+      selectedColor: scheme.primaryContainer,
+      checkmarkColor: scheme.onPrimaryContainer,
+      labelStyle: TextStyle(
+        color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+      ),
+      side: BorderSide(
+        color: selected ? scheme.primary : scheme.outlineVariant,
+      ),
     );
   }
 }
@@ -722,33 +907,76 @@ class _EntryTile extends StatelessWidget {
       if (entry.timesUsed > 0) context.tr('{0}× verwendet', [entry.timesUsed]),
       ?statsLine(context, entry.stats),
     ].join(' · ');
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final untitled = question.prompt.isEmpty;
     final title = Text(
-      question.prompt.isEmpty
+      untitled
           ? context.tr('Untitled question')
           : markdownToPlain(question.prompt),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        color: untitled ? scheme.onSurfaceVariant : scheme.onSurface,
+        fontStyle: untitled ? FontStyle.italic : null,
+      ),
     );
+    final details = Text(
+      subtitle,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: scheme.onSurfaceVariant,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final kindIcon = Icon(
+      kQuestionTemplates
+              .where(
+                (template) =>
+                    template.create('').runtimeType == question.runtimeType,
+              )
+              .firstOrNull
+              ?.icon ??
+          Icons.quiz_outlined,
+      size: 20,
+      color: scheme.primary,
+    );
+    // A ticked row is tinted as well; the tick itself carries the state.
+    final tint = scheme.primaryContainer.withValues(alpha: 0.35);
     if (picking) {
       return CheckboxListTile(
         key: ValueKey('pool-entry-${entry.id}'),
-        contentPadding: EdgeInsets.zero,
+        contentPadding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
+        controlAffinity: ListTileControlAffinity.leading,
         value: selected,
+        selected: selected,
+        selectedTileColor: tint,
         onChanged: (on) => onSelected(on ?? false),
+        secondary: kindIcon,
         title: title,
-        subtitle: Text(subtitle),
+        subtitle: details,
       );
     }
     return ListTile(
       key: ValueKey('pool-entry-${entry.id}'),
-      contentPadding: EdgeInsets.zero,
-      leading: Checkbox(
-        key: ValueKey('pool-select-${entry.id}'),
-        value: selected,
-        onChanged: (on) => onSelected(on ?? false),
+      contentPadding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
+      selected: selected,
+      selectedTileColor: tint,
+      horizontalTitleGap: QuizmoSpace.md,
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Checkbox(
+            key: ValueKey('pool-select-${entry.id}'),
+            value: selected,
+            onChanged: (on) => onSelected(on ?? false),
+          ),
+          const SizedBox(width: QuizmoSpace.xs),
+          kindIcon,
+        ],
       ),
       title: title,
-      subtitle: Text(subtitle),
+      subtitle: details,
       onTap: () => onAction('edit'),
       trailing: PopupMenuButton<String>(
         tooltip: context.tr('Frage verwalten'),
@@ -773,7 +1001,21 @@ class _EntryTile extends StatelessWidget {
             value: 'duplicate',
             child: Text(context.tr('Duplizieren')),
           ),
-          PopupMenuItem(value: 'delete', child: Text(context.tr('Löschen'))),
+          // Deleting stands apart from the rest.
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 20, color: scheme.error),
+                const SizedBox(width: QuizmoSpace.sm),
+                Text(
+                  context.tr('Löschen'),
+                  style: TextStyle(color: scheme.error),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -845,6 +1087,8 @@ class _MetaDialogState extends State<_MetaDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Room for the floating label of the first field.
+          const SizedBox(height: QuizmoSpace.sm),
           TextField(
             key: const ValueKey('pool-tags'),
             controller: _tags,
@@ -858,7 +1102,7 @@ class _MetaDialogState extends State<_MetaDialog> {
               helperMaxLines: 3,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           DropdownButtonFormField<PoolDifficulty?>(
             key: const ValueKey('pool-difficulty'),
             initialValue: _difficulty,
@@ -879,7 +1123,7 @@ class _MetaDialogState extends State<_MetaDialog> {
             ],
             onChanged: (value) => setState(() => _difficulty = value),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.md),
           CategoryField(
             key: const ValueKey('pool-category'),
             controller: _category,
@@ -962,11 +1206,14 @@ class _RandomQuizDialogState extends State<_RandomQuizDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Room for the floating label of the first field.
+            const SizedBox(height: QuizmoSpace.sm),
             TextField(
               key: const ValueKey('random-name'),
               controller: _name,
               decoration: InputDecoration(labelText: context.tr('Name')),
             ),
+            const SizedBox(height: QuizmoSpace.md),
             TextField(
               key: const ValueKey('random-count'),
               controller: _count,
@@ -984,18 +1231,21 @@ class _RandomQuizDialogState extends State<_RandomQuizDialog> {
               onChanged: (_) => setState(() {}),
             ),
             if (_perTag.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               Text(
                 context.tr('Themenverteilung (optional, Fragen pro Tag)'),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               for (final MapEntry(key: tag, value: controller)
                   in _perTag.entries)
-                TextField(
-                  key: ValueKey('random-tag-$tag'),
-                  controller: controller,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: tag),
+                Padding(
+                  padding: const EdgeInsets.only(top: QuizmoSpace.md),
+                  child: TextField(
+                    key: ValueKey('random-tag-$tag'),
+                    controller: controller,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: tag),
+                  ),
                 ),
             ],
             CheckboxListTile(

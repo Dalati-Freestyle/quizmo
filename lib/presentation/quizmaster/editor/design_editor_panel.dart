@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/quiz_design_theme.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/design_templates.dart';
 import 'media_upload.dart';
@@ -53,6 +54,16 @@ class DesignEditorPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = _design;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      height: 1.45,
+    );
+    // Every part of the design is a block: its label, then its controls.
+    // Blocks stand further apart than the lines inside one.
+    const block = SizedBox(height: QuizmoSpace.lg);
     return PanelCard(
       key: const ValueKey('design-panel'),
       title: context.tr('Erscheinungsbild (optional)'),
@@ -64,10 +75,11 @@ class DesignEditorPanel extends StatelessWidget {
             context.tr(
               'Logo, Farben und Schrift für TV und Spielergeräte. Ohne Angaben sieht alles aus wie gewohnt.',
             ),
+            style: quiet,
           ),
-          const SizedBox(height: 12),
+          block,
           _LogoRow(design: design, onChanged: onChanged),
-          const SizedBox(height: 12),
+          block,
           _ColorRow(
             key: const ValueKey('design-accent'),
             label: context.tr('Akzentfarbe'),
@@ -78,7 +90,7 @@ class DesignEditorPanel extends StatelessWidget {
                   : design.copyWith(accentColor: color),
             ),
           ),
-          const SizedBox(height: 12),
+          block,
           _ColorRow(
             key: const ValueKey('design-background'),
             label: context.tr('Hintergrundfarbe'),
@@ -89,11 +101,12 @@ class DesignEditorPanel extends StatelessWidget {
                   : design.copyWith(backgroundColor: color),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(context.tr('Schrift')),
-          const SizedBox(height: 4),
+          block,
+          Text(context.tr('Schrift'), style: theme.textTheme.labelLarge),
+          const SizedBox(height: QuizmoSpace.sm),
           Wrap(
-            spacing: 8,
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.xs,
             children: [
               for (final font in QuizFont.values)
                 ChoiceChip(
@@ -112,37 +125,62 @@ class DesignEditorPanel extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: QuizmoSpace.xs),
           Text(
             context.tr(
               'Systemschriften: Ein Gerät ohne diese Schrift zeigt die Standardschrift.',
             ),
-            style: Theme.of(context).textTheme.bodySmall,
+            style: quiet,
           ),
-          const SizedBox(height: 12),
+          block,
           _DesignPreview(design: design),
+          // A warning never blocks saving, but it must not be overlooked:
+          // its own ground, an icon and the words.
           for (final warning in design.warnings)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    color: Theme.of(context).colorScheme.error,
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.warningContainer,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.md),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 20,
+                        color: colors.onWarningContainer,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          _warningText(context, warning),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onWarningContainer,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(_warningText(context, warning))),
-                ],
+                ),
               ),
             ),
-          const SizedBox(height: 12),
+          block,
+          const Divider(),
+          const SizedBox(height: QuizmoSpace.md),
           _TemplateRow(
             design: design,
             store: store ?? DesignTemplateStore.instance,
             onApply: onChanged,
           ),
-          if (!design.isDefault)
+          if (!design.isDefault) ...[
+            const SizedBox(height: QuizmoSpace.xs),
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 key: const ValueKey('design-reset'),
                 onPressed: () => onChanged(QuizDesign.none),
@@ -150,6 +188,7 @@ class DesignEditorPanel extends StatelessWidget {
                 label: Text(context.tr('Normales Aussehen wiederherstellen')),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -206,38 +245,53 @@ class _LogoRowState extends State<_LogoRow> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final logo = widget.design.logo;
-    return Row(
+    // The label above, as in the other blocks: beside it the buttons have
+    // no room in the side column of the editor.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(context.tr('Logo')),
-        const SizedBox(width: 16),
-        if (logo != null) ...[
-          DesignLogo(design: widget.design, height: 48),
-          const SizedBox(width: 8),
-        ],
-        Flexible(
-          child: Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                key: const ValueKey('design-logo-pick'),
-                onPressed: loading ? null : _pick,
-                icon: const Icon(Icons.image_outlined),
-                label: Text(
-                  logo == null
-                      ? context.tr('Logo wählen')
-                      : context.tr('Logo ersetzen'),
+        Text(context.tr('Logo'), style: theme.textTheme.labelLarge),
+        const SizedBox(height: QuizmoSpace.sm),
+        Wrap(
+          spacing: QuizmoSpace.sm,
+          runSpacing: QuizmoSpace.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (logo != null)
+              // On a ground of its own, so a logo with a clear background
+              // shows where it ends.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.xs),
+                  child: DesignLogo(design: widget.design, height: 40),
                 ),
               ),
-              if (logo != null)
-                TextButton(
-                  key: const ValueKey('design-logo-remove'),
-                  onPressed: () =>
-                      widget.onChanged(widget.design.copyWith(clearLogo: true)),
-                  child: Text(context.tr('Logo entfernen')),
-                ),
-            ],
-          ),
+            OutlinedButton.icon(
+              key: const ValueKey('design-logo-pick'),
+              onPressed: loading ? null : _pick,
+              icon: const Icon(Icons.image_outlined),
+              label: Text(
+                logo == null
+                    ? context.tr('Logo wählen')
+                    : context.tr('Logo ersetzen'),
+              ),
+            ),
+            if (logo != null)
+              TextButton(
+                key: const ValueKey('design-logo-remove'),
+                onPressed: () =>
+                    widget.onChanged(widget.design.copyWith(clearLogo: true)),
+                child: Text(context.tr('Logo entfernen')),
+              ),
+          ],
         ),
       ],
     );
@@ -295,87 +349,126 @@ class _ColorRowState extends State<_ColorRow> {
     if (color != null) widget.onChanged(color);
   }
 
+  /// Diameter of a swatch and the gap between two.
+  static const double _swatch = 32;
+  static const double _gap = QuizmoSpace.sm;
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(child: Text(widget.label)),
-          SizedBox(
-            width: 160,
-            child: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                hintText: context.tr('Standard'),
-                errorText: error,
-                prefixIcon: widget.value == null
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: CircleAvatar(
-                          radius: 8,
-                          backgroundColor: Color(0xFF000000 | widget.value!),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The label on its own line: next to the field a long one
+        // ("Hintergrundfarbe") broke in the middle of the word.
+        Text(widget.label, style: theme.textTheme.labelLarge),
+        const SizedBox(height: QuizmoSpace.sm),
+        Row(
+          children: [
+            SizedBox(
+              width: 160,
+              child: TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  hintText: context.tr('Standard'),
+                  errorText: error,
+                  prefixIcon: widget.value == null
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(0xFF000000 | widget.value!),
+                              border: Border.all(color: scheme.outline),
+                            ),
+                            child: const SizedBox.square(dimension: 18),
+                          ),
+                        ),
+                ),
+                onChanged: _typed,
+              ),
+            ),
+            const Spacer(),
+            if (widget.value != null)
+              TextButton(
+                onPressed: () {
+                  controller.clear();
+                  setState(() => error = null);
+                  widget.onChanged(null);
+                },
+                child: Text(context.tr('Standard')),
+              ),
+          ],
+        ),
+        const SizedBox(height: QuizmoSpace.sm),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // All in one line where they fit, otherwise two even lines.
+            final count = kDesignSwatches.length;
+            double width(int perLine) =>
+                perLine * _swatch + (perLine - 1) * _gap;
+            final perLine = constraints.maxWidth >= width(count)
+                ? count
+                : (count / 2).ceil();
+            return Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width(perLine)),
+                child: Wrap(
+                  spacing: _gap,
+                  runSpacing: _gap,
+                  children: [
+                    for (final (color, name) in kDesignSwatches)
+                      Tooltip(
+                        message: context.tr(name),
+                        child: Semantics(
+                          button: true,
+                          selected: color == widget.value,
+                          label: context.tr(name),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              controller.text = colorToHex(color);
+                              setState(() => error = null);
+                              widget.onChanged(color);
+                            },
+                            // The chosen one has a strong ring and a check
+                            // mark, not only its colour.
+                            child: CircleAvatar(
+                              radius: _swatch / 2,
+                              backgroundColor: color == widget.value
+                                  ? scheme.onSurface
+                                  : scheme.outline,
+                              child: CircleAvatar(
+                                radius:
+                                    _swatch / 2 -
+                                    (color == widget.value ? 3 : 1),
+                                backgroundColor: Color(0xFF000000 | color),
+                                child: color == widget.value
+                                    ? Icon(
+                                        Icons.check,
+                                        size: 16,
+                                        color: prefersLightText(color)
+                                            ? Colors.white
+                                            : Colors.black,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-              ),
-              onChanged: _typed,
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 6),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final (color, name) in kDesignSwatches)
-            Tooltip(
-              message: context.tr(name),
-              child: Semantics(
-                button: true,
-                selected: color == widget.value,
-                label: context.tr(name),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () {
-                    controller.text = colorToHex(color);
-                    setState(() => error = null);
-                    widget.onChanged(color);
-                  },
-                  child: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: Colors.grey,
-                    child: CircleAvatar(
-                      radius: 13,
-                      backgroundColor: Color(0xFF000000 | color),
-                      child: color == widget.value
-                          ? Icon(
-                              Icons.check,
-                              size: 16,
-                              color: prefersLightText(color)
-                                  ? Colors.white
-                                  : Colors.black,
-                            )
-                          : null,
-                    ),
-                  ),
+                  ],
                 ),
               ),
-            ),
-          if (widget.value != null)
-            TextButton(
-              onPressed: () {
-                controller.clear();
-                setState(() => error = null);
-                widget.onChanged(null);
-              },
-              child: Text(context.tr('Standard')),
-            ),
-        ],
-      ),
-    ],
-  );
+            );
+          },
+        ),
+      ],
+    );
+  }
 }
 
 /// A small sample of the design: background, text, a button and the team
@@ -393,10 +486,10 @@ class _DesignPreview extends StatelessWidget {
         final theme = Theme.of(context);
         return Container(
           key: const ValueKey('design-preview'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(QuizmoSpace.lg),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(QuizmoRadius.lg),
             border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: Column(
@@ -405,7 +498,8 @@ class _DesignPreview extends StatelessWidget {
               Row(
                 children: [
                   DesignLogo(design: design, height: 32),
-                  if (design.logo != null) const SizedBox(width: 12),
+                  if (design.logo != null)
+                    const SizedBox(width: QuizmoSpace.md),
                   Expanded(
                     child: Text(
                       context.tr('Vorschau'),
@@ -414,20 +508,23 @@ class _DesignPreview extends StatelessWidget {
                       ),
                     ),
                   ),
-                  FilledButton(
-                    // The app theme stretches filled buttons to full width.
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                    ),
-                    onPressed: () {},
-                    child: Text(context.tr('Antwort senden')),
-                  ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.md),
+              // On its own line: the side column of the editor is narrow.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  // The app theme stretches filled buttons to full width.
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: () {},
+                  child: Text(context.tr('Antwort senden')),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: QuizmoSpace.xs,
+                runSpacing: QuizmoSpace.xs,
                 children: [
                   for (final color in TeamColor.values.take(8))
                     Chip(
@@ -496,8 +593,8 @@ class _TemplateRowState extends State<_TemplateRow> {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
+    spacing: QuizmoSpace.sm,
+    runSpacing: QuizmoSpace.sm,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       OutlinedButton.icon(
@@ -561,6 +658,8 @@ class _TemplateNameDialogState extends State<_TemplateNameDialog> {
       ),
       FilledButton(
         key: const ValueKey('design-template-save'),
+        // In a row with "Cancel": not stretched.
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
         onPressed: () => Navigator.of(context).pop(controller.text),
         child: Text(context.tr('Speichern')),
       ),

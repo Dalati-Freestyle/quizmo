@@ -4,12 +4,15 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/models.dart';
 import '../../core/protocol/messages.dart';
+import '../common/circus.dart';
+import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
@@ -63,74 +66,217 @@ class _MemePlayerViewState extends State<MemePlayerView> {
     builder: (context, library, _) {
       if (library != null) _report(library);
       final missing = library?.missing(meme.sets) ?? const <MemeSetRef>[];
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            memePhaseText(context, meme),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          if (meme.round > 0)
-            Text(context.tr('Runde {0} von {1}', [meme.round, meme.rounds])),
-          const SizedBox(height: 12),
-          if (missing.isNotEmpty)
-            _MissingSets(missing: missing)
-          else
-            switch (meme.phase) {
-              MemePhase.lobby => Text(
-                context.tr('Bereit! Warte, bis die Spielleitung startet.'),
-              ),
-              MemePhase.writing => _Writing(
-                key: ValueKey(
-                  'meme-writing-${meme.round}-${meme.assignments[widget.state.playerId]}',
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      final finished = meme.phase == MemePhase.finished;
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          // One readable column in the middle of a wide window.
+          final side = math.max(
+            QuizmoSpace.lg,
+            (constraints.maxWidth - _maxColumnWidth) / 2,
+          );
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              side,
+              QuizmoSpace.lg,
+              side,
+              QuizmoSpace.xl,
+            ),
+            children: [
+              if (meme.round > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: QuizmoSpace.xs),
+                  child: Text(
+                    context.tr('Runde {0} von {1}', [meme.round, meme.rounds]),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
-                state: widget.state,
+              Text(
+                memePhaseText(context, meme),
+                // The end of the party is one of the few big titles.
+                style: finished
+                    ? theme.textTheme.displaySmall?.copyWith(fontSize: 30)
+                    : theme.textTheme.titleLarge,
               ),
-              MemePhase.voting => _Voting(state: widget.state),
-              MemePhase.roundResult => MemeResultsList(
-                results: meme.results,
-                game: widget.state.game!,
-              ),
-              MemePhase.finished => _Finished(state: widget.state),
-            },
-        ],
+              const SizedBox(height: QuizmoSpace.lg),
+              if (missing.isNotEmpty)
+                _MissingSets(missing: missing)
+              else
+                switch (meme.phase) {
+                  MemePhase.lobby => _Notice(
+                    icon: Icons.check_circle,
+                    tone: _NoticeTone.success,
+                    text: context.tr(
+                      'Bereit! Warte, bis die Spielleitung startet.',
+                    ),
+                  ),
+                  MemePhase.writing => _Writing(
+                    key: ValueKey(
+                      'meme-writing-${meme.round}-${meme.assignments[widget.state.playerId]}',
+                    ),
+                    state: widget.state,
+                  ),
+                  MemePhase.voting => _Voting(state: widget.state),
+                  MemePhase.roundResult => MemeResultsList(
+                    results: meme.results,
+                    game: widget.state.game!,
+                    celebrate: true,
+                  ),
+                  MemePhase.finished => _Finished(state: widget.state),
+                },
+            ],
+          );
+        },
       );
     },
   );
+
+  /// Widest the column gets; a meme is a picture, so a little more than a
+  /// question without media.
+  static const double _maxColumnWidth = 640;
+}
+
+/// Where the meme stands on the page: in the middle, in its own format, and
+/// never so tall that the controls below a portrait template leave the
+/// screen.
+class _Stage extends StatelessWidget {
+  const _Stage({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxHeight: math.max(240, MediaQuery.sizeOf(context).height * 0.55),
+    ),
+    child: Center(heightFactor: 1, child: child),
+  );
+}
+
+enum _NoticeTone { success, stage, quiet }
+
+/// A line that tells the player where they stand: an icon and a sentence on
+/// a tinted card.
+class _Notice extends StatelessWidget {
+  const _Notice({
+    required this.icon,
+    required this.text,
+    required this.tone,
+    this.textKey,
+  });
+
+  final IconData icon;
+  final String text;
+  final _NoticeTone tone;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final (background, foreground, mark) = switch (tone) {
+      _NoticeTone.success => (
+        colors.successContainer,
+        colors.onSuccessContainer,
+        colors.success,
+      ),
+      _NoticeTone.stage => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      _NoticeTone.quiet => (
+        scheme.surfaceContainerHigh,
+        scheme.onSurface,
+        scheme.onSurfaceVariant,
+      ),
+    };
+    return Card(
+      color: background,
+      child: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: Row(
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 28, color: mark)),
+            const SizedBox(width: QuizmoSpace.md),
+            Expanded(
+              child: Text(
+                text,
+                key: textKey,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: foreground,
+                  height: 1.3,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _MissingSets extends StatelessWidget {
   const _MissingSets({required this.missing});
   final List<MemeSetRef> missing;
   @override
-  Widget build(BuildContext context) => Card(
-    key: const ValueKey('meme-missing-sets'),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            context.tr('Dir fehlen Meme-Sets'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Text(
-            context.tr(
-              'Die Bilder werden nicht übers Netz geschickt. Importiere die ZIP-Datei der Spielleitung, dann bist du bereit: {0}',
-              [missing.map((ref) => ref.name).join(', ')],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      key: const ValueKey('meme-missing-sets'),
+      // From the scheme: readable under any quiz design.
+      color: scheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.folder_off_outlined,
+                    color: QuizmoColors.of(context).warning,
+                  ),
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                Expanded(
+                  child: Text(
+                    context.tr('Dir fehlen Meme-Sets'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            key: const ValueKey('meme-player-import'),
-            onPressed: () => importMemeFiles(context, quizzes: const []),
-            icon: const Icon(Icons.file_open_outlined),
-            label: Text(context.tr('Meme-Sets importieren (ZIP)')),
-          ),
-        ],
+            const SizedBox(height: QuizmoSpace.sm),
+            Text(
+              context.tr(
+                'Die Bilder werden nicht übers Netz geschickt. Importiere die ZIP-Datei der Spielleitung, dann bist du bereit: {0}',
+                [missing.map((ref) => ref.name).join(', ')],
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.lg),
+            FilledButton.icon(
+              key: const ValueKey('meme-player-import'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              onPressed: () => importMemeFiles(context, quizzes: const []),
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(context.tr('Meme-Sets importieren (ZIP)')),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Writing extends StatefulWidget {
@@ -250,8 +396,13 @@ class _WritingState extends State<_Writing> {
     final playerId = widget.state.playerId;
     final template = this.template;
     if (playerId == null || template == null) {
-      return Text(context.tr('Du spielst diese Runde nicht mit.'));
+      return _Notice(
+        icon: Icons.event_seat_outlined,
+        tone: _NoticeTone.quiet,
+        text: context.tr('Du spielst diese Runde nicht mit.'),
+      );
     }
+    final colors = QuizmoColors.of(context);
     final handedIn = meme.entries[playerId]?.imageId == template.id;
     final rerollsLeft = meme.rerolls - (meme.rerollsUsed[playerId] ?? 0);
     final boxes = template.effectiveBoxes;
@@ -260,83 +411,91 @@ class _WritingState extends State<_Writing> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Deadline(meme: meme),
-        MemeView(
-          key: const ValueKey('meme-editor-preview'),
-          imageId: template.id,
-          boxes: boxes,
-          texts: entry.texts,
-          extras: [
-            for (final (box, controller) in extras)
-              MemeExtraText(box: box, text: controller.text),
-          ],
-          showHints: true,
-          overlay: handedIn
-              ? null
-              : (context, size) => Stack(
-                  children: [
-                    for (final (index, (box, _)) in extras.indexed)
-                      Positioned.fromRect(
-                        rect: Rect.fromLTRB(
-                          box.left * size.width,
-                          box.top * size.height,
-                          box.right * size.width,
-                          box.bottom * size.height,
-                        ),
-                        child: Listener(
-                          behavior: HitTestBehavior.opaque,
-                          onPointerDown: (event) => setState(() {
-                            selectedExtra = index;
-                            _dragStart = event.position;
-                            _dragOriginal = box;
-                          }),
-                          onPointerMove: (event) {
-                            final start = _dragStart;
-                            final original = _dragOriginal;
-                            if (start == null || original == null) return;
-                            _setExtra(
-                              index,
-                              original.movedBy(
-                                (event.position.dx - start.dx) / size.width,
-                                (event.position.dy - start.dy) / size.height,
-                              ),
-                            );
-                          },
-                          onPointerUp: (_) => _dragStart = _dragOriginal = null,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.primary,
-                                width: index == selectedExtra ? 2 : 1,
+        _Stage(
+          child: MemeFrame(
+            child: MemeView(
+              key: const ValueKey('meme-editor-preview'),
+              imageId: template.id,
+              boxes: boxes,
+              texts: entry.texts,
+              extras: [
+                for (final (box, controller) in extras)
+                  // An empty own text is not handed in.
+                  if (!handedIn || controller.text.trim().isNotEmpty)
+                    MemeExtraText(box: box, text: controller.text),
+              ],
+              // A meme that is handed in shows what the others will see.
+              showHints: !handedIn,
+              overlay: handedIn
+                  ? null
+                  : (context, size) => Stack(
+                      children: [
+                        for (final (index, (box, _)) in extras.indexed)
+                          Positioned.fromRect(
+                            rect: Rect.fromLTRB(
+                              box.left * size.width,
+                              box.top * size.height,
+                              box.right * size.width,
+                              box.bottom * size.height,
+                            ),
+                            child: Listener(
+                              behavior: HitTestBehavior.opaque,
+                              onPointerDown: (event) => setState(() {
+                                selectedExtra = index;
+                                _dragStart = event.position;
+                                _dragOriginal = box;
+                              }),
+                              onPointerMove: (event) {
+                                final start = _dragStart;
+                                final original = _dragOriginal;
+                                if (start == null || original == null) return;
+                                _setExtra(
+                                  index,
+                                  original.movedBy(
+                                    (event.position.dx - start.dx) / size.width,
+                                    (event.position.dy - start.dy) /
+                                        size.height,
+                                  ),
+                                );
+                              },
+                              onPointerUp: (_) =>
+                                  _dragStart = _dragOriginal = null,
+                              // Gold on a dark hairline: an edge that shows on
+                              // any picture; the selected box has the thick one.
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: colors.onMarquee),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(1),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: colors.marquee,
+                                        width: index == selectedExtra ? 3 : 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-        const SizedBox(height: 12),
-        if (handedIn)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      context.tr('Abgegeben. Warte auf die anderen.'),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
+          ),
+        ),
+        const SizedBox(height: QuizmoSpace.lg),
+        if (handedIn)
+          _Notice(
+            icon: Icons.check_circle,
+            tone: _NoticeTone.success,
+            text: context.tr('Abgegeben. Warte auf die anderen.'),
           )
         else ...[
           for (final (index, box) in boxes.indexed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
               child: TextField(
                 key: ValueKey('meme-text-$index'),
                 controller: texts[index],
@@ -367,8 +526,8 @@ class _WritingState extends State<_Writing> {
               },
             ),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.sm,
             children: [
               if (extras.length < meme.extraTexts)
                 OutlinedButton.icon(
@@ -387,16 +546,21 @@ class _WritingState extends State<_Writing> {
                 icon: const Icon(Icons.casino_outlined),
                 label: Text(context.tr('Neu ziehen ({0})', [rerollsLeft])),
               ),
-              FilledButton.icon(
-                key: const ValueKey('meme-submit'),
-                onPressed: () {
-                  _draft?.cancel();
-                  _send(done: true);
-                },
-                icon: const Icon(Icons.send),
-                label: Text(context.tr('Meme abgeben')),
-              ),
             ],
+          ),
+          const SizedBox(height: QuizmoSpace.lg),
+          // The one main action, as wide as the thumb reaches.
+          FilledButton.icon(
+            key: const ValueKey('meme-submit'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+            ),
+            onPressed: () {
+              _draft?.cancel();
+              _send(done: true);
+            },
+            icon: const Icon(Icons.send),
+            label: Text(context.tr('Meme abgeben')),
           ),
         ],
       ],
@@ -439,74 +603,96 @@ class _ExtraEditor extends StatelessWidget {
       );
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: controller,
-              onTap: onSelect,
-              maxLength: memeTextMaxLength,
-              decoration: InputDecoration(
-                labelText: context.tr('Eigener Text {0}', [index + 1]),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shape = switch (theme.cardTheme.shape) {
+      final RoundedRectangleBorder shape => shape,
+      _ => RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+      child: Card(
+        // From the scheme: readable under any quiz design.
+        color: scheme.surfaceContainerLow,
+        // The box that is selected on the picture has the thick edge here
+        // as well.
+        shape: selected
+            ? shape.copyWith(side: BorderSide(color: scheme.primary, width: 2))
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.all(QuizmoSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: controller,
+                onTap: onSelect,
+                maxLength: memeTextMaxLength,
+                decoration: InputDecoration(
+                  labelText: context.tr('Eigener Text {0}', [index + 1]),
+                ),
               ),
-            ),
-            MemeFontChips(
-              selected: box.font,
-              onSelected: (font) => onChanged(box.copyWith(font: font)),
-            ),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                FilterChip(
-                  label: Text(context.tr('Weißer Hintergrund')),
-                  selected: box.whiteBackground,
-                  onSelected: (value) => onChanged(
-                    box.copyWith(
-                      whiteBackground: value,
-                      style: value
-                          ? MemeTextStyle.plainDark
-                          : MemeTextStyle.outline,
+              MemeFontChips(
+                selected: box.font,
+                onSelected: (font) => onChanged(box.copyWith(font: font)),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Wrap(
+                spacing: QuizmoSpace.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilterChip(
+                    label: Text(context.tr('Weißer Hintergrund')),
+                    selected: box.whiteBackground,
+                    onSelected: (value) => onChanged(
+                      box.copyWith(
+                        whiteBackground: value,
+                        style: value
+                            ? MemeTextStyle.plainDark
+                            : MemeTextStyle.outline,
+                      ),
                     ),
                   ),
-                ),
-                for (final (icon, dx, dy, label) in [
-                  (Icons.arrow_back, -0.03, 0.0, 'Nach links'),
-                  (Icons.arrow_upward, 0.0, -0.03, 'Nach oben'),
-                  (Icons.arrow_downward, 0.0, 0.03, 'Nach unten'),
-                  (Icons.arrow_forward, 0.03, 0.0, 'Nach rechts'),
-                ])
+                  for (final (icon, dx, dy, label) in [
+                    (Icons.arrow_back, -0.03, 0.0, 'Nach links'),
+                    (Icons.arrow_upward, 0.0, -0.03, 'Nach oben'),
+                    (Icons.arrow_downward, 0.0, 0.03, 'Nach unten'),
+                    (Icons.arrow_forward, 0.03, 0.0, 'Nach rechts'),
+                  ])
+                    IconButton(
+                      tooltip: context.tr(label),
+                      icon: Icon(icon),
+                      onPressed: () => onChanged(box.movedBy(dx, dy)),
+                    ),
                   IconButton(
-                    tooltip: context.tr(label),
-                    icon: Icon(icon),
-                    onPressed: () => onChanged(box.movedBy(dx, dy)),
+                    tooltip: context.tr('Kleiner'),
+                    icon: const Icon(Icons.zoom_out),
+                    onPressed: () => onChanged(resized(0.85)),
                   ),
-                IconButton(
-                  tooltip: context.tr('Kleiner'),
-                  icon: const Icon(Icons.zoom_out),
-                  onPressed: () => onChanged(resized(0.85)),
-                ),
-                IconButton(
-                  tooltip: context.tr('Größer'),
-                  icon: const Icon(Icons.zoom_in),
-                  onPressed: () => onChanged(resized(1.15)),
-                ),
-                IconButton(
-                  tooltip: context.tr('Eigenen Text löschen'),
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: onRemove,
-                ),
-              ],
-            ),
-          ],
+                  IconButton(
+                    tooltip: context.tr('Größer'),
+                    icon: const Icon(Icons.zoom_in),
+                    onPressed: () => onChanged(resized(1.15)),
+                  ),
+                  IconButton(
+                    tooltip: context.tr('Eigenen Text löschen'),
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: onRemove,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// The clock of the phase: a fuse that burns down and the seconds next to
+/// it. Nothing without a time limit.
 class _Deadline extends StatelessWidget {
   const _Deadline({required this.meme});
   final MemeState meme;
@@ -515,15 +701,71 @@ class _Deadline extends StatelessWidget {
     final deadline = meme.deadlineMicros;
     if (deadline == null) return const SizedBox.shrink();
     final cubit = context.read<PlayerSessionCubit>();
-    return StreamBuilder<int>(
-      stream: Stream.periodic(const Duration(milliseconds: 500), (i) => i),
-      builder: (context, _) {
-        final seconds = ((deadline - cubit.hostNowMicros()) / 1000000).ceil();
+    final total = memePhaseSeconds(meme);
+    return MemeSecondsLeft(
+      deadlineMicros: deadline,
+      now: cubit.hostNowMicros,
+      builder: (context, seconds) {
+        final scheme = Theme.of(context).colorScheme;
+        // Calm while there is time, the red accent for the last seconds.
+        final urgent = seconds <= 5;
+        final (background, foreground, border) = urgent
+            ? (scheme.tertiary, scheme.onTertiary, scheme.tertiary)
+            : (
+                scheme.surfaceContainerHigh,
+                scheme.onSurface,
+                scheme.outlineVariant,
+              );
         return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            context.tr('Noch {0} s', [seconds < 0 ? 0 : seconds]),
-            style: Theme.of(context).textTheme.titleMedium,
+          padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+          child: Row(
+            children: [
+              Expanded(
+                child: total > 0
+                    ? FuseBar(
+                        remaining: seconds / total,
+                        urgent: urgent,
+                        height: 8,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(width: QuizmoSpace.md),
+              AnimatedContainer(
+                duration: QuizmoMotion.of(context, QuizmoMotion.base),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QuizmoSpace.md,
+                  vertical: QuizmoSpace.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                  border: Border.all(color: border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        urgent ? Icons.timer : Icons.timer_outlined,
+                        size: 18,
+                        color: foreground,
+                      ),
+                    ),
+                    const SizedBox(width: QuizmoSpace.xs),
+                    Text(
+                      context.tr('Noch {0} s', [seconds]),
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -541,6 +783,9 @@ class _Voting extends StatelessWidget {
     final entry = meme.currentEntry;
     final playerId = state.playerId;
     if (entry == null || playerId == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
     final slot = '${meme.votingIndex}';
     final mine = meme.votes[slot]?[playerId];
     final buddy = meme.buddies[playerId];
@@ -554,75 +799,155 @@ class _Voting extends StatelessWidget {
             buddy: giveBuddy ?? buddyHere,
           ),
         );
+    final picture = MemeFrame(
+      child: MemeView.entry(entry, meme.templates[entry.imageId]),
+    );
+    // Three tiles of the same size: the icon above its word, so no label
+    // breaks on a narrow phone.
+    final tile = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(72)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.xs,
+          vertical: QuizmoSpace.sm,
+        ),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+    void buddyPressed() => rate(
+      buddyHere ? (mine ?? MemeVote.like) : MemeVote.like,
+      giveBuddy: !buddyHere,
+    );
+    final buddyLabel = Text(
+      buddyHere
+          ? context.tr('Dein Meme Buddy (zählt doppelt)')
+          : buddyElsewhere
+          ? context.tr('Meme Buddy schon vergeben')
+          : context.tr('Zum Meme Buddy machen'),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Deadline(meme: meme),
-        MemeView.entry(entry, meme.templates[entry.imageId]),
-        const SizedBox(height: 12),
-        if (meme.ownMemeOnStage)
-          Text(
-            context.tr('Das ist dein Meme. Du bewertest es nicht.'),
-            key: const ValueKey('meme-own'),
-          )
-        else ...[
+        if (meme.ownMemeOnStage) ...[
+          // The own meme on stage: the show sign lights up for a moment.
+          _Stage(
+            child: MarqueeFrame(
+              chaseFor: const Duration(milliseconds: 2600),
+              chaseKey: meme.votingIndex,
+              child: picture,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          _Notice(
+            icon: Icons.theater_comedy,
+            tone: _NoticeTone.stage,
+            text: context.tr('Das ist dein Meme. Du bewertest es nicht.'),
+            textKey: const ValueKey('meme-own'),
+          ),
+        ] else ...[
+          _Stage(child: picture),
+          const SizedBox(height: QuizmoSpace.lg),
           Row(
             children: [
-              for (final (vote, icon, label) in [
+              for (final (index, (vote, icon, label)) in [
                 (MemeVote.like, Icons.thumb_up_alt_outlined, 'Like'),
                 (MemeVote.neutral, Icons.sentiment_neutral, 'Neutral'),
                 (MemeVote.dislike, Icons.thumb_down_alt_outlined, 'Dislike'),
-              ])
+              ].indexed) ...[
+                if (index > 0) const SizedBox(width: QuizmoSpace.sm),
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Semantics(
+                  child: Semantics(
+                    selected: mine == vote,
+                    child: _VoteTile(
+                      key: ValueKey('meme-vote-${vote.name}'),
                       selected: mine == vote,
-                      child:
-                          (mine == vote
-                          ? FilledButton.icon
-                          : OutlinedButton.icon)(
-                            key: ValueKey('meme-vote-${vote.name}'),
-                            onPressed: () => rate(vote),
-                            icon: Icon(mine == vote ? Icons.check : icon),
-                            label: Text(context.tr(label)),
-                          ),
+                      style: tile,
+                      onPressed: () => rate(vote),
+                      icon: mine == vote ? Icons.check : icon,
+                      label: context.tr(label),
                     ),
                   ),
                 ),
+              ],
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.md),
           Semantics(
             selected: buddyHere,
-            child: OutlinedButton.icon(
-              key: const ValueKey('meme-buddy'),
-              onPressed: buddyElsewhere
-                  ? null
-                  : () => rate(
-                      buddyHere ? (mine ?? MemeVote.like) : MemeVote.like,
-                      giveBuddy: !buddyHere,
+            child: buddyHere
+                // The one Meme Buddy of the round is lit.
+                ? FilledButton.icon(
+                    key: const ValueKey('meme-buddy'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      backgroundColor: colors.marquee,
+                      foregroundColor: colors.onMarquee,
                     ),
-              icon: Icon(buddyHere ? Icons.star : Icons.star_border),
-              label: Text(
-                buddyHere
-                    ? context.tr('Dein Meme Buddy (zählt doppelt)')
-                    : buddyElsewhere
-                    ? context.tr('Meme Buddy schon vergeben')
-                    : context.tr('Zum Meme Buddy machen'),
-              ),
-            ),
+                    onPressed: buddyPressed,
+                    icon: const Icon(Icons.star),
+                    label: buddyLabel,
+                  )
+                : OutlinedButton.icon(
+                    key: const ValueKey('meme-buddy'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: buddyElsewhere ? null : buddyPressed,
+                    icon: const Icon(Icons.star_border),
+                    label: buddyLabel,
+                  ),
           ),
           if (buddy == null)
-            Text(
-              context.tr(
-                'Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.',
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: Text(
+                context.tr(
+                  'Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-              style: Theme.of(context).textTheme.bodySmall,
             ),
         ],
       ],
     );
+  }
+}
+
+/// One rating: filled once it is the player's choice, outlined otherwise.
+class _VoteTile extends StatelessWidget {
+  const _VoteTile({
+    required this.selected,
+    required this.style,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    super.key,
+  });
+
+  final bool selected;
+  final ButtonStyle style;
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 24),
+        const SizedBox(height: QuizmoSpace.xs),
+        Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
+      ],
+    );
+    return selected
+        ? FilledButton(style: style, onPressed: onPressed, child: child)
+        : OutlinedButton(style: style, onPressed: onPressed, child: child);
   }
 }
 
@@ -635,16 +960,16 @@ class _Finished extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ScoreboardView(game: game),
-        const SizedBox(height: 16),
+        ScoreboardView(game: game, highlightPlayerId: state.playerId),
+        const SizedBox(height: QuizmoSpace.xl),
         for (final (index, round) in game.meme!.history.indexed) ...[
           Text(
             context.tr('Runde {0}', [index + 1]),
-            style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.sm),
           MemeResultsList(results: round, game: game),
-          const SizedBox(height: 16),
+          const SizedBox(height: QuizmoSpace.xl),
         ],
       ],
     );

@@ -185,12 +185,16 @@ class _MarkdownFieldState extends State<MarkdownField> {
               IconButton(
                 tooltip: context.tr(tooltip),
                 visualDensity: VisualDensity.compact,
+                iconSize: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 onPressed: _preview ? null : action,
                 icon: Icon(icon),
               ),
             IconButton(
               tooltip: context.tr('Formatierung'),
               visualDensity: VisualDensity.compact,
+              iconSize: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               onPressed: _help,
               icon: const Icon(Icons.help_outline),
             ),

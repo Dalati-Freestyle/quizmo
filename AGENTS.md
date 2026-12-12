@@ -382,6 +382,29 @@ the release pipeline does this automatically.
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 
 
+### Design system ("circus at night")
+* One source of truth: `presentation/common/quizmo_theme.dart` (`buildQuizmoTheme`, `QuizmoSpace`, `QuizmoRadius`,
+  `QuizmoMotion`, `QuizmoColors`, `QuizmoFonts`, `QuizmoBackdrop`, `MarqueeLights`). Views take colours from
+  `colorScheme` and `QuizmoColors`, never hex values or `Colors.*` (content such as team colours, QR codes, map and
+  pin marks excepted), and distances from the tokens. Marquee gold is `primary` in the dark theme and
+  `QuizmoColors.marquee` wherever a fill must be gold in both themes; big-top red (`tertiary`) is the rare accent
+  (leader, urgent clock, player at the buzzer); errors are rose. The poster face (`textTheme.display*`) is only for
+  the few biggest titles, never for prompts.
+* Painted building blocks in `presentation/common/circus.dart` (`TicketCard`, `AwningBand`, `Spotlight`,
+  `MarqueeFrame`, `FuseBar`): TV, the player's big moments and entry screens; dashboard, editor and settings stay calm.
+* Nothing animates without end (tests use `pumpAndSettle`, the TV runs unattended) and everything respects
+  `QuizmoMotion.reduced`. Decoration is hidden from screen readers; colour is never the only signal.
+* Fonts are bundled (`assets/fonts/ui/`, Latin subset, OFL) so LAN guests get them from the host.
+* To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
+  `flutter test --update-goldens`; do not commit the pictures.
+
+### TV sounds
+* `GameState.tvSounds` (host setting, default on, `SetTvSoundsEvent`, switch "TV-Töne" in `SocialHostControls`, not
+  part of the quiz). `tvSting(before, after)` and `TvStingCues` (`core/models/tv_sounds.dart`, pure Dart) decide from
+  redacted guest snapshots only; the first snapshot after a (re)connect is a baseline and stays silent. Only a real
+  `TvPage` plays (`TvSounds` in `spectator/tv_sounds.dart`, volume from `MediaVolume`), never the still preview;
+  playback failures are swallowed because the sounds only add to what the screen shows.
+
 ## 6. Required Feature Delivery
 * Run the relevant tests and static analysis. Do NOT automatically build APKs, Windows executables, or web bundles, install apps, or deploy to a device at the end of an agent session. Only perform local builds/deployments when explicitly requested.
 * Check the current Git branch before changing the app version in `pubspec.yaml`. On `main` and `develop`, new features normally receive a **minor** bump (`1.2.3+7` -> `1.3.0+8`) using `powershell -NoProfile -File tool/bump_version.ps1`. On these two branches, use `-Part patch` for bug-fix-only deliveries and `-Part major` for breaking app changes or an explicit user request.

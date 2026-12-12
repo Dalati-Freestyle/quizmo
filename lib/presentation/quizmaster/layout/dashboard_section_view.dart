@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/palette_color_picker.dart';
+import '../../common/quizmo_theme.dart';
 import '../../../core/models/team_color.dart';
 import 'dashboard_layout.dart';
 import 'dashboard_layout_store.dart';
@@ -78,50 +79,73 @@ class _DashboardSectionViewState extends State<DashboardSectionView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final color = kDashboardPalette[widget.settings.colorIndex];
     final section = widget.settings.section;
     final title = context.tr(section.titleKey);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border(left: BorderSide(color: color, width: 6)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Material(
-            color: Color.alphaBlend(
-              color.withValues(alpha: 0.18),
-              theme.colorScheme.surface,
-            ),
-            borderRadius: BorderRadius.circular(10),
-            child: InkWell(
-              key: ValueKey('dashboard-section-${section.name}'),
-              borderRadius: BorderRadius.circular(10),
-              onTap: () {
-                setState(() => _expanded = !_expanded);
-                widget.onExpandedChanged?.call(_expanded);
-              },
+    final radius = BorderRadius.circular(QuizmoRadius.md);
+    // Expanded: a quiet heading above its panel. Collapsed: a closed, outlined
+    // bar, so a folded section never looks like an empty one. The section
+    // colour is only the thin mark in front of the title.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: _expanded ? Colors.transparent : scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: _expanded
+                ? BorderSide.none
+                : BorderSide(color: scheme.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('dashboard-section-${section.name}'),
+            borderRadius: radius,
+            onTap: () {
+              setState(() => _expanded = !_expanded);
+              widget.onExpandedChanged?.call(_expanded);
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+                padding: EdgeInsets.symmetric(
+                  horizontal: _expanded ? QuizmoSpace.xs : QuizmoSpace.md,
+                  vertical: QuizmoSpace.sm,
                 ),
                 child: Row(
                   children: [
-                    Icon(dashboardSectionIcon(section), size: 18, color: color),
-                    const SizedBox(width: 8),
+                    Container(
+                      width: 4,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                      ),
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Icon(
+                      dashboardSectionIcon(section),
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
                     Expanded(
                       child: Text(
                         title,
-                        style: theme.textTheme.labelLarge?.copyWith(
+                        style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
+                          color: _expanded
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
                     Icon(
                       _expanded ? Icons.expand_less : Icons.expand_more,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
                       semanticLabel: context.tr(
                         _expanded ? '{0} minimieren' : '{0} aufklappen',
                         [title],
@@ -132,13 +156,13 @@ class _DashboardSectionViewState extends State<DashboardSectionView> {
               ),
             ),
           ),
-          if (_expanded)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: InSectionFrame(child: widget.child),
-            ),
-        ],
-      ),
+        ),
+        if (_expanded)
+          Padding(
+            padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+            child: InSectionFrame(child: widget.child),
+          ),
+      ],
     );
   }
 }
@@ -311,12 +335,22 @@ class _DashboardSectionGridState extends State<DashboardSectionGrid> {
         children: [
           for (final item in widget.leading)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                QuizmoSpace.lg,
+                QuizmoSpace.md,
+                QuizmoSpace.lg,
+                0,
+              ),
               child: item,
             ),
           if (toolbar || _isEditing)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                QuizmoSpace.lg,
+                QuizmoSpace.sm,
+                QuizmoSpace.lg,
+                0,
+              ),
               child: Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -385,37 +419,42 @@ class _EditableTile extends StatelessWidget {
     final color = kDashboardPalette[settings.colorIndex];
     final section = settings.section;
     final title = context.tr(section.titleKey);
+    final scheme = theme.colorScheme;
     return Opacity(
       opacity: settings.isVisible ? 1 : 0.45,
       child: Material(
-        color: Color.alphaBlend(
-          color.withValues(alpha: highlighted ? 0.35 : 0.18),
-          theme.colorScheme.surface,
-        ),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border(left: BorderSide(color: color, width: 6)),
+        color: highlighted
+            ? scheme.secondaryContainer
+            : scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
+          side: BorderSide(
+            color: highlighted ? scheme.primary : scheme.outlineVariant,
+            width: highlighted ? 2 : 1,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(QuizmoSpace.xs),
           child: Row(
             children: [
               Draggable<DashboardSection>(
                 key: ValueKey('edit-handle-${section.name}'),
                 data: section,
                 feedback: Material(
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(12),
+                  color: scheme.surfaceContainerHighest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                    side: BorderSide(color: scheme.primary, width: 2),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(QuizmoSpace.md),
                     child: Text(title, style: theme.textTheme.labelLarge),
                   ),
                 ),
                 child: MouseRegion(
                   cursor: SystemMouseCursors.grab,
                   child: Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(QuizmoSpace.md),
                     child: Icon(
                       Icons.drag_indicator,
                       semanticLabel: context.tr('{0} verschieben', [title]),
@@ -443,8 +482,12 @@ class _EditableTile extends StatelessWidget {
                 icon: CircleAvatar(radius: 10, backgroundColor: color),
                 onPressed: onColor,
               ),
-              Icon(dashboardSectionIcon(section), size: 18, color: color),
-              const SizedBox(width: 8),
+              Icon(
+                dashboardSectionIcon(section),
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

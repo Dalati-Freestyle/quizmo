@@ -124,6 +124,7 @@ final class GameState extends Equatable {
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.chatEnabled = true,
     this.chatOnTv = false,
+    this.tvSounds = true,
     this.mutedPlayerIds = const {},
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
@@ -226,6 +227,7 @@ final class GameState extends Equatable {
     ),
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
+    tvSounds: json.readBool('tvSounds', orElse: true),
     mutedPlayerIds: json['mutedPlayerIds'] == null
         ? const {}
         : json.readStringList('mutedPlayerIds').toSet(),
@@ -369,6 +371,10 @@ final class GameState extends Equatable {
 
   /// Whether the TV shows the latest chat messages; host setting.
   final bool chatOnTv;
+
+  /// Whether the TV plays its short sounds (question start, countdown,
+  /// reveal, first buzz, winner); host setting, public in guest snapshots.
+  final bool tvSounds;
 
   /// Players the host muted in the chat (host only).
   final Set<String> mutedPlayerIds;
@@ -960,6 +966,7 @@ final class GameState extends Equatable {
     ReactionPolicy? reactionPolicy,
     bool? chatEnabled,
     bool? chatOnTv,
+    bool? tvSounds,
     Set<String>? mutedPlayerIds,
     bool? allowTeamRename,
     bool? allowTeamCreation,
@@ -971,6 +978,7 @@ final class GameState extends Equatable {
     reactionPolicy: reactionPolicy ?? this.reactionPolicy,
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
+    tvSounds: tvSounds ?? this.tvSounds,
     mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
     allowTeamRename: allowTeamRename ?? this.allowTeamRename,
     allowTeamCreation: allowTeamCreation ?? this.allowTeamCreation,
@@ -1053,6 +1061,7 @@ final class GameState extends Equatable {
       'reactionPolicy': reactionPolicy.name,
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
+    if (!tvSounds) 'tvSounds': false,
     if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
     if (!allowTeamRename) 'allowTeamRename': false,
     if (!allowTeamCreation) 'allowTeamCreation': false,
@@ -1100,6 +1109,7 @@ final class GameState extends Equatable {
     reactionPolicy,
     chatEnabled,
     chatOnTv,
+    tvSounds,
     mutedPlayerIds,
     allowTeamRename,
     allowTeamCreation,

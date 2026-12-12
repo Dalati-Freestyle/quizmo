@@ -22,83 +22,154 @@ import '../l10n/app_localizations.dart';
 import '../common/media_playback.dart';
 import '../common/quiz_markdown.dart';
 import '../common/location_map.dart';
+import '../common/quizmo_theme.dart';
 
 /// The kinds of round information, each with its own look.
+///
+/// The cards differ by icon and title in their own colour, never by a loud
+/// fill or a bar at the edge: during a show the host must tell note, solution
+/// and answers apart at a glance without four colours competing with the
+/// question.
 enum RoundInfoKind {
-  note(Icons.sticky_note_2_outlined, Color(0xFFF2A900)),
-  solution(Icons.verified_outlined, Color(0xFF2E9D57)),
-  answers(Icons.forum_outlined, Color(0xFF2F6FDB)),
-  hints(Icons.lightbulb_outline, Color(0xFF8E44AD));
+  note(Icons.sticky_note_2_outlined),
+  solution(Icons.verified_outlined),
+  answers(Icons.forum_outlined),
+  hints(Icons.lightbulb_outline);
 
-  const RoundInfoKind(this.icon, this.accent);
+  const RoundInfoKind(this.icon);
 
   final IconData icon;
-  final Color accent;
+
+  /// Accent of this kind in the theme of [context].
+  Color accentOf(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return switch (this) {
+      RoundInfoKind.note => scheme.onSurfaceVariant,
+      RoundInfoKind.solution => QuizmoColors.of(context).success,
+      RoundInfoKind.answers => scheme.primary,
+      RoundInfoKind.hints => scheme.secondary,
+    };
+  }
 }
 
-/// A tinted card with a coloured header line.
+/// A quiet card with an icon and a title in the colour of its kind.
 class RoundInfoCard extends StatelessWidget {
   const RoundInfoCard({
     required this.kind,
     required this.title,
     required this.child,
     this.subtitle,
+    this.subtitleIcon,
+    this.subtitleColor,
     this.trailing,
+    this.progress,
     super.key,
   });
 
   final RoundInfoKind kind;
   final String title;
   final String? subtitle;
+
+  /// Icon in front of [subtitle], for a status that must not depend on
+  /// colour alone (e.g. the lock of a solution that is still secret).
+  final IconData? subtitleIcon;
+
+  /// Colour of [subtitle] and its icon; muted when `null`.
+  final Color? subtitleColor;
   final Widget? trailing;
+
+  /// Share (0–1) shown as a thin bar below the header; hidden when `null`.
+  final double? progress;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = kind.accent;
+    final scheme = theme.colorScheme;
+    final accent = kind.accentOf(context);
+    final statusColor = subtitleColor ?? scheme.onSurfaceVariant;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: QuizmoSpace.xs),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: accent, width: 5)),
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Icon(kind.icon, size: 18, color: accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: accent,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              ?trailing,
-            ],
-          ),
-          if (subtitle case final text?)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                text,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.outline,
-                ),
-              ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: QuizmoSpace.md,
+              vertical: QuizmoSpace.sm,
             ),
-          const SizedBox(height: 8),
-          DefaultTextStyle.merge(
-            style: theme.textTheme.bodyMedium,
-            child: child,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(kind.icon, size: 18, color: accent),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    ?trailing,
+                  ],
+                ),
+                if (progress case final value?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                    child: ExcludeSemantics(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                        child: LinearProgressIndicator(
+                          value: value.clamp(0, 1).toDouble(),
+                          minHeight: 4,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (subtitle case final text?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (subtitleIcon case final icon?) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(icon, size: 14, color: statusColor),
+                          ),
+                          const SizedBox(width: QuizmoSpace.xs),
+                        ],
+                        Expanded(
+                          child: Text(
+                            text,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: statusColor,
+                              fontWeight: subtitleColor == null
+                                  ? FontWeight.w400
+                                  : FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: QuizmoSpace.sm),
+                DefaultTextStyle.merge(
+                  style: theme.textTheme.bodyMedium,
+                  child: child,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -118,6 +189,7 @@ class HostNoteCard extends StatelessWidget {
     kind: RoundInfoKind.note,
     title: context.tr('Admin-Notiz'),
     subtitle: context.tr('Nur für dich sichtbar'),
+    subtitleIcon: Icons.visibility_off_outlined,
     // Links in notes are for the host and open on a click.
     child: QuizMarkdown(note, openLinks: true, selectable: true),
   );
@@ -156,9 +228,9 @@ class HintsCard extends StatelessWidget {
         children: [
           for (final (index, hint) in question.hints.indexed)
             Opacity(
-              opacity: index < shown ? 1 : 0.6,
+              opacity: index < shown ? 1 : 0.7,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -167,6 +239,7 @@ class HintsCard extends StatelessWidget {
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                       size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
                       semanticLabel: index < shown
                           ? context.tr('Gezeigt')
                           : context.tr('Noch verdeckt'),
@@ -178,7 +251,12 @@ class HintsCard extends StatelessWidget {
                         children: [
                           Text(
                             hintTitle(context, game, index),
-                            style: theme.textTheme.labelMedium,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                           if (!isBlankMarkdown(hint.text))
                             QuizMarkdown(hint.text),
@@ -209,9 +287,12 @@ class HintsCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
+              // Tonal on purpose: the round's next step is the only filled
+              // button of the live round.
               if (next != null)
-                FilledButton.icon(
+                FilledButton.tonalIcon(
                   key: const ValueKey('show-hint'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: game.mayChangeHints && onShow != null
                       ? () => onShow!(
                           ShowHintEvent(
@@ -226,7 +307,7 @@ class HintsCard extends StatelessWidget {
                   ),
                 ),
               if (shown > 0)
-                OutlinedButton.icon(
+                TextButton.icon(
                   key: const ValueKey('take-back-hint'),
                   onPressed: game.mayTakeBackHint && onTakeBack != null
                       ? () => onTakeBack!(
@@ -270,20 +351,23 @@ class SolutionCard extends StatelessWidget {
           : context.tr(
               'Noch geheim: Spieler sehen sie erst bei der Auflösung.',
             ),
+      // Lock and warning colour while only the host may know it.
+      subtitleIcon: revealed ? Icons.visibility_outlined : Icons.lock_outline,
+      subtitleColor: revealed ? null : QuizmoColors.of(context).warning,
       child: game.round.snowflake != null
           ? Text(context.tr('Keine Lösung: Die seltenste Antwort gewinnt.'))
           : label.trim().isEmpty
           ? Text(
               context.tr('Keine Lösung hinterlegt.'),
-              style: TextStyle(color: theme.colorScheme.outline),
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SelectableText(
                   label,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 // The host sees the place and every guess right away.
@@ -337,7 +421,7 @@ class AnswersCard extends StatelessWidget {
     final round = game.round;
     final question = round.question;
     final theme = Theme.of(context);
-    final muted = TextStyle(color: theme.colorScheme.outline);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
 
     Widget body;
     String? subtitle;
@@ -375,16 +459,30 @@ class AnswersCard extends StatelessWidget {
       kind: RoundInfoKind.answers,
       title: context.tr('Antworten der Spieler'),
       subtitle: subtitle,
+      // How many answers are in: the number the host looks for while the
+      // clock runs, so it is large and has a bar.
+      progress: question == null || question is BuzzerQuestion
+          ? null
+          : switch (game.answerProgress) {
+              (:final answered, :final expected, teams: _) =>
+                expected == 0 ? 0 : answered / expected,
+            },
       trailing: question == null || question is BuzzerQuestion
           ? null
-          : Text(switch (game.answerProgress) {
-              (:final answered, :final expected, teams: true) => context.tr(
-                '{0} / {1} Teams',
-                [answered, expected],
+          : Text(
+              switch (game.answerProgress) {
+                (:final answered, :final expected, teams: true) => context.tr(
+                  '{0} / {1} Teams',
+                  [answered, expected],
+                ),
+                (:final answered, :final expected, teams: false) =>
+                  '$answered / $expected',
+              },
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-              (:final answered, :final expected, teams: false) =>
-                '$answered / $expected',
-            }, style: theme.textTheme.labelLarge),
+            ),
       child: round.replacedAnswers.isEmpty || question == null
           ? body
           : Column(
@@ -400,8 +498,12 @@ class AnswersCard extends StatelessWidget {
   Widget _waiting(BuildContext context) => Row(
     children: [
       // Static on purpose: an endless spinner would keep the frame busy.
-      const Icon(Icons.hourglass_empty, size: 18),
-      const SizedBox(width: 10),
+      Icon(
+        Icons.hourglass_empty,
+        size: 18,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      const SizedBox(width: QuizmoSpace.sm),
       Expanded(
         child: Text(
           game.round.status.acceptsInput
@@ -481,14 +583,17 @@ class _WrittenAnswers extends StatelessWidget {
         for (final answer in ordered)
           Padding(
             key: ValueKey('host-answer-${answer.playerId}'),
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xs),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (revealed)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6, top: 1),
-                    child: _verdictIcon(round.accuracyFor(answer)),
+                    padding: const EdgeInsetsDirectional.only(
+                      end: QuizmoSpace.sm,
+                      top: 1,
+                    ),
+                    child: _verdictIcon(context, round.accuracyFor(answer)),
                   ),
                 Expanded(
                   child: Text.rich(
@@ -519,12 +624,17 @@ class _WrittenAnswers extends StatelessWidget {
   }
 }
 
-Widget _verdictIcon(double? accuracy) => switch (accuracy) {
-  null => const Icon(Icons.help_outline, size: 18),
-  1 => const Icon(Icons.check_circle, size: 18, color: Color(0xFF2E9D57)),
-  0 => const Icon(Icons.cancel, size: 18, color: Color(0xFFD64545)),
-  _ => const Icon(Icons.timelapse, size: 18, color: Color(0xFFF2A900)),
-};
+Widget _verdictIcon(BuildContext context, double? accuracy) {
+  final scheme = Theme.of(context).colorScheme;
+  final colors = QuizmoColors.of(context);
+  // Three different shapes: the verdict never depends on colour alone.
+  return switch (accuracy) {
+    null => Icon(Icons.help_outline, size: 18, color: scheme.onSurfaceVariant),
+    1 => Icon(Icons.check_circle, size: 18, color: colors.success),
+    0 => Icon(Icons.cancel, size: 18, color: scheme.error),
+    _ => Icon(Icons.timelapse, size: 18, color: colors.warning),
+  };
+}
 
 class _ChoiceTally extends StatelessWidget {
   const _ChoiceTally({required this.question, required this.game});
@@ -547,7 +657,7 @@ class _ChoiceTally extends StatelessWidget {
     }
     final total = round.answers.length;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
       child: Column(
         children: [
           for (final option in question.options)
@@ -558,22 +668,31 @@ class _ChoiceTally extends StatelessWidget {
                   Expanded(
                     child: Text(
                       option.label,
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodyMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: QuizmoSpace.sm),
                   SizedBox(
-                    width: 80,
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : (tally[option.id] ?? 0) / total,
-                      minHeight: 6,
-                      color: RoundInfoKind.answers.accent,
+                    width: 96,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: total == 0 ? 0 : (tally[option.id] ?? 0) / total,
+                        minHeight: 8,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${tally[option.id]}',
-                    style: theme.textTheme.labelSmall,
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                      '${tally[option.id]}',
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -598,8 +717,8 @@ class _BuzzerAnswers extends StatelessWidget {
     if (round.buzzerQueue.isEmpty) {
       return Row(
         children: [
-          const Icon(Icons.bolt, size: 18),
-          const SizedBox(width: 8),
+          Icon(Icons.bolt, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: QuizmoSpace.sm),
           Expanded(
             child: Text(context.tr("Buzzer armed — nobody pressed yet.")),
           ),
@@ -610,66 +729,100 @@ class _BuzzerAnswers extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Who has the floor: the one thing to read while judging.
         if (active != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
             child: Text(
               context.tr('{0} antwortet jetzt mündlich.', [
                 _nameOf(game, active),
               ]),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
         Text(
           context.tr("Latency adjusted ranking"),
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.outline,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: QuizmoSpace.xs),
         for (final (index, press) in round.buzzerQueue.indexed)
           Container(
             margin: const EdgeInsets.symmetric(vertical: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: round.activePlayerId == press.playerId
-                  ? RoundInfoKind.answers.accent.withValues(alpha: 0.22)
-                  : theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.4,
-                    ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: QuizmoSpace.md,
+              vertical: QuizmoSpace.sm,
             ),
-            child: Row(
-              children: [
-                Text('${index + 1}.', style: theme.textTheme.labelMedium),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _nameOf(game, press.playerId),
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      decoration:
-                          round.lockedOutPlayerIds.contains(press.playerId)
-                          ? TextDecoration.lineThrough
-                          : null,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+              // The buzzer is the amber moment of the show.
+              color: round.activePlayerId == press.playerId
+                  ? theme.colorScheme.tertiaryContainer
+                  : theme.colorScheme.surfaceContainerHigh,
+            ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(
+                color: round.activePlayerId == press.playerId
+                    ? theme.colorScheme.onTertiaryContainer
+                    : theme.colorScheme.onSurface,
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      '${index + 1}.',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: round.activePlayerId == press.playerId
+                            ? theme.colorScheme.onTertiaryContainer
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  index == 0
-                      ? context.tr('schnellster')
-                      : '+${formatMicrosAsMillis(round.gapToFastest(press).inMicroseconds)}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: index == 0
-                        ? const Color(0xFF2E9D57)
-                        : theme.colorScheme.outline,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  if (round.activePlayerId == press.playerId) ...[
+                    Icon(
+                      Icons.record_voice_over,
+                      size: 16,
+                      color: theme.colorScheme.onTertiaryContainer,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                  ],
+                  Expanded(
+                    child: Text(
+                      _nameOf(game, press.playerId),
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: round.activePlayerId == press.playerId
+                            ? theme.colorScheme.onTertiaryContainer
+                            : null,
+                        decoration:
+                            round.lockedOutPlayerIds.contains(press.playerId)
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  Text(
+                    index == 0
+                        ? context.tr('schnellster')
+                        : '+${formatMicrosAsMillis(round.gapToFastest(press).inMicroseconds)}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: round.activePlayerId == press.playerId
+                          ? theme.colorScheme.onTertiaryContainer
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: index == 0
+                          ? FontWeight.w700
+                          : FontWeight.w400,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],

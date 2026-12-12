@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../../core/models/models.dart';
 import 'new_question_views.dart';
 import '../../common/quiz_markdown.dart';
+import '../../common/quizmo_theme.dart';
 
 /// Shows the prompt and the selectable options.
 ///
@@ -56,13 +57,32 @@ class MultipleChoiceQuestionView extends StatefulWidget {
       _MultipleChoiceQuestionViewState();
 }
 
-class _MultipleChoiceQuestionViewState
-    extends State<MultipleChoiceQuestionView> {
+class _MultipleChoiceQuestionViewState extends State<MultipleChoiceQuestionView>
+    with SingleTickerProviderStateMixin {
   final Set<String> draft = {};
   bool submitted = false;
+
+  /// The beat between the reveal and the right option lighting up. Only a
+  /// reveal seen on this page gets one, and none with reduced motion.
+  late final AnimationController _drumroll = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  )..addStatusListener((_) => setState(() {}));
+
+  @override
+  void dispose() {
+    _drumroll.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(covariant MultipleChoiceQuestionView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.status != RoundStatus.revealed &&
+        widget.status == RoundStatus.revealed &&
+        !QuizmoMotion.reduced(context)) {
+      _drumroll.forward(from: 0);
+    }
     if (oldWidget.selectedOptionId != null && widget.selectedOptionId == null) {
       submitted = false;
     }
@@ -100,14 +120,38 @@ class _MultipleChoiceQuestionViewState
         counts.length == selected.length &&
         counts.containsAll(selected);
 
+    // The card below the options already says when the host has the answer.
+    final statusLine = switch (status) {
+      RoundStatus.revealed when !_drumroll.isAnimating =>
+        isPermutation(selected.toList(), question.solutionOptionIds)
+            ? context.tr("Richtig!")
+            : context.tr("Not this time."),
+      _ when selectedOptionId != null || submitted =>
+        widget.submissionAccepted
+            ? null
+            : context.tr('Sending. Waiting for host confirmation...'),
+      _ =>
+        question.allowMultipleAnswers
+            ? context.tr("Wähle alle richtigen Antworten und logge sie ein.")
+            : context.tr(
+                team == null
+                    ? 'Ein Druck loggt deine Antwort verbindlich ein.'
+                    : 'Ein Druck sendet die Antwort für dein Team.',
+              ),
+    };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The question leads; the options follow right below it.
+        QuizMarkdown(question.prompt, style: promptStyle(context, question)),
+        const SizedBox(height: QuizmoSpace.lg),
         for (final option in question.options) ...[
           _OptionTile(
             option: option,
             isSelected: selected.contains(option.id),
-            isCorrect: !question.hasSolution
+            // The right option lights up after the drumroll of the reveal.
+            isCorrect: !question.hasSolution || _drumroll.isAnimating
                 ? null
                 : question.isCorrect(option.id),
             enabled: !isLocked,
@@ -138,10 +182,13 @@ class _MultipleChoiceQuestionViewState
               }
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: QuizmoSpace.md),
         ],
         if (question.allowMultipleAnswers)
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+            ),
             onPressed:
                 !isLocked &&
                     draft.isNotEmpty &&
@@ -166,36 +213,17 @@ class _MultipleChoiceQuestionViewState
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        QuizMarkdown(question.prompt, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Text(
-          switch (status) {
-            RoundStatus.revealed =>
-              isPermutation(selected.toList(), question.solutionOptionIds)
-                  ? 'Correct!'
-                  : context.tr("Not this time."),
-            _ when selectedOptionId != null || submitted => context.tr(
-              widget.submissionAccepted
-                  ? 'The host accepted your submission.'
-                  : 'Sending. Waiting for host confirmation...',
+        // Below the options: a changing line must not move them.
+        if (statusLine != null)
+          Padding(
+            padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+            child: Text(
+              statusLine,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-            _ =>
-              question.allowMultipleAnswers
-                  ? context.tr(
-                      "Wähle alle richtigen Antworten und logge sie ein.",
-                    )
-                  : context.tr(
-                      team == null
-                          ? 'Ein Druck loggt deine Antwort verbindlich ein.'
-                          : 'Ein Druck sendet die Antwort für dein Team.',
-                    ),
-          },
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
           ),
-        ),
       ],
     );
   }
@@ -224,16 +252,46 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (background, border) = switch ((isCorrect, isSelected)) {
-      (true, _) => (scheme.tertiaryContainer, scheme.tertiary),
-      (false, true) => (scheme.errorContainer, scheme.error),
-      (_, true) => (scheme.primaryContainer, scheme.primary),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    // Every state has its own fill, outline and icon: right is green with
+    // a check, the own wrong pick red with a cross, the own pick indigo
+    // with a filled mark (and a lock once it cannot be changed any more).
+    final (background, border, foreground, IconData icon) = switch ((
+      isCorrect,
+      isSelected,
+    )) {
+      (true, _) => (
+        colors.successContainer,
+        colors.success,
+        colors.onSuccessContainer,
+        Icons.check_circle,
+      ),
+      (false, true) => (
+        scheme.errorContainer,
+        scheme.error,
+        scheme.onErrorContainer,
+        Icons.cancel,
+      ),
+      (_, true) => (
+        scheme.primaryContainer,
+        scheme.primary,
+        scheme.onPrimaryContainer,
+        Icons.radio_button_checked,
+      ),
       _ => (
-        scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        scheme.surfaceContainer,
         scheme.outlineVariant,
+        scheme.onSurface,
+        Icons.radio_button_unchecked,
       ),
     };
+    final marked = isCorrect == true || isSelected;
+    // Options that are out of the race step back, so the marked ones lead.
+    final faded = !enabled && !marked;
+    final lockedIn = !enabled && isSelected && isCorrect == null;
+    final shape = BorderRadius.circular(QuizmoRadius.md);
 
     return Semantics(
       selected: isSelected,
@@ -243,43 +301,69 @@ class _OptionTile extends StatelessWidget {
         (false, true) => context.tr('Falsch'),
         _ => null,
       },
-      child: Material(
-        color: background,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: enabled ? onTap : null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: border, width: isSelected ? 2 : 1),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    option.label,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+      child: AnimatedOpacity(
+        opacity: faded ? 0.62 : 1,
+        duration: QuizmoMotion.of(context, QuizmoMotion.base),
+        child: Material(
+          color: background,
+          borderRadius: shape,
+          child: InkWell(
+            borderRadius: shape,
+            onTap: enabled ? onTap : null,
+            child: AnimatedContainer(
+              duration: QuizmoMotion.of(context, QuizmoMotion.fast),
+              constraints: const BoxConstraints(minHeight: 64),
+              padding: const EdgeInsets.symmetric(
+                horizontal: QuizmoSpace.lg,
+                vertical: QuizmoSpace.md,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: shape,
+                border: Border.all(color: border, width: marked ? 2 : 1),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 24,
+                    color: switch ((isCorrect, isSelected)) {
+                      (true, _) => colors.success,
+                      (false, true) => scheme.error,
+                      (_, true) => scheme.primary,
+                      _ => scheme.outline,
+                    },
+                  ),
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(
+                    child: Text(
+                      option.label,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 18,
+                        height: 1.25,
+                        fontWeight: marked ? FontWeight.w700 : FontWeight.w600,
+                        color: foreground,
+                      ),
                     ),
                   ),
-                ),
-                if (note case final note?) ...[
-                  const SizedBox(width: 12),
-                  const Icon(Icons.groups, size: 20),
-                  const SizedBox(width: 4),
-                  Flexible(child: Text(note)),
+                  if (note case final note?) ...[
+                    const SizedBox(width: QuizmoSpace.md),
+                    Icon(Icons.groups, size: 20, color: foreground),
+                    const SizedBox(width: QuizmoSpace.xs),
+                    Flexible(
+                      child: Text(
+                        note,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (lockedIn) ...[
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Icon(Icons.lock, size: 18, color: foreground),
+                  ],
                 ],
-                if (isCorrect == true || isSelected) const SizedBox(width: 12),
-                if (isCorrect == true)
-                  const Icon(Icons.check_circle, size: 20)
-                else if (isSelected && isCorrect == false)
-                  const Icon(Icons.cancel, size: 20)
-                else if (isSelected)
-                  const Icon(Icons.radio_button_checked, size: 20),
-              ],
+              ),
             ),
           ),
         ),

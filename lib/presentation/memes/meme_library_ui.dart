@@ -11,6 +11,7 @@ import '../../core/data/meme_import.dart';
 import '../../core/engine/meme_duplicates.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
@@ -18,6 +19,12 @@ import 'meme_library_access.dart';
 
 /// Saves quizzes that follow their sets or come with an archive.
 typedef SaveQuizzes = Future<void> Function(List<Quiz> quizzes);
+
+/// The theme stretches filled buttons to the full width; next to other
+/// buttons (cards, dialogs, app bars) they keep their own.
+final ButtonStyle _inRow = FilledButton.styleFrom(
+  minimumSize: const Size(0, 44),
+);
 
 void _snack(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
@@ -43,6 +50,8 @@ class MemeSetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final images = library.imagesOf(set);
     final untagged = images.where((image) => !image.isTagged).length;
     final users = [
@@ -51,11 +60,93 @@ class MemeSetCard extends StatelessWidget {
             when sets.any((ref) => ref.id == set.id))
           quiz.name,
     ];
-    return PanelCard(
-      key: ValueKey('meme-set-${set.id}'),
-      title: set.name,
-      icon: Icons.collections_outlined,
-      trailing: PopupMenuButton<String>(
+    void open() => openMemeSet(context, set.id, quizzes, saveQuizzes);
+
+    // The anatomy of the quiz cards around it: the name first, what it is
+    // as quiet details, one marked action and the rest as icons.
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    Widget detail(IconData icon, String text, {Color? color}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color ?? scheme.outline),
+        const SizedBox(width: QuizmoSpace.xs),
+        Flexible(
+          child: Text(text, style: quiet, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          set.name,
+          style: theme.textTheme.titleLarge,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: QuizmoSpace.sm),
+        Wrap(
+          spacing: QuizmoSpace.lg,
+          runSpacing: QuizmoSpace.xs,
+          children: [
+            detail(
+              Icons.collections_outlined,
+              context.tr('{0} Vorlagen', [images.length]),
+            ),
+            if (untagged > 0)
+              detail(
+                Icons.label_off_outlined,
+                context.tr('{0} ohne Textfelder', [untagged]),
+                color: QuizmoColors.of(context).warning,
+              ),
+          ],
+        ),
+        if (users.isNotEmpty) ...[
+          const SizedBox(height: QuizmoSpace.md),
+          Text(
+            context.tr('Verwendet in: {0}', [users.join(', ')]),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+        ],
+        if (images.isNotEmpty) ...[
+          const SizedBox(height: QuizmoSpace.md),
+          SizedBox(
+            height: _stripHeight,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: images.length < 8 ? images.length : 8,
+              separatorBuilder: (_, _) => const SizedBox(width: QuizmoSpace.xs),
+              itemBuilder: (_, index) =>
+                  _Thumb(image: images[index], height: _stripHeight),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final primary = FilledButton.tonalIcon(
+      style: _inRow,
+      onPressed: open,
+      icon: const Icon(Icons.photo_library_outlined),
+      label: Text(context.tr('Öffnen')),
+    );
+    final secondary = <Widget>[
+      IconButton(
+        tooltip: context.tr('Als ZIP exportieren'),
+        onPressed: () => exportMemeSets(context, [set]),
+        icon: const Icon(Icons.file_download_outlined),
+      ),
+      PopupMenuButton<String>(
         tooltip: context.tr('Aktionen für {0}', [set.name]),
         onSelected: (action) async {
           switch (action) {
@@ -90,47 +181,75 @@ class MemeSetCard extends StatelessWidget {
             value: 'check',
             child: Text(context.tr('Nach Duplikaten durchsuchen')),
           ),
-          PopupMenuItem(value: 'trash', child: Text(context.tr('Löschen'))),
+          // Deleting stands apart from the everyday entries.
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 'trash',
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 20, color: scheme.error),
+                const SizedBox(width: QuizmoSpace.sm),
+                Text(
+                  context.tr('Löschen'),
+                  style: TextStyle(color: scheme.error),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    ];
+
+    return Card(
+      key: ValueKey('meme-set-${set.id}'),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => openMemeSet(context, set.id, quizzes, saveQuizzes),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(context.tr('{0} Vorlagen', [images.length])),
-            if (untagged > 0)
-              Row(
-                children: [
-                  const Icon(Icons.label_off_outlined, size: 16),
-                  const SizedBox(width: 4),
-                  Text(context.tr('{0} ohne Textfelder', [untagged])),
-                ],
-              ),
-            if (users.isNotEmpty)
-              Text(
-                context.tr('Verwendet in: {0}', [users.join(', ')]),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 56,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final image in images.take(8))
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _Thumb(image: image, height: 56),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            QuizmoSpace.xl,
+            QuizmoSpace.lg,
+            QuizmoSpace.md,
+            QuizmoSpace.lg,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => constraints.maxWidth < 560
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: QuizmoSpace.md),
+                        child: text,
+                      ),
+                      const SizedBox(height: QuizmoSpace.lg),
+                      Row(
+                        children: [
+                          Expanded(child: primary),
+                          const SizedBox(width: QuizmoSpace.xs),
+                          ...secondary,
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: text),
+                      const SizedBox(width: QuizmoSpace.xl),
+                      primary,
+                      const SizedBox(width: QuizmoSpace.xs),
+                      ...secondary,
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
+
+  /// Height of the strip of template pictures.
+  static const double _stripHeight = 56;
 
   Future<void> _rename(BuildContext context) async {
     final name = await _askName(
@@ -149,15 +268,19 @@ class MemeSetCard extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.tr('„{0}“ löschen?', [set.name])),
-        content: Text(
-          users.isEmpty
-              ? context.tr(
-                  'Das Set kommt in den Papierkorb der Meme-Sets und lässt sich wiederherstellen.',
-                )
-              : context.tr(
-                  'Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.',
-                  [users.join(', ')],
-                ),
+        // A column to read, not a line as wide as the window.
+        content: SizedBox(
+          width: 420,
+          child: Text(
+            users.isEmpty
+                ? context.tr(
+                    'Das Set kommt in den Papierkorb der Meme-Sets und lässt sich wiederherstellen.',
+                  )
+                : context.tr(
+                    'Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.',
+                    [users.join(', ')],
+                  ),
+          ),
         ),
         actions: [
           TextButton(
@@ -165,6 +288,14 @@ class MemeSetCard extends StatelessWidget {
             child: Text(context.tr('Cancel')),
           ),
           FilledButton(
+            style: _inRow.copyWith(
+              backgroundColor: WidgetStatePropertyAll(
+                Theme.of(context).colorScheme.error,
+              ),
+              foregroundColor: WidgetStatePropertyAll(
+                Theme.of(context).colorScheme.onError,
+              ),
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(context.tr('Löschen')),
           ),
@@ -189,14 +320,17 @@ class _Thumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final bytes = image.asset.bytes;
     if (bytes == null) return SizedBox(width: height, height: height);
-    return SizedBox(
-      height: height,
-      width: height * (image.asset.aspectRatio ?? 1),
-      child: Image.memory(
-        bytes,
-        fit: BoxFit.cover,
-        semanticLabel: image.name,
-        cacheHeight: (height * 2).round(),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+      child: SizedBox(
+        height: height,
+        width: height * (image.asset.aspectRatio ?? 1),
+        child: Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          semanticLabel: image.name,
+          cacheHeight: (height * 2).round(),
+        ),
       ),
     );
   }
@@ -249,6 +383,7 @@ class _NameDialogState extends State<_NameDialog> {
       ),
       FilledButton(
         key: const ValueKey('meme-name-ok'),
+        style: _inRow,
         onPressed: () => Navigator.of(context).pop(controller.text),
         child: Text(context.tr('OK')),
       ),
@@ -514,93 +649,102 @@ class _MemeImportDialogState extends State<_MemeImportDialog> {
   final boxes = <String, MemeBoxChoice>{};
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(context.tr('Meme-Sets importieren')),
-    content: SizedBox(
-      width: 640,
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          if (widget.archive.quiz case final quiz?)
-            ListTile(
-              leading: const Icon(Icons.mood),
-              title: Text(context.tr('Meme-Party „{0}“', [quiz.name])),
-              subtitle: Text(
-                context.tr(
-                  'Wird in die Bibliothek übernommen; ein vorhandenes Quiz mit derselben ID bekommt eine neue Version.',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final first = widget.archive.quiz == null ? 0 : -1;
+    return AlertDialog(
+      title: Text(context.tr('Meme-Sets importieren')),
+      content: SizedBox(
+        width: 640,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            if (widget.archive.quiz case final quiz?)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.mood),
+                title: Text(context.tr('Meme-Party „{0}“', [quiz.name])),
+                subtitle: Text(
+                  context.tr(
+                    'Wird in die Bibliothek übernommen; ein vorhandenes Quiz mit derselben ID bekommt eine neue Version.',
+                  ),
                 ),
               ),
-            ),
-          for (final plan in widget.plans) ...[
-            const Divider(),
-            _PlanTile(
-              plan: plan,
-              mode: modes[plan.incoming.set.id]!,
-              onMode: (mode) =>
-                  setState(() => modes[plan.incoming.set.id] = mode),
-            ),
-            if (plan.boxConflicts.isNotEmpty &&
-                modes[plan.incoming.set.id] != MemeSetImportMode.skip) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr(
-                          '{0} Bilder haben hier andere Textfelder. Welche gelten?',
-                          [plan.boxConflicts.length],
-                        ),
+            for (final (index, plan) in widget.plans.indexed) ...[
+              if (index > first) const Divider(height: QuizmoSpace.xl),
+              _PlanTile(
+                plan: plan,
+                mode: modes[plan.incoming.set.id]!,
+                onMode: (mode) =>
+                    setState(() => modes[plan.incoming.set.id] = mode),
+              ),
+              if (plan.boxConflicts.isNotEmpty &&
+                  modes[plan.incoming.set.id] != MemeSetImportMode.skip) ...[
+                const SizedBox(height: QuizmoSpace.lg),
+                Text(
+                  context.tr(
+                    '{0} Bilder haben hier andere Textfelder. Welche gelten?',
+                    [plan.boxConflicts.length],
+                  ),
+                  style: theme.textTheme.titleSmall,
+                ),
+                // Under the question, not beside it: on a phone there is no
+                // room for the text and two buttons in one line.
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(
+                    spacing: QuizmoSpace.xs,
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(() {
+                          for (final c in plan.boxConflicts) {
+                            boxes[c.imageId] = MemeBoxChoice.local;
+                          }
+                        }),
+                        child: Text(context.tr('Alle lokalen')),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        for (final c in plan.boxConflicts) {
-                          boxes[c.imageId] = MemeBoxChoice.local;
-                        }
-                      }),
-                      child: Text(context.tr('Alle lokalen')),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        for (final c in plan.boxConflicts) {
-                          boxes[c.imageId] = MemeBoxChoice.imported;
-                        }
-                      }),
-                      child: Text(context.tr('Alle importierten')),
-                    ),
-                  ],
+                      TextButton(
+                        onPressed: () => setState(() {
+                          for (final c in plan.boxConflicts) {
+                            boxes[c.imageId] = MemeBoxChoice.imported;
+                          }
+                        }),
+                        child: Text(context.tr('Alle importierten')),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              for (final conflict in plan.boxConflicts)
-                _BoxConflictRow(
-                  conflict: conflict,
-                  choice: boxes[conflict.imageId] ?? MemeBoxChoice.local,
-                  onChoice: (choice) =>
-                      setState(() => boxes[conflict.imageId] = choice),
-                ),
+                for (final conflict in plan.boxConflicts)
+                  _BoxConflictRow(
+                    conflict: conflict,
+                    choice: boxes[conflict.imageId] ?? MemeBoxChoice.local,
+                    onChoice: (choice) =>
+                        setState(() => boxes[conflict.imageId] = choice),
+                  ),
+              ],
             ],
           ],
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.tr('Cancel')),
-      ),
-      FilledButton(
-        key: const ValueKey('meme-import-confirm'),
-        onPressed: () => Navigator.of(context).pop(
-          _ImportDecision({
-            for (final entry in modes.entries)
-              entry.key: MemeSetDecision(mode: entry.value),
-          }, boxes),
         ),
-        child: Text(context.tr('Importieren')),
       ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.tr('Cancel')),
+        ),
+        FilledButton(
+          key: const ValueKey('meme-import-confirm'),
+          style: _inRow,
+          onPressed: () => Navigator.of(context).pop(
+            _ImportDecision({
+              for (final entry in modes.entries)
+                entry.key: MemeSetDecision(mode: entry.value),
+            }, boxes),
+          ),
+          child: Text(context.tr('Importieren')),
+        ),
+      ],
+    );
+  }
 }
 
 class _PlanTile extends StatelessWidget {
@@ -614,8 +758,24 @@ class _PlanTile extends StatelessWidget {
   final MemeSetImportMode mode;
   final ValueChanged<MemeSetImportMode> onMode;
 
+  static const _options = [
+    (
+      MemeSetImportMode.align,
+      'Angleichen',
+      'Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.',
+    ),
+    (
+      MemeSetImportMode.merge,
+      'Mergen',
+      'Lokale Bilder bleiben, neue kommen dazu (ähnliche nur nach Auswahl).',
+    ),
+    (MemeSetImportMode.copy, 'Als Kopie', 'Als eigenes neues Set importieren.'),
+    (MemeSetImportMode.skip, 'Überspringen', 'Nicht importieren.'),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final set = plan.incoming.set;
     final summary = plan.isNew
         ? context.tr('Neues Set mit {0} Bildern.', [set.imageIds.length])
@@ -631,32 +791,15 @@ class _PlanTile extends StatelessWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.collections_outlined),
-          title: Text(set.name),
+          title: Text(set.name, style: theme.textTheme.titleMedium),
           subtitle: Text(summary),
         ),
-        if (!plan.isNew && !plan.unchanged)
+        if (!plan.isNew && !plan.unchanged) ...[
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.xs,
             children: [
-              for (final (value, label, help) in [
-                (
-                  MemeSetImportMode.align,
-                  'Angleichen',
-                  'Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.',
-                ),
-                (
-                  MemeSetImportMode.merge,
-                  'Mergen',
-                  'Lokale Bilder bleiben, neue kommen dazu (ähnliche nur nach Auswahl).',
-                ),
-                (
-                  MemeSetImportMode.copy,
-                  'Als Kopie',
-                  'Als eigenes neues Set importieren.',
-                ),
-                (MemeSetImportMode.skip, 'Überspringen', 'Nicht importieren.'),
-              ])
+              for (final (value, label, help) in _options)
                 Tooltip(
                   message: context.tr(help),
                   child: ChoiceChip(
@@ -668,6 +811,17 @@ class _PlanTile extends StatelessWidget {
                 ),
             ],
           ),
+          // What the chosen way does, readable without a pointer to hover.
+          Padding(
+            padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+            child: Text(
+              context.tr(_options.firstWhere((option) => option.$1 == mode).$3),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -685,92 +839,136 @@ class _BoxConflictRow extends StatelessWidget {
   final ValueChanged<MemeBoxChoice> onChoice;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        for (final (value, image, label) in [
-          (MemeBoxChoice.local, conflict.local, 'Lokal'),
-          (MemeBoxChoice.imported, conflict.imported, 'Importiert'),
-        ])
-          Expanded(
-            child: InkWell(
-              onTap: () => onChoice(value),
-              child: Container(
-                margin: const EdgeInsets.all(4),
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    width: choice == value ? 3 : 1,
-                    color: choice == value
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    _BoxPreview(image: image),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          choice == value
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          context.tr('{0}: {1} Felder', [
-                            context.tr(label),
-                            image.boxes.length,
-                          ]),
-                        ),
-                      ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(QuizmoRadius.sm);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (value, image, label) in [
+            (MemeBoxChoice.local, conflict.local, 'Lokal'),
+            (MemeBoxChoice.imported, conflict.imported, 'Importiert'),
+          ])
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(QuizmoSpace.xs),
+                child: Material(
+                  color: choice == value
+                      ? scheme.surfaceContainerHighest
+                      : scheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: radius,
+                    side: BorderSide(
+                      width: 2,
+                      color: choice == value
+                          ? scheme.primary
+                          : scheme.outlineVariant,
                     ),
-                  ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onChoice(value),
+                    child: Padding(
+                      padding: const EdgeInsets.all(QuizmoSpace.sm),
+                      child: Column(
+                        children: [
+                          _BoxPreview(image: image),
+                          const SizedBox(height: QuizmoSpace.sm),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                choice == value
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_unchecked,
+                                size: 18,
+                                color: choice == value
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: QuizmoSpace.xs),
+                              Flexible(
+                                child: Text(
+                                  context.tr('{0}: {1} Felder', [
+                                    context.tr(label),
+                                    image.boxes.length,
+                                  ]),
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
-/// A small picture with its boxes outlined.
+/// A small picture with its boxes outlined. Boxes nobody drew (the standard
+/// top and bottom text of an untagged picture) are fainter.
 class _BoxPreview extends StatelessWidget {
   const _BoxPreview({required this.image});
   final MemeImage image;
   @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: image.asset.aspectRatio ?? 4 / 3,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final size = constraints.biggest;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.memory(image.asset.bytes!, fit: BoxFit.fill),
-            for (final box in image.effectiveBoxes)
-              Positioned.fromRect(
-                rect: Rect.fromLTRB(
-                  box.left * size.width,
-                  box.top * size.height,
-                  box.right * size.width,
-                  box.bottom * size.height,
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.amber, width: 2),
+  Widget build(BuildContext context) {
+    final colors = QuizmoColors.of(context);
+    final strength = image.isTagged ? 1.0 : 0.55;
+    return AspectRatio(
+      aspectRatio: image.asset.aspectRatio ?? 4 / 3,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(image.asset.bytes!, fit: BoxFit.fill),
+              for (final box in image.effectiveBoxes)
+                Positioned.fromRect(
+                  rect: Rect.fromLTRB(
+                    box.left * size.width,
+                    box.top * size.height,
+                    box.right * size.width,
+                    box.bottom * size.height,
+                  ),
+                  // Gold with a dark hairline: readable on bright and on
+                  // dark parts of any picture.
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: colors.onMarquee.withValues(
+                          alpha: 0.6 * strength,
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(1),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: colors.marquee.withValues(alpha: strength),
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-          ],
-        );
-      },
-    ),
-  );
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _MergeSimilarDialog extends StatefulWidget {
@@ -797,10 +995,16 @@ class _MergeSimilarDialogState extends State<_MergeSimilarDialog> {
             context.tr(
               'Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.',
             ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
+          const SizedBox(height: QuizmoSpace.sm),
           for (final (image, local) in widget.similar)
             CheckboxListTile(
               key: ValueKey('meme-similar-${image.id}'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
               value: selected.contains(image.id),
               onChanged: (value) => setState(
                 () =>
@@ -809,9 +1013,9 @@ class _MergeSimilarDialogState extends State<_MergeSimilarDialog> {
               title: Row(
                 children: [
                   _Thumb(image: image, height: 64),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: QuizmoSpace.sm),
                   const Icon(Icons.compare_arrows),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: QuizmoSpace.sm),
                   _Thumb(image: local, height: 64),
                 ],
               ),
@@ -839,6 +1043,7 @@ class _MergeSimilarDialogState extends State<_MergeSimilarDialog> {
       ),
       FilledButton(
         key: const ValueKey('meme-similar-confirm'),
+        style: _inRow,
         onPressed: () => Navigator.of(context).pop({...selected}),
         child: Text(context.tr('Mergen')),
       ),
@@ -919,10 +1124,13 @@ class _MemeSetPageState extends State<MemeSetPage> {
           context: context,
           builder: (context) => AlertDialog(
             title: Text(context.tr('KI-Textfelder übernehmen')),
-            content: Text(
-              context.tr(
-                '{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?',
-                [matching.length, tagged],
+            content: SizedBox(
+              width: 420,
+              child: Text(
+                context.tr(
+                  '{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?',
+                  [matching.length, tagged],
+                ),
               ),
             ),
             actions: [
@@ -937,6 +1145,7 @@ class _MemeSetPageState extends State<MemeSetPage> {
               ),
               FilledButton(
                 key: const ValueKey('meme-ai-overwrite'),
+                style: _inRow,
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(context.tr('Alle überschreiben')),
               ),
@@ -983,40 +1192,71 @@ class _MemeSetPageState extends State<MemeSetPage> {
     await access.update((library) => library.withImage(edited));
   }
 
+  Future<void> _removeSelected() async {
+    final ids = {...selected};
+    setState(selected.clear);
+    await _update((library) => library.removeFromSet(widget.setId, ids));
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<MemeLibrary?>(
     valueListenable: access.library,
     builder: (context, library, _) {
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
       final set = library?.sets[widget.setId];
       if (library == null || set == null) {
         return Scaffold(
           appBar: AppBar(),
           body: Center(
-            child: Text(context.tr('Das Meme-Set gibt es nicht mehr.')),
+            child: Padding(
+              padding: const EdgeInsets.all(QuizmoSpace.xl),
+              child: Text(
+                context.tr('Das Meme-Set gibt es nicht mehr.'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
         );
       }
+      final all = library.imagesOf(set);
       final images = [
-        for (final image in library.imagesOf(set))
+        for (final image in all)
           if (!onlyUntagged || !image.isTagged) image,
       ];
+      // On a phone the bar has room for the name and icons only.
+      final compact = !formFactorOf(context).isWide;
       return Scaffold(
         appBar: AppBar(
           title: Text(set.name),
           actions: [
             if (selected.isNotEmpty)
-              TextButton.icon(
-                key: const ValueKey('meme-set-remove-selected'),
-                onPressed: () async {
-                  final ids = {...selected};
-                  setState(selected.clear);
-                  await _update(
-                    (library) => library.removeFromSet(widget.setId, ids),
-                  );
-                },
-                icon: const Icon(Icons.delete_outline),
-                label: Text(context.tr('{0} entfernen', [selected.length])),
-              ),
+              compact
+                  ? IconButton(
+                      key: const ValueKey('meme-set-remove-selected'),
+                      tooltip: context.tr('{0} entfernen', [selected.length]),
+                      onPressed: _removeSelected,
+                      icon: Badge(
+                        backgroundColor: scheme.error,
+                        textColor: scheme.onError,
+                        label: Text('${selected.length}'),
+                        child: const Icon(Icons.delete_outline),
+                      ),
+                    )
+                  : TextButton.icon(
+                      key: const ValueKey('meme-set-remove-selected'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                      onPressed: _removeSelected,
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(
+                        context.tr('{0} entfernen', [selected.length]),
+                      ),
+                    ),
             IconButton(
               key: const ValueKey('meme-set-ai-boxes'),
               tooltip: context.tr('KI-Textfelder übernehmen'),
@@ -1026,54 +1266,100 @@ class _MemeSetPageState extends State<MemeSetPage> {
             IconButton(
               tooltip: context.tr('Als ZIP exportieren'),
               onPressed: () => exportMemeSets(context, [set]),
-              icon: const Icon(Icons.ios_share),
+              icon: const Icon(Icons.file_download_outlined),
             ),
-            TextButton.icon(
-              key: const ValueKey('meme-set-add-pictures'),
-              onPressed: _addPictures,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(context.tr('Bilder hinzufügen')),
-            ),
+            // Bringing pictures in is the marked action, at the end.
+            if (compact)
+              IconButton(
+                key: const ValueKey('meme-set-add-pictures'),
+                tooltip: context.tr('Bilder hinzufügen'),
+                onPressed: _addPictures,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+              )
+            else ...[
+              const SizedBox(width: QuizmoSpace.xs),
+              FilledButton.tonalIcon(
+                key: const ValueKey('meme-set-add-pictures'),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: _addPictures,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(context.tr('Bilder hinzufügen')),
+              ),
+            ],
+            const SizedBox(width: QuizmoSpace.sm),
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(
+            QuizmoSpace.lg,
+            QuizmoSpace.lg,
+            QuizmoSpace.lg,
+            QuizmoSpace.xxl,
+          ),
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                FilterChip(
-                  key: const ValueKey('meme-filter-untagged'),
-                  label: Text(context.tr('Ohne Textfelder')),
-                  selected: onlyUntagged,
-                  onSelected: (value) => setState(() => onlyUntagged = value),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (images.isEmpty)
-              Text(
-                onlyUntagged
-                    ? context.tr('Alle Vorlagen haben Textfelder.')
-                    : context.tr('Noch keine Vorlagen. Füge Bilder hinzu.'),
-              ),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final image in images)
-                  _TemplateTile(
-                    image: image,
-                    selected: selected.contains(image.id),
-                    onEdit: () => _edit(image),
-                    onSelect: (value) => setState(
-                      () => value
-                          ? selected.add(image.id)
-                          : selected.remove(image.id),
+            if (all.isEmpty)
+              _EmptySet(onAdd: _addPictures)
+            else ...[
+              Row(
+                children: [
+                  FilterChip(
+                    key: const ValueKey('meme-filter-untagged'),
+                    label: Text(context.tr('Ohne Textfelder')),
+                    selected: onlyUntagged,
+                    onSelected: (value) => setState(() => onlyUntagged = value),
+                  ),
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(
+                    child: Text(
+                      context.tr('{0} Vorlagen', [images.length]),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-              ],
-            ),
+                ],
+              ),
+              const SizedBox(height: QuizmoSpace.lg),
+              if (images.isEmpty)
+                EmptyHint(
+                  context.tr('Alle Vorlagen haben Textfelder.'),
+                  icon: Icons.label_outline,
+                ),
+              // Tiles of one width that fill the line: two on a phone.
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = QuizmoSpace.md;
+                  final columns = ((constraints.maxWidth + gap) / (200 + gap))
+                      .floor()
+                      .clamp(2, 12);
+                  final width =
+                      ((constraints.maxWidth - gap * (columns - 1)) / columns)
+                          .floorToDouble();
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final image in images)
+                        SizedBox(
+                          width: width,
+                          child: _TemplateTile(
+                            image: image,
+                            selected: selected.contains(image.id),
+                            onEdit: () => _edit(image),
+                            onSelect: (value) => setState(
+                              () => value
+                                  ? selected.add(image.id)
+                                  : selected.remove(image.id),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ],
         ),
       );
@@ -1081,6 +1367,64 @@ class _MemeSetPageState extends State<MemeSetPage> {
   );
 }
 
+/// A set without pictures: says what to do and offers it.
+class _EmptySet extends StatelessWidget {
+  const _EmptySet({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xxl),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(QuizmoSpace.lg),
+                  child: Icon(
+                    Icons.collections_outlined,
+                    size: 32,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              Text(
+                context.tr('Noch keine Vorlagen. Füge Bilder hinzu.'),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.xl),
+              FilledButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(context.tr('Bilder hinzufügen')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One template of a set: the picture with its boxes on an even ground,
+/// below it the name and whether it has text boxes (as words, not only as
+/// an icon).
 class _TemplateTile extends StatelessWidget {
   const _TemplateTile({
     required this.image,
@@ -1095,52 +1439,125 @@ class _TemplateTile extends StatelessWidget {
   final ValueChanged<bool> onSelect;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 200,
-    child: Card(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = image.isTagged
+        ? context.tr('{0} Textfelder', [image.boxes.length])
+        : context.tr('Ohne Textfelder');
+    return Card(
       key: ValueKey('meme-template-${image.id}'),
+      clipBehavior: Clip.antiAlias,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(QuizmoRadius.md),
+              side: BorderSide(color: scheme.primary, width: 2),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: onEdit,
-            child: _BoxPreview(image: image),
-          ),
-          Row(
+          Stack(
             children: [
-              Checkbox(
-                value: selected,
-                onChanged: (value) => onSelect(value ?? false),
-                semanticLabel: context.tr('{0} auswählen', [image.name]),
-              ),
-              Expanded(
-                child: Text(
-                  image.name.isEmpty ? context.tr('Vorlage') : image.name,
-                  overflow: TextOverflow.ellipsis,
+              // Every tile the same height, whatever the picture's shape.
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: ColoredBox(
+                  color: scheme.surfaceContainerHighest,
+                  child: InkWell(
+                    onTap: onEdit,
+                    child: Center(child: _BoxPreview(image: image)),
+                  ),
                 ),
               ),
-              Tooltip(
-                message: image.isTagged
-                    ? context.tr('{0} Textfelder', [image.boxes.length])
-                    : context.tr('Ohne Textfelder (oben/unten)'),
-                child: Icon(
-                  image.isTagged
-                      ? Icons.label_outline
-                      : Icons.label_off_outlined,
-                  size: 18,
+              Positioned(
+                left: QuizmoSpace.sm,
+                top: QuizmoSpace.sm,
+                // On its own ground, so the box shows on any picture.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.surface.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                  ),
+                  child: SizedBox.square(
+                    dimension: 40,
+                    child: Checkbox(
+                      value: selected,
+                      onChanged: (value) => onSelect(value ?? false),
+                      semanticLabel: context.tr('{0} auswählen', [image.name]),
+                    ),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: context.tr('Textfelder bearbeiten'),
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: onEdit,
               ),
             ],
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              QuizmoSpace.sm,
+              QuizmoSpace.sm,
+              QuizmoSpace.xs,
+              QuizmoSpace.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        image.name.isEmpty ? context.tr('Vorlage') : image.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Tooltip(
+                        message: image.isTagged
+                            ? status
+                            : context.tr('Ohne Textfelder (oben/unten)'),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              image.isTagged
+                                  ? Icons.label_outline
+                                  : Icons.label_off_outlined,
+                              size: 16,
+                              color: image.isTagged
+                                  ? scheme.outline
+                                  : QuizmoColors.of(context).warning,
+                            ),
+                            const SizedBox(width: QuizmoSpace.xs),
+                            Flexible(
+                              child: Text(
+                                status,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: context.tr('Textfelder bearbeiten'),
+                  // Leaves the words beside it their room in a narrow tile.
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: onEdit,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The duplicate check of one set or (setId `null`) of every picture.
@@ -1206,69 +1623,117 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
     final groups = infos == null
         ? const <List<String>>[]
         : similarMemeGroups(infos, maxDistance: sensitivity);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('Duplikate suchen')),
         actions: [
-          TextButton(
-            key: const ValueKey('meme-duplicates-all'),
-            onPressed: () => setState(() {
-              for (final group in groups) {
-                keep[group.first] = recommendedMemeToKeep([
-                  for (final id in group) ?byId[id],
-                ], infos!);
-              }
-            }),
-            child: Text(context.tr('Alle auswählen')),
-          ),
           FilledButton(
             key: const ValueKey('meme-duplicates-apply'),
+            // Without its own width the stretched theme button has no
+            // finite size in the bar.
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: keep.isEmpty ? null : () => _apply(groups),
             child: Text(context.tr('Übernehmen')),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: QuizmoSpace.sm),
         ],
       ),
       body: infos == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(context.tr('Empfindlichkeit: {0}', [sensitivity])),
-                Slider(
-                  value: sensitivity.toDouble(),
-                  max: 20,
-                  divisions: 20,
-                  label: '$sensitivity',
-                  semanticFormatterCallback: (value) =>
-                      context.tr('Empfindlichkeit: {0}', [value.round()]),
-                  onChanged: (value) => setState(() {
-                    sensitivity = value.round();
-                    keep.clear();
-                  }),
-                ),
-                Text(
-                  context.tr(
-                    '0 findet nur fast gleiche Bilder, höhere Werte auch ähnlichere. Gleiche Bilder (gleiche ID) gibt es ohnehin nur einmal. Nur ausgewählte Gruppen werden zusammengeführt.',
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                // One readable column, as in the library.
+                final side = ((constraints.maxWidth - 960) / 2).clamp(
+                  QuizmoSpace.lg,
+                  double.infinity,
+                );
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    QuizmoSpace.lg,
+                    side,
+                    QuizmoSpace.xxl,
                   ),
-                ),
-                const SizedBox(height: 12),
-                if (groups.isEmpty)
-                  Text(context.tr('Keine ähnlichen Bilder gefunden.')),
-                for (final group in groups)
-                  _DuplicateGroup(
-                    images: [for (final id in group) ?byId[id]],
-                    recommended: recommendedMemeToKeep([
-                      for (final id in group) ?byId[id],
-                    ], infos),
-                    keep: keep[group.first],
-                    onChanged: (kept) => setState(
-                      () => kept == null
-                          ? keep.remove(group.first)
-                          : keep[group.first] = kept,
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(QuizmoSpace.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              context.tr('Empfindlichkeit: {0}', [sensitivity]),
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Slider(
+                              value: sensitivity.toDouble(),
+                              max: 20,
+                              divisions: 20,
+                              label: '$sensitivity',
+                              semanticFormatterCallback: (value) => context.tr(
+                                'Empfindlichkeit: {0}',
+                                [value.round()],
+                              ),
+                              onChanged: (value) => setState(() {
+                                sensitivity = value.round();
+                                keep.clear();
+                              }),
+                            ),
+                            Text(
+                              context.tr(
+                                '0 findet nur fast gleiche Bilder, höhere Werte auch ähnlichere. Gleiche Bilder (gleiche ID) gibt es ohnehin nur einmal. Nur ausgewählte Gruppen werden zusammengeführt.',
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: QuizmoSpace.sm),
+                    if (groups.isEmpty)
+                      EmptyHint(
+                        context.tr('Keine ähnlichen Bilder gefunden.'),
+                        icon: Icons.check_circle_outline,
+                      )
+                    else
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton.icon(
+                          key: const ValueKey('meme-duplicates-all'),
+                          onPressed: () => setState(() {
+                            for (final group in groups) {
+                              keep[group.first] = recommendedMemeToKeep([
+                                for (final id in group) ?byId[id],
+                              ], infos);
+                            }
+                          }),
+                          icon: const Icon(Icons.done_all),
+                          label: Text(context.tr('Alle auswählen')),
+                        ),
+                      ),
+                    for (final group in groups) ...[
+                      const SizedBox(height: QuizmoSpace.sm),
+                      _DuplicateGroup(
+                        images: [for (final id in group) ?byId[id]],
+                        recommended: recommendedMemeToKeep([
+                          for (final id in group) ?byId[id],
+                        ], infos),
+                        keep: keep[group.first],
+                        onChanged: (kept) => setState(
+                          () => kept == null
+                              ? keep.remove(group.first)
+                              : keep[group.first] = kept,
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
     );
   }
@@ -1313,59 +1778,121 @@ class _DuplicateGroup extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: keep != null,
-            onChanged: (value) =>
-                onChanged(value ?? false ? recommended : null),
-            title: Text(context.tr('Gleich (zusammenführen)')),
-            subtitle: Text(
-              keep == null
-                  ? context.tr('Nicht ausgewählt: bleibt unverändert.')
-                  : context.tr('Behalten wird das markierte Bild.'),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          QuizmoSpace.sm,
+          QuizmoSpace.xs,
+          QuizmoSpace.lg,
+          QuizmoSpace.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: keep != null,
+              onChanged: (value) =>
+                  onChanged(value ?? false ? recommended : null),
+              title: Text(
+                context.tr('Gleich (zusammenführen)'),
+                style: theme.textTheme.titleSmall,
+              ),
+              subtitle: Text(
+                keep == null
+                    ? context.tr('Nicht ausgewählt: bleibt unverändert.')
+                    : context.tr('Behalten wird das markierte Bild.'),
+              ),
             ),
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final image in images)
-                InkWell(
-                  onTap: keep == null ? null : () => onChanged(image.id),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        width: keep == image.id ? 3 : 1,
-                        color: keep == image.id
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outlineVariant,
+            Padding(
+              padding: const EdgeInsets.only(left: QuizmoSpace.sm),
+              child: Wrap(
+                spacing: QuizmoSpace.sm,
+                runSpacing: QuizmoSpace.sm,
+                children: [
+                  for (final image in images)
+                    Material(
+                      color: keep == image.id
+                          ? scheme.surfaceContainerHighest
+                          : scheme.surfaceContainer,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                        side: BorderSide(
+                          width: 2,
+                          color: keep == image.id
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: keep == null ? null : () => onChanged(image.id),
+                        child: Padding(
+                          padding: const EdgeInsets.all(QuizmoSpace.sm),
+                          child: Column(
+                            children: [
+                              _Thumb(image: image, height: 96),
+                              const SizedBox(height: QuizmoSpace.xs),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 176,
+                                ),
+                                child: Text(
+                                  image.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                              // Always a line high, so the tiles of a group
+                              // do not jump when one is marked.
+                              SizedBox(
+                                height: 20,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (keep == image.id) ...[
+                                      Icon(
+                                        Icons.check_circle,
+                                        size: 16,
+                                        color: scheme.primary,
+                                      ),
+                                      const SizedBox(width: QuizmoSpace.xs),
+                                    ],
+                                    Text(
+                                      [
+                                        if (keep == image.id)
+                                          context.tr('Behalten'),
+                                        if (image.id == recommended)
+                                          context.tr('Beste Qualität'),
+                                      ].join(' · '),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                            fontWeight: keep == image.id
+                                                ? FontWeight.w700
+                                                : null,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        _Thumb(image: image, height: 96),
-                        Text(
-                          [
-                            if (keep == image.id) '✓ ${context.tr('Behalten')}',
-                            if (image.id == recommended)
-                              context.tr('Beste Qualität'),
-                          ].join(' · '),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

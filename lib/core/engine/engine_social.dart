@@ -15,6 +15,10 @@ extension _SocialRules on QuizEngineBloc {
       if (enabled == game.chatEnabled && onTv == game.chatOnTv) return;
       emit(_publish(game.copyWith(chatEnabled: enabled, chatOnTv: onTv)));
     });
+    on<SetTvSoundsEvent>((event, emit) {
+      if (state.game.tvSounds == event.enabled) return;
+      emit(_publish(state.game.copyWith(tvSounds: event.enabled)));
+    });
     on<MutePlayerEvent>((event, emit) {
       final game = state.game;
       final muted = {...game.mutedPlayerIds};

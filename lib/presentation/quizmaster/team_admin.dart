@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../common/palette_color_picker.dart';
 import '../common/protocol_labels.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
 /// What the host may do with teams and players; the callbacks send the
@@ -86,7 +87,9 @@ class TeamAdminList extends StatelessWidget {
               Expanded(
                 child: Text(
                   rosterChangeLine(change, context.tr),
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               TextButton.icon(
@@ -103,21 +106,21 @@ class TeamAdminList extends StatelessWidget {
               "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.",
             ),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         for (final team in game.teams.values)
           Row(
             key: ValueKey('team-row-${team.id}'),
             children: [
-              Icon(Icons.circle, size: 14, color: Color(team.colorValue)),
-              const SizedBox(width: 8),
+              Icon(Icons.circle, size: 12, color: Color(team.colorValue)),
+              const SizedBox(width: QuizmoSpace.md),
               Expanded(
                 child: Text(
                   team.name,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -125,7 +128,10 @@ class TeamAdminList extends StatelessWidget {
                 context.tr(poker ? "{0} Chips" : "{0} Punkte", [
                   game.teamScores[team.id] ?? 0,
                 ]),
-                style: theme.textTheme.labelSmall,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
               PopupMenuButton<String>(
                 key: ValueKey('team-menu-${team.id}'),

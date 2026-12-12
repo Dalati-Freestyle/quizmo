@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../core/engine/guest_wifi_cubit.dart';
 import '../../../core/models/guest_wifi.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'guest_wifi_store.dart';
 import 'system_wifi.dart';
@@ -264,7 +265,11 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
             context.tr(
               'Shows a second QR code on the TV that connects guests to this Wi-Fi. The password is stored encrypted on this device and only sent to TV screens on this network.',
             ),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
+          const SizedBox(height: QuizmoSpace.sm),
           if (!widget.editorOnly)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -295,6 +300,7 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
                       if (shown) unawaited(_save(showOnTv: true));
                     },
             ),
+          const SizedBox(height: QuizmoSpace.md),
           TextField(
             controller: _ssid,
             enabled: !_busy,
@@ -303,7 +309,8 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          if (_security != WifiSecurity.open)
+          if (_security != WifiSecurity.open) ...[
+            const SizedBox(height: QuizmoSpace.md),
             TextField(
               controller: _password,
               enabled: !_busy,
@@ -325,7 +332,8 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-          const SizedBox(height: 8),
+          ],
+          const SizedBox(height: QuizmoSpace.md),
           DropdownButtonFormField<WifiSecurity>(
             initialValue: _security,
             isExpanded: true,
@@ -354,9 +362,24 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
                 : (value) => setState(() => _hidden = value ?? false),
           ),
           if (_ssid.text.isNotEmpty && error != null)
-            Text(
-              context.tr(error),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                Expanded(
+                  child: Text(
+                    context.tr(error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
             ),
           if (_message case final message?)
             Padding(
@@ -370,16 +393,19 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
                 context.tr(
                   'Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and "Share", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.',
                 ),
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.md),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.sm,
             children: [
               if (canReadSystemWifi)
                 FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: _busy ? null : _readFromSystem,
                   icon: const Icon(Icons.download),
                   label: Text(context.tr('Use Windows Wi-Fi')),
@@ -397,6 +423,7 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
                 label: Text(context.tr('Import QR code from picture')),
               ),
               FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: _busy || error != null
                     ? null
                     : () => _save(showOnTv: shown || !_isSaved),
@@ -404,6 +431,9 @@ class _GuestWifiPanelState extends State<GuestWifiPanel> {
               ),
               if (_isSaved)
                 TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
                   onPressed: _busy ? null : _forget,
                   child: Text(context.tr('Forget')),
                 ),

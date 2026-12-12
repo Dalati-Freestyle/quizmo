@@ -16,6 +16,7 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/data/quiz_history.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import 'collab_owner.dart';
 import 'editor_link.dart';
 import 'quiz_history_access.dart';
@@ -43,8 +44,13 @@ class QuizEditorPage extends StatelessWidget {
     required this.quiz,
     required this.createId,
     this.link,
+    this.isNew = false,
     super.key,
   });
+
+  /// Whether [quiz] is not in the library yet: the editor then shows it as
+  /// unsaved from the start.
+  final bool isNew;
 
   /// A collaborator's connection to the owner's session (#93).
   final EditorLink? link;
@@ -66,15 +72,24 @@ class QuizEditorPage extends StatelessWidget {
       history: historyFor(repository),
       link: link,
     ),
-    child: _QuizEditorView(createId: createId, repository: repository),
+    child: _QuizEditorView(
+      createId: createId,
+      repository: repository,
+      isNew: isNew,
+    ),
   );
 }
 
 class _QuizEditorView extends StatefulWidget {
-  const _QuizEditorView({required this.createId, required this.repository});
+  const _QuizEditorView({
+    required this.createId,
+    required this.repository,
+    required this.isNew,
+  });
 
   final String Function() createId;
   final QuizRepository repository;
+  final bool isNew;
 
   @override
   State<_QuizEditorView> createState() => _QuizEditorViewState();
@@ -85,10 +100,15 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _categoryController;
 
+  /// The quiz as the library holds it, `null` while it was never saved.
+  /// Only read to show whether there are unsaved changes.
+  Quiz? _saved;
+
   @override
   void initState() {
     super.initState();
     final quiz = context.read<QuizEditorCubit>().state.draft;
+    _saved = widget.isNew ? null : quiz;
     _nameController = TextEditingController(text: quiz.name);
     _descriptionController = TextEditingController(text: quiz.description);
     _categoryController = TextEditingController(text: quiz.category);
@@ -118,7 +138,10 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
     if (owner == null) return;
     await owner.stop();
     // One version for everything the others changed.
-    if (mounted) await context.read<QuizEditorCubit>().save();
+    if (mounted) {
+      final saved = await context.read<QuizEditorCubit>().save();
+      if (saved != null) _saved = saved;
+    }
     if (mounted) setState(() {});
   }
 
@@ -156,7 +179,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
       cubit.replaceDraft(restored.copyWith(id: cubit.state.draft.id));
       _syncFields(cubit.state.draft);
       // Restoring saves a new version; the history stays as it was.
-      await cubit.save();
+      final saved = await cubit.save();
+      if (saved != null && mounted) setState(() => _saved = saved);
     } on Object catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('$error')));
     }
@@ -205,6 +229,65 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         _syncFields(cubit.state.draft);
       }
 
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      final compact = !formFactorOf(context).isWide;
+      final explanation = theme.textTheme.bodySmall?.copyWith(
+        color: scheme.onSurfaceVariant,
+        height: 1.45,
+      );
+
+      void preview() {
+        final draft = cubit.state.draft;
+        final errors = draft.validationErrors();
+        if (errors.isNotEmpty || draft.questions.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                errors.isEmpty
+                    ? context.tr('Add a question before previewing.')
+                    : errors.map(context.tr).join('\n'),
+              ),
+            ),
+          );
+          return;
+        }
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => QuizPreviewPage(quiz: draft)),
+        );
+      }
+
+      final undoButton = IconButton(
+        key: const ValueKey('editor-undo'),
+        tooltip: context.tr('Rückgängig (Strg+Z)'),
+        onPressed: state.canUndo ? undo : null,
+        icon: const Icon(Icons.undo),
+      );
+      final redoButton = IconButton(
+        key: const ValueKey('editor-redo'),
+        tooltip: context.tr('Wiederherstellen (Strg+Y)'),
+        onPressed: state.canRedo ? redo : null,
+        icon: const Icon(Icons.redo),
+      );
+
+      // Saved or not is only known while this editor alone writes the quiz:
+      // in a shared session the owner's app saves on its own (#93).
+      final tracksSaving = cubit.link == null && !(_sharing?.running ?? false);
+      final unsaved =
+          tracksSaving &&
+          (_saved == null ||
+              (!identical(_saved, state.draft) && _saved != state.draft));
+      final saveButton = _SaveButton(
+        status: state.isSaving
+            ? _SaveStatus.saving
+            : !tracksSaving
+            ? _SaveStatus.unknown
+            : unsaved
+            ? _SaveStatus.unsaved
+            : _SaveStatus.saved,
+        onPressed: state.isSaving ? null : _saveQuiz,
+      );
+
       return CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.keyZ, control: true): undo,
@@ -225,18 +308,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
           appBar: AppBar(
             title: Text(context.tr("Edit {0}", [state.draft.name])),
             actions: [
-              IconButton(
-                key: const ValueKey('editor-undo'),
-                tooltip: context.tr('Rückgängig (Strg+Z)'),
-                onPressed: state.canUndo ? undo : null,
-                icon: const Icon(Icons.undo),
-              ),
-              IconButton(
-                key: const ValueKey('editor-redo'),
-                tooltip: context.tr('Wiederherstellen (Strg+Y)'),
-                onPressed: state.canRedo ? redo : null,
-                icon: const Icon(Icons.redo),
-              ),
+              if (!compact) ...[undoButton, redoButton, const _BarDivider()],
               if (!(cubit.link?.isRemote ?? false))
                 IconButton(
                   key: const ValueKey('editor-share'),
@@ -253,53 +325,46 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                 icon: const Icon(Icons.history),
               ),
               const SettingsButton(),
-              TextButton.icon(
-                onPressed: state.isSaving
-                    ? null
-                    : () {
-                        final draft = cubit.state.draft;
-                        final errors = draft.validationErrors();
-                        if (errors.isNotEmpty || draft.questions.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                errors.isEmpty
-                                    ? context.tr(
-                                        'Add a question before previewing.',
-                                      )
-                                    : errors.map(context.tr).join('\n'),
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => QuizPreviewPage(quiz: draft),
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.play_circle_outline),
-                label: Text(context.tr('Preview quiz')),
-              ),
-              TextButton.icon(
-                onPressed: state.isSaving ? null : _saveQuiz,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(context.tr("Save quiz")),
-              ),
+              if (!compact) ...[
+                const _BarDivider(),
+                TextButton.icon(
+                  onPressed: state.isSaving ? null : preview,
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: Text(context.tr('Preview quiz')),
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                saveButton,
+                const SizedBox(width: QuizmoSpace.md),
+              ],
             ],
           ),
-          body: AdaptivePanelGrid(
-            // The board needs width: on wide screens it takes the middle column
-            // and details and teams move to the narrower outer columns.
-            widePanelIndex: state.draft.format is JeopardyFormat ? 2 : null,
-            panels: [
+          // On a phone the actions sit where the thumb is; the bar above
+          // keeps the title readable.
+          bottomNavigationBar: compact
+              ? _EditorActionBar(
+                  undo: undoButton,
+                  redo: redoButton,
+                  preview: IconButton(
+                    tooltip: context.tr('Preview quiz'),
+                    onPressed: state.isSaving ? null : preview,
+                    icon: const Icon(Icons.play_circle_outline),
+                  ),
+                  save: saveButton,
+                )
+              : null,
+          body: _EditorLayout(
+            // The board needs width: on wide screens the middle column is
+            // twice as wide as the outer ones.
+            wideMain: state.draft.format is JeopardyFormat,
+            settings: [
               PanelCard(
                 title: context.tr("Quiz details"),
                 icon: Icons.edit_note_outlined,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Room for the floating label of the first field.
+                    const SizedBox(height: QuizmoSpace.xs),
                     TextField(
                       controller: _nameController,
                       decoration: InputDecoration(
@@ -307,7 +372,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       ),
                       onChanged: (_) => _updateMetadata(cubit),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: QuizmoSpace.md),
                     TextField(
                       controller: _descriptionController,
                       decoration: InputDecoration(
@@ -317,7 +382,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       maxLines: 4,
                       onChanged: (_) => _updateMetadata(cubit),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: QuizmoSpace.md),
                     TextField(
                       controller: _categoryController,
                       decoration: InputDecoration(
@@ -325,7 +390,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       ),
                       onChanged: (_) => _updateMetadata(cubit),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: QuizmoSpace.xl),
                     SelectionDropdown<_QuizFormatKind>(
                       label: context.tr("Quiz type"),
                       value: formatKind,
@@ -334,8 +399,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           value: _QuizFormatKind.standard,
                           child: Row(
                             children: [
-                              Icon(Icons.list_alt),
-                              SizedBox(width: 8),
+                              const Icon(Icons.list_alt),
+                              const SizedBox(width: QuizmoSpace.sm),
                               Text(context.tr("Standard")),
                             ],
                           ),
@@ -344,8 +409,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           value: _QuizFormatKind.jeopardy,
                           child: Row(
                             children: [
-                              Icon(Icons.grid_view),
-                              SizedBox(width: 8),
+                              const Icon(Icons.grid_view),
+                              const SizedBox(width: QuizmoSpace.sm),
                               Text(context.tr("Jeopardy")),
                             ],
                           ),
@@ -354,8 +419,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           value: _QuizFormatKind.poker,
                           child: Row(
                             children: [
-                              Icon(Icons.casino_outlined),
-                              SizedBox(width: 8),
+                              const Icon(Icons.casino_outlined),
+                              const SizedBox(width: QuizmoSpace.sm),
                               Text(context.tr("Pokerchips")),
                             ],
                           ),
@@ -364,8 +429,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           value: _QuizFormatKind.snowflake,
                           child: Row(
                             children: [
-                              Icon(Icons.ac_unit),
-                              SizedBox(width: 8),
+                              const Icon(Icons.ac_unit),
+                              const SizedBox(width: QuizmoSpace.sm),
                               Text(context.tr("Biggest Snowflake")),
                             ],
                           ),
@@ -374,8 +439,8 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           value: _QuizFormatKind.knockout,
                           child: Row(
                             children: [
-                              Icon(Icons.favorite_outline),
-                              SizedBox(width: 8),
+                              const Icon(Icons.favorite_outline),
+                              const SizedBox(width: QuizmoSpace.sm),
                               Text(context.tr("Knock-out")),
                             ],
                           ),
@@ -414,7 +479,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                     if (state.draft.format case StandardFormat(
                       :final revealMode,
                     )) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: QuizmoSpace.xl),
                       SelectionDropdown<SolutionRevealMode>(
                         label: context.tr('Auflösung'),
                         value: revealMode,
@@ -434,17 +499,18 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           }
                         },
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: QuizmoSpace.sm),
                       Text(
                         context.tr(
                           'Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.',
                         ),
+                        style: explanation,
                       ),
                     ],
                     if (state.draft.format case SnowflakeFormat(
                       :final scoring,
                     )) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: QuizmoSpace.xl),
                       SelectionDropdown<SnowflakeScoring>(
                         key: const ValueKey('snowflake-scoring'),
                         label: context.tr('Punkte'),
@@ -471,17 +537,18 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           }
                         },
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: QuizmoSpace.sm),
                       Text(
                         context.tr(
                           "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
                         ),
+                        style: explanation,
                       ),
                     ],
                     if (state.draft.format case KnockoutFormat(
                       :final lives,
                     )) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: QuizmoSpace.md),
                       TextFormField(
                         key: const ValueKey('knockout-lives'),
                         initialValue: '$lives',
@@ -493,11 +560,12 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           lives: int.tryParse(value.trim()) ?? 0,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: QuizmoSpace.sm),
                       Text(
                         context.tr(
                           "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
                         ),
+                        style: explanation,
                       ),
                     ],
                     if (state.draft.format case PokerFormat(
@@ -505,7 +573,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       :final minStake,
                       :final maxStake,
                     )) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: QuizmoSpace.md),
                       TextFormField(
                         key: const ValueKey('poker-starting-chips'),
                         initialValue: '$startingChips',
@@ -519,7 +587,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           startingChips: int.tryParse(value) ?? 0,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: QuizmoSpace.md),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -539,7 +607,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: QuizmoSpace.md),
                           Expanded(
                             child: TextFormField(
                               key: const ValueKey('poker-max-stake'),
@@ -560,11 +628,12 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: QuizmoSpace.sm),
                       Text(
                         context.tr(
                           "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.",
                         ),
+                        style: explanation,
                       ),
                     ],
                   ],
@@ -576,23 +645,11 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                 onEdit: (team) => _editTeam(cubit, team),
                 onRemove: cubit.removeTeam,
               ),
-              BulkEditPanel(
-                quiz: state.draft,
-                onApply: cubit.bulkEditQuestions,
-              ),
-              SlidesEditorPanel(
-                quiz: state.draft,
-                createId: widget.createId,
-                onSave: cubit.saveSlide,
-                onRemove: cubit.removeSlide,
-              ),
-              DesignEditorPanel(quiz: state.draft, onChanged: cubit.setDesign),
-              if (JokerEditorPanel.offersJokers(state.draft.format))
-                JokerEditorPanel(
-                  quiz: state.draft,
-                  onSet: cubit.setJoker,
-                  onRemove: cubit.removeJoker,
-                ),
+            ],
+            main: [
+              // What stopped the last save stands where the work happens.
+              if (state.error case final error?)
+                _SaveError(message: context.tr(error)),
               switch (state.draft.format) {
                 JeopardyFormat(:final board) => JeopardyBoardEditorPanel(
                   quiz: state.draft,
@@ -636,16 +693,24 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                   },
                 ),
               },
-              if (state.error case final error?)
-                PanelCard(
-                  title: context.tr("Cannot save quiz"),
-                  icon: Icons.error_outline,
-                  child: Text(
-                    context.tr(error),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
+            ],
+            extras: [
+              BulkEditPanel(
+                quiz: state.draft,
+                onApply: cubit.bulkEditQuestions,
+              ),
+              SlidesEditorPanel(
+                quiz: state.draft,
+                createId: widget.createId,
+                onSave: cubit.saveSlide,
+                onRemove: cubit.removeSlide,
+              ),
+              DesignEditorPanel(quiz: state.draft, onChanged: cubit.setDesign),
+              if (JokerEditorPanel.offersJokers(state.draft.format))
+                JokerEditorPanel(
+                  quiz: state.draft,
+                  onSet: cubit.setJoker,
+                  onRemove: cubit.removeJoker,
                 ),
             ],
           ),
@@ -747,6 +812,282 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
   }
 }
 
+/// A hairline between groups of actions in the app bar.
+class _BarDivider extends StatelessWidget {
+  const _BarDivider();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.sm),
+    child: SizedBox(
+      height: 24,
+      child: VerticalDivider(
+        width: 1,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
+    ),
+  );
+}
+
+/// The editor's actions at the bottom of a phone screen.
+class _EditorActionBar extends StatelessWidget {
+  const _EditorActionBar({
+    required this.undo,
+    required this.redo,
+    required this.preview,
+    required this.save,
+  });
+
+  final Widget undo;
+  final Widget redo;
+  final Widget preview;
+  final Widget save;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: QuizmoSpace.sm,
+            vertical: QuizmoSpace.sm,
+          ),
+          child: Row(
+            children: [
+              undo,
+              redo,
+              preview,
+              const SizedBox(width: QuizmoSpace.sm),
+              Expanded(child: save),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _SaveStatus { unknown, saved, unsaved, saving }
+
+/// "Save quiz", showing at a glance whether there is something to save:
+/// filled with a marked disk while changes wait, quiet with a tick when
+/// everything is in the library.
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.status, required this.onPressed});
+
+  final _SaveStatus status;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // The theme stretches filled buttons; in a bar this one keeps its size.
+    final style = FilledButton.styleFrom(minimumSize: const Size(0, 40));
+    final label = Text(
+      context.tr("Save quiz"),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final icon = AnimatedSwitcher(
+      duration: QuizmoMotion.of(context, QuizmoMotion.fast),
+      child: switch (status) {
+        _SaveStatus.saving => SizedBox.square(
+          key: const ValueKey('editor-save-busy'),
+          dimension: 16,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        _SaveStatus.saved => const Icon(
+          Icons.check_circle_outline,
+          key: ValueKey('editor-save-clean'),
+        ),
+        _SaveStatus.unsaved => Badge(
+          key: const ValueKey('editor-save-dirty'),
+          smallSize: 8,
+          backgroundColor: scheme.tertiary,
+          child: const Icon(Icons.save_outlined),
+        ),
+        _SaveStatus.unknown => const Icon(
+          Icons.save_outlined,
+          key: ValueKey('editor-save-plain'),
+        ),
+      },
+    );
+    final button = switch (status) {
+      _SaveStatus.unsaved || _SaveStatus.unknown => FilledButton.icon(
+        style: style,
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      ),
+      _SaveStatus.saved || _SaveStatus.saving => FilledButton.tonalIcon(
+        style: style,
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      ),
+    };
+    // The state in words too, not only as icon and fill.
+    return switch (status) {
+      _SaveStatus.unsaved => Tooltip(
+        message: context.tr("Ungespeicherte Änderungen"),
+        child: button,
+      ),
+      _SaveStatus.saved => Tooltip(
+        message: context.tr("Alle Änderungen gespeichert"),
+        child: button,
+      ),
+      _SaveStatus.saving || _SaveStatus.unknown => button,
+    };
+  }
+}
+
+/// Why the quiz could not be saved, and so what to fix.
+class _SaveError extends StatelessWidget {
+  const _SaveError({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(QuizmoSpace.lg),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.error_outline, color: scheme.onErrorContainer),
+              const SizedBox(width: QuizmoSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr("Cannot save quiz"),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onErrorContainer,
+                      ),
+                    ),
+                    const SizedBox(height: QuizmoSpace.xs),
+                    Text(
+                      message,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onErrorContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Arranges the editor: what the quiz is ([settings]), its questions
+/// ([main]) and the optional parts ([extras]).
+///
+/// Desktop: three columns with the questions in the wide middle. Tablet:
+/// settings and extras left, questions right. Phone: one column with the
+/// questions right after the quiz details.
+class _EditorLayout extends StatelessWidget {
+  const _EditorLayout({
+    required this.settings,
+    required this.main,
+    required this.extras,
+    required this.wideMain,
+  });
+
+  final List<Widget> settings;
+  final List<Widget> main;
+  final List<Widget> extras;
+
+  /// Whether the middle column needs as much room as it can get.
+  final bool wideMain;
+
+  static const double _gap = QuizmoSpace.lg;
+
+  Widget _column(List<Widget> panels) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final panel in panels) ...[panel, const SizedBox(height: _gap)],
+    ],
+  );
+
+  /// A column that scrolls on its own, so the question list stays in view
+  /// while the settings beside it are long.
+  Widget _pane(
+    List<Widget> panels, {
+    required int flex,
+    bool first = false,
+    bool last = false,
+  }) => Expanded(
+    flex: flex,
+    child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        first ? _gap : _gap / 2,
+        _gap,
+        last ? _gap : _gap / 2,
+        0,
+      ),
+      child: _column(panels),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final factor = formFactorForWidth(constraints.maxWidth);
+      return switch (factor) {
+        FormFactor.compact => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(_gap, _gap, _gap, 0),
+          child: _column([
+            settings.first,
+            ...main,
+            ...settings.skip(1),
+            ...extras,
+          ]),
+        ),
+        FormFactor.medium => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _pane([...settings, ...extras], flex: 4, first: true),
+            _pane(main, flex: 5, last: true),
+          ],
+        ),
+        FormFactor.expanded => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _pane(settings, flex: wideMain ? 2 : 3, first: true),
+            _pane(main, flex: wideMain ? 4 : 5),
+            _pane(extras, flex: wideMain ? 2 : 3, last: true),
+          ],
+        ),
+      };
+    },
+  );
+}
+
 class _TeamsPanel extends StatelessWidget {
   const _TeamsPanel({
     required this.teams,
@@ -777,6 +1118,7 @@ class _TeamsPanel extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
+                    radius: 14,
                     backgroundColor: Color(team.colorValue),
                   ),
                   title: Text(team.name),
@@ -825,152 +1167,337 @@ class _QuestionsPanel extends StatefulWidget {
 class _QuestionsPanelState extends State<_QuestionsPanel> {
   QuestionTemplate? _selectedTemplate;
 
+  /// What still stops [question] from being played, in the words of the
+  /// validation; `null` when it is complete.
+  String? _problem(BuildContext context, Question question) {
+    if (isBlankMarkdown(question.prompt)) {
+      return context.tr("Enter a question prompt.");
+    }
+    final errors = switch (widget.format) {
+      SnowflakeFormat() => question.structureErrors,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      PokerFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => question.contentErrors,
+    };
+    return errors.isEmpty ? null : context.tr(errors.first);
+  }
+
   @override
-  Widget build(BuildContext context) => PanelCard(
-    title: context.tr("Questions"),
-    icon: Icons.quiz_outlined,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        QuestionTemplateDropdown(
-          value: _selectedTemplate,
-          templates: questionTemplatesFor(widget.format),
-          onChanged: (template) => setState(() => _selectedTemplate = template),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: _selectedTemplate == null
-                ? null
-                : () => widget.onAddTemplate(_selectedTemplate!),
-            icon: const Icon(Icons.add),
-            label: Text(context.tr("Add question")),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final picker = QuestionTemplateDropdown(
+      value: _selectedTemplate,
+      templates: questionTemplatesFor(widget.format),
+      onChanged: (template) => setState(() => _selectedTemplate = template),
+    );
+    // The theme stretches filled buttons; these stand next to each other.
+    final add = FilledButton.tonalIcon(
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+      onPressed: _selectedTemplate == null
+          ? null
+          : () => widget.onAddTemplate(_selectedTemplate!),
+      icon: const Icon(Icons.add),
+      label: Text(context.tr("Add question")),
+    );
+    final fromPool = widget.onAddFromPool == null
+        ? null
+        : OutlinedButton.icon(
+            key: const ValueKey('add-from-pool'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: widget.onAddFromPool,
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: Text(context.tr("Aus dem Fragenpool")),
+          );
+    return PanelCard(
+      title: context.tr("Questions"),
+      icon: Icons.quiz_outlined,
+      trailing: widget.questions.isEmpty
+          ? null
+          : _CountBadge(count: widget.questions.length),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          picker,
+          const SizedBox(height: QuizmoSpace.sm),
+          Wrap(
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.sm,
+            children: [add, ?fromPool],
           ),
-        ),
-        if (widget.onAddFromPool case final add?) ...[
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              key: const ValueKey('add-from-pool'),
-              onPressed: add,
-              icon: const Icon(Icons.inventory_2_outlined),
-              label: Text(context.tr("Aus dem Fragenpool")),
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        if (widget.questions.isEmpty)
-          EmptyHint(context.tr("Add questions before hosting this quiz."))
-        else
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            // Our own handle only: the default one would sit on top of the
-            // delete button on desktop.
-            buildDefaultDragHandles: false,
-            itemCount: widget.questions.length,
-            onReorderItem: widget.onReorder,
-            itemBuilder: (context, index) {
-              final question = widget.questions[index];
-              return ListTile(
-                key: ValueKey(question.id),
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(switch (question) {
-                  MultipleChoiceQuestion() => Icons.checklist,
-                  BuzzerQuestion() => Icons.bolt,
-                  ShortAnswerQuestion() => Icons.text_fields,
-                  OrderingQuestion() => Icons.sort,
-                  MatchingQuestion() => Icons.compare_arrows,
-                  EstimationQuestion() => Icons.numbers,
-                  LocationQuestion() => Icons.place_outlined,
-                  ImagePinQuestion() => Icons.ads_click,
-                  CreativeQuestion() => Icons.brush_outlined,
-                  TrueFalseQuestion() => Icons.rule,
-                }),
-                title: Text(
-                  question.prompt.isEmpty
-                      ? context.tr("Untitled question")
-                      : markdownToPlain(question.prompt),
-                ),
-                subtitle: Text(
-                  (widget.lockedBy[question.id] == null
-                          ? ''
-                          : '🔒 ${context.tr('{0} bearbeitet gerade', [widget.lockedBy[question.id]])} · ') +
-                      context.tr("{0} · {1} · {2}", [
-                        context.tr(question.kindLabel),
-                        question.hasTimeLimit
-                            ? "${question.timeLimit.inSeconds}s"
-                            : context.tr("Ohne Zeitlimit"),
-                        switch (widget.format) {
-                          StandardFormat() ||
-                          SnowflakeFormat() ||
-                          KnockoutFormat() ||
-                          MemeFormat() => context.tr(
-                            question.scoringRule.label,
+          const SizedBox(height: QuizmoSpace.lg),
+          const Divider(),
+          if (widget.questions.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: EmptyHint(
+                context.tr("Add questions before hosting this quiz."),
+              ),
+            )
+          else
+            ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              // Our own handle only: the default one would sit on top of the
+              // delete button on desktop.
+              buildDefaultDragHandles: false,
+              itemCount: widget.questions.length,
+              onReorderItem: widget.onReorder,
+              itemBuilder: (context, index) {
+                final question = widget.questions[index];
+                final holder = widget.lockedBy[question.id];
+                final problem = _problem(context, question);
+                final untitled = question.prompt.isEmpty;
+                return Material(
+                  key: ValueKey(question.id),
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+                    onTap: () => widget.onEdit(question),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: QuizmoSpace.sm,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Position and kind: what the eye runs down.
+                          SizedBox(
+                            width: 28,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                '${index + 1}',
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: scheme.outline,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                          PokerFormat() => context.tr(
-                            "Gewinn abhängig vom Einsatz",
+                          const SizedBox(width: QuizmoSpace.md),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              switch (question) {
+                                MultipleChoiceQuestion() => Icons.checklist,
+                                BuzzerQuestion() => Icons.bolt,
+                                ShortAnswerQuestion() => Icons.text_fields,
+                                OrderingQuestion() => Icons.sort,
+                                MatchingQuestion() => Icons.compare_arrows,
+                                EstimationQuestion() => Icons.numbers,
+                                LocationQuestion() => Icons.place_outlined,
+                                ImagePinQuestion() => Icons.ads_click,
+                                CreativeQuestion() => Icons.brush_outlined,
+                                TrueFalseQuestion() => Icons.rule,
+                              },
+                              size: 20,
+                              color: scheme.primary,
+                            ),
                           ),
-                          JeopardyFormat() => context.tr(
-                            "Punkte aus der Zeile",
+                          const SizedBox(width: QuizmoSpace.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  untitled
+                                      ? context.tr("Untitled question")
+                                      : markdownToPlain(question.prompt),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: untitled
+                                        ? scheme.onSurfaceVariant
+                                        : null,
+                                    fontStyle: untitled
+                                        ? FontStyle.italic
+                                        : null,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.tr("{0} · {1} · {2}", [
+                                    context.tr(question.kindLabel),
+                                    question.hasTimeLimit
+                                        ? "${question.timeLimit.inSeconds}s"
+                                        : context.tr("Ohne Zeitlimit"),
+                                    switch (widget.format) {
+                                      StandardFormat() ||
+                                      SnowflakeFormat() ||
+                                      KnockoutFormat() ||
+                                      MemeFormat() => context.tr(
+                                        question.scoringRule.label,
+                                      ),
+                                      PokerFormat() => context.tr(
+                                        "Gewinn abhängig vom Einsatz",
+                                      ),
+                                      JeopardyFormat() => context.tr(
+                                        "Punkte aus der Zeile",
+                                      ),
+                                    },
+                                  ]),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (holder != null)
+                                  _RowNote(
+                                    icon: Icons.lock_outline,
+                                    text: context.tr('{0} bearbeitet gerade', [
+                                      holder,
+                                    ]),
+                                    color: QuizmoColors.of(context).warning,
+                                  ),
+                                if (problem != null)
+                                  _RowNote(
+                                    icon: Icons.error_outline,
+                                    text: problem,
+                                    color: scheme.error,
+                                  ),
+                              ],
+                            ),
                           ),
-                        },
-                      ]),
-                ),
-                onTap: () => widget.onEdit(question),
-                // The text takes the whole width, also on phones; the
-                // actions sit in one menu next to the drag handle (#12: the
-                // menu moves without dragging).
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ReorderableDragStartListener(
-                      index: index,
-                      child: const MouseRegion(
-                        cursor: SystemMouseCursors.grab,
-                        child: Padding(
-                          padding: EdgeInsets.all(8),
-                          child: Icon(Icons.drag_handle),
-                        ),
+                          // The text takes the whole width, also on phones;
+                          // the actions sit in one menu next to the drag
+                          // handle (#12: the menu moves without dragging).
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.grab,
+                              child: SizedBox(
+                                width: 40,
+                                height: 44,
+                                child: Icon(
+                                  Icons.drag_handle,
+                                  color: scheme.outline,
+                                ),
+                              ),
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            key: ValueKey('question-menu-${question.id}'),
+                            tooltip: context.tr("Frage verwalten"),
+                            onSelected: (action) => switch (action) {
+                              'up' => widget.onReorder(index, index - 1),
+                              'down' => widget.onReorder(index, index + 1),
+                              'delete' => widget.onRemove(question.id),
+                              _ => widget.onEdit(question),
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text(context.tr("Bearbeiten")),
+                              ),
+                              PopupMenuItem(
+                                value: 'up',
+                                enabled: index > 0,
+                                child: Text(context.tr("Nach oben")),
+                              ),
+                              PopupMenuItem(
+                                value: 'down',
+                                enabled: index < widget.questions.length - 1,
+                                child: Text(context.tr("Nach unten")),
+                              ),
+                              // Deleting stands apart from the rest.
+                              const PopupMenuDivider(),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.delete_outline,
+                                      size: 20,
+                                      color: scheme.error,
+                                    ),
+                                    const SizedBox(width: QuizmoSpace.sm),
+                                    Text(
+                                      context.tr("Delete question"),
+                                      style: TextStyle(color: scheme.error),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    PopupMenuButton<String>(
-                      key: ValueKey('question-menu-${question.id}'),
-                      tooltip: context.tr("Frage verwalten"),
-                      onSelected: (action) => switch (action) {
-                        'up' => widget.onReorder(index, index - 1),
-                        'down' => widget.onReorder(index, index + 1),
-                        'delete' => widget.onRemove(question.id),
-                        _ => widget.onEdit(question),
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text(context.tr("Bearbeiten")),
-                        ),
-                        PopupMenuItem(
-                          value: 'up',
-                          enabled: index > 0,
-                          child: Text(context.tr("Nach oben")),
-                        ),
-                        PopupMenuItem(
-                          value: 'down',
-                          enabled: index < widget.questions.length - 1,
-                          child: Text(context.tr("Nach unten")),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(context.tr("Delete question")),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How many there are, next to a panel title.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.sm,
+          vertical: 2,
+        ),
+        child: Text(
+          '$count',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A remark under a question of the list: an icon and its words, so the
+/// colour is never the only signal.
+class _RowNote extends StatelessWidget {
+  const _RowNote({required this.icon, required this.text, required this.color});
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 14, color: color),
+        ),
+        const SizedBox(width: QuizmoSpace.xs),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: color),
+          ),
+        ),
       ],
     ),
   );
@@ -1030,12 +1557,15 @@ class _TeamDialogState extends State<_TeamDialog> {
                 ? context.tr("Enter a team name.")
                 : null,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: QuizmoSpace.lg),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Text(context.tr('Teamfarbe')),
+            child: Text(
+              context.tr('Teamfarbe'),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: QuizmoSpace.sm),
           PaletteColorPicker(
             selected: _color,
             keyPrefix: 'team-color',

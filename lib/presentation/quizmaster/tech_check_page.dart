@@ -13,6 +13,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/engine/tech_check.dart';
 import '../../core/models/models.dart';
 import '../common/question_media_view.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'host_server_cubit.dart';
 import 'tech_check_settings.dart';
@@ -258,23 +259,28 @@ class _TechCheckPageState extends State<TechCheckPage> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(QuizmoSpace.lg),
           children: [
             Text(
               context.tr(
                 'Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.',
               ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: QuizmoSpace.xs),
             Text(
               context.tr(
                 _internet
                     ? 'Modus: Internet-Raum über das Relay.'
                     : 'Modus: LAN-Server auf diesem Gerät.',
               ),
-              style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: QuizmoSpace.md),
             for (final result in results)
               _ResultCard(
                 result: result,
@@ -361,108 +367,137 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
     final (icon, color, label) = switch (result.status) {
-      TechCheckStatus.pass => (Icons.check_circle, Colors.green, 'Erfolgreich'),
+      TechCheckStatus.pass => (
+        Icons.check_circle,
+        colors.success,
+        'Erfolgreich',
+      ),
       TechCheckStatus.warning => (
         Icons.warning_amber,
-        Colors.orange,
+        colors.warning,
         'Warnung',
       ),
       TechCheckStatus.fail => (Icons.error, scheme.error, 'Fehler'),
       TechCheckStatus.notCheckable => (
         Icons.help_outline,
-        scheme.outline,
+        scheme.onSurfaceVariant,
         'Nicht prüfbar',
       ),
       TechCheckStatus.notRequired => (
         Icons.remove_circle_outline,
-        scheme.outline,
+        scheme.onSurfaceVariant,
         'Nicht erforderlich',
       ),
     };
-    return Card(
-      key: ValueKey('tech-check-${result.id.name}'),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                busy
-                    ? const SizedBox.square(
-                        dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(icon, color: color),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    context.tr(_title(result.id)),
-                    style: Theme.of(context).textTheme.titleMedium,
+    // Problems come forward, passed checks step back.
+    final problem =
+        result.status == TechCheckStatus.fail ||
+        (result.status == TechCheckStatus.warning && !acknowledged);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+      child: Card(
+        key: ValueKey('tech-check-${result.id.name}'),
+        color: problem ? scheme.surfaceContainerHigh : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            QuizmoSpace.lg,
+            QuizmoSpace.md,
+            QuizmoSpace.lg,
+            QuizmoSpace.xs,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  busy
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(icon, color: color),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      context.tr(_title(result.id)),
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Text(
+                    acknowledged
+                        ? '${context.tr(label)} · ${context.tr('bestätigt')}'
+                        : context.tr(label),
+                    style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Text(context.tr(result.summary, result.arguments)),
+              for (final detail in result.details)
                 Text(
-                  acknowledged
-                      ? '${context.tr(label)} · ${context.tr('bestätigt')}'
-                      : context.tr(label),
-                  style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                  '• $detail',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(context.tr(result.summary, result.arguments)),
-            for (final detail in result.details)
-              Text('• $detail', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 4),
-            Text(
-              '→ ${context.tr(result.nextStep)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                if (onCancel != null)
-                  TextButton(
-                    onPressed: onCancel,
-                    child: Text(context.tr('Abbrechen')),
-                  )
-                else
-                  TextButton.icon(
-                    key: ValueKey('tech-check-retry-${result.id.name}'),
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.tr('Erneut prüfen')),
-                    onPressed: onRetry,
-                  ),
-                if (onAcknowledge != null)
-                  TextButton(
-                    key: ValueKey('tech-check-ack-${result.id.name}'),
-                    onPressed: onAcknowledge,
-                    child: Text(
-                      context.tr(
-                        acknowledged
-                            ? 'Bestätigung zurücknehmen'
-                            : 'Warnung bestätigen',
+              const SizedBox(height: QuizmoSpace.xs),
+              Text(
+                '→ ${context.tr(result.nextStep)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: problem ? scheme.onSurface : scheme.onSurfaceVariant,
+                  fontWeight: problem ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+              Wrap(
+                spacing: QuizmoSpace.sm,
+                children: [
+                  if (onCancel != null)
+                    TextButton(
+                      onPressed: onCancel,
+                      child: Text(context.tr('Abbrechen')),
+                    )
+                  else
+                    TextButton.icon(
+                      key: ValueKey('tech-check-retry-${result.id.name}'),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.tr('Erneut prüfen')),
+                      onPressed: onRetry,
+                    ),
+                  if (onAcknowledge != null)
+                    TextButton(
+                      key: ValueKey('tech-check-ack-${result.id.name}'),
+                      onPressed: onAcknowledge,
+                      child: Text(
+                        context.tr(
+                          acknowledged
+                              ? 'Bestätigung zurücknehmen'
+                              : 'Warnung bestätigen',
+                        ),
                       ),
                     ),
-                  ),
-                if (onToggleRequired != null)
-                  TextButton(
-                    key: ValueKey('tech-check-required-${result.id.name}'),
-                    onPressed: onToggleRequired,
-                    child: Text(
-                      context.tr(
-                        required
-                            ? 'Als nicht erforderlich markieren'
-                            : 'Wieder prüfen',
+                  if (onToggleRequired != null)
+                    TextButton(
+                      key: ValueKey('tech-check-required-${result.id.name}'),
+                      onPressed: onToggleRequired,
+                      child: Text(
+                        context.tr(
+                          required
+                              ? 'Als nicht erforderlich markieren'
+                              : 'Wieder prüfen',
+                        ),
                       ),
                     ),
-                  ),
-                ?extra,
-              ],
-            ),
-          ],
+                  ?extra,
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

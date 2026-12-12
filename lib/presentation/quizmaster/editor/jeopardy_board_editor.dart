@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import 'question_editor.dart';
 import 'quiz_editor_cubit.dart';
 import '../pool/question_pool_page.dart';
@@ -375,9 +376,9 @@ class _CategoryHeader extends StatelessWidget {
       height: _kHeaderHeight,
       child: Material(
         color: scheme.primary,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -418,9 +419,9 @@ class _RowLabel extends StatelessWidget {
       height: _kCellHeight,
       child: Material(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
           onTap: onTap,
           child: Center(
             child: Text(
@@ -482,7 +483,7 @@ class _MovableCell extends StatelessWidget {
     final feedback = Material(
       color: Colors.transparent,
       elevation: 6,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(QuizmoRadius.md),
       child: Opacity(
         opacity: 0.85,
         child: _CellTile(
@@ -530,7 +531,7 @@ class _MovableCell extends StatelessWidget {
         return DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(QuizmoRadius.md),
             border: candidates.isNotEmpty
                 ? Border.all(color: scheme.primary, width: 3)
                 : null,
@@ -574,9 +575,9 @@ class _CellTile extends StatelessWidget {
         color: current == null
             ? scheme.surfaceContainerHighest.withValues(alpha: 0.4)
             : scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
           onTap: onTap,
           child: current == null
               ? Center(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../app.dart';
+import 'quizmo_theme.dart';
 import 'question_media_view.dart';
 
 /// System font families of each [QuizFont] (first match wins). Quizmo ships
@@ -43,12 +44,14 @@ ThemeData designedTheme(QuizDesign design, Brightness brightness) {
       ? Brightness.dark
       : Brightness.light;
   final accent = design.accentColor;
-  var scheme = ColorScheme.fromSeed(
-    seedColor: accent == null
-        ? QuizmoApp.seedColor
-        : Color(0xFF000000 | accent),
-    brightness: effective,
-  );
+  // Without an accent the quiz keeps the Quizmo palette (a logo or a font
+  // alone must not change any colour); with one, the palette grows from it.
+  var scheme = accent == null
+      ? QuizmoApp.buildTheme(effective).colorScheme
+      : ColorScheme.fromSeed(
+          seedColor: Color(0xFF000000 | accent),
+          brightness: effective,
+        );
   if (accent != null) {
     scheme = scheme.copyWith(
       primary: Color(0xFF000000 | accent),
@@ -77,6 +80,22 @@ ThemeData designedTheme(QuizDesign design, Brightness brightness) {
       foregroundColor: scheme.onSurface,
     ),
   );
+  // The lit fills (right answer, winner, buzzer) follow the quiz's accent
+  // instead of the marquee gold.
+  if (accent != null) {
+    final colors = theme.extension<QuizmoColors>();
+    if (colors != null) {
+      theme = theme.copyWith(
+        extensions: [
+          ...theme.extensions.values.where((e) => e is! QuizmoColors),
+          colors.copyWith(
+            marquee: Color(0xFF000000 | accent),
+            onMarquee: prefersLightText(accent) ? Colors.white : Colors.black,
+          ),
+        ],
+      );
+    }
+  }
   final families = quizFontFamilies[design.font]!;
   if (families.isNotEmpty) {
     TextTheme withFont(TextTheme text) => text.apply(

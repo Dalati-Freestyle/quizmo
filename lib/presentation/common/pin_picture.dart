@@ -274,12 +274,18 @@ class ImagePinResultView extends StatelessWidget {
             '${index + 1}. ${nameOf(guess.playerId)}: ${guess.distance <= 0 ? context.tr('Treffer') : context.tr('{0} % daneben', [(guess.distance * 100).round()])}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: fontSize),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         if (guesses.length > maxRows)
           Text(
             '… +${guesses.length - maxRows}',
-            style: TextStyle(fontSize: fontSize),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
       ],
     );

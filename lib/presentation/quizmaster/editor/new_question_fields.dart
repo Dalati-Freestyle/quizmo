@@ -3,6 +3,57 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../../core/models/models.dart';
+import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
+
+/// Frames the part of a form that holds the solution, so it is told apart
+/// from what the players see: a tinted box with a tick and the word.
+class SolutionBox extends StatelessWidget {
+  /// Creates the frame around [child].
+  const SolutionBox({required this.child, super.key});
+
+  /// The fields of the solution.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = QuizmoColors.of(context);
+    // A Material of its own: list tiles inside paint their ink on it.
+    return Material(
+      color: colors.successContainer.withValues(alpha: 0.28),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
+        side: BorderSide(color: colors.success.withValues(alpha: 0.45)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 16,
+                  color: colors.success,
+                ),
+                const SizedBox(width: QuizmoSpace.xs),
+                Text(
+                  context.tr('Lösung'),
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: colors.success),
+                ),
+              ],
+            ),
+            const SizedBox(height: QuizmoSpace.md),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Shown where a solution would be entered in a quiz without solutions.
 const kNoSolutionHint =
@@ -214,133 +265,143 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
     };
   }
 
+  /// The field that holds the solution (or, without solutions, the answers
+  /// the players choose from), with what belongs to it.
+  List<Widget> _answerFields(BuildContext context) => [
+    if (widget.question is TrueFalseQuestion && !widget.showSolution)
+      Text(context.tr("Die Spieler wählen zwischen Wahr und Falsch."))
+    else if (widget.question is TrueFalseQuestion)
+      SegmentedButton<bool>(
+        key: const ValueKey('true-false-solution'),
+        // Nothing chosen yet after a change of the kind: no guess.
+        emptySelectionAllowed: true,
+        segments: [
+          ButtonSegment(
+            value: true,
+            icon: const Icon(Icons.check),
+            label: Text(context.tr("Lösung: Wahr")),
+          ),
+          ButtonSegment(
+            value: false,
+            icon: const Icon(Icons.close),
+            label: Text(context.tr("Lösung: Falsch")),
+          ),
+        ],
+        selected: {?truth},
+        onSelectionChanged: (selection) {
+          setState(() => truth = selection.firstOrNull);
+          changed();
+        },
+      )
+    else
+      TextFormField(
+        key: widget.question is EstimationQuestion
+            ? _valueKey('estimation-target')
+            : null,
+        initialValue: content,
+        minLines: widget.question is EstimationQuestion ? 1 : 3,
+        maxLines: 12,
+        decoration: InputDecoration(
+          labelText: switch (widget.question) {
+            ShortAnswerQuestion() => context.tr(
+              "Akzeptierte Antworten – eine pro Zeile",
+            ),
+            OrderingQuestion() =>
+              widget.showSolution
+                  ? context.tr(
+                      "Elemente in korrekter Reihenfolge – eines pro Zeile",
+                    )
+                  : context.tr("Elemente – eines pro Zeile"),
+            MatchingQuestion() =>
+              widget.showSolution
+                  ? context.tr("Paare – pro Zeile: links = rechts")
+                  : context.tr(
+                      "Elemente – pro Zeile: links = rechts (die Zuordnung wird nicht gespeichert)",
+                    ),
+            EstimationQuestion() =>
+              valueFormat.isTime
+                  ? context.tr('Korrekte Zeit ({0})', [valueFormat.pattern])
+                  : context.tr("Korrekte Zahl"),
+            LocationQuestion() ||
+            ImagePinQuestion() ||
+            CreativeQuestion() ||
+            TrueFalseQuestion() ||
+            MultipleChoiceQuestion() ||
+            BuzzerQuestion() => 'Lösung',
+          },
+          helperText: widget.question is EstimationQuestion
+              ? _readBack(content)
+              : null,
+        ),
+        validator: widget.question is EstimationQuestion
+            ? _optionalNumber
+            : null,
+        autovalidateMode: widget.question is EstimationQuestion
+            ? AutovalidateMode.onUserInteraction
+            : null,
+        onChanged: (v) {
+          // The field for the target 0 appears and disappears.
+          setState(() => content = v);
+          changed();
+        },
+      ),
+    if (widget.question is OrderingQuestion &&
+        widget.showSolution &&
+        !orderConfirmed)
+      CheckboxListTile(
+        key: const ValueKey('confirm-order'),
+        contentPadding: EdgeInsets.zero,
+        value: orderConfirmed,
+        title: Text(
+          context.tr('Die Zeilen stehen in der richtigen Reihenfolge.'),
+        ),
+        subtitle: Text(
+          context.tr('Die richtige Reihenfolge muss noch festgelegt werden.'),
+        ),
+        onChanged: (value) {
+          setState(() => orderConfirmed = value ?? false);
+          changed();
+        },
+      ),
+    if (widget.question is MatchingQuestion && widget.showSolution) ...[
+      const SizedBox(height: 8),
+      Text(
+        context.tr(
+          "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.",
+        ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ],
+  ];
+
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.45,
+    );
+    final answers = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: _answerFields(context),
+    );
+    return PanelCard(
+      title: widget.showSolution
+          ? context.tr("Lösung und Einstellungen")
+          : context.tr("Antwortmöglichkeiten"),
+      icon: Icons.fact_check_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.showSolution
-                ? context.tr("Lösung und Einstellungen")
-                : context.tr("Antwortmöglichkeiten"),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
           if (!widget.showSolution) ...[
-            Text(context.tr(kNoSolutionHint)),
-            const SizedBox(height: 12),
-          ],
-          if (widget.question is TrueFalseQuestion && !widget.showSolution)
-            Text(context.tr("Die Spieler wählen zwischen Wahr und Falsch."))
-          else if (widget.question is TrueFalseQuestion)
-            SegmentedButton<bool>(
-              key: const ValueKey('true-false-solution'),
-              // Nothing chosen yet after a change of the kind: no guess.
-              emptySelectionAllowed: true,
-              segments: [
-                ButtonSegment(
-                  value: true,
-                  icon: const Icon(Icons.check),
-                  label: Text(context.tr("Lösung: Wahr")),
-                ),
-                ButtonSegment(
-                  value: false,
-                  icon: const Icon(Icons.close),
-                  label: Text(context.tr("Lösung: Falsch")),
-                ),
-              ],
-              selected: {?truth},
-              onSelectionChanged: (selection) {
-                setState(() => truth = selection.firstOrNull);
-                changed();
-              },
-            )
-          else
-            TextFormField(
-              key: widget.question is EstimationQuestion
-                  ? _valueKey('estimation-target')
-                  : null,
-              initialValue: content,
-              minLines: widget.question is EstimationQuestion ? 1 : 3,
-              maxLines: 12,
-              decoration: InputDecoration(
-                labelText: switch (widget.question) {
-                  ShortAnswerQuestion() => context.tr(
-                    "Akzeptierte Antworten – eine pro Zeile",
-                  ),
-                  OrderingQuestion() =>
-                    widget.showSolution
-                        ? context.tr(
-                            "Elemente in korrekter Reihenfolge – eines pro Zeile",
-                          )
-                        : context.tr("Elemente – eines pro Zeile"),
-                  MatchingQuestion() =>
-                    widget.showSolution
-                        ? context.tr("Paare – pro Zeile: links = rechts")
-                        : context.tr(
-                            "Elemente – pro Zeile: links = rechts (die Zuordnung wird nicht gespeichert)",
-                          ),
-                  EstimationQuestion() =>
-                    valueFormat.isTime
-                        ? context.tr('Korrekte Zeit ({0})', [
-                            valueFormat.pattern,
-                          ])
-                        : context.tr("Korrekte Zahl"),
-                  LocationQuestion() ||
-                  ImagePinQuestion() ||
-                  CreativeQuestion() ||
-                  TrueFalseQuestion() ||
-                  MultipleChoiceQuestion() ||
-                  BuzzerQuestion() => 'Lösung',
-                },
-                helperText: widget.question is EstimationQuestion
-                    ? _readBack(content)
-                    : null,
-              ),
-              validator: widget.question is EstimationQuestion
-                  ? _optionalNumber
-                  : null,
-              autovalidateMode: widget.question is EstimationQuestion
-                  ? AutovalidateMode.onUserInteraction
-                  : null,
-              onChanged: (v) {
-                // The field for the target 0 appears and disappears.
-                setState(() => content = v);
-                changed();
-              },
-            ),
-          if (widget.question is OrderingQuestion &&
-              widget.showSolution &&
-              !orderConfirmed)
-            CheckboxListTile(
-              key: const ValueKey('confirm-order'),
-              contentPadding: EdgeInsets.zero,
-              value: orderConfirmed,
-              title: Text(
-                context.tr('Die Zeilen stehen in der richtigen Reihenfolge.'),
-              ),
-              subtitle: Text(
-                context.tr(
-                  'Die richtige Reihenfolge muss noch festgelegt werden.',
-                ),
-              ),
-              onChanged: (value) {
-                setState(() => orderConfirmed = value ?? false);
-                changed();
-              },
-            ),
-          if (widget.question is MatchingQuestion && widget.showSolution) ...[
-            const SizedBox(height: 8),
-            Text(
-              context.tr(
-                "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.",
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-          const SizedBox(height: 20),
+            Text(context.tr(kNoSolutionHint), style: quiet),
+            const SizedBox(height: QuizmoSpace.md),
+            answers,
+          ] else
+            SolutionBox(child: answers),
+          const SizedBox(height: QuizmoSpace.xl),
           if (widget.question is ShortAnswerQuestion) ...[
             DropdownButtonFormField<bool>(
               initialValue: manualGrading,
@@ -365,7 +426,7 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                 changed();
               },
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             DropdownButtonFormField<int>(
               initialValue: edits,
               decoration: InputDecoration(
@@ -411,7 +472,7 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                 }
               },
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             TextFormField(
               initialValue: unit,
               decoration: InputDecoration(
@@ -422,7 +483,7 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                 changed();
               },
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             DropdownButtonFormField<bool>(
               key: const ValueKey('estimation-mode'),
               initialValue: toleranceOnly,
@@ -450,23 +511,25 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                 changed();
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: QuizmoSpace.md),
             if (toleranceOnly)
               Text(
                 context.tr(
                   'Innerhalb der Grenzen volle Punkte, außerhalb keine.',
                 ),
+                style: quiet,
               )
             else ...[
               Text(
                 context.tr(
                   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).",
                 ),
+                style: quiet,
               ),
               // Only the target 0 needs a scale: the relative deviation is
               // undefined there. A stored scale is kept while hidden.
               if (_parse(content) == 0) ...[
-                const SizedBox(height: 20),
+                const SizedBox(height: QuizmoSpace.lg),
                 TextFormField(
                   key: _valueKey('estimation-zero-scale'),
                   initialValue: scale,
@@ -483,21 +546,21 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                 ),
               ],
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: QuizmoSpace.lg),
             Text(
               toleranceOnly
                   ? context.tr('Toleranz')
                   : context.tr('Toleranz (optional)'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: QuizmoSpace.xs),
             Text(
               context.tr(
                 'Antworten von der Unter- bis zur Obergrenze gelten als vollständig richtig.',
               ),
-              style: Theme.of(context).textTheme.bodySmall,
+              style: quiet,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: QuizmoSpace.md),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -516,7 +579,7 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
                     },
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: QuizmoSpace.md),
                 Expanded(
                   child: TextFormField(
                     key: _valueKey('estimation-max'),
@@ -537,6 +600,6 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
           ],
         ],
       ),
-    ),
-  );
+    );
+  }
 }
