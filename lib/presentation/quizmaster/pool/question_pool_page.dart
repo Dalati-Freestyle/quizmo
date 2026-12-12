@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/data/background.dart';
 import '../../../core/data/question_pool_repository.dart';
 import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
@@ -208,11 +209,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
       // Every question of every quiz belongs to the pool (#4).
       try {
         final quizzes = await QuestionPoolPage.quizRepository().loadAll();
-        final synced = pool.syncFrom(
-          quizzes,
-          createId: () => newId('pool'),
-          now: DateTime.now().toUtc(),
-        );
+        final synced = await _syncInBackground(pool, quizzes);
         if (synced.added + synced.updated > 0) {
           pool = synced.pool;
           await _repository.save(pool);
@@ -1317,4 +1314,16 @@ String? statsLine(BuildContext context, QuestionStats stats) {
         context.tr(difficultyOf(suggested).labelKey),
       ]),
   ].join(' · ');
+}
+
+/// [pool] synced with [quizzes] (content signatures of every question,
+/// media included, are slow for big libraries), in the background.
+Future<({QuestionPool pool, int added, int updated})> _syncInBackground(
+  QuestionPool pool,
+  List<Quiz> quizzes,
+) {
+  final now = DateTime.now().toUtc();
+  return runInBackground(
+    () => pool.syncFrom(quizzes, createId: () => newId('pool'), now: now),
+  );
 }

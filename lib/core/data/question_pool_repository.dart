@@ -2,6 +2,7 @@
 library;
 
 import '../models/question_pool.dart';
+import 'background.dart';
 import 'quiz_repository.dart';
 
 /// Loads and saves the [QuestionPool] through a [QuizLibraryStore] of its own
@@ -22,17 +23,24 @@ final class QuestionPoolRepository {
     if (contents == null || contents.trim().isEmpty) {
       return const QuestionPool();
     }
-    return QuestionPool.decode(contents);
+    return _decode(contents);
   }
 
   /// Replaces the stored pool with [pool].
   Future<void> save(QuestionPool pool) async {
     try {
-      await _store.write(pool.encode());
+      await _store.write(await _encode(pool));
     } on QuizRepositoryException catch (error) {
       throw QuestionPoolException(error.message);
     }
   }
+
+  // Static, so the closures capture nothing but their argument.
+  static Future<QuestionPool> _decode(String contents) =>
+      runInBackground(() => QuestionPool.decode(contents));
+
+  static Future<String> _encode(QuestionPool pool) =>
+      runInBackground(pool.encode);
 }
 
 /// Keeps the pool in memory (tests, unsupported platforms).

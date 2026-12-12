@@ -2387,5 +2387,7 @@
   "{0} Memes exportiert.": "{0} memes exported.",
   "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} memes exported, {1} missing (template not on this device).",
   "Alle Memes exportieren (ZIP)": "Export all memes (ZIP)",
-  "Als Bild speichern": "Save as picture"
+  "Als Bild speichern": "Save as picture",
+  "Duplikate werden zusammengeführt …": "Merging duplicates …",
+  "Bilder werden verglichen: {0} von {1}": "Comparing pictures: {0} of {1}"
 }
