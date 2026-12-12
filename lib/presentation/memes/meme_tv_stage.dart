@@ -39,6 +39,7 @@ class TvMemeStage extends StatelessWidget {
         Row(
           children: [
             Expanded(
+              flex: 3,
               child: MemeOverline(
                 meme.round == 0
                     ? context.tr('Meme-Party')
@@ -50,17 +51,21 @@ class TvMemeStage extends StatelessWidget {
                 color: scheme.primary,
               ),
             ),
-            const SizedBox(width: QuizmoSpace.xxxl),
-            SizedBox(
-              width: 560,
-              child: switch (meme.deadlineMicros) {
-                final deadline? => _TvCountdown(
-                  deadline: deadline,
-                  total: memePhaseSeconds(meme),
+            // The clock takes room only while one runs, so the line beside it
+            // is not cut short next to the standings.
+            if (meme.deadlineMicros case final deadline?) ...[
+              const SizedBox(width: QuizmoSpace.xl),
+              Flexible(
+                flex: 2,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: _TvCountdown(
+                    deadline: deadline,
+                    total: memePhaseSeconds(meme),
+                  ),
                 ),
-                null => const SizedBox.shrink(),
-              },
-            ),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: QuizmoSpace.lg),

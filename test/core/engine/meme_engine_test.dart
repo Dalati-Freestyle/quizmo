@@ -271,10 +271,19 @@ void main() {
     await send(const StartMemeRoundEvent());
     final host = engine.state.game;
     final guest = GameState.fromJson(host.redactedForPlayers().toJson());
-    expect(guest.meme!.assignments, isEmpty);
+    // Who plays is known (for "2 of 3 handed in"), which template is not.
+    expect(guest.meme!.assignments.keys, host.meme!.assignments.keys);
+    expect(guest.meme!.assignments.values.toSet(), {''});
     expect(guest.meme!.templates, isEmpty);
     final p1 = host.personalizedFor(guest, 'p1');
-    expect(p1.meme!.assignments.keys, ['p1']);
+    expect(p1.meme!.assignments.keys, host.meme!.assignments.keys);
+    expect(
+      {
+        for (final entry in p1.meme!.assignments.entries)
+          if (entry.value.isNotEmpty) entry.key,
+      },
+      {'p1'},
+    );
     expect(p1.meme!.templates.keys, [host.meme!.assignments['p1']]);
 
     await submitAll();

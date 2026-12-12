@@ -730,7 +730,8 @@ final class MemeState extends Equatable {
       );
 
   /// What a TV may see: the meme on stage without its author, the results
-  /// once revealed; no assignments, captions in progress, ratings or counts.
+  /// once revealed; who captions a template (not which), no captions in
+  /// progress, ratings or counts.
   MemeState forGuests() {
     final shown = votingOrder.take(
       phase == MemePhase.voting ? votingIndex + 1 : 0,
@@ -756,6 +757,9 @@ final class MemeState extends Equatable {
       shuffleStyle: shuffleStyle,
       phase: phase,
       round: round,
+      // Who plays the round, so every device counts "3 of 5 handed in"
+      // alike; the template stays with its player.
+      assignments: {for (final player in assignments.keys) player: ''},
       // While writing: who handed in (not what), for the status lines. In
       // the vote the memes sit in anonymous slots; only the one on stage is
       // filled.
@@ -799,7 +803,7 @@ final class MemeState extends Equatable {
         ...public.templates,
         if (own != null && templates[own] != null) own: templates[own]!,
       },
-      assignments: {playerId: ?own},
+      assignments: {...public.assignments, playerId: ?own},
       rerollsUsed: {playerId: ?rerollsUsed[playerId]},
       entries: {...public.entries, playerId: ?entries[playerId]},
       votes: {
