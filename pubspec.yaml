@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.8.0+121
+version: 1.8.0+123
 
 environment:
   sdk: ^3.13.4
@@ -126,6 +126,10 @@ flutter:
     # as in the repository (single source, see docs/ai-quiz-guide.md).
     - docs/ai-quiz-guide.md
     - docs/ai-quiz-guide.en.md
+    # Guide for AI assistants that tag meme templates (#116), same files as in
+    # the repository (docs/ai-meme-guide.md).
+    - docs/ai-meme-guide.md
+    - docs/ai-meme-guide.en.md
 
   # Interface fonts (SIL OFL 1.1, licences next to the files). Latin subset,
   # bundled so that LAN guests without internet get them from the host.

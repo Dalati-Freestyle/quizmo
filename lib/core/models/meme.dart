@@ -1,0 +1,637 @@
+/// Meme templates for the Meme-Party format (#116): pictures with text
+/// boxes, sets of pictures and the library that keeps them.
+///
+/// A picture is identified by the SHA-256 of its unchanged bytes and owns its
+/// text boxes, so it exists once however many sets and quizzes use it. A set
+/// has a fixed [MemeSet.id] and a [MemeSet.versionId] that changes with every
+/// picture added or removed; a meme quiz names the sets it plays by both.
+library;
+
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:equatable/equatable.dart';
+
+import 'json.dart';
+import 'media_attachment.dart';
+
+/// How the text of a box is drawn.
+enum MemeTextStyle {
+  /// White letters with a black outline, the classic meme look.
+  outline,
+
+  /// Black letters without outline (white panels).
+  plainDark,
+
+  /// White letters without outline (dark panels).
+  plainLight;
+
+  /// The style named [name], or `null`.
+  static MemeTextStyle? byName(String name) =>
+      values.where((style) => style.name == name).firstOrNull;
+}
+
+/// The font of a text box. Only fonts without licence trouble: Roboto ships
+/// with Quizmo (Apache 2.0, the same file as the protocol PDF) and looks the
+/// same on every device; the others are system fonts Quizmo only asks for
+/// (browsers and devices without them show Roboto).
+enum MemeFont {
+  /// Roboto Bold, bundled: the same on every device (default).
+  roboto,
+
+  /// Impact, the classic meme font, where the system has it.
+  impact,
+
+  /// Arial / Helvetica, where the system has it.
+  arial,
+
+  /// A serif system font (Georgia, Times).
+  serif;
+
+  /// The font named [name], or `null`.
+  static MemeFont? byName(String name) =>
+      values.where((font) => font.name == name).firstOrNull;
+}
+
+/// Horizontal alignment of the text in its box.
+enum MemeTextAlign {
+  left,
+  center,
+  right;
+
+  /// The alignment named [name], or `null`.
+  static MemeTextAlign? byName(String name) =>
+      values.where((align) => align.name == name).firstOrNull;
+}
+
+/// A rectangle of a picture that takes text, in picture coordinates from 0
+/// (left/top) to 1 (right/bottom).
+final class MemeTextBox extends Equatable {
+  /// Creates a box.
+  const MemeTextBox({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    this.rotation = 0,
+    this.align = MemeTextAlign.center,
+    this.style = MemeTextStyle.outline,
+    this.hint = '',
+    this.defaultText = '',
+    this.whiteBackground = false,
+    this.font = MemeFont.roboto,
+  });
+
+  /// Restores a box from [json].
+  factory MemeTextBox.fromJson(JsonMap json) {
+    final box = MemeTextBox(
+      left: readFiniteDouble(json, 'left'),
+      top: readFiniteDouble(json, 'top'),
+      right: readFiniteDouble(json, 'right'),
+      bottom: readFiniteDouble(json, 'bottom'),
+      rotation: json['rotation'] == null
+          ? 0
+          : readFiniteDouble(json, 'rotation'),
+      align: switch (json.readStringOrNull('align')) {
+        null => MemeTextAlign.center,
+        final name =>
+          MemeTextAlign.byName(name) ??
+              (throw JsonContractException('Unbekannte Ausrichtung "$name".')),
+      },
+      style: switch (json.readStringOrNull('style')) {
+        null => MemeTextStyle.outline,
+        final name =>
+          MemeTextStyle.byName(name) ??
+              (throw JsonContractException('Unbekannter Textstil "$name".')),
+      },
+      hint: json.readStringOrNull('hint') ?? '',
+      defaultText: json.readStringOrNull('defaultText') ?? '',
+      whiteBackground: json.readBool('whiteBackground', orElse: false),
+      font: switch (json.readStringOrNull('font')) {
+        null => MemeFont.roboto,
+        final name =>
+          MemeFont.byName(name) ??
+              (throw JsonContractException('Unbekannte Meme-Schrift "$name".')),
+      },
+    );
+    final errors = box.validationErrors;
+    if (errors.isNotEmpty) throw JsonContractException(errors.join(' '));
+    return box;
+  }
+
+  /// The two classic boxes (top and bottom) of a picture without own boxes.
+  static const classic = [
+    MemeTextBox(left: 0.04, top: 0.02, right: 0.96, bottom: 0.22),
+    MemeTextBox(left: 0.04, top: 0.78, right: 0.96, bottom: 0.98),
+  ];
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  /// Rotation in degrees around the centre of the box (−45 to 45).
+  final double rotation;
+
+  final MemeTextAlign align;
+  final MemeTextStyle style;
+
+  /// Tells the players what belongs here, e.g. "Was Drake ablehnt".
+  final String hint;
+
+  /// Shown when a player leaves the box empty.
+  final String defaultText;
+
+  /// Draws the text on a white box (players' extra texts).
+  final bool whiteBackground;
+
+  /// The font of the text.
+  final MemeFont font;
+
+  /// Width as a share of the picture width.
+  double get width => right - left;
+
+  /// Height as a share of the picture height.
+  double get height => bottom - top;
+
+  /// Problems of the box; empty when it is valid.
+  List<String> get validationErrors => [
+    if (!(left >= 0 && top >= 0 && right <= 1 && bottom <= 1) ||
+        right - left < 0.02 ||
+        bottom - top < 0.02)
+      'Ein Textfeld muss innerhalb des Bildes liegen und eine Größe haben.',
+    if (rotation.abs() > 45) 'Ein Textfeld darf höchstens 45° gedreht sein.',
+    if (hint.length > 80 || defaultText.length > 200)
+      'Hinweis oder Standardtext eines Textfelds ist zu lang.',
+  ];
+
+  /// Returns a copy with selected fields replaced.
+  MemeTextBox copyWith({
+    double? left,
+    double? top,
+    double? right,
+    double? bottom,
+    double? rotation,
+    MemeTextAlign? align,
+    MemeTextStyle? style,
+    String? hint,
+    String? defaultText,
+    bool? whiteBackground,
+    MemeFont? font,
+  }) => MemeTextBox(
+    left: left ?? this.left,
+    top: top ?? this.top,
+    right: right ?? this.right,
+    bottom: bottom ?? this.bottom,
+    rotation: rotation ?? this.rotation,
+    align: align ?? this.align,
+    style: style ?? this.style,
+    hint: hint ?? this.hint,
+    defaultText: defaultText ?? this.defaultText,
+    whiteBackground: whiteBackground ?? this.whiteBackground,
+    font: font ?? this.font,
+  );
+
+  /// The box moved by ([dx], [dy]) and kept inside the picture.
+  MemeTextBox movedBy(double dx, double dy) {
+    final x = (left + dx).clamp(0.0, 1 - width);
+    final y = (top + dy).clamp(0.0, 1 - height);
+    return copyWith(left: x, top: y, right: x + width, bottom: y + height);
+  }
+
+  /// Serializes the box.
+  JsonMap toJson() => {
+    'left': _round(left),
+    'top': _round(top),
+    'right': _round(right),
+    'bottom': _round(bottom),
+    if (rotation != 0) 'rotation': _round(rotation),
+    if (align != MemeTextAlign.center) 'align': align.name,
+    if (style != MemeTextStyle.outline) 'style': style.name,
+    if (hint.isNotEmpty) 'hint': hint,
+    if (defaultText.isNotEmpty) 'defaultText': defaultText,
+    if (whiteBackground) 'whiteBackground': true,
+    if (font != MemeFont.roboto) 'font': font.name,
+  };
+
+  static double _round(double value) => (value * 10000).roundToDouble() / 10000;
+
+  @override
+  List<Object?> get props => [
+    left,
+    top,
+    right,
+    bottom,
+    rotation,
+    align,
+    style,
+    hint,
+    defaultText,
+    whiteBackground,
+    font,
+  ];
+}
+
+/// A meme template: the unchanged picture bytes plus its text boxes.
+final class MemeImage extends Equatable {
+  /// Creates a template.
+  const MemeImage({required this.asset, this.name = '', this.boxes = const []});
+
+  /// Restores a template from [json].
+  factory MemeImage.fromJson(JsonMap json) {
+    final image = MemeImage(
+      asset: MediaAsset.fromJson(json.readObject('asset')),
+      name: json.readStringOrNull('name') ?? '',
+      boxes: json['boxes'] == null
+          ? const []
+          : json.readList('boxes', MemeTextBox.fromJson),
+    );
+    final errors = image.validationErrors;
+    if (errors.isNotEmpty) throw JsonContractException(errors.join(' '));
+    return image;
+  }
+
+  /// Picture bytes; its id is the SHA-256 of these bytes and the id of the
+  /// template.
+  final MediaAsset asset;
+
+  /// File name without extension, e.g. "drake".
+  final String name;
+
+  /// The text boxes; empty means "not tagged yet" and plays with
+  /// [MemeTextBox.classic].
+  final List<MemeTextBox> boxes;
+
+  /// Id of the template (SHA-256 of the picture).
+  String get id => asset.id;
+
+  /// Whether somebody defined the text boxes of this picture.
+  bool get isTagged => boxes.isNotEmpty;
+
+  /// The boxes the players fill.
+  List<MemeTextBox> get effectiveBoxes =>
+      boxes.isEmpty ? MemeTextBox.classic : boxes;
+
+  /// Problems of the template; empty when it is valid.
+  List<String> get validationErrors => [
+    if (!asset.mimeType.startsWith('image/') ||
+        asset.mimeType == 'image/svg+xml')
+      'Meme-Vorlagen müssen PNG-, JPEG- oder WebP-Bilder sein.',
+    if (boxes.length > 8) 'Höchstens acht Textfelder pro Bild.',
+    for (final box in boxes) ...box.validationErrors,
+  ];
+
+  /// Returns a copy with other [boxes] or [name].
+  MemeImage copyWith({List<MemeTextBox>? boxes, String? name}) => MemeImage(
+    asset: asset,
+    name: name ?? this.name,
+    boxes: boxes ?? this.boxes,
+  );
+
+  /// The template without picture bytes (wire, references).
+  MemeImage withoutData() => MemeImage(
+    asset: MediaAsset(
+      id: asset.id,
+      mimeType: asset.mimeType,
+      sentAspectRatio: asset.aspectRatio,
+    ),
+    name: name,
+    boxes: boxes,
+  );
+
+  /// Serializes the template; [includeData] embeds the bytes.
+  JsonMap toJson({bool includeData = true}) => {
+    'asset': asset.toJson(includeData: includeData),
+    if (name.isNotEmpty) 'name': name,
+    if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [asset.id, asset.data, name, boxes];
+}
+
+/// A set as a meme quiz refers to it.
+final class MemeSetRef extends Equatable {
+  /// Creates a reference.
+  const MemeSetRef({
+    required this.id,
+    required this.versionId,
+    required this.name,
+  });
+
+  /// Restores a reference from [json].
+  factory MemeSetRef.fromJson(JsonMap json) => MemeSetRef(
+    id: json.readString('id'),
+    versionId: json.readString('versionId'),
+    name: json.readString('name'),
+  );
+
+  /// Fixed id of the set.
+  final String id;
+
+  /// The version the quiz plays.
+  final String versionId;
+
+  /// Name of the set (to tell people what is missing).
+  final String name;
+
+  /// Serializes the reference.
+  JsonMap toJson() => {'id': id, 'versionId': versionId, 'name': name};
+
+  @override
+  List<Object?> get props => [id, versionId, name];
+}
+
+/// A named, ordered collection of templates.
+final class MemeSet extends Equatable {
+  /// Creates a set.
+  const MemeSet({
+    required this.id,
+    required this.versionId,
+    required this.name,
+    this.imageIds = const [],
+  });
+
+  /// Restores a set from [json].
+  factory MemeSet.fromJson(JsonMap json) {
+    final set = MemeSet(
+      id: json.readString('id'),
+      versionId: json.readString('versionId'),
+      name: json.readString('name'),
+      imageIds: json.readStringList('imageIds'),
+    );
+    final errors = set.validationErrors;
+    if (errors.isNotEmpty) throw JsonContractException(errors.join(' '));
+    return set;
+  }
+
+  /// Fixed id, never changes (also not when the set is renamed).
+  final String id;
+
+  /// Changes with every picture added or removed.
+  final String versionId;
+
+  /// Name, e.g. "classic".
+  final String name;
+
+  /// Templates of the set in their order.
+  final List<String> imageIds;
+
+  /// The reference a quiz stores.
+  MemeSetRef get ref => MemeSetRef(id: id, versionId: versionId, name: name);
+
+  /// Problems of the set; empty when it is valid.
+  List<String> get validationErrors => [
+    if (!_idPattern.hasMatch(id) || !_idPattern.hasMatch(versionId))
+      'Ungültige Set-ID.',
+    if (name.trim().isEmpty) 'Ein Meme-Set braucht einen Namen.',
+    if (imageIds.toSet().length != imageIds.length)
+      'Ein Bild kommt im Set doppelt vor.',
+  ];
+
+  static final _idPattern = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
+
+  /// Returns a copy; a different set of pictures needs [versionId].
+  MemeSet copyWith({String? versionId, String? name, List<String>? imageIds}) =>
+      MemeSet(
+        id: id,
+        versionId: versionId ?? this.versionId,
+        name: name ?? this.name,
+        imageIds: imageIds ?? this.imageIds,
+      );
+
+  /// Serializes the set.
+  JsonMap toJson() => {
+    'id': id,
+    'versionId': versionId,
+    'name': name,
+    'imageIds': imageIds,
+  };
+
+  @override
+  List<Object?> get props => [id, versionId, name, imageIds];
+}
+
+/// A random version 4 UUID (ids of sets and their versions).
+String newMemeUuid([math.Random? random]) {
+  final source = random ?? math.Random.secure();
+  final bytes = List<int>.generate(16, (_) => source.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0F) | 0x40;
+  bytes[8] = (bytes[8] & 0x3F) | 0x80;
+  final hex = [for (final byte in bytes) byte.toRadixString(16).padLeft(2, '0')]
+      .join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// The templates and sets of one device. Pure data; persisted as one JSON
+/// document by `MemeLibraryRepository`.
+final class MemeLibrary extends Equatable {
+  /// Creates a library.
+  const MemeLibrary({
+    this.images = const {},
+    this.sets = const {},
+    this.trashedSets = const [],
+  });
+
+  /// Restores a library from [json].
+  factory MemeLibrary.fromJson(JsonMap json) => MemeLibrary(
+    images: {
+      for (final image in json.readList('images', MemeImage.fromJson))
+        image.id: image,
+    },
+    sets: {
+      for (final set in json.readList('sets', MemeSet.fromJson)) set.id: set,
+    },
+    trashedSets: json['trashedSets'] == null
+        ? const []
+        : json.readList('trashedSets', MemeSet.fromJson),
+  );
+
+  /// Decodes a stored library.
+  factory MemeLibrary.decode(String contents) =>
+      MemeLibrary.fromJson(jsonDecode(contents) as JsonMap);
+
+  /// Templates by id.
+  final Map<String, MemeImage> images;
+
+  /// Sets by id.
+  final Map<String, MemeSet> sets;
+
+  /// Deleted sets that can be restored; their pictures stay until the
+  /// trash is emptied.
+  final List<MemeSet> trashedSets;
+
+  /// The sets sorted by name.
+  List<MemeSet> get sortedSets =>
+      sets.values.toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  /// The templates of [set] that exist in the library, in its order.
+  List<MemeImage> imagesOf(MemeSet set) => [
+    for (final id in set.imageIds) ?images[id],
+  ];
+
+  /// Whether [ref] is here in exactly this version.
+  bool has(MemeSetRef ref) => sets[ref.id]?.versionId == ref.versionId;
+
+  /// The references of [refs] that are missing or in another version.
+  List<MemeSetRef> missing(Iterable<MemeSetRef> refs) => [
+    for (final ref in refs)
+      if (!has(ref)) ref,
+  ];
+
+  /// Ids of all sets (and trashed sets) using the template [imageId].
+  Set<String> setsUsing(String imageId) => {
+    for (final set in [...sets.values, ...trashedSets])
+      if (set.imageIds.contains(imageId)) set.id,
+  };
+
+  /// Stores or replaces [image] (its boxes belong to the picture).
+  MemeLibrary withImage(MemeImage image) =>
+      _copy(images: {...images, image.id: image});
+
+  /// Stores or replaces [set].
+  MemeLibrary withSet(MemeSet set) => _copy(sets: {...sets, set.id: set});
+
+  /// Creates an empty set called [name].
+  (MemeLibrary, MemeSet) createSet(String name, {math.Random? random}) {
+    final set = MemeSet(
+      id: newMemeUuid(random),
+      versionId: newMemeUuid(random),
+      name: name.trim(),
+    );
+    return (withSet(set), set);
+  }
+
+  /// Adds [added] to the set [setId] (new version); templates already in the
+  /// set are skipped, templates already in the library keep their boxes.
+  MemeLibrary addToSet(
+    String setId,
+    Iterable<MemeImage> added, {
+    math.Random? random,
+  }) {
+    final set = sets[setId];
+    if (set == null) return this;
+    var library = this;
+    final ids = [...set.imageIds];
+    for (final image in added) {
+      if (!library.images.containsKey(image.id)) {
+        library = library.withImage(image);
+      }
+      if (!ids.contains(image.id)) ids.add(image.id);
+    }
+    if (ids.length == set.imageIds.length) return library;
+    return library.withSet(
+      set.copyWith(versionId: newMemeUuid(random), imageIds: ids),
+    );
+  }
+
+  /// Removes the templates [imageIds] from the set [setId] (new version).
+  MemeLibrary removeFromSet(
+    String setId,
+    Set<String> imageIds, {
+    math.Random? random,
+  }) {
+    final set = sets[setId];
+    if (set == null) return this;
+    final ids = [
+      for (final id in set.imageIds)
+        if (!imageIds.contains(id)) id,
+    ];
+    if (ids.length == set.imageIds.length) return this;
+    return withSet(set.copyWith(versionId: newMemeUuid(random), imageIds: ids));
+  }
+
+  /// Replaces pictures by others in every set ([replacements]: duplicate →
+  /// kept picture, #116 duplicate check); a set that changes gets a new
+  /// version and holds each picture once.
+  MemeLibrary replaceImages(
+    Map<String, String> replacements, {
+    math.Random? random,
+  }) {
+    if (replacements.isEmpty) return this;
+    var library = this;
+    for (final set in sets.values) {
+      final ids = <String>[];
+      for (final id in set.imageIds) {
+        final next = replacements[id] ?? id;
+        if (!ids.contains(next)) ids.add(next);
+      }
+      if (ids.length != set.imageIds.length ||
+          ids.indexed.any((e) => set.imageIds[e.$1] != e.$2)) {
+        library = library.withSet(
+          set.copyWith(versionId: newMemeUuid(random), imageIds: ids),
+        );
+      }
+    }
+    return library;
+  }
+
+  /// Renames the set [setId]; the version stays (no picture changed).
+  MemeLibrary renameSet(String setId, String name) {
+    final set = sets[setId];
+    if (set == null || name.trim().isEmpty) return this;
+    return withSet(set.copyWith(name: name.trim()));
+  }
+
+  /// Moves the set [setId] to the trash.
+  MemeLibrary trashSet(String setId) {
+    final set = sets[setId];
+    if (set == null) return this;
+    return _copy(
+      sets: {...sets}..remove(setId),
+      trashedSets: [...trashedSets, set],
+    );
+  }
+
+  /// Restores a trashed set (also when a set with its id came back meanwhile:
+  /// the trashed copy then replaces nothing and stays in the trash).
+  MemeLibrary restoreSet(String setId) {
+    final set = trashedSets.where((s) => s.id == setId).firstOrNull;
+    if (set == null || sets.containsKey(setId)) return this;
+    return _copy(
+      sets: {...sets, set.id: set},
+      trashedSets: [
+        for (final trashed in trashedSets)
+          if (trashed.id != setId) trashed,
+      ],
+    );
+  }
+
+  /// Empties the trash and drops every template no set uses any more.
+  MemeLibrary purgeTrash() {
+    final used = {for (final set in sets.values) ...set.imageIds};
+    return MemeLibrary(
+      images: {
+        for (final entry in images.entries)
+          if (used.contains(entry.key)) entry.key: entry.value,
+      },
+      sets: sets,
+    );
+  }
+
+  MemeLibrary _copy({
+    Map<String, MemeImage>? images,
+    Map<String, MemeSet>? sets,
+    List<MemeSet>? trashedSets,
+  }) => MemeLibrary(
+    images: images ?? this.images,
+    sets: sets ?? this.sets,
+    trashedSets: trashedSets ?? this.trashedSets,
+  );
+
+  /// Serializes the library with all picture bytes.
+  JsonMap toJson() => {
+    'images': [for (final image in images.values) image.toJson()],
+    'sets': [for (final set in sets.values) set.toJson()],
+    if (trashedSets.isNotEmpty)
+      'trashedSets': [for (final set in trashedSets) set.toJson()],
+  };
+
+  /// Encodes the library for storage.
+  String encode() => jsonEncode(toJson());
+
+  @override
+  List<Object?> get props => [images, sets, trashedSets];
+}

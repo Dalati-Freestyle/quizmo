@@ -69,7 +69,7 @@ lib/
 ### Questions are format independent (Jeopardy and future formats)
 A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFormat`, `JeopardyFormat`, `PokerFormat`, `SnowflakeFormat`, `KnockoutFormat`) only decides **how the question bank is presented and played**. It never owns question content.
 
-* **Every question kind must work in every format** (the one exception is Biggest Snowflake, which needs a finite answer set; it asks the question through `Question.supportsUniqueness` instead of naming kinds). A Jeopardy cell references a `Question` by id and may hold *any* subtype — multiple choice, buzzer and every kind added later. Format code (`jeopardy.dart`, the Jeopardy parts of `QuizEngineBloc`, `JeopardyBoardView`, the editor board panel) must **never** `switch` on or special-case a concrete question type. Behaviour that differs per kind belongs to the `Question` hierarchy or to the existing exhaustive switches (round monitor, TV stage, player view).
+* **Every question kind must work in every format** (the Meme-Party plays no questions at all, see below; the one exception is Biggest Snowflake, which needs a finite answer set; it asks the question through `Question.supportsUniqueness` instead of naming kinds). A Jeopardy cell references a `Question` by id and may hold *any* subtype — multiple choice, buzzer and every kind added later. Format code (`jeopardy.dart`, the Jeopardy parts of `QuizEngineBloc`, `JeopardyBoardView`, the editor board panel) must **never** `switch` on or special-case a concrete question type. Behaviour that differs per kind belongs to the `Question` hierarchy or to the existing exhaustive switches (round monitor, TV stage, player view).
 * **Everything that hangs on a question belongs on `Question`, not on a format.** Future attachments such as audio, video or images (question *and* solution side) are fields of the `Question` base class, are serialized in `Question.toJson` / `baseJson` and must be redacted in `Question.redacted()` until the reveal. Because they sit on the question, every format gets them for free; do not add per-format media fields.
 * **Formats only override what is format specific.** On a board the points come from the *row* (or the Daily Double wager) and replace the question's own `ScoringRule` (`QuizEngineBloc._ruleFor`); everything else (time limit, solution, buzzer fairness, clock sync) stays the question's business.
 * A new question kind must be added to `kQuestionTemplates` (`question_editor.dart`) so that it can be created from a board cell,
@@ -221,6 +221,46 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   closing starts the vote (`RoundState.voting`, `CastVoteEvent`, one vote per team or player, never for the own
   entry); the host's reveal ends it and `accuracyFor` gives the share of votes. `host` judging uses the grading
   dialog with a picture preview. Drafts are not supported (only handed in pictures count).
+
+### Quiz design (#97, schema 26)
+* `Quiz.design` (`QuizDesign`, `core/models/quiz_design.dart`): logo (image `MediaAsset`), accent and background
+  colour (24 bit RGB, `#RRGGBB` in files) and a `QuizFont` (system fonts only: no font files and no font licences
+  in the repository; browsers without the font show the standard one). The empty design is the normal look and is
+  not written to files.
+* `GameState.design` is public; guests get it through `QuizDesign.forGuests` (logo as reference with aspect ratio),
+  the logo is always in `visibleGuestMedia`. Text colour is chosen automatically (`prefersLightText`), so the editor
+  only warns about the accent and team colours (`QuizDesign.warnings`); warnings never block saving.
+
+### Meme-Party (#116, schema 27)
+* `MemeFormat` is the one format without questions: it plays meme template **sets** (`MemeSetRef`: fixed set id +
+  version UUID). It is the documented exception to "every question kind works in every format"; meme rounds never
+  enter the question pool, question statistics or the self-paced mode. A meme quiz has no teams, jokers or slides.
+* Templates (`MemeImage`, `core/models/meme.dart`): the picture bytes are stored **unchanged** (no re-encoding), the
+  id is their SHA-256 and the **text boxes belong to the picture** (one picture, one set of boxes everywhere).
+  `MemeSet.versionId` changes with every picture added or removed (renaming and box edits keep it). Local quizzes
+  follow their sets (`withCurrentSetVersions`); hosting needs every set in the quiz's version.
+* The `MemeLibrary` (own store: file `meme-library/`, IndexedDB `quizmo-meme-library`, shared through
+  `MemeLibraryAccess`) exchanges sets and meme quizzes as `*.quizmo-memes.zip` (`core/data/meme_archive.dart`: a
+  folder per set with `set.json` and a sidecar `<picture>.json`; plain folders become new sets). Imports
+  (`core/data/meme_import.dart`) never store a picture twice; a known set is aligned (default), merged (similar new
+  pictures only when selected, duplicate check `core/engine/meme_duplicates.dart`), copied or skipped; box conflicts
+  take the local or the imported boxes, never a mix. A broken or newer archive imports nothing.
+* AI tagging skill: `docs/ai-meme-guide.md` / `.en.md` (settings → "Meme-Vorlagen mit KI taggen", app language)
+  teaches an AI to write `quizmo-meme-boxes.json` (own `version`, `core/data/meme_box_suggestions.dart`), matched
+  by file name; applied on the set page (tagged pictures only when asked) or read along with a folder/ZIP import.
+  `test/core/data/ai_meme_guide_test.dart` reads every example of both guides; keep them in step.
+* **Pictures never travel over the network.** Every device (players, the TV as a tab/window on the host device)
+  renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
+  report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
+* Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
+  authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
+  `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); points
+  `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
+  minus the buddy deduction). Rating points, multiplier, buddy deduction and "no time limits" are host settings
+  (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`), not part of the quiz.
+* Views: `MemeHostPanel` (live round) and `MemeHostSettings` (questions section) in `buildGameSections`,
+  `MemePlayerView` (deferred) in `PlayerGameColumn`, `TvMemeStage` in `TvScreen`; the host-only export of the meme
+  quiz with its sets sits in the session access section.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs

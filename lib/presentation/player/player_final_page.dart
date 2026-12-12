@@ -7,6 +7,7 @@ import '../../core/models/models.dart';
 import '../common/browser_exit_guard.dart';
 import '../common/circus.dart';
 import '../common/protocol_view.dart';
+import '../common/question_media_view.dart';
 import '../common/quizmo_theme.dart';
 import '../common/score_progress_chart.dart';
 import '../l10n/app_localizations.dart';
@@ -62,12 +63,20 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
     final messenger = ScaffoldMessenger.of(context);
     String tr(String key, [List<Object?> args = const []]) =>
         context.tr(key, args);
+    final design = widget.game.design;
     try {
+      // The logo of the quiz design (#97); the PDF goes without it when the
+      // host is gone.
+      final logo = design.logo == null
+          ? null
+          : await loadSessionMedia(context, design.logo!);
       await protocol_pdf.loadLibrary();
       final saved = await protocol_pdf.downloadProtocolPdf(
         _protocol,
         tr,
         chartRange: _chartRange,
+        accentColor: design.accentColor,
+        logo: logo,
       );
       if (saved) {
         messenger.showSnackBar(

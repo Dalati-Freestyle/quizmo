@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../memes/meme_host.dart' deferred as meme_host;
 
 import '../../backend/server_launcher.dart';
 import '../../core/models/models.dart';
@@ -229,7 +230,12 @@ class RoleSelectionPage extends StatelessWidget {
   }
 
   Future<void> _chooseQuizAndHost(BuildContext context) async {
-    final quiz = await _openQuizLibrary(context, selectForHosting: true);
+    final chosen = await _openQuizLibrary(context, selectForHosting: true);
+    if (!context.mounted || chosen == null) return;
+    // A Meme-Party needs its sets on this device (#116).
+    await meme_host.loadLibrary();
+    if (!context.mounted) return;
+    final quiz = await meme_host.prepareMemeHosting(context, chosen);
     if (!context.mounted || quiz == null) return;
     await host_dashboard.loadLibrary();
     if (!context.mounted) return;

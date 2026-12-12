@@ -41,6 +41,8 @@ import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
 import '../common/quizmo_theme.dart';
+import '../common/quiz_design_theme.dart';
+import '../memes/meme_tv_stage.dart';
 import '../common/question_result_view.dart';
 
 import 'dart:async';
@@ -60,7 +62,6 @@ import '../../backend/server_launcher.dart' show defaultServerPort;
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
 import '../../core/net/session_uri.dart';
-import '../app.dart';
 import '../common/jeopardy_board_view.dart';
 import 'spectator_session_cubit.dart';
 import 'tv_launch.dart';
@@ -242,8 +243,16 @@ class _TvViewState extends State<_TvView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = QuizmoApp.buildTheme(_brightness);
+  Widget build(BuildContext context) =>
+      BlocSelector<SpectatorSessionCubit, SpectatorSessionState, QuizDesign>(
+        selector: (state) => state.game?.design ?? QuizDesign.none,
+        builder: _themed,
+      );
+
+  Widget _themed(BuildContext context, QuizDesign design) {
+    // The quiz design (#97) colours the whole screen, also outside the
+    // canvas.
+    final theme = designedTheme(design, _brightness);
     final scheme = theme.colorScheme;
 
     return Theme(
@@ -394,10 +403,15 @@ class TvScreen extends StatelessWidget {
   final Uri? joinUri;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return HostClock(nowMicros: _hostNow, child: _stack(context, scheme));
-  }
+  Widget build(BuildContext context) => QuizDesignTheme(
+    design: state.game?.design ?? QuizDesign.none,
+    child: Builder(
+      builder: (context) => HostClock(
+        nowMicros: _hostNow,
+        child: _stack(context, Theme.of(context).colorScheme),
+      ),
+    ),
+  );
 
   int _hostNow() => state.hostNowMicros(DateTime.now());
 
@@ -551,7 +565,16 @@ class _Header extends StatelessWidget {
       height: 72,
       child: Row(
         children: [
-          const QuizmoLogo(size: 64),
+          // The quiz's own logo (#97) replaces the Quizmo logo in the corner
+          // for the whole game, the winner page included.
+          if (state.game?.design.logo != null)
+            DesignLogo(
+              design: state.game!.design,
+              height: 64,
+              baseUri: state.mediaBaseUri,
+            )
+          else
+            const QuizmoLogo(size: 64),
           const SizedBox(width: 20),
           Text(
             'Quizmo',
@@ -879,6 +902,11 @@ class _MainStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final question = game.round.question;
     final jeopardy = game.jeopardy;
+    // A Meme-Party shows its rounds instead of questions (#116); the lobby
+    // keeps its join codes.
+    if (game.meme case final meme? when meme.phase != MemePhase.lobby) {
+      return _TvPanel(child: TvMemeStage(game: game));
+    }
     if (game.showFinalReview) {
       return _TvPanel(
         child: _FinalReviewStage(
@@ -1239,6 +1267,11 @@ class _LobbyStage extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // The quiz's own logo (#97) stands above the poster line.
+              if (game.design.logo != null) ...[
+                DesignLogo(design: game.design, height: 180),
+                const SizedBox(height: QuizmoSpace.xxl),
+              ],
               // The poster line: one line, as wide as the stage allows.
               FittedBox(
                 fit: BoxFit.scaleDown,

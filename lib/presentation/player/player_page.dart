@@ -18,6 +18,8 @@ import '../../core/net/quiz_client.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
 import '../../backend/server_launcher.dart' show defaultServerPort;
+import '../common/quiz_design_theme.dart';
+import '../memes/meme_player_view.dart' deferred as meme_player;
 import '../common/hint_views.dart';
 import '../common/media_preload_view.dart';
 import '../common/reveal_media.dart';
@@ -121,185 +123,197 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
       listener: (context, state) =>
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.tr(state.error!)))),
-      builder: (context, state) {
-        final scheme = Theme.of(context).colorScheme;
-        // Gold while the host waits for this device.
-        final yourTurn = pendingTurn(state) != null;
-        final marquee = QuizmoColors.of(context);
-        // The stage light stands behind joining and waiting, never behind
-        // a question.
-        final lobby = _inLobby(state);
-        final scaffold = Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            key: const ValueKey('player-app-bar'),
-            backgroundColor: yourTurn
-                ? marquee.marquee
-                : lobby
-                ? Colors.transparent
-                : null,
-            foregroundColor: yourTurn ? marquee.onMarquee : null,
-            title: Row(
-              children: [
-                const QuizmoLogo(size: 32),
-                const SizedBox(width: QuizmoSpace.md),
-                Flexible(
-                  child: Text(
-                    state.serverName ?? context.tr("Join a quiz"),
-                    overflow: TextOverflow.ellipsis,
-                    // The title style of the theme carries its own colour.
-                    style: yourTurn
-                        ? TextStyle(color: marquee.onMarquee)
-                        : null,
-                  ),
-                ),
-              ],
+      // The quiz design (#97) colours the whole page, app bar included.
+      builder: (context, state) => QuizDesignTheme(
+        design: state.game?.design ?? QuizDesign.none,
+        child: Builder(builder: (context) => _page(context, state)),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, PlayerSessionState state) {
+    final scheme = Theme.of(context).colorScheme;
+    // Gold while the host waits for this device.
+    final yourTurn = pendingTurn(state) != null;
+    final marquee = QuizmoColors.of(context);
+    // The stage light stands behind joining and waiting, never behind
+    // a question.
+    final lobby = _inLobby(state);
+    final scaffold = Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        key: const ValueKey('player-app-bar'),
+        backgroundColor: yourTurn
+            ? marquee.marquee
+            : lobby
+            ? Colors.transparent
+            : null,
+        foregroundColor: yourTurn ? marquee.onMarquee : null,
+        title: Row(
+          children: [
+            // The quiz's own logo (#97) replaces the Quizmo logo.
+            if (state.game?.design case final design? when design.logo != null)
+              DesignLogo(
+                design: design,
+                height: 32,
+                baseUri: state.playerId == null
+                    ? null
+                    : context.read<PlayerSessionCubit>().mediaBaseUri,
+              )
+            else
+              const QuizmoLogo(size: 32),
+            const SizedBox(width: QuizmoSpace.md),
+            Flexible(
+              child: Text(
+                state.serverName ?? context.tr("Join a quiz"),
+                overflow: TextOverflow.ellipsis,
+                // The title style of the theme carries its own colour.
+                style: yourTurn ? TextStyle(color: marquee.onMarquee) : null,
+              ),
             ),
-            actions: [
-              const SettingsButton(hostSettings: false),
-              if (state.game?.teams[state.me?.teamId] case final team?
-                  when state.isConnected && state.game!.allowTeamRename)
-                IconButton(
-                  tooltip: context.tr("Team umbenennen: {0}", [team.name]),
-                  icon: const Icon(Icons.drive_file_rename_outline),
-                  onPressed: () async {
-                    final name = await showTeamNameDialog(context, team.name);
-                    if (name != null && context.mounted) {
-                      context.read<PlayerSessionCubit>().renameTeam(name);
-                    }
-                  },
-                ),
-              if (state.isConnected && state.game?.resultsHidden != true)
-                Padding(
-                  padding: const EdgeInsets.only(right: QuizmoSpace.md),
-                  child: Center(
-                    child: Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.star, size: 14),
-                      labelStyle: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                      label: Text(
-                        '${state.myScore}${state.game?.poker == null ? "" : " Chips"}',
-                      ),
-                    ),
+          ],
+        ),
+        actions: [
+          const SettingsButton(hostSettings: false),
+          if (state.game?.teams[state.me?.teamId] case final team?
+              when state.isConnected && state.game!.allowTeamRename)
+            IconButton(
+              tooltip: context.tr("Team umbenennen: {0}", [team.name]),
+              icon: const Icon(Icons.drive_file_rename_outline),
+              onPressed: () async {
+                final name = await showTeamNameDialog(context, team.name);
+                if (name != null && context.mounted) {
+                  context.read<PlayerSessionCubit>().renameTeam(name);
+                }
+              },
+            ),
+          if (state.isConnected && state.game?.resultsHidden != true)
+            Padding(
+              padding: const EdgeInsets.only(right: QuizmoSpace.md),
+              child: Center(
+                child: Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.star, size: 14),
+                  labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                ),
-              if (state.playerId != null ||
-                  state.isChoosingTeam ||
-                  state.status == QuizClientStatus.connecting ||
-                  state.status == QuizClientStatus.reconnecting)
-                IconButton(
-                  tooltip: context.tr("Leave"),
-                  icon: const Icon(Icons.logout),
-                  onPressed: () =>
-                      context.read<PlayerSessionCubit>().disconnect(),
-                ),
-            ],
-          ),
-          body: SessionMediaAccess(
-            baseUri: state.playerId == null
-                ? null
-                : context.read<PlayerSessionCubit>().mediaBaseUri,
-            preloader: context.read<PlayerSessionCubit>().preloader,
-            child: SessionNotifications(
-              game: state.game,
-              playerId: state.playerId,
-              child: SafeArea(
-                child: PlayerGameColumn(
-                  state: state,
-                  header: [
-                    ConnectionStatusView(status: state.status),
-                    // The join form and the team choice show their error
-                    // next to the action it belongs to.
-                    if (!state.isConnected &&
-                        state.error != null &&
-                        (state.playerId != null || state.waitingForApproval))
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          QuizmoSpace.lg,
-                          0,
-                          QuizmoSpace.lg,
-                          QuizmoSpace.sm,
-                        ),
-                        child: _ErrorNotice(context.tr(state.error!)),
-                      ),
-                  ],
-                  notJoined: state.waitingForApproval
-                      ? Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(QuizmoSpace.xl),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 440),
-                              child: Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(QuizmoSpace.xl),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.how_to_reg_outlined,
-                                        size: 48,
-                                        color: scheme.tertiary,
-                                      ),
-                                      const SizedBox(height: QuizmoSpace.lg),
-                                      Text(
-                                        context.tr(
-                                          'Waiting for host approval. You are not in the game yet.',
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
-                                      ),
-                                      const SizedBox(height: QuizmoSpace.lg),
-                                      TextButton(
-                                        onPressed: () => context
-                                            .read<PlayerSessionCubit>()
-                                            .disconnect(),
-                                        child: Text(context.tr('Cancel')),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        )
-                      : state.isChoosingTeam
-                      ? TeamJoinView(
-                          lobby: state.lobby!,
-                          busy: state.status == QuizClientStatus.connecting,
-                          error: state.error,
-                          onJoin: (id, code) => context
-                              .read<PlayerSessionCubit>()
-                              .joinTeam(teamId: id, joinCode: code),
-                          onCreate: (name, code) => context
-                              .read<PlayerSessionCubit>()
-                              .joinTeam(newTeamName: name, joinCode: code),
-                          onBack: () =>
-                              context.read<PlayerSessionCubit>().disconnect(),
-                        )
-                      : _JoinForm(
-                          state: state,
-                          initialHostUri: widget.initialHostUri,
-                        ),
+                  label: Text(
+                    '${state.myScore}${state.game?.poker == null ? "" : " Chips"}',
+                  ),
                 ),
               ),
             ),
+          if (state.playerId != null ||
+              state.isChoosingTeam ||
+              state.status == QuizClientStatus.connecting ||
+              state.status == QuizClientStatus.reconnecting)
+            IconButton(
+              tooltip: context.tr("Leave"),
+              icon: const Icon(Icons.logout),
+              onPressed: () => context.read<PlayerSessionCubit>().disconnect(),
+            ),
+        ],
+      ),
+      body: SessionMediaAccess(
+        baseUri: state.playerId == null
+            ? null
+            : context.read<PlayerSessionCubit>().mediaBaseUri,
+        preloader: context.read<PlayerSessionCubit>().preloader,
+        child: SessionNotifications(
+          game: state.game,
+          playerId: state.playerId,
+          child: SafeArea(
+            child: PlayerGameColumn(
+              state: state,
+              header: [
+                ConnectionStatusView(status: state.status),
+                // The join form and the team choice show their error
+                // next to the action it belongs to.
+                if (!state.isConnected &&
+                    state.error != null &&
+                    (state.playerId != null || state.waitingForApproval))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      QuizmoSpace.lg,
+                      0,
+                      QuizmoSpace.lg,
+                      QuizmoSpace.sm,
+                    ),
+                    child: _ErrorNotice(context.tr(state.error!)),
+                  ),
+              ],
+              notJoined: state.waitingForApproval
+                  ? Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(QuizmoSpace.xl),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(QuizmoSpace.xl),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.how_to_reg_outlined,
+                                    size: 48,
+                                    color: scheme.tertiary,
+                                  ),
+                                  const SizedBox(height: QuizmoSpace.lg),
+                                  Text(
+                                    context.tr(
+                                      'Waiting for host approval. You are not in the game yet.',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: QuizmoSpace.lg),
+                                  TextButton(
+                                    onPressed: () => context
+                                        .read<PlayerSessionCubit>()
+                                        .disconnect(),
+                                    child: Text(context.tr('Cancel')),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : state.isChoosingTeam
+                  ? TeamJoinView(
+                      lobby: state.lobby!,
+                      busy: state.status == QuizClientStatus.connecting,
+                      error: state.error,
+                      onJoin: (id, code) => context
+                          .read<PlayerSessionCubit>()
+                          .joinTeam(teamId: id, joinCode: code),
+                      onCreate: (name, code) => context
+                          .read<PlayerSessionCubit>()
+                          .joinTeam(newTeamName: name, joinCode: code),
+                      onBack: () =>
+                          context.read<PlayerSessionCubit>().disconnect(),
+                    )
+                  : _JoinForm(
+                      state: state,
+                      initialHostUri: widget.initialHostUri,
+                    ),
+            ),
           ),
-        );
-        return TweenAnimationBuilder<double>(
-          tween: Tween(end: lobby ? 1 : 0),
-          duration: QuizmoMotion.of(context, QuizmoMotion.slow),
-          curve: QuizmoMotion.move,
-          builder: (context, light, child) =>
-              QuizmoBackdrop(intensity: light, child: child!),
-          child: scaffold,
-        );
-      },
+        ),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: lobby ? 1 : 0),
+      duration: QuizmoMotion.of(context, QuizmoMotion.slow),
+      curve: QuizmoMotion.move,
+      builder: (context, light, child) =>
+          QuizmoBackdrop(intensity: light, child: child!),
+      child: scaffold,
     );
   }
 }
@@ -613,6 +627,22 @@ class _GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = state.game;
+    // A Meme-Party has its own views, loaded when needed (#116).
+    if (game?.meme != null) {
+      // Once loaded the view is built directly; until then one shared future
+      // (a new one per snapshot would rebuild the view and scroll it back to
+      // the top).
+      if (_memeViewsLoaded) return meme_player.MemePlayerView(state: state);
+      return FutureBuilder<void>(
+        future: _memeViews ??= meme_player.loadLibrary().then(
+          (_) => _memeViewsLoaded = true,
+        ),
+        builder: (context, snapshot) =>
+            snapshot.connectionState == ConnectionState.done
+            ? meme_player.MemePlayerView(state: state)
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
     final isWide = formFactorOf(context).isWide;
     final timed =
         game != null &&
@@ -836,7 +866,24 @@ class PlayerGameColumn extends StatelessWidget {
     child: _column(context),
   );
 
-  Widget _column(BuildContext context) => YourTurnSignal(
+  Widget _column(BuildContext context) {
+    // The quiz design (#97); the preview has no scaffold of its own, so the
+    // column paints the background itself.
+    final design = state.game?.design ?? QuizDesign.none;
+    return QuizDesignTheme(
+      design: design,
+      child: Builder(
+        builder: (context) => design.isDefault
+            ? _content(context)
+            : ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: _content(context),
+              ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) => YourTurnSignal(
     state: state,
     child: Column(
       children: [
@@ -881,6 +928,10 @@ class LocalPlayerBoard extends StatelessWidget {
         ),
       );
 }
+
+/// Loads the Meme-Party views once (#116).
+Future<void>? _memeViews;
+bool _memeViewsLoaded = false;
 
 /// Whether something on stage gains from a wider column.
 bool _hasVisualMedia(GameState? game) {

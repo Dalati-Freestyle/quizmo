@@ -904,3 +904,98 @@ final class StoreCreativeUploadEvent extends QuizEngineEvent {
   @override
   List<Object?> get props => [playerId, bytes.length, mimeType];
 }
+
+// Meme-Party (#116) ------------------------------------------------------------
+
+/// The host starts the next Meme-Party round (or finishes the game after the
+/// last one).
+final class StartMemeRoundEvent extends QuizEngineEvent {
+  const StartMemeRoundEvent();
+}
+
+/// A player draws another template.
+final class RerollMemeEvent extends QuizEngineEvent {
+  const RerollMemeEvent(this.playerId);
+  final String playerId;
+  @override
+  List<Object?> get props => [playerId];
+}
+
+/// A player's caption: [done] hands it in, otherwise it is a draft that
+/// counts when the writing closes.
+final class SubmitMemeEvent extends QuizEngineEvent {
+  const SubmitMemeEvent({
+    required this.playerId,
+    required this.entry,
+    this.done = true,
+  });
+  final String playerId;
+  final MemeEntry entry;
+  final bool done;
+  @override
+  List<Object?> get props => [playerId, entry, done];
+}
+
+/// The host closes the writing early and starts the vote.
+final class CloseMemeWritingEvent extends QuizEngineEvent {
+  const CloseMemeWritingEvent();
+}
+
+/// A player rates the meme on stage ([votingIndex]); [buddy] gives it the
+/// player's Meme Buddy of the round (counts as two likes).
+final class RateMemeEvent extends QuizEngineEvent {
+  const RateMemeEvent({
+    required this.playerId,
+    required this.votingIndex,
+    required this.vote,
+    this.buddy = false,
+  });
+  final String playerId;
+  final int votingIndex;
+  final MemeVote vote;
+  final bool buddy;
+  @override
+  List<Object?> get props => [playerId, votingIndex, vote, buddy];
+}
+
+/// Shows the next meme of the vote (or the round result after the last).
+/// [votingIndex] is the meme it was meant for (stale timers are ignored).
+final class NextMemeEvent extends QuizEngineEvent {
+  const NextMemeEvent({this.votingIndex});
+  final int? votingIndex;
+  @override
+  List<Object?> get props => [votingIndex];
+}
+
+/// The time of a Meme-Party phase ran out (engine timer).
+final class MemeDeadlineEvent extends QuizEngineEvent {
+  const MemeDeadlineEvent(this.deadlineMicros);
+  final int deadlineMicros;
+  @override
+  List<Object?> get props => [deadlineMicros];
+}
+
+/// The host sets the points of the ratings.
+final class SetMemeScoringEvent extends QuizEngineEvent {
+  const SetMemeScoringEvent(this.scoring);
+  final MemeScoring scoring;
+  @override
+  List<Object?> get props => [scoring];
+}
+
+/// The host plays without time limits (waits for everybody) or with them.
+final class SetMemeNoTimeLimitsEvent extends QuizEngineEvent {
+  const SetMemeNoTimeLimitsEvent(this.value);
+  final bool value;
+  @override
+  List<Object?> get props => [value];
+}
+
+/// A player's device reports the meme sets it holds.
+final class ReportMemeSetsEvent extends QuizEngineEvent {
+  const ReportMemeSetsEvent({required this.playerId, required this.available});
+  final String playerId;
+  final List<MemeSetRef> available;
+  @override
+  List<Object?> get props => [playerId, available];
+}

@@ -64,6 +64,9 @@ sealed class ClientMessage extends Equatable {
     ChatPostMessage.type => ChatPostMessage(json.readString('text')),
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
+    MemeMessage.type => MemeMessage(
+      MemeAction.fromJson(json.readObject('action')),
+    ),
     UploadChunkMessage.type => UploadChunkMessage(
       uploadId: json.readString('uploadId'),
       index: json.readInt('index'),
@@ -1056,4 +1059,99 @@ final class VoteMessage extends ClientMessage {
 
   @override
   List<Object?> get props => [entryId];
+}
+
+/// A Meme-Party action of a player (#116).
+final class MemeMessage extends ClientMessage {
+  const MemeMessage(this.action);
+
+  static const String type = 'meme';
+
+  final MemeAction action;
+
+  @override
+  JsonMap toJson() => {'type': type, 'action': action.toJson()};
+
+  @override
+  List<Object?> get props => [action];
+}
+
+/// What a player does in a Meme-Party.
+sealed class MemeAction extends Equatable {
+  const MemeAction();
+
+  /// Wire form of the action.
+  JsonMap toJson();
+
+  /// Restores an action (deserialization boundary).
+  static MemeAction fromJson(JsonMap json) => switch (json.readString('kind')) {
+    'reroll' => const MemeRerollAction(),
+    'submit' => MemeSubmitAction(
+      entry: MemeEntry.fromJson(json.readObject('entry')),
+      done: json.readBool('done'),
+    ),
+    'rate' => MemeRateAction(
+      votingIndex: json.readInt('votingIndex'),
+      vote: MemeVote.byName(json.readString('vote')),
+      buddy: json.readBool('buddy'),
+    ),
+    'sets' => MemeSetsAction(json.readList('available', MemeSetRef.fromJson)),
+    final unknown => throw JsonContractException(
+      'Unknown meme action "$unknown".',
+    ),
+  };
+}
+
+/// Draw another template.
+final class MemeRerollAction extends MemeAction {
+  const MemeRerollAction();
+  @override
+  JsonMap toJson() => {'kind': 'reroll'};
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The caption (a draft unless [done]).
+final class MemeSubmitAction extends MemeAction {
+  const MemeSubmitAction({required this.entry, required this.done});
+  final MemeEntry entry;
+  final bool done;
+  @override
+  JsonMap toJson() => {'kind': 'submit', 'entry': entry.toJson(), 'done': done};
+  @override
+  List<Object?> get props => [entry, done];
+}
+
+/// The rating of the meme on stage.
+final class MemeRateAction extends MemeAction {
+  const MemeRateAction({
+    required this.votingIndex,
+    required this.vote,
+    this.buddy = false,
+  });
+  final int votingIndex;
+  final MemeVote vote;
+  final bool buddy;
+  @override
+  JsonMap toJson() => {
+    'kind': 'rate',
+    'votingIndex': votingIndex,
+    'vote': vote.name,
+    'buddy': buddy,
+  };
+  @override
+  List<Object?> get props => [votingIndex, vote, buddy];
+}
+
+/// The meme sets this device holds.
+final class MemeSetsAction extends MemeAction {
+  const MemeSetsAction(this.available);
+  final List<MemeSetRef> available;
+  @override
+  JsonMap toJson() => {
+    'kind': 'sets',
+    'available': [for (final ref in available) ref.toJson()],
+  };
+  @override
+  List<Object?> get props => [available];
 }
