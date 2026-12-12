@@ -35,9 +35,11 @@ class TvCategoryStage extends StatelessWidget {
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
+      // The act is announced in the poster face.
+      style: theme.textTheme.displayLarge?.copyWith(
         fontSize: hasMedia ? 72 : 120,
-        fontWeight: FontWeight.w900,
+        height: 1.1,
+        color: scheme.primary,
       ),
     );
     final instruction = Text(
@@ -47,7 +49,7 @@ class TvCategoryStage extends StatelessWidget {
           context.tr('Die Frage folgt gleich.'),
       ].join(' '),
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 34, color: scheme.onSurfaceVariant),
+      style: TextStyle(fontSize: 34, color: scheme.onSurface),
     );
     final jokers = [
       for (final line in lines.take(hasMedia ? 2 : 4))
@@ -65,10 +67,11 @@ class TvCategoryStage extends StatelessWidget {
     ];
     final heading = Text(
       context.tr("Nächste Kategorie"),
-      style: TextStyle(
+      style: theme.textTheme.titleMedium?.copyWith(
         fontSize: 36,
         fontWeight: FontWeight.w600,
-        color: scheme.primary,
+        letterSpacing: 1,
+        color: scheme.onSurfaceVariant,
       ),
     );
     final text = slide != null && !isBlankMarkdown(slide.text)

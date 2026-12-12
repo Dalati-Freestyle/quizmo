@@ -31,13 +31,16 @@ import '../common/info_slide_view.dart';
 import '../common/joker_texts.dart';
 import '../common/host_clock.dart';
 import '../common/knockout_texts.dart';
+import '../common/circus.dart';
 import '../common/creative_gallery.dart';
 import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
 import 'tv_social.dart';
+import 'tv_sounds.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
+import '../common/quizmo_theme.dart';
 import '../common/question_result_view.dart';
 
 import 'dart:async';
@@ -93,8 +96,13 @@ class TvPage extends StatelessWidget {
     this.launchUri,
     this.clientFactory,
     this.volumeStore,
+    this.soundPlayer,
     super.key,
   });
+
+  /// Replaces the player of the TV sounds (tests have no audio plugin).
+  @visibleForTesting
+  final TvSoundPlayer? soundPlayer;
 
   /// Replaces the storage of the TV volume (tests).
   @visibleForTesting
@@ -130,6 +138,7 @@ class TvPage extends StatelessWidget {
       },
       child: _TvView(
         volumeStore: volumeStore,
+        soundPlayer: soundPlayer,
         joinUri: joinUri ?? host,
         initialBrightness: brightness ?? tvBrightnessFor(launchUri ?? Uri.base),
       ),
@@ -156,9 +165,11 @@ class _TvView extends StatefulWidget {
     required this.joinUri,
     required this.initialBrightness,
     this.volumeStore,
+    this.soundPlayer,
   });
 
   final MediaVolumeStore? volumeStore;
+  final TvSoundPlayer? soundPlayer;
   final Uri? joinUri;
   final Brightness initialBrightness;
 
@@ -249,22 +260,9 @@ class _TvViewState extends State<_TvView> {
             // that would be 0×0 and nothing of the TV screen would be painted.
             fit: StackFit.expand,
             children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        scheme.surface,
-                        Color.alphaBlend(
-                          scheme.primary.withValues(alpha: 0.16),
-                          scheme.surface,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              // The light behind the stage.
+              const Positioned.fill(
+                child: QuizmoBackdrop(child: SizedBox.expand()),
               ),
               Positioned.fill(
                 child: MediaQuery(
@@ -292,12 +290,16 @@ class _TvViewState extends State<_TvView> {
                                   onChanged: context
                                       .read<SpectatorSessionCubit>()
                                       .mediaBlocked,
-                                  child: TvScreen(
+                                  child: TvSounds(
                                     state: state,
-                                    joinUri: widget.joinUri,
-                                    reactions: context
-                                        .read<SpectatorSessionCubit>()
-                                        .reactions,
+                                    player: widget.soundPlayer,
+                                    child: TvScreen(
+                                      state: state,
+                                      joinUri: widget.joinUri,
+                                      reactions: context
+                                          .read<SpectatorSessionCubit>()
+                                          .reactions,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -407,6 +409,7 @@ class TvScreen extends StatelessWidget {
           seek: state.game?.tvMediaSeek,
           child: _content(context),
         ),
+        Positioned.fill(child: _FirstBuzzFlash(round: state.game?.round)),
         if (state.game case final game? when game.chatOnTv)
           Positioned(
             left: 32,
@@ -428,8 +431,9 @@ class TvScreen extends StatelessWidget {
                   vertical: 20,
                 ),
                 decoration: BoxDecoration(
-                  color: scheme.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(24),
+                  color: QuizmoColors.of(context).successContainer,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.xl),
+                  border: Border.all(color: QuizmoColors.of(context).success),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -437,7 +441,7 @@ class TvScreen extends StatelessWidget {
                     Icon(
                       Icons.check_circle,
                       size: 44,
-                      color: scheme.onTertiaryContainer,
+                      color: QuizmoColors.of(context).success,
                     ),
                     const SizedBox(width: 16),
                     Text(
@@ -445,7 +449,7 @@ class TvScreen extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 34,
                         fontWeight: FontWeight.w700,
-                        color: scheme.onTertiaryContainer,
+                        color: QuizmoColors.of(context).onSuccessContainer,
                       ),
                     ),
                   ],
@@ -551,17 +555,13 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 20),
           Text(
             'Quizmo',
-            style: theme.textTheme.displaySmall?.copyWith(
-              fontSize: 48,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
-            ),
+            style: theme.textTheme.displaySmall?.copyWith(fontSize: 44),
           ),
           if (state.serverName case final name?) ...[
             const SizedBox(width: 20),
             Text(
               name,
-              style: theme.textTheme.headlineSmall?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
                 fontSize: 28,
                 color: scheme.onSurfaceVariant,
               ),
@@ -571,12 +571,14 @@ class _Header extends StatelessWidget {
           if (state.game?.recoveryPaused == true) ...[
             _Pill(
               label: context.tr('Recovery paused'),
-              color: scheme.tertiaryContainer,
+              color: QuizmoColors.of(context).warningContainer,
+              foreground: QuizmoColors.of(context).onWarningContainer,
+              dotColor: QuizmoColors.of(context).warning,
             ),
             const SizedBox(width: 16),
           ],
           if (mode != null) ...[
-            _Pill(label: mode, color: scheme.secondaryContainer),
+            _Pill.quiet(label: mode),
             const SizedBox(width: 16),
           ],
           _ConnectionPill(state: state),
@@ -596,37 +598,58 @@ class _ConnectionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final (label, color) = state.isConnected
-        ? (context.tr("LIVE"), Colors.green)
+    final colors = QuizmoColors.of(context);
+    final (label, dot) = state.isConnected
+        ? (context.tr("LIVE"), colors.success)
         : (
             state.reconnectAttempt == 0
                 ? context.tr("CONNECTING")
                 : context.tr("RECONNECTING"),
-            scheme.tertiary,
+            colors.warning,
           );
     return _Pill(
       label: label,
-      color: color.withValues(alpha: 0.22),
-      dotColor: color,
+      color: scheme.surfaceContainerHigh,
+      dotColor: dot,
     );
   }
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.color, this.dotColor});
+  const _Pill({
+    required this.label,
+    required this.color,
+    this.foreground,
+    this.dotColor,
+  });
+
+  /// A pill that only labels something (category, kind of question).
+  const _Pill.quiet({required this.label})
+    : color = null,
+      foreground = null,
+      dotColor = null;
 
   final String label;
-  final Color color;
+
+  /// Fill; the quiet pill takes a step of the surface ladder.
+  final Color? color;
+
+  /// Text colour: the `on*` partner of [color].
+  final Color? foreground;
   final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.xl,
+        vertical: QuizmoSpace.md,
+      ),
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(40),
+        color: color ?? scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -640,17 +663,23 @@ class _Pill extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: QuizmoSpace.md),
           ],
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 26,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 24,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 1,
+                letterSpacing: 0.6,
+                height: 1.2,
+                color:
+                    foreground ??
+                    (color == null
+                        ? scheme.onSurfaceVariant
+                        : scheme.onSurface),
               ),
             ),
           ),
@@ -662,22 +691,105 @@ class _Pill extends StatelessWidget {
 
 /// Rounded surface that frames one area of the canvas.
 class _TvPanel extends StatelessWidget {
-  const _TvPanel({required this.child, this.padding = 48});
+  const _TvPanel({
+    required this.child,
+    this.padding = QuizmoSpace.xxxl,
+    this.awning = false,
+    this.sunburst = false,
+  });
 
   final Widget child;
   final double padding;
 
+  /// The striped awning across the top: the lobby opens the show.
+  final bool awning;
+
+  /// The rays of the big top behind an announcement (category, slide).
+  final bool sunburst;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    Widget content = Padding(padding: EdgeInsets.all(padding), child: child);
+    if (sunburst) content = QuizmoBackdrop(child: content);
+    if (awning) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AwningBand(height: 44, stripe: 48),
+          Expanded(child: content),
+        ],
+      );
+    }
     return Container(
-      padding: EdgeInsets.all(padding),
+      clipBehavior: awning || sunburst ? Clip.antiAlias : Clip.none,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(36),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(QuizmoRadius.xl),
+        border: Border.all(color: scheme.outlineVariant, width: 1.5),
       ),
-      child: child,
+      child: content,
+    );
+  }
+}
+
+/// One gentle fade of gold across the stage when the first buzz arrives.
+/// A single fade, never a strobe, and nothing at all with "reduce motion".
+class _FirstBuzzFlash extends StatefulWidget {
+  const _FirstBuzzFlash({required this.round});
+
+  final RoundState? round;
+
+  @override
+  State<_FirstBuzzFlash> createState() => _FirstBuzzFlashState();
+}
+
+class _FirstBuzzFlashState extends State<_FirstBuzzFlash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_FirstBuzzFlash oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final before = oldWidget.round;
+    final now = widget.round;
+    if (before == null || now == null) return;
+    if (before.question?.id == now.question?.id &&
+        before.startedAtHostMicros == now.startedAtHostMicros &&
+        before.buzzerQueue.isEmpty &&
+        now.buzzerQueue.isNotEmpty &&
+        !QuizmoMotion.reduced(context)) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = QuizmoColors.of(context).stageGlow;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => _controller.isAnimating
+            ? ColoredBox(
+                key: const ValueKey('tv-first-buzz-flash'),
+                color: glow.withValues(
+                  alpha:
+                      0.22 *
+                      (1 - QuizmoMotion.enter.transform(_controller.value)),
+                ),
+              )
+            : const SizedBox.shrink(),
+      ),
     );
   }
 }
@@ -706,7 +818,9 @@ class _ConnectingStage extends StatelessWidget {
               height: 96,
               child: CircularProgressIndicator(
                 strokeWidth: 8,
-                color: hasFailed ? scheme.tertiary : scheme.primary,
+                color: hasFailed
+                    ? QuizmoColors.of(context).warning
+                    : scheme.primary,
               ),
             ),
             const SizedBox(height: 40),
@@ -714,7 +828,7 @@ class _ConnectingStage extends StatelessWidget {
               hasFailed
                   ? context.tr("Host not reachable — retrying…")
                   : context.tr("Connecting to the quiz…"),
-              style: theme.textTheme.displaySmall?.copyWith(
+              style: theme.textTheme.headlineLarge?.copyWith(
                 fontSize: 56,
                 fontWeight: FontWeight.w700,
               ),
@@ -786,9 +900,14 @@ class _MainStage extends StatelessWidget {
         ),
       );
     }
+    // Announcements (a slide, the next category) stand in the rays of the
+    // big top; the lobby opens under the awning.
+    final announces = game.showsSlide || (game.poker?.questionHidden ?? false);
     return _TvPanel(
+      sunburst: announces,
+      awning: !announces && question == null && jeopardy == null,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 350),
+        duration: QuizmoMotion.of(context, const Duration(milliseconds: 350)),
         child: switch ((question, jeopardy)) {
           _ when game.showsSlide => InfoSlideView(
             key: ValueKey('slide-${game.activeSlide!.id}'),
@@ -964,17 +1083,15 @@ class _JeopardyBoardStage extends StatelessWidget {
             if (remaining == 0)
               Text(
                 context.tr("Board cleared — check the standings!"),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontSize: 48,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.headlineLarge?.copyWith(fontSize: 48),
               )
             else if (tvInstruction(context.tr, game) case final instruction?)
               _Pill(
                 label: instruction.text,
-                color: Color(picker?.colorValue ?? 0xff1565c0)
-                    .withValues(alpha: 0.35),
-                dotColor: Color(picker?.colorValue ?? 0xff1565c0),
+                color: scheme.surfaceContainerHighest,
+                dotColor: picker == null
+                    ? scheme.primary
+                    : Color(picker.colorValue),
               ),
             if (isOpening && joinUri != null)
               Text(
@@ -1030,13 +1147,16 @@ class _DailyDoubleStage extends StatelessWidget {
             context.tr("DAILY DOUBLE"),
             style: theme.textTheme.displayLarge?.copyWith(
               fontSize: 120,
-              fontWeight: FontWeight.w900,
               color: scheme.tertiary,
             ),
           ),
           const SizedBox(height: 24),
           if (category != null)
-            _Pill(label: category, color: scheme.tertiaryContainer),
+            _Pill(
+              label: category,
+              color: scheme.tertiaryContainer,
+              foreground: scheme.onTertiaryContainer,
+            ),
           const SizedBox(height: 32),
           Text(
             tvInstruction(context.tr, game)?.text ??
@@ -1065,7 +1185,7 @@ class _NoServerYet extends StatelessWidget {
     padding: const EdgeInsets.all(32),
     decoration: BoxDecoration(
       border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(QuizmoRadius.xl),
     ),
     child: Text(
       context.tr(
@@ -1117,15 +1237,21 @@ class _LobbyStage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                hasPlayed
-                    ? context.tr("Next question coming up…")
-                    : context.tr("Get ready to play!"),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontSize: 64,
-                  fontWeight: FontWeight.w800,
+              // The poster line: one line, as wide as the stage allows.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  hasPlayed
+                      ? context.tr("Next question coming up…")
+                      : context.tr("Get ready to play!"),
+                  maxLines: 1,
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    fontSize: 92,
+                    color: scheme.primary,
+                  ),
                 ),
               ),
               if (isPregame(game))
@@ -1133,10 +1259,9 @@ class _LobbyStage extends StatelessWidget {
                   width: 900,
                   child: MediaPreloadView(large: true),
                 ),
-              const SizedBox(height: 40),
+              const SizedBox(height: QuizmoSpace.xxxl),
               if (wifi case final wifi? when isPregame(game))
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _QrStep(
@@ -1162,6 +1287,7 @@ class _LobbyStage extends StatelessWidget {
                           joinUri,
                         ]),
                         caption: joinUri.authority,
+                        isGoal: true,
                       )
                     else
                       const _NoServerYet(),
@@ -1171,57 +1297,57 @@ class _LobbyStage extends StatelessWidget {
                 const _NoServerYet()
               else
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Always dark-on-white, whatever the theme: scanners need contrast.
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      padding: const EdgeInsets.all(20),
-                      child: QrImageView(
+                    // The ticket booth: the code is the brightest thing on
+                    // the stage, framed by bulbs that chase once.
+                    MarqueeFrame(
+                      bulb: 12,
+                      gap: 22,
+                      inset: 28,
+                      radius: QuizmoRadius.xl,
+                      chaseFor: const Duration(seconds: 4),
+                      child: _TvQrCode(
                         data: joinUri!.toString(),
-                        size: 300,
-                        padding: EdgeInsets.zero,
-                        backgroundColor: Colors.white,
-                        errorCorrectionLevel: QrErrorCorrectLevel.M,
+                        size: 320,
                         semanticsLabel: context.tr("QR code to join at {0}", [
                           joinUri!,
                         ]),
                       ),
                     ),
-                    const SizedBox(width: 56),
+                    const SizedBox(width: QuizmoSpace.xxxl),
                     Flexible(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             context.tr("Scan to join with your phone"),
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontSize: 30,
-                              color: scheme.onSurfaceVariant,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontSize: 46,
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: QuizmoSpace.xxl),
                           Text(
                             context.tr("or open"),
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontSize: 30,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontSize: 28,
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            joinUri!.authority,
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              fontSize: 64,
-                              fontWeight: FontWeight.w800,
-                              color: scheme.primary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                          const SizedBox(height: QuizmoSpace.xs),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              joinUri!.authority,
+                              maxLines: 1,
+                              style: theme.textTheme.headlineLarge?.copyWith(
+                                fontSize: 64,
+                                color: scheme.primary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -1229,7 +1355,7 @@ class _LobbyStage extends StatelessWidget {
                     ),
                   ],
                 ),
-              const SizedBox(height: 40),
+              const SizedBox(height: QuizmoSpace.xxxl),
               Text(
                 online.isEmpty
                     ? context.tr("Waiting for the first player…")
@@ -1239,24 +1365,36 @@ class _LobbyStage extends StatelessWidget {
                             ? context.tr("player")
                             : context.tr("players"),
                       ]),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w600,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 32,
+                  fontWeight: online.isEmpty
+                      ? FontWeight.w400
+                      : FontWeight.w700,
+                  color: online.isEmpty
+                      ? scheme.onSurfaceVariant
+                      : scheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: QuizmoSpace.lg),
               Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 16,
-                runSpacing: 16,
+                spacing: QuizmoSpace.md,
+                runSpacing: QuizmoSpace.md,
                 children: [
+                  // Everyone who joins arrives on the stage once.
                   for (final player in online.take(maxChips))
-                    _Pill(label: player.name, color: scheme.primaryContainer),
-                  if (online.length > maxChips)
-                    _Pill(
-                      label: '+${online.length - maxChips}',
-                      color: scheme.surfaceContainerHighest,
+                    _Entrance(
+                      key: ValueKey('lobby-player-${player.id}'),
+                      child: _RosterChip(
+                        label: player.name,
+                        color: switch (game.teams[player.teamId]) {
+                          final team? => Color(team.colorValue),
+                          null => scheme.primary,
+                        },
+                      ),
                     ),
+                  if (online.length > maxChips)
+                    _RosterChip(label: '+${online.length - maxChips}'),
                 ],
               ),
             ],
@@ -1282,8 +1420,11 @@ class _TvQrCode extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
+      // QR codes stay black on white with a quiet zone, whatever the theme.
       color: Colors.white,
       borderRadius: BorderRadius.circular(size / 14),
+      // Keeps its edge on a light stage.
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     padding: EdgeInsets.all(size / 14),
     child: QrImageView(
@@ -1307,6 +1448,7 @@ class _QrStep extends StatelessWidget {
     required this.caption,
     this.detail,
     this.qrSize = 240,
+    this.isGoal = false,
   });
 
   /// Step number; `null` hides the badge (only one step shown).
@@ -1318,6 +1460,10 @@ class _QrStep extends StatelessWidget {
   final String? detail;
   final double qrSize;
 
+  /// The step that gets people into the quiz; its address is the call to
+  /// action of the lobby.
+  final bool isGoal;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1326,48 +1472,70 @@ class _QrStep extends StatelessWidget {
       width: 440,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (step case final step?) ...[
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: scheme.primary,
+          SizedBox(
+            // Room for two lines, so both codes start at the same height.
+            height: 76,
+            child: Row(
+              children: [
+                if (step case final step?) ...[
+                  Container(
+                    width: 64,
+                    height: 64,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+                    ),
+                    child: Text(
+                      '$step',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontSize: 40,
+                        height: 1,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: QuizmoSpace.lg),
+                ],
+                Flexible(
                   child: Text(
-                    '$step',
-                    style: TextStyle(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onPrimary,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
               ],
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 20),
-          _TvQrCode(data: data, size: qrSize, semanticsLabel: semanticsLabel),
-          const SizedBox(height: 16),
+          const SizedBox(height: QuizmoSpace.sm),
+          MarqueeFrame(
+            bulb: 10,
+            gap: 20,
+            inset: 22,
+            radius: QuizmoRadius.xl,
+            // Only the way into the quiz chases, and only once.
+            chaseFor: isGoal ? const Duration(seconds: 4) : Duration.zero,
+            child: _TvQrCode(
+              data: data,
+              size: qrSize,
+              semanticsLabel: semanticsLabel,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
           Text(
             caption,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.headlineMedium?.copyWith(
               fontSize: 40,
-              fontWeight: FontWeight.w800,
-              color: scheme.primary,
+              color: isGoal ? scheme.primary : scheme.onSurface,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -1376,12 +1544,63 @@ class _QrStep extends StatelessWidget {
               detail,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
                 fontSize: 26,
                 color: scheme.onSurfaceVariant,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A player in the lobby roster, marked with the colour of the team.
+class _RosterChip extends StatelessWidget {
+  const _RosterChip({required this.label, this.color});
+
+  final String label;
+
+  /// Team colour; `null` for players without a team and the "+n" chip.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.xl,
+        vertical: QuizmoSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (color case final color?) ...[
+            Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: QuizmoSpace.md),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 26,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1442,6 +1661,7 @@ class _JoinColumn extends StatelessWidget {
                 semanticsLabel: context.tr('QR code to join at {0}', [joinUri]),
                 caption: joinUri.authority,
                 qrSize: wifi == null ? 300 : 200,
+                isGoal: true,
               )
             else
               const _NoServerYet(),
@@ -1455,9 +1675,10 @@ class _JoinColumn extends StatelessWidget {
                           ? context.tr("player")
                           : context.tr("players"),
                     ]),
-              style: theme.textTheme.headlineSmall?.copyWith(
+              style: theme.textTheme.titleMedium?.copyWith(
                 fontSize: 30,
                 fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -1500,7 +1721,7 @@ class _WifiCorner extends StatelessWidget {
                     const SizedBox(width: 10),
                     Text(
                       context.tr('Guest Wi-Fi'),
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: theme.textTheme.bodyLarge?.copyWith(
                         fontSize: 24,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -1512,10 +1733,7 @@ class _WifiCorner extends StatelessWidget {
                   wifi.ssid,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 30),
                 ),
               ],
             ),
@@ -1601,28 +1819,31 @@ class _QuestionStage extends StatelessWidget {
                           ? context.tr("POKERCHIPS · EINSÄTZE")
                           : context.tr("POKERCHIPS · ANTWORTEN"),
                       color: scheme.primaryContainer,
+                      foreground: scheme.onPrimaryContainer,
                     ),
+                  // Labels stay quiet: the prompt is the hero.
                   if (boardCategory ?? question.category case final category?)
-                    _Pill(label: category, color: scheme.tertiaryContainer),
+                    _Pill(
+                      label: category,
+                      color: scheme.primaryContainer,
+                      foreground: scheme.onPrimaryContainer,
+                    ),
                   if (!isRevealed)
                     if (hintStatusText(context, game) case final hints?)
-                      _Pill(label: hints, color: scheme.secondaryContainer),
+                      _Pill.quiet(label: hints),
                   if (jeopardy != null && jeopardy.hasActiveQuestion) ...[
-                    _Pill(
+                    _Pill.quiet(
                       label: context.tr("{0} pts", [jeopardy.activePoints]),
-                      color: scheme.primaryContainer,
                     ),
                     if (jeopardy.activeIsDailyDouble)
                       _Pill(
                         label: context.tr("DAILY DOUBLE"),
-                        color: scheme.tertiary.withValues(alpha: 0.4),
+                        color: scheme.tertiaryContainer,
+                        foreground: scheme.onTertiaryContainer,
                         dotColor: scheme.tertiary,
                       ),
                   ] else
-                    _Pill(
-                      label: context.tr(question.kindLabel),
-                      color: scheme.secondaryContainer,
-                    ),
+                    _Pill.quiet(label: context.tr(question.kindLabel)),
                 ],
               ),
             ),
@@ -1636,14 +1857,15 @@ class _QuestionStage extends StatelessWidget {
           prompt: question.prompt,
           // Media are the centre of attention.
           lines: hasMedia ? 3 : 6,
-          style: theme.textTheme.displaySmall?.copyWith(
+          style: theme.textTheme.headlineLarge?.copyWith(
             fontSize: math.min(
               // The visible text decides, not the Markdown characters.
               _promptSize(markdownToPlain(question.prompt).length),
               hasMedia ? 48 : double.infinity,
             ),
             fontWeight: FontWeight.w800,
-            height: 1.15,
+            letterSpacing: -1.2,
+            height: 1.12,
           ),
         ),
         SizedBox(height: hasMedia ? 8 : 16),
@@ -1715,7 +1937,7 @@ class _QuestionStage extends StatelessWidget {
             game: game,
             question: question,
             name: pickerName,
-            color: Color(picker?.colorValue ?? 0xff1565c0),
+            color: picker == null ? scheme.primary : Color(picker.colorValue),
           ),
           const SizedBox(height: 20),
         ],
@@ -1807,7 +2029,9 @@ class _QuestionStage extends StatelessWidget {
                           question: current,
                           game: game,
                           columns: hasMedia ? 1 : 2,
-                          chosenColor: Color(picker?.colorValue ?? 0xff1565c0),
+                          chosenColor: picker == null
+                              ? scheme.primary
+                              : Color(picker.colorValue),
                         ),
                       ),
                     CreativeQuestion() => _FitDown(
@@ -1947,10 +2171,14 @@ class _HintStrip extends StatelessWidget {
     final first = shown.length > _maxHints ? shown.length - _maxHints : 0;
     return Container(
       key: const ValueKey('tv-hints'),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.xl,
+        vertical: QuizmoSpace.md,
+      ),
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(24),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1959,8 +2187,16 @@ class _HintStrip extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.lightbulb, size: 30, color: scheme.primary),
-                const SizedBox(width: 14),
+                Icon(
+                  index == shown.length - 1
+                      ? Icons.lightbulb
+                      : Icons.lightbulb_outline,
+                  size: 32,
+                  color: index == shown.length - 1
+                      ? scheme.primary
+                      : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: QuizmoSpace.lg),
                 Expanded(
                   child: QuizMarkdown(
                     isBlankMarkdown(hint.text)
@@ -1969,11 +2205,15 @@ class _HintStrip extends StatelessWidget {
                     // Only the newest hint gets room for a second line.
                     maxLines: index == shown.length - 1 ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontSize: 28,
+                      height: 1.1,
                       fontWeight: index == shown.length - 1
-                          ? FontWeight.w800
-                          : FontWeight.w500,
+                          ? FontWeight.w700
+                          : FontWeight.w400,
+                      color: index == shown.length - 1
+                          ? scheme.onSurface
+                          : scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -1993,21 +2233,25 @@ class _RoundStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
     return switch (status) {
       RoundStatus.idle => const SizedBox.shrink(),
       RoundStatus.acceptingAnswers => _Pill(
         label: context.tr("OPEN"),
-        color: Colors.green.withValues(alpha: 0.25),
-        dotColor: Colors.green,
+        color: colors.successContainer,
+        foreground: colors.onSuccessContainer,
+        dotColor: colors.success,
       ),
       RoundStatus.locked => _Pill(
         label: context.tr("LOCKED"),
-        color: scheme.tertiary.withValues(alpha: 0.25),
-        dotColor: scheme.tertiary,
+        color: colors.warningContainer,
+        foreground: colors.onWarningContainer,
+        dotColor: colors.warning,
       ),
       RoundStatus.revealed => _Pill(
         label: context.tr("SOLUTION"),
-        color: scheme.primary.withValues(alpha: 0.25),
+        color: scheme.primaryContainer,
+        foreground: scheme.onPrimaryContainer,
         dotColor: scheme.primary,
       ),
     };
@@ -2057,43 +2301,50 @@ class _CountdownBarState extends State<_CountdownBar> {
             0.0,
             1.0,
           );
+    // The last seconds turn red: the one thing the room must not miss.
     final isUrgent = remaining <= const Duration(seconds: 5);
-    final color = isUrgent ? scheme.error : scheme.primary;
+    final accent = isUrgent ? scheme.tertiary : scheme.primary;
 
     if (remaining == Duration.zero &&
         widget.state.game?.round.hasSoftTimer == true) {
       return Text(
         context.tr("Zeit abgelaufen · Der Spielleiter beendet die Runde."),
-        style: theme.textTheme.titleLarge?.copyWith(fontSize: 24),
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontSize: 26,
+          color: scheme.onSurfaceVariant,
+        ),
       );
     }
 
     return Row(
       children: [
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 20,
-              color: color,
-              backgroundColor: scheme.surfaceContainerHighest,
-            ),
-          ),
+        Icon(
+          isUrgent ? Icons.timer : Icons.timer_outlined,
+          size: 44,
+          color: accent,
         ),
-        const SizedBox(width: 28),
+        const SizedBox(width: QuizmoSpace.lg),
+        // The fuse burns down from both ends.
+        Expanded(
+          child: FuseBar(remaining: fraction, urgent: isUrgent, height: 14),
+        ),
+        const SizedBox(width: QuizmoSpace.xl),
         SizedBox(
-          width: 130,
-          child: Text(
-            remaining == Duration.zero
-                ? context.tr("Time's up")
-                : '${(remaining.inMilliseconds / 1000).ceil()} s',
-            textAlign: TextAlign.end,
-            style: theme.textTheme.displaySmall?.copyWith(
-              fontSize: remaining == Duration.zero ? 30 : 52,
-              fontWeight: FontWeight.w800,
-              color: color,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          width: 160,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              remaining == Duration.zero
+                  ? context.tr("Time's up")
+                  : '${(remaining.inMilliseconds / 1000).ceil()} s',
+              maxLines: 1,
+              style: theme.textTheme.headlineLarge?.copyWith(
+                fontSize: remaining == Duration.zero ? 30 : 54,
+                height: 1,
+                color: isUrgent ? accent : scheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
@@ -2104,7 +2355,7 @@ class _CountdownBarState extends State<_CountdownBar> {
 
 // ------------------------------------------------------- multiple choice ---
 
-class _ChoiceBoard extends StatelessWidget {
+class _ChoiceBoard extends StatefulWidget {
   const _ChoiceBoard({
     required this.question,
     required this.game,
@@ -2122,10 +2373,57 @@ class _ChoiceBoard extends StatelessWidget {
   final Color chosenColor;
 
   @override
-  Widget build(BuildContext context) {
+  State<_ChoiceBoard> createState() => _ChoiceBoardState();
+}
+
+/// Holds the solution back for one beat when the round is revealed: a
+/// drumroll, then the right answer lights up and the others dim. Only the
+/// look waits; the snapshot is shown as it is, and a board that is built
+/// already revealed (or with "reduce motion") shows the solution at once.
+class _ChoiceBoardState extends State<_ChoiceBoard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _drumroll = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 750),
+  );
+
+  MultipleChoiceQuestion get question => widget.question;
+  GameState get game => widget.game;
+  Color get chosenColor => widget.chosenColor;
+  int get columns => widget.columns;
+
+  @override
+  void didUpdateWidget(_ChoiceBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final was = oldWidget.game.round.status == RoundStatus.revealed;
+    final now = widget.game.round.status == RoundStatus.revealed;
+    if (!was &&
+        now &&
+        oldWidget.question.id == widget.question.id &&
+        !QuizmoMotion.reduced(context)) {
+      _drumroll.forward(from: 0);
+    } else if (!now) {
+      _drumroll.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _drumroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _drumroll,
+    builder: (context, _) => _board(context),
+  );
+
+  Widget _board(BuildContext context) {
     final theme = Theme.of(context);
     final round = game.round;
-    final isRevealed = round.status == RoundStatus.revealed;
+    final isRevealed =
+        round.status == RoundStatus.revealed && !_drumroll.isAnimating;
     final options = question.options;
 
     final tally = <String, int>{};
@@ -2158,17 +2456,23 @@ class _ChoiceBoard extends StatelessWidget {
 
     final rowCount = (options.length + columns - 1) ~/ columns;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: Column(
             children: [
               for (var row = 0; row < rowCount; row++) ...[
-                if (row > 0) SizedBox(height: columns == 1 ? 12 : 24),
+                if (row > 0)
+                  SizedBox(
+                    height: columns == 1 ? QuizmoSpace.md : QuizmoSpace.xl,
+                  ),
                 Expanded(
                   child: Row(
+                    // Tiles fill their cell: big targets for the eye.
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var column = 0; column < columns; column++) ...[
-                        if (column > 0) const SizedBox(width: 24),
+                        if (column > 0) const SizedBox(width: QuizmoSpace.xl),
                         Expanded(
                           child: row * columns + column < options.length
                               ? tile(row * columns + column)
@@ -2183,12 +2487,14 @@ class _ChoiceBoard extends StatelessWidget {
           ),
         ),
         if (!isRevealed) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: QuizmoSpace.xl),
           Text(
             answerProgressText(context, game, sentence: true),
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontSize: 32,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 30,
+              fontWeight: FontWeight.w600,
               color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -2289,87 +2595,128 @@ class _ChoiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final (background, border, badge) = switch (verdict) {
+    final (fill, border, marker, onMarker, text) = switch (verdict) {
       _ChoiceVerdict.neutral => (
-        scheme.surfaceContainerHighest,
+        scheme.surfaceContainerHigh,
         scheme.outlineVariant,
+        scheme.surfaceContainerHighest,
         scheme.primary,
+        scheme.onSurface,
       ),
+      // The right answer lights up like the marquee.
       _ChoiceVerdict.correct => (
-        Colors.green.withValues(alpha: 0.30),
-        Colors.green,
-        Colors.green,
+        QuizmoColors.of(context).marquee,
+        QuizmoColors.of(context).marquee,
+        QuizmoColors.of(context).onMarquee,
+        QuizmoColors.of(context).marquee,
+        QuizmoColors.of(context).onMarquee,
       ),
+      // Still readable, but out of the light.
       _ChoiceVerdict.wrong => (
-        scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        scheme.outlineVariant.withValues(alpha: 0.4),
-        scheme.outline,
+        scheme.surfaceContainer,
+        scheme.outlineVariant,
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+        scheme.onSurfaceVariant,
       ),
     };
+    final chosen = chosenColor;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      duration: QuizmoMotion.of(context, QuizmoMotion.slow),
+      curve: QuizmoMotion.move,
+      padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xl),
       decoration: BoxDecoration(
-        color: chosenColor != null && verdict == _ChoiceVerdict.neutral
-            ? chosenColor!.withValues(alpha: 0.35)
-            : background,
-        borderRadius: BorderRadius.circular(28),
+        color: chosen != null && verdict == _ChoiceVerdict.neutral
+            ? Color.alphaBlend(chosen.withValues(alpha: 0.35), fill)
+            : fill,
+        borderRadius: BorderRadius.circular(QuizmoRadius.xl),
         border: Border.all(
-          color: chosenColor ?? border,
-          width: verdict == _ChoiceVerdict.correct || chosenColor != null
+          color: chosen ?? border,
+          width: chosen != null
               ? 6
-              : 2,
+              : verdict == _ChoiceVerdict.correct
+              ? 3
+              : 1.5,
         ),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 84,
-            height: 84,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: badge, shape: BoxShape.circle),
-            child: verdict == _ChoiceVerdict.correct
-                ? const Icon(Icons.check, size: 56, color: Colors.white)
-                : Text(
-                    letter,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontSize: 48,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onPrimary,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Many options next to media leave flat tiles: the marker follows.
+          final side = constraints.maxHeight.isFinite
+              ? (constraints.maxHeight - QuizmoSpace.lg).clamp(40.0, 84.0)
+              : 84.0;
+          return Row(
+            children: [
+              Container(
+                width: side,
+                height: side,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: marker,
+                  borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+                ),
+                child: verdict == _ChoiceVerdict.correct
+                    ? Icon(Icons.check, size: side * 0.68, color: onMarker)
+                    : Text(
+                        letter,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontSize: side * 0.58,
+                          height: 1,
+                          color: onMarker,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: QuizmoSpace.xl),
+              Expanded(
+                // A long option gets smaller instead of losing its end.
+                child: LayoutBuilder(
+                  builder: (context, box) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth),
+                      child: Text(
+                        label,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 44,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                          color: text,
+                        ),
+                      ),
                     ),
                   ),
-          ),
-          const SizedBox(width: 28),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontSize: 44,
-                fontWeight: FontWeight.w700,
-                color: verdict == _ChoiceVerdict.wrong
-                    ? scheme.onSurface.withValues(alpha: 0.55)
-                    : scheme.onSurface,
+                ),
               ),
-            ),
-          ),
-          if (chosenColor != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 16),
-              child: Icon(Icons.touch_app, size: 56, color: chosenColor),
-            ),
-          if (votes case final count?)
-            Text(
-              '×$count',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontSize: 40,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-        ],
+              if (chosen != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: QuizmoSpace.lg),
+                  child: Icon(Icons.touch_app, size: 56, color: chosen),
+                ),
+              if (verdict == _ChoiceVerdict.wrong)
+                Padding(
+                  padding: const EdgeInsets.only(left: QuizmoSpace.lg),
+                  child: Icon(Icons.close, size: 44, color: scheme.error),
+                ),
+              if (votes case final count?)
+                Padding(
+                  padding: const EdgeInsets.only(left: QuizmoSpace.md),
+                  child: Text(
+                    '×$count',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 38,
+                      fontWeight: FontWeight.w700,
+                      color: text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -2402,12 +2749,11 @@ class _BuzzerBoard extends StatelessWidget {
       children: [
         if (round.status == RoundStatus.locked && activeName != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
             child: Text(
               context.tr("{0} is answering…", [activeName]),
-              style: theme.textTheme.displaySmall?.copyWith(
+              style: theme.textTheme.headlineLarge?.copyWith(
                 fontSize: 60,
-                fontWeight: FontWeight.w800,
                 color: scheme.tertiary,
               ),
             ),
@@ -2448,24 +2794,31 @@ class _BuzzerBoard extends StatelessWidget {
         ),
         if (isRevealed && question.expectedAnswer != null)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: QuizmoSpace.xxl,
+              vertical: QuizmoSpace.xl,
+            ),
+            // The solution in marquee gold, like a right option.
             decoration: BoxDecoration(
-              color: Colors.green.withValues(alpha: 0.28),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.green, width: 6),
+              color: QuizmoColors.of(context).marquee,
+              borderRadius: BorderRadius.circular(QuizmoRadius.xl),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle, size: 64, color: Colors.green),
-                const SizedBox(width: 24),
+                Icon(
+                  Icons.check_circle,
+                  size: 64,
+                  color: QuizmoColors.of(context).onMarquee,
+                ),
+                const SizedBox(width: QuizmoSpace.xl),
                 Expanded(
                   child: Text(
                     question.expectedAnswer!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.displaySmall?.copyWith(
+                    style: theme.textTheme.headlineLarge?.copyWith(
                       fontSize: 56,
-                      fontWeight: FontWeight.w800,
+                      color: QuizmoColors.of(context).onMarquee,
                     ),
                   ),
                 ),
@@ -2496,46 +2849,94 @@ class _BuzzRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // The first buzzer wears the red accent; whoever else holds the floor
+    // gets a gold edge; a miss steps out of the light.
+    final isFirst = index == 0;
+    final inRed = isFirst && !hasMissed;
+    final foreground = hasMissed
+        ? scheme.onSurfaceVariant
+        : inRed
+        ? scheme.onTertiaryContainer
+        : scheme.onSurface;
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+      margin: const EdgeInsets.only(bottom: QuizmoSpace.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.lg,
+        vertical: QuizmoSpace.md,
+      ),
       decoration: BoxDecoration(
-        color: isActive
+        color: hasMissed
+            ? scheme.surfaceContainer
+            : inRed
             ? scheme.tertiaryContainer
-            : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(24),
+            : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+        border: Border.all(
+          color: inRed
+              ? scheme.tertiary
+              : isActive
+              ? scheme.primary
+              : scheme.outlineVariant,
+          width: inRed || isActive ? 4 : 1.5,
+        ),
       ),
       child: Row(
         children: [
-          SizedBox(
-            width: 72,
+          Container(
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isFirst
+                  ? scheme.tertiary
+                  : isActive
+                  ? scheme.primary
+                  : scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(QuizmoRadius.md),
+            ),
             child: Text(
               '${index + 1}.',
               style: theme.textTheme.headlineMedium?.copyWith(
-                fontSize: 44,
-                fontWeight: FontWeight.w800,
+                fontSize: 40,
+                color: isFirst
+                    ? scheme.onTertiary
+                    : isActive
+                    ? scheme.onPrimary
+                    : scheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
+          const SizedBox(width: QuizmoSpace.xl),
           Expanded(
             child: Text(
               name,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.headlineMedium?.copyWith(
+              style: theme.textTheme.titleMedium?.copyWith(
                 fontSize: 44,
+                height: 1.2,
                 fontWeight: FontWeight.w700,
+                color: foreground,
                 decoration: hasMissed ? TextDecoration.lineThrough : null,
               ),
             ),
           ),
+          if (hasMissed) ...[
+            Icon(Icons.close, size: 44, color: scheme.error),
+            const SizedBox(width: QuizmoSpace.lg),
+          ] else if (isActive) ...[
+            Icon(Icons.mic, size: 44, color: foreground),
+            const SizedBox(width: QuizmoSpace.lg),
+          ],
           Text(
-            index == 0
+            isFirst
                 ? context.tr("FASTEST")
                 : '+${formatMicrosAsMillis(gap.inMicroseconds)}',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontSize: 30,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 32,
               fontWeight: FontWeight.w700,
-              color: index == 0 ? Colors.green : scheme.onSurfaceVariant,
+              letterSpacing: isFirst ? 1 : 0,
+              color: inRed ? foreground : scheme.onSurfaceVariant,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -2555,10 +2956,38 @@ class _PulsingBuzzerHint extends StatefulWidget {
 
 class _PulsingBuzzerHintState extends State<_PulsingBuzzerHint>
     with SingleTickerProviderStateMixin {
+  /// A few beats when the buzzers are armed, then the bolt stands still:
+  /// the TV runs unattended and nothing loops without end.
+  static const _beats = 4;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+    duration: const Duration(milliseconds: 900 * _beats),
+    value: 1,
+  );
+  bool _wasReady = false;
+
+  void _sync() {
+    final ready = widget.ready && !QuizmoMotion.reduced(context);
+    if (ready && !_wasReady) {
+      _controller.forward(from: 0);
+    } else if (!ready) {
+      _controller.value = 1;
+    }
+    _wasReady = ready;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_PulsingBuzzerHint oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
 
   @override
   void dispose() {
@@ -2578,23 +3007,31 @@ class _PulsingBuzzerHintState extends State<_PulsingBuzzerHint>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ScaleTransition(
-                scale: Tween<double>(begin: 0.9, end: 1.1).animate(
-                  CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) => Transform.scale(
+                  // Whole beats, so the bolt ends at its resting size.
+                  scale:
+                      1 +
+                      0.1 * math.sin(_controller.value * _beats * 2 * math.pi),
+                  child: child,
                 ),
-                child: Icon(Icons.bolt, size: 200, color: scheme.tertiary),
+                child: Icon(
+                  widget.ready ? Icons.bolt : Icons.bolt_outlined,
+                  size: 200,
+                  color: widget.ready
+                      ? scheme.primary
+                      : scheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: QuizmoSpace.lg),
               Text(
                 context.tr(
                   widget.ready
                       ? "Buzzers are armed!"
                       : "Mach dich bereit zu buzzern!",
                 ),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontSize: 64,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.headlineLarge?.copyWith(fontSize: 64),
               ),
             ],
           ),
@@ -2615,8 +3052,8 @@ class _AwardsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
 
     final byPlayer = <String, int>{};
     for (final event in game.scores.history) {
@@ -2639,8 +3076,12 @@ class _AwardsRow extends StatelessWidget {
                   '${award.value > 0 ? '+' : ''}${award.value}  '
                   '${game.players[award.key]?.name ?? 'Player'}',
               color: award.value > 0
-                  ? Colors.green.withValues(alpha: 0.28)
-                  : scheme.error.withValues(alpha: 0.28),
+                  ? colors.successContainer
+                  : scheme.errorContainer,
+              foreground: award.value > 0
+                  ? colors.onSuccessContainer
+                  : scheme.onErrorContainer,
+              dotColor: award.value > 0 ? colors.success : scheme.error,
             ),
         ],
       ),
@@ -2674,26 +3115,23 @@ class _StandingsPanel extends StatelessWidget {
     final standings = buildTvStandings(game, maxEntries: maxEntries);
 
     return _TvPanel(
-      padding: 36,
+      padding: QuizmoSpace.xxl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(Icons.leaderboard, size: 44, color: scheme.primary),
-              const SizedBox(width: 16),
+              Icon(Icons.leaderboard, size: 40, color: scheme.primary),
+              const SizedBox(width: QuizmoSpace.lg),
               Text(
                 game.poker == null
                     ? context.tr("Standings")
                     : context.tr("Pokerchips"),
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontSize: 44,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.headlineMedium?.copyWith(fontSize: 40),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: QuizmoSpace.xl),
           Expanded(
             child: standings.entries.isEmpty
                 ? Center(
@@ -2701,7 +3139,7 @@ class _StandingsPanel extends StatelessWidget {
                       game.mode is TeamMode
                           ? context.tr("No teams yet")
                           : context.tr("No players yet"),
-                      style: theme.textTheme.headlineSmall?.copyWith(
+                      style: theme.textTheme.bodyLarge?.copyWith(
                         fontSize: 32,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -2711,14 +3149,10 @@ class _StandingsPanel extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.topCenter,
                     child: SizedBox(
-                      width: 548,
+                      width: 556,
                       child: Column(
                         children: [
-                          for (final entry in standings.entries)
-                            _StandingRow(
-                              key: ValueKey(entry.id ?? entry.label),
-                              entry: entry,
-                            ),
+                          _StandingsList(entries: standings.entries),
                           if (standings.hiddenCount > 0)
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
@@ -2726,7 +3160,7 @@ class _StandingsPanel extends StatelessWidget {
                                 context.tr("+{0} more", [
                                   standings.hiddenCount,
                                 ]),
-                                style: theme.textTheme.titleLarge?.copyWith(
+                                style: theme.textTheme.bodyLarge?.copyWith(
                                   fontSize: 28,
                                   color: scheme.onSurfaceVariant,
                                 ),
@@ -2743,96 +3177,218 @@ class _StandingsPanel extends StatelessWidget {
   }
 }
 
+/// The rows of the standings. A row that changes its rank moves to its new
+/// place instead of jumping there.
+class _StandingsList extends StatelessWidget {
+  const _StandingsList({required this.entries});
+
+  final List<TvStanding> entries;
+
+  static List<String> _details(BuildContext context, TvStanding entry) => [
+    ?stakeLabel(context.tr, entry.stake),
+    if (entry.lives case final lives?) context.tr('{0} ♥ Leben', [lives]),
+    ?eliminatedAtLabel(context.tr, entry.eliminatedAt),
+    ?entry.subtitle,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final details = [for (final entry in entries) _details(context, entry)];
+    // One height for all rows, so places are equal steps.
+    final rowHeight = details.any((lines) => lines.isNotEmpty) ? 92.0 : 80.0;
+    final pitch = rowHeight + QuizmoSpace.md;
+    return SizedBox(
+      height: entries.length * pitch,
+      child: Stack(
+        children: [
+          for (final (index, entry) in entries.indexed)
+            AnimatedPositioned(
+              key: ValueKey(entry.id ?? entry.label),
+              duration: QuizmoMotion.of(
+                context,
+                const Duration(milliseconds: 600),
+              ),
+              curve: QuizmoMotion.move,
+              top: index * pitch,
+              left: 0,
+              right: 0,
+              height: rowHeight,
+              child: _StandingRow(entry: entry, details: details[index]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _StandingRow extends StatelessWidget {
-  const _StandingRow({required this.entry, super.key});
+  const _StandingRow({required this.entry, required this.details});
 
   final TvStanding entry;
-
-  static const _medals = [
-    Color(0xFFFFC107), // gold
-    Color(0xFFB0BEC5), // silver
-    Color(0xFFCD7F32), // bronze
-  ];
+  final List<String> details;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final medal = entry.rank <= 3 && entry.points > 0
-        ? _medals[entry.rank - 1]
-        : null;
-    final accent = entry.colorValue == null ? null : Color(entry.colorValue!);
+    // Nobody leads before the first points are booked.
+    final leads = entry.rank == 1 && entry.points > 0;
+    final team = entry.colorValue == null ? null : Color(entry.colorValue!);
 
     return Opacity(
       opacity: entry.isOnline ? 1 : 0.5,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      child: AnimatedContainer(
+        duration: QuizmoMotion.of(context, QuizmoMotion.slow),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(20),
-          border: accent == null
-              ? null
-              : Border(left: BorderSide(color: accent, width: 10)),
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(QuizmoRadius.lg),
+          border: Border.all(
+            color: leads ? scheme.tertiary : scheme.outlineVariant,
+            width: leads ? 3 : 1.5,
+          ),
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: medal ?? Colors.transparent,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '${entry.rank}',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  color: medal == null ? scheme.onSurfaceVariant : Colors.black,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+        // First place stands in the spotlight.
+        child: Spotlight(
+          lit: leads,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.lg),
+            child: Row(
+              children: [
+                // The rank sits on the team colour, so place and team are
+                // read in one glance.
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: team ?? scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(QuizmoRadius.md),
+                  ),
+                  child: Text(
+                    '${entry.rank}',
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 32,
+                      color: team == null
+                          ? scheme.onSurfaceVariant
+                          : _onFill(team),
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if ([
-                        ?stakeLabel(context.tr, entry.stake),
-                        if (entry.lives case final lives?)
-                          context.tr('{0} ♥ Leben', [lives]),
-                        ?eliminatedAtLabel(context.tr, entry.eliminatedAt),
-                        ?entry.subtitle,
-                      ]
-                      case final details when details.isNotEmpty)
-                    Text(
-                      details.join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 22,
-                        color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: QuizmoSpace.lg),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              entry.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 34,
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          if (!entry.isOnline) ...[
+                            const SizedBox(width: QuizmoSpace.sm),
+                            Icon(
+                              Icons.wifi_off,
+                              size: 28,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                ],
-              ),
+                      if (details.isNotEmpty)
+                        Text(
+                          details.join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontSize: 22,
+                            height: 1.25,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: QuizmoSpace.md),
+                AnimatedScoreValue(
+                  points: entry.points,
+                  color: scheme.onSurface,
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            AnimatedScoreValue(points: entry.points),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Black or white, whichever reads better on [fill] (team colours).
+Color _onFill(Color fill) =>
+    fill.computeLuminance() > 0.179 ? Colors.black : Colors.white;
+
+/// Lets [child] arrive once, like a name dropped onto the bill: it falls
+/// into place and then stands still. Without motion ("reduce motion") it is
+/// simply there.
+class _Entrance extends StatefulWidget {
+  const _Entrance({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<_Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<_Entrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: QuizmoMotion.slow,
+  );
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _controller,
+    curve: QuizmoMotion.enter,
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (QuizmoMotion.reduced(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curve,
+    child: SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, -0.9),
+        end: Offset.zero,
+      ).animate(_curve),
+      child: widget.child,
+    ),
+  );
 }
