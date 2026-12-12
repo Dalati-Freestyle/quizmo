@@ -6,4 +6,4 @@ import 'background_inline.dart';
 /// only capture sendable values (no open files, sockets or platform
 /// channels); errors are rethrown here.
 Future<R> runInBackground<R>(R Function() work) =>
-    runBackgroundWorkInline ? Future(work) : Isolate.run(work);
+    runBackgroundWorkInline ? Future.sync(work) : Isolate.run(work);
