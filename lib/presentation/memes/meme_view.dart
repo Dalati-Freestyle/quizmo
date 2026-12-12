@@ -177,15 +177,22 @@ class MemeView extends StatelessWidget {
     super.key,
   });
 
-  /// Shows [entry] on the template [template] (its boxes).
-  factory MemeView.entry(MemeEntry entry, MemeImage? template, {Key? key}) =>
-      MemeView(
-        key: key,
-        imageId: entry.imageId,
-        boxes: template?.effectiveBoxes ?? MemeTextBox.classic,
-        texts: entry.texts,
-        extras: entry.extras,
-      );
+  /// Shows [entry] on the template [template] (its boxes, or [boxes] when
+  /// given, e.g. the boxes a result was rated with).
+  factory MemeView.entry(
+    MemeEntry entry,
+    MemeImage? template, {
+    List<MemeTextBox>? boxes,
+    Key? key,
+  }) => MemeView(
+    key: key,
+    imageId: entry.imageId,
+    boxes: boxes != null && boxes.isNotEmpty
+        ? boxes
+        : template?.effectiveBoxes ?? MemeTextBox.classic,
+    texts: entry.texts,
+    extras: entry.extras,
+  );
 
   final String imageId;
   final List<MemeTextBox> boxes;

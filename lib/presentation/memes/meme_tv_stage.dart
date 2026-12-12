@@ -464,6 +464,7 @@ class _TvMeme extends StatelessWidget {
       child: MemeView.entry(
         result.entry,
         game.meme!.templates[result.entry.imageId],
+        boxes: result.boxes,
       ),
     );
     final points = Text(

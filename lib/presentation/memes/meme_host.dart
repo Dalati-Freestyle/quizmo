@@ -636,6 +636,7 @@ class MemeResultsList extends StatelessWidget {
                     child: MemeView.entry(
                       result.entry,
                       meme?.templates[result.entry.imageId],
+                      boxes: result.boxes,
                     ),
                   ),
                 ),

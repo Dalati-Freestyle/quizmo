@@ -296,6 +296,9 @@ class _WritingState extends State<_Writing> {
   final extras = <(MemeTextBox, TextEditingController)>[];
   int? selectedExtra;
   Timer? _draft;
+
+  /// The player proposes the own extra boxes as the template's text boxes.
+  bool _suggest = false;
   Offset? _dragStart;
   MemeTextBox? _dragOriginal;
 
@@ -363,8 +366,13 @@ class _WritingState extends State<_Writing> {
 
   void _send({required bool done}) {
     if (imageId == null || !mounted) return;
+    final entry = _entry();
     context.read<PlayerSessionCubit>().meme(
-      MemeSubmitAction(entry: _entry(), done: done),
+      MemeSubmitAction(
+        entry: entry,
+        done: done,
+        suggestBoxes: done && _suggest && entry.extras.isNotEmpty,
+      ),
     );
   }
 
@@ -485,7 +493,14 @@ class _WritingState extends State<_Writing> {
             ),
           ),
         ),
-        const SizedBox(height: QuizmoSpace.lg),
+        const SizedBox(height: QuizmoSpace.sm),
+        _TemplateVerdict(
+          verdict: meme.templateVerdicts[template.id]?[playerId],
+          onChanged: (verdict) => context.read<PlayerSessionCubit>().meme(
+            MemeTemplateVerdictAction(imageId: template.id, verdict: verdict),
+          ),
+        ),
+        const SizedBox(height: QuizmoSpace.md),
         if (handedIn)
           _Notice(
             icon: Icons.check_circle,
@@ -548,6 +563,22 @@ class _WritingState extends State<_Writing> {
               ),
             ],
           ),
+          if (entry.extras.isNotEmpty)
+            CheckboxListTile(
+              key: const ValueKey('meme-suggest-boxes'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _suggest,
+              onChanged: (value) => setState(() => _suggest = value ?? false),
+              title: Text(
+                context.tr('Meine Textfelder für diese Vorlage vorschlagen'),
+              ),
+              subtitle: Text(
+                context.tr(
+                  'Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.',
+                ),
+              ),
+            ),
           const SizedBox(height: QuizmoSpace.lg),
           // The one main action, as wide as the thumb reaches.
           FilledButton.icon(
@@ -563,6 +594,44 @@ class _WritingState extends State<_Writing> {
             label: Text(context.tr('Meme abgeben')),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// "How do you like this template?": good or bad, tapped again to take it
+/// back. Helps the host to sort out templates.
+class _TemplateVerdict extends StatelessWidget {
+  const _TemplateVerdict({required this.verdict, required this.onChanged});
+
+  final MemeTemplateVerdict? verdict;
+  final ValueChanged<MemeTemplateVerdict?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: QuizmoSpace.sm,
+      runSpacing: QuizmoSpace.xs,
+      children: [
+        Text(
+          context.tr('Die Vorlage ist'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        for (final (value, icon, label) in [
+          (MemeTemplateVerdict.good, Icons.thumb_up_alt_outlined, 'gut'),
+          (MemeTemplateVerdict.bad, Icons.thumb_down_alt_outlined, 'schlecht'),
+        ])
+          ChoiceChip(
+            key: ValueKey('meme-template-${value.name}'),
+            selected: verdict == value,
+            avatar: verdict == value ? null : Icon(icon, size: 18),
+            label: Text(context.tr(label)),
+            onSelected: (_) => onChanged(verdict == value ? null : value),
+          ),
       ],
     );
   }

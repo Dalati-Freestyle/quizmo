@@ -2358,5 +2358,10 @@
   "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.": "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.",
   "Textfelder lassen sich erst nach der Runde ändern.": "Textfelder lassen sich erst nach der Runde ändern.",
   "Diese Textfelder sind ungültig.": "Diese Textfelder sind ungültig.",
-  "Textfelder der Vorlage übernommen.": "Textfelder der Vorlage übernommen."
+  "Textfelder der Vorlage übernommen.": "Textfelder der Vorlage übernommen.",
+  "Meine Textfelder für diese Vorlage vorschlagen": "Meine Textfelder für diese Vorlage vorschlagen",
+  "Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.": "Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.",
+  "Die Vorlage ist": "Die Vorlage ist",
+  "gut": "gut",
+  "schlecht": "schlecht"
 }

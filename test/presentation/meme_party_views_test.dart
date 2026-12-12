@@ -318,4 +318,75 @@ void main() {
       'Extra',
     );
   });
+
+  testWidgets('the player rates the template and proposes own boxes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = PreviewSession(quiz, meme: memeStateFor(quiz, library));
+    addTearDown(session.close);
+    final anna = session.addParticipant(name: 'Anna');
+    session.addParticipant(name: 'Ben');
+    session.send(const StartGameEvent());
+    session.send(const StartMemeRoundEvent());
+    await tester.runAsync(session.flush);
+    final player = PlayerSessionCubit.local(
+      playerId: anna,
+      initialGame: session.guestGameFor(anna),
+      snapshots: session.guestSnapshotsFor(anna),
+      send: session.send,
+      now: () => session.clock.nowMicros,
+    );
+    addTearDown(player.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: Scaffold(
+          body: BlocProvider.value(
+            value: player,
+            child: const LocalPlayerBoard(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    MemeState meme() => session.engine.state.game.meme!;
+    final image = meme().assignments[anna]!;
+
+    await tester.tap(find.byKey(const ValueKey('meme-template-bad')));
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    expect(meme().templateVerdicts[image], {anna: MemeTemplateVerdict.bad});
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const ValueKey('meme-template-bad')))
+          .selected,
+      isTrue,
+    );
+
+    // The offer to propose boxes comes with an own text.
+    await tester.tap(find.byKey(const ValueKey('meme-add-extra')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('meme-extra-0')),
+        matching: find.byType(TextField),
+      ),
+      'Extra',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('meme-suggest-boxes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('meme-submit')));
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    final suggestion = meme().suggestionsFor(image).single;
+    expect(suggestion.playerId, anna);
+    // The template's boxes plus the own ones (a caption kept from another
+    // test of this file may add one more).
+    expect(suggestion.boxes.length, greaterThan(MemeTextBox.classic.length));
+    expect(suggestion.boxes.take(2), MemeTextBox.classic);
+  });
 }
