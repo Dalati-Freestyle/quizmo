@@ -12,6 +12,7 @@ import '../../core/collab/collab_client.dart';
 import '../../core/data/quiz_repository.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../quizmaster/editor/collab_links.dart';
 import '../quizmaster/editor/quiz_editor_page.dart';
@@ -93,17 +94,25 @@ class _CollabEditorPageState extends State<CollabEditorPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(QuizmoSpace.xl),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Icon(
+                    Icons.groups_outlined,
+                    size: 40,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: QuizmoSpace.lg),
                   Text(
                     context.tr(
                       'Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.',
                     ),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: QuizmoSpace.xl),
                   TextField(
                     key: const ValueKey('collab-name'),
                     controller: _name,
@@ -113,6 +122,7 @@ class _CollabEditorPageState extends State<CollabEditorPage> {
                     ),
                     onSubmitted: (_) => _join(),
                   ),
+                  const SizedBox(height: QuizmoSpace.sm),
                   FilledButton(
                     key: const ValueKey('collab-join'),
                     onPressed: _join,
@@ -143,13 +153,31 @@ class _CollabEditorPageState extends State<CollabEditorPage> {
           Material(
             color: Theme.of(context).colorScheme.errorContainer,
             child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const Icon(Icons.wifi_off),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(banner)),
-                ],
+              padding: const EdgeInsets.symmetric(
+                horizontal: QuizmoSpace.lg,
+                vertical: QuizmoSpace.md,
+              ),
+              child: Semantics(
+                liveRegion: true,
+                child: Row(
+                  children: [
+                    Icon(
+                      _status == CollabConnection.reconnecting
+                          ? Icons.wifi_off
+                          : Icons.link_off,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: QuizmoSpace.md),
+                    Expanded(
+                      child: Text(
+                        banner,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

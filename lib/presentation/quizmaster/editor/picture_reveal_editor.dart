@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../../core/models/models.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 
 class PictureRevealEditor extends StatelessWidget {
@@ -35,7 +36,7 @@ class PictureRevealEditor extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -53,13 +54,29 @@ class PictureRevealEditor extends StatelessWidget {
             ),
             if (reveal != null) ...[
               if (!hasPicture)
-                Text(
-                  context.tr(
-                    'Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.',
+                Padding(
+                  padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: theme.colorScheme.error,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          context.tr(
+                            'Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.',
+                          ),
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    ],
                   ),
-                  style: TextStyle(color: theme.colorScheme.error),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.md),
               DropdownButtonFormField<PictureRevealMode>(
                 key: const ValueKey('picture-reveal-mode'),
                 initialValue: reveal.mode,
@@ -80,7 +97,7 @@ class PictureRevealEditor extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               TextFormField(
                 key: const ValueKey('picture-reveal-duration'),
                 initialValue: reveal.duration == null
@@ -105,12 +122,17 @@ class PictureRevealEditor extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               Row(
                 children: [
                   SizedBox(
                     width: 160,
-                    child: Text(context.tr('Stufen: {0}', [reveal.steps])),
+                    child: Text(
+                      context.tr('Stufen: {0}', [reveal.steps]),
+                      style: const TextStyle(
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                   Expanded(
                     child: Slider(

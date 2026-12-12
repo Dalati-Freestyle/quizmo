@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../../core/engine/scoring_rules.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import 'new_question_fields.dart';
 import 'hints_editor.dart';
 import 'media_editor.dart';
@@ -320,7 +321,7 @@ class _KindChangeDialog extends StatelessWidget {
     Widget section(String title, List<ConversionText> entries) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: QuizmoSpace.md),
         Text(title, style: theme.textTheme.titleSmall),
         for (final entry in entries) Text('• ${text(entry)}'),
       ],
@@ -572,18 +573,26 @@ class _QuestionFormState extends State<_QuestionForm> {
 
   @override
   Widget build(BuildContext context) {
-    final isMultipleChoice = switch (widget.question) {
-      MultipleChoiceQuestion() => true,
-      BuzzerQuestion() ||
-      ShortAnswerQuestion() ||
-      OrderingQuestion() ||
-      MatchingQuestion() ||
-      LocationQuestion() ||
-      ImagePinQuestion() ||
-      CreativeQuestion() ||
-      EstimationQuestion() ||
-      TrueFalseQuestion() => false,
-    };
+    final kindIcon =
+        kQuestionTemplates
+            .where(
+              (template) =>
+                  template.create('').runtimeType ==
+                  widget.question.runtimeType,
+            )
+            .firstOrNull
+            ?.icon ??
+        Icons.quiz_outlined;
+    final compact = !formFactorOf(context).isWide;
+    // The theme stretches filled buttons; in the bar this one keeps its size.
+    final saveButton = FilledButton.icon(
+      style: compact
+          ? null
+          : FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+      onPressed: _save,
+      icon: const Icon(Icons.check),
+      label: Text(context.tr("Save question")),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -593,20 +602,41 @@ class _QuestionFormState extends State<_QuestionForm> {
           ]),
         ),
         actions: [
-          TextButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.check),
-            label: Text(context.tr("Save question")),
-          ),
+          if (!compact) ...[saveButton, const SizedBox(width: QuizmoSpace.md)],
         ],
       ),
+      // On a phone saving sits where the thumb is and the title keeps the
+      // whole bar.
+      bottomNavigationBar: compact
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainer,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: QuizmoSpace.lg,
+                    vertical: QuizmoSpace.sm,
+                  ),
+                  child: saveButton,
+                ),
+              ),
+            )
+          : null,
       body: Form(
         key: _formKey,
-        child: AdaptivePanelGrid(
-          panels: [
+        child: _FormLayout(
+          // What the question is and what counts as right ...
+          content: [
             PanelCard(
               title: context.tr("Question"),
-              icon: isMultipleChoice ? Icons.checklist : Icons.bolt,
+              icon: kindIcon,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -631,7 +661,7 @@ class _QuestionFormState extends State<_QuestionForm> {
                       if (!changed && mounted) setState(() => _kindPicker++);
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: QuizmoSpace.md),
                   MarkdownField(
                     key: const ValueKey('prompt-field'),
                     controller: _promptController,
@@ -642,20 +672,22 @@ class _QuestionFormState extends State<_QuestionForm> {
                         ? context.tr("Enter a question prompt.")
                         : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: QuizmoSpace.md),
                   MarkdownField(
                     key: const ValueKey('notes-field'),
                     controller: _notesController,
                     label: context.tr("Admin-Notizen (nur Spielleiter)"),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: QuizmoSpace.md),
                   CategoryField(
                     key: const ValueKey('question-category'),
                     controller: _categoryController,
                     categories: widget.categories,
                     label: context.tr("Question category (optional)"),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: QuizmoSpace.lg),
+                  const Divider(),
+                  const SizedBox(height: QuizmoSpace.xs),
                   SwitchListTile(
                     key: const ValueKey('time-limit-switch'),
                     contentPadding: EdgeInsets.zero,
@@ -679,6 +711,7 @@ class _QuestionFormState extends State<_QuestionForm> {
                         context.tr("Enter a positive time limit."),
                       ),
                     ),
+                    const SizedBox(height: QuizmoSpace.xs),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(context.tr("Weiches Zeitlimit")),
@@ -723,11 +756,9 @@ class _QuestionFormState extends State<_QuestionForm> {
               ),
             },
             if (widget.usesQuestionPoints) _scoringPanel(),
-            HintsEditor(
-              hints: _hints,
-              onChanged: (hints) => _hints = hints,
-              costsPoints: widget.hintsCostPoints,
-            ),
+          ],
+          // ... and what goes with it.
+          attachments: [
             MediaEditor(
               media: _media,
               // The picture of a picture question comes from here.
@@ -747,6 +778,11 @@ class _QuestionFormState extends State<_QuestionForm> {
               media: _solutionMedia,
               onChanged: (media) => _solutionMedia = media,
               title: context.tr("Lösungsmedien (erst bei Auflösung)"),
+            ),
+            HintsEditor(
+              hints: _hints,
+              onChanged: (hints) => _hints = hints,
+              costsPoints: widget.hintsCostPoints,
             ),
           ],
         ),
@@ -777,13 +813,19 @@ class _QuestionFormState extends State<_QuestionForm> {
             onChanged: (label) => setState(() => _options[index].label = label),
             onRemove: _options.length <= 2 ? null : () => _removeOption(index),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: QuizmoSpace.sm),
         if (widget.hidesSolution)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(context.tr(kNoSolutionHint)),
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+            child: Text(
+              context.tr(kNoSolutionHint),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
         SwitchListTile(
+          contentPadding: EdgeInsets.zero,
           title: Text(
             widget.hidesSolution
                 ? context.tr("Mehrere Antworten wählbar")
@@ -800,56 +842,58 @@ class _QuestionFormState extends State<_QuestionForm> {
             }
           }),
         ),
+        if (!widget.hidesSolution) const SizedBox(height: QuizmoSpace.sm),
         if (_allowMultipleAnswers && !widget.hidesSolution)
-          FormField<List<String>>(
-            validator: (_) => _correctOptionIds.isEmpty
-                ? context.tr("Mindestens eine richtige Antwort wÃ¤hlen.")
-                : null,
-            builder: (field) => Column(
-              children: [
-                for (final option in _options)
-                  CheckboxListTile(
-                    title: Text(option.label),
-                    value: _correctOptionIds.contains(option.id),
-                    onChanged: (checked) => setState(() {
-                      if (checked == true) {
-                        _correctOptionIds.add(option.id);
-                      } else {
-                        _correctOptionIds.remove(option.id);
-                      }
-                      field.didChange([..._correctOptionIds]);
-                    }),
-                  ),
-                if (field.errorText != null)
-                  Text(
-                    field.errorText!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+          SolutionBox(
+            child: FormField<List<String>>(
+              validator: (_) => _correctOptionIds.isEmpty
+                  ? context.tr("Mindestens eine richtige Antwort wählen.")
+                  : null,
+              builder: (field) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final option in _options)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(option.label),
+                      value: _correctOptionIds.contains(option.id),
+                      onChanged: (checked) => setState(() {
+                        if (checked == true) {
+                          _correctOptionIds.add(option.id);
+                        } else {
+                          _correctOptionIds.remove(option.id);
+                        }
+                        field.didChange([..._correctOptionIds]);
+                      }),
                     ),
-                  ),
-              ],
+                  if (field.errorText != null) _FieldError(field.errorText!),
+                ],
+              ),
             ),
           ),
         if (!_allowMultipleAnswers && !widget.hidesSolution)
-          DropdownButtonFormField<String>(
-            initialValue:
-                _options.any((option) => option.id == _correctOptionId)
-                ? _correctOptionId
-                : null,
-            decoration: InputDecoration(
-              labelText: context.tr("Correct option"),
+          SolutionBox(
+            child: DropdownButtonFormField<String>(
+              initialValue:
+                  _options.any((option) => option.id == _correctOptionId)
+                  ? _correctOptionId
+                  : null,
+              decoration: InputDecoration(
+                labelText: context.tr("Correct option"),
+              ),
+              items: [
+                for (final option in _options)
+                  DropdownMenuItem(value: option.id, child: Text(option.label)),
+              ],
+              onChanged: (value) => setState(() {
+                _correctOptionId = value;
+                _correctOptionIds = [?value];
+              }),
+              validator: (value) => value == null
+                  ? context.tr("Choose an option as the correct answer.")
+                  : null,
             ),
-            items: [
-              for (final option in _options)
-                DropdownMenuItem(value: option.id, child: Text(option.label)),
-            ],
-            onChanged: (value) => setState(() {
-              _correctOptionId = value;
-              _correctOptionIds = [?value];
-            }),
-            validator: (value) => value == null
-                ? context.tr("Choose an option as the correct answer.")
-                : null,
           ),
       ],
     ),
@@ -861,15 +905,17 @@ class _QuestionFormState extends State<_QuestionForm> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          controller: _expectedAnswerController,
-          decoration: InputDecoration(
-            labelText: context.tr("Expected answer (optional)"),
+        SolutionBox(
+          child: TextFormField(
+            controller: _expectedAnswerController,
+            decoration: InputDecoration(
+              labelText: context.tr("Expected answer (optional)"),
+            ),
+            minLines: 2,
+            maxLines: 3,
           ),
-          minLines: 2,
-          maxLines: 3,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: QuizmoSpace.sm),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           value: _lockOutOnMiss,
@@ -887,6 +933,7 @@ class _QuestionFormState extends State<_QuestionForm> {
             ),
           ),
         ),
+        const SizedBox(height: QuizmoSpace.sm),
         TextFormField(
           controller: _retryLimitController,
           keyboardType: TextInputType.number,
@@ -934,46 +981,46 @@ class _QuestionFormState extends State<_QuestionForm> {
           ],
           onChanged: (value) => setState(() => _scoringKind = value!),
         ),
-        const SizedBox(height: 12),
-        ...switch (_scoringKind) {
-          _ScoringRuleKind.fixed => [
-            _pointField(_primaryPointsController, context.tr("Correct points")),
-            const SizedBox(height: 12),
-            _pointField(
-              _secondaryPointsController,
-              context.tr("Wrong-answer points"),
-            ),
-          ],
-          _ScoringRuleKind.speedBonus => [
-            _pointField(_primaryPointsController, context.tr("Base points")),
-            const SizedBox(height: 12),
-            _pointField(
-              _secondaryPointsController,
-              context.tr("Maximum speed bonus"),
-            ),
-            const SizedBox(height: 12),
-            _pointField(
-              _tertiaryPointsController,
-              context.tr("Wrong-answer points"),
-            ),
-          ],
-          _ScoringRuleKind.firstBuzzer => [
-            _pointField(
-              _primaryPointsController,
-              context.tr("First-buzzer points"),
-            ),
-            const SizedBox(height: 12),
-            _pointField(
-              _secondaryPointsController,
-              context.tr("Wrong-answer penalty"),
-            ),
-            const SizedBox(height: 12),
-            _pointField(
-              _tertiaryPointsController,
-              context.tr("Points lost per rank"),
-            ),
-          ],
-        },
+        const SizedBox(height: QuizmoSpace.md),
+        _PointsRow(
+          fields: switch (_scoringKind) {
+            _ScoringRuleKind.fixed => [
+              _pointField(
+                _primaryPointsController,
+                context.tr("Correct points"),
+              ),
+              _pointField(
+                _secondaryPointsController,
+                context.tr("Wrong-answer points"),
+              ),
+            ],
+            _ScoringRuleKind.speedBonus => [
+              _pointField(_primaryPointsController, context.tr("Base points")),
+              _pointField(
+                _secondaryPointsController,
+                context.tr("Maximum speed bonus"),
+              ),
+              _pointField(
+                _tertiaryPointsController,
+                context.tr("Wrong-answer points"),
+              ),
+            ],
+            _ScoringRuleKind.firstBuzzer => [
+              _pointField(
+                _primaryPointsController,
+                context.tr("First-buzzer points"),
+              ),
+              _pointField(
+                _secondaryPointsController,
+                context.tr("Wrong-answer penalty"),
+              ),
+              _pointField(
+                _tertiaryPointsController,
+                context.tr("Points lost per rank"),
+              ),
+            ],
+          },
+        ),
       ],
     ),
   );
@@ -1188,11 +1235,20 @@ class _OptionField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
     child: Row(
       children: [
-        Text('${index + 1}.', style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(width: 8),
+        SizedBox(
+          width: 24,
+          child: Text(
+            '${index + 1}.',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(width: QuizmoSpace.xs),
         Expanded(
           child: TextFormField(
             initialValue: option.label,
@@ -1212,6 +1268,116 @@ class _OptionField extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// What is wrong with a group of controls, right below it.
+class _FieldError extends StatelessWidget {
+  const _FieldError(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, size: 16, color: scheme.error),
+          const SizedBox(width: QuizmoSpace.xs),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.error),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Point fields side by side where there is room, else below each other.
+class _PointsRow extends StatelessWidget {
+  const _PointsRow({required this.fields});
+
+  final List<Widget> fields;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        constraints.maxWidth >= 150.0 * fields.length + 60
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (index, field) in fields.indexed) ...[
+                if (index > 0) const SizedBox(width: QuizmoSpace.md),
+                Expanded(child: field),
+              ],
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, field) in fields.indexed) ...[
+                if (index > 0) const SizedBox(height: QuizmoSpace.md),
+                field,
+              ],
+            ],
+          ),
+  );
+}
+
+/// Arranges the question form: the question, its answer and scoring
+/// ([content]) and media and hints ([attachments]).
+///
+/// Side by side on wide screens, one column on a phone. Nothing is built
+/// lazily, so every field takes part in the validation.
+class _FormLayout extends StatelessWidget {
+  const _FormLayout({required this.content, required this.attachments});
+
+  final List<Widget> content;
+  final List<Widget> attachments;
+
+  static const double _gap = QuizmoSpace.lg;
+
+  /// Widest the two columns get together.
+  static const double _maxWidth = 1280;
+
+  Widget _column(List<Widget> panels) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final panel in panels) ...[panel, const SizedBox(height: _gap)],
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = formFactorForWidth(constraints.maxWidth).isWide;
+      final side = ((constraints.maxWidth - _maxWidth) / 2).clamp(
+        _gap,
+        double.infinity,
+      );
+      return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(side, _gap, side, _gap),
+        child: wide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: _column(content)),
+                  const SizedBox(width: _gap),
+                  Expanded(flex: 2, child: _column(attachments)),
+                ],
+              )
+            : _column([...content, ...attachments]),
+      );
+    },
   );
 }
 
