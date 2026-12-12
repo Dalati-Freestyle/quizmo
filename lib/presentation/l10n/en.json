@@ -521,7 +521,7 @@
   "Medienanhang": "Media attachment",
   "Medienwiedergabe": "Media playback",
   "Mehrere richtige Antworten": "Multiple correct answers",
-  "Mindestens eine richtige Antwort wÃ¤hlen.": "Select at least one correct answer.",
+  "Mindestens eine richtige Antwort wählen.": "Select at least one correct answer.",
   "Mit {0} zusammenführen (+{1} Punkte)": "Merge with {0} (+{1} points)",
   "Multiple choice": "Multiple choice",
   "Nach oben": "Move up",
@@ -1893,6 +1893,8 @@
   "Chat für Spielende": "Chat for players",
   "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.": "Only open while nobody has to answer, buzz, pick a cell or bet.",
   "Letzte Nachrichten auf dem TV zeigen": "Show the latest messages on the TV",
+  "TV-Töne": "TV sounds",
+  "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Short sounds on the TV at question start, countdown, reveal, buzzer and winner.",
   "Nachricht löschen": "Delete message",
   "{0} stummschalten": "Mute {0}",
   "{0} ist stummgeschaltet": "{0} is muted",
@@ -2078,5 +2080,14 @@
   "Veröffentlichen": "Publish",
   "Ergebnisse nicht abrufbar: {0}": "Results not available: {0}",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Still running: {0} participants, {1} finished. The results are available after the end.",
-  "Im Selbstlernmodus veröffentlichen": "Publish for self-paced play"
+  "Im Selbstlernmodus veröffentlichen": "Publish for self-paced play",
+  "Zurück": "Back",
+  "1 Antwort": "1 answer",
+  "Ungespeicherte Änderungen": "Unsaved changes",
+  "Alle Änderungen gespeichert": "All changes saved",
+  "Fragetyp": "Question type",
+  "Lücken": "Gaps",
+  "Tags": "Tags",
+  "Starting…": "Starting…",
+  "Answer received.": "Answer received."
 }

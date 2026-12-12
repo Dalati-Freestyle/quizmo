@@ -521,7 +521,7 @@
   "Medienanhang": "Medienanhang",
   "Medienwiedergabe": "Medienwiedergabe",
   "Mehrere richtige Antworten": "Mehrere richtige Antworten",
-  "Mindestens eine richtige Antwort wÃ¤hlen.": "Mindestens eine richtige Antwort wählen.",
+  "Mindestens eine richtige Antwort wählen.": "Mindestens eine richtige Antwort wählen.",
   "Mit {0} zusammenführen (+{1} Punkte)": "Mit {0} zusammenführen (+{1} Punkte)",
   "Multiple choice": "Multiple Choice",
   "Nach oben": "Nach oben",
@@ -1893,6 +1893,8 @@
   "Chat für Spielende": "Chat für Spielende",
   "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.": "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.",
   "Letzte Nachrichten auf dem TV zeigen": "Letzte Nachrichten auf dem TV zeigen",
+  "TV-Töne": "TV-Töne",
+  "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.",
   "Nachricht löschen": "Nachricht löschen",
   "{0} stummschalten": "{0} stummschalten",
   "{0} ist stummgeschaltet": "{0} ist stummgeschaltet",
@@ -2078,5 +2080,14 @@
   "Veröffentlichen": "Veröffentlichen",
   "Ergebnisse nicht abrufbar: {0}": "Ergebnisse nicht abrufbar: {0}",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.",
-  "Im Selbstlernmodus veröffentlichen": "Im Selbstlernmodus veröffentlichen"
+  "Im Selbstlernmodus veröffentlichen": "Im Selbstlernmodus veröffentlichen",
+  "Zurück": "Zurück",
+  "1 Antwort": "1 Antwort",
+  "Ungespeicherte Änderungen": "Ungespeicherte Änderungen",
+  "Alle Änderungen gespeichert": "Alle Änderungen gespeichert",
+  "Fragetyp": "Fragetyp",
+  "Lücken": "Lücken",
+  "Tags": "Tags",
+  "Starting…": "Startet …",
+  "Answer received.": "Antwort eingegangen."
 }
