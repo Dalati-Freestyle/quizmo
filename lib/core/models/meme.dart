@@ -609,9 +609,10 @@ final class MemeLibrary extends Equatable {
     var library = this;
     for (final set in sets.values) {
       final ids = <String>[];
+      final seen = <String>{};
       for (final id in set.imageIds) {
         final next = replacements[id] ?? id;
-        if (!ids.contains(next)) ids.add(next);
+        if (seen.add(next)) ids.add(next);
       }
       if (ids.length != set.imageIds.length ||
           ids.indexed.any((e) => set.imageIds[e.$1] != e.$2)) {

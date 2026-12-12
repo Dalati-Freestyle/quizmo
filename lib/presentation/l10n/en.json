@@ -2388,6 +2388,8 @@
   "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} memes exported, {1} missing (template not on this device).",
   "Alle Memes exportieren (ZIP)": "Export all memes (ZIP)",
   "Als Bild speichern": "Save as picture",
+  "Duplikate werden zusammengeführt …": "Merging duplicates …",
+  "Bilder werden verglichen: {0} von {1}": "Comparing pictures: {0} of {1}",
   "Stil der Party": "Party style",
   "So sieht die Meme-Party auf dem TV und allen Handys aus. Du kannst jederzeit wechseln.": "This is how the meme party looks on the TV and every phone. You can switch at any time.",
   "Sticker-Wand": "Sticker wall",

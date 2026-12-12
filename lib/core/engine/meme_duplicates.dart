@@ -74,17 +74,92 @@ MemePictureInfo? memePictureInfo(Uint8List bytes) {
   );
 }
 
+/// The infos of every picture of [images] that has a still (a video without
+/// poster has none) and can be decoded, by id. Slow for big libraries: call
+/// it through `runInBackground`, in batches to show progress.
+Map<String, MemePictureInfo> memePictureInfos(Iterable<MemeImage> images) => {
+  for (final image in images)
+    if (image.stillBytes case final bytes?) image.id: ?memePictureInfo(bytes),
+};
+
 /// Number of differing bits of two hashes (0–64).
 int hashDistance(Uint8List a, Uint8List b) {
   var distance = 0;
   for (var i = 0; i < 8; i++) {
-    var bits = a[i] ^ b[i];
-    while (bits != 0) {
-      distance += bits & 1;
-      bits >>= 1;
-    }
+    distance += _bitCount[a[i] ^ b[i]];
   }
   return distance;
+}
+
+final _bitCount = Uint8List.fromList([
+  for (var byte = 0; byte < 256; byte++)
+    [for (var bit = 0; bit < 8; bit++) (byte >> bit) & 1]
+        .reduce((a, b) => a + b),
+]);
+
+/// The largest distance the duplicate check offers (its slider's end).
+const kMaxMemeSimilarity = 20;
+
+/// A pair of similar pictures: indexes into the id list it was found in.
+typedef MemePair = ({int a, int b, int distance});
+
+/// Every pair of [infos] (in their order) whose hashes differ in at most
+/// [maxDistance] bits. Comparing all pairs is the slow part of the check;
+/// done once, [groupsOfPairs] regroups for any smaller distance at once.
+List<MemePair> similarMemePairs(
+  Map<String, MemePictureInfo> infos, {
+  int maxDistance = kMaxMemeSimilarity,
+}) {
+  final hashes = [for (final info in infos.values) info.hash];
+  final pairs = <MemePair>[];
+  for (var i = 0; i < hashes.length; i++) {
+    for (var j = i + 1; j < hashes.length; j++) {
+      final distance = hashDistance(hashes[i], hashes[j]);
+      if (distance <= maxDistance) {
+        pairs.add((a: i, b: j, distance: distance));
+      }
+    }
+  }
+  return pairs;
+}
+
+/// Groups of [ids] joined by the [pairs] (indexes into [ids]) within
+/// [maxDistance], each with at least two pictures; groups and members keep
+/// the order of [ids].
+List<List<String>> groupsOfPairs(
+  List<String> ids,
+  List<MemePair> pairs, {
+  required int maxDistance,
+}) {
+  final parent = List<int>.generate(ids.length, (i) => i);
+  int root(int i) {
+    var current = i;
+    while (parent[current] != current) {
+      parent[current] = parent[parent[current]];
+      current = parent[current];
+    }
+    return current;
+  }
+
+  for (final pair in pairs) {
+    if (pair.distance > maxDistance) continue;
+    final a = root(pair.a);
+    final b = root(pair.b);
+    // The earlier picture stays the root, so groups keep the id order.
+    if (a < b) {
+      parent[b] = a;
+    } else if (b < a) {
+      parent[a] = b;
+    }
+  }
+  final groups = <int, List<String>>{};
+  for (var i = 0; i < ids.length; i++) {
+    groups.putIfAbsent(root(i), () => []).add(ids[i]);
+  }
+  return [
+    for (final group in groups.values)
+      if (group.length > 1) group,
+  ];
 }
 
 /// Groups of pictures (ids) whose hashes differ in at most [maxDistance]
@@ -94,37 +169,11 @@ int hashDistance(Uint8List a, Uint8List b) {
 List<List<String>> similarMemeGroups(
   Map<String, MemePictureInfo> infos, {
   required int maxDistance,
-}) {
-  final ids = infos.keys.toList();
-  final parent = {for (final id in ids) id: id};
-  String root(String id) {
-    var current = id;
-    while (parent[current] != current) {
-      parent[current] = parent[parent[current]]!;
-      current = parent[current]!;
-    }
-    return current;
-  }
-
-  for (var i = 0; i < ids.length; i++) {
-    for (var j = i + 1; j < ids.length; j++) {
-      if (hashDistance(infos[ids[i]]!.hash, infos[ids[j]]!.hash) <=
-          maxDistance) {
-        final a = root(ids[i]);
-        final b = root(ids[j]);
-        if (a != b) parent[b] = a;
-      }
-    }
-  }
-  final groups = <String, List<String>>{};
-  for (final id in ids) {
-    groups.putIfAbsent(root(id), () => []).add(id);
-  }
-  return [
-    for (final group in groups.values)
-      if (group.length > 1) group,
-  ];
-}
+}) => groupsOfPairs(
+  infos.keys.toList(),
+  similarMemePairs(infos, maxDistance: maxDistance),
+  maxDistance: maxDistance,
+);
 
 /// The picture of [group] recommended to keep: a video template or an
 /// animated GIF first (a still of it loses the motion; a video's info comes

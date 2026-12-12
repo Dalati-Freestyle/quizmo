@@ -3,6 +3,7 @@
 library;
 
 import '../models/models.dart';
+import 'background.dart';
 import 'quiz_repository.dart';
 
 /// Loads and saves the [MemeLibrary] of this device.
@@ -20,11 +21,19 @@ final class MemeLibraryRepository {
   Future<MemeLibrary> load() async {
     final contents = await _store.read();
     if (contents == null || contents.trim().isEmpty) return const MemeLibrary();
-    return MemeLibrary.decode(contents);
+    return _decode(contents);
   }
 
   /// Replaces the stored library with [library].
-  Future<void> save(MemeLibrary library) => _store.write(library.encode());
+  Future<void> save(MemeLibrary library) async =>
+      _store.write(await _encode(library));
+
+  // Static, so the closures capture nothing but their argument.
+  static Future<MemeLibrary> _decode(String contents) =>
+      runInBackground(() => MemeLibrary.decode(contents));
+
+  static Future<String> _encode(MemeLibrary library) =>
+      runInBackground(library.encode);
 }
 
 final class _MemoryStore implements QuizLibraryStore {

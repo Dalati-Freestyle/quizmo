@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/data/background.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
 import '../../core/data/meme_import.dart';
@@ -558,7 +559,8 @@ Future<void> importMemeArchive(
   for (final plan in plans) {
     final chosen = decisions[plan.incoming.set.id];
     if (chosen?.mode != MemeSetImportMode.merge) continue;
-    final similar = _similarNewPictures(library, plan);
+    final similar = await _similarNewPictures(library, plan);
+    if (!context.mounted) return;
     if (similar.isEmpty) continue;
     final selected = await showDialog<Set<String>>(
       context: context,
@@ -600,22 +602,34 @@ Future<void> importMemeArchive(
 }
 
 /// New pictures of [plan] that look like pictures already in the local set,
-/// each with its most similar local picture.
-List<(MemeImage, MemeImage)> _similarNewPictures(
+/// each with its most similar local picture. Decoding the pictures is slow,
+/// so it runs in the background.
+Future<List<(MemeImage, MemeImage)>> _similarNewPictures(
   MemeLibrary library,
   MemeSetImportPlan plan, {
   int maxDistance = kDefaultMemeSimilarity,
-}) {
+}) async {
   final existing = plan.existing;
   if (existing == null) return const [];
   final local = library.imagesOf(existing);
-  final infos = <String, MemePictureInfo>{
-    for (final image in local)
-      if (image.stillBytes case final bytes?) image.id: ?memePictureInfo(bytes),
-  };
+  final incoming = [
+    for (final image in plan.incoming.images)
+      if (plan.newImageIds.contains(image.id)) image,
+  ];
+  if (incoming.isEmpty || local.isEmpty) return const [];
+  return runInBackground(
+    () => _closestLocalPictures(local, incoming, maxDistance),
+  );
+}
+
+List<(MemeImage, MemeImage)> _closestLocalPictures(
+  List<MemeImage> local,
+  List<MemeImage> incoming,
+  int maxDistance,
+) {
+  final infos = memePictureInfos(local);
   final result = <(MemeImage, MemeImage)>[];
-  for (final image in plan.incoming.images) {
-    if (!plan.newImageIds.contains(image.id)) continue;
+  for (final image in incoming) {
     final still = image.stillBytes;
     final info = still == null ? null : memePictureInfo(still);
     if (info == null) continue;
@@ -1596,6 +1610,29 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
   Map<String, MemePictureInfo>? infos;
   List<MemeImage> images = const [];
 
+  /// Pictures read so far while scanning (progress), of [scanTotal].
+  int scanned = 0;
+  int scanTotal = 0;
+
+  /// Every similar pair up to [kMaxMemeSimilarity], found once per scan;
+  /// the groups for the chosen sensitivity follow from them at once.
+  List<MemePair> pairs = const [];
+  List<String> pairIds = const [];
+  ({int sensitivity, List<List<String>> groups})? _groups;
+
+  /// Merging is under way (the button waits).
+  bool merging = false;
+
+  List<List<String>> get groups {
+    final cached = _groups;
+    if (cached != null && cached.sensitivity == sensitivity) {
+      return cached.groups;
+    }
+    final groups = groupsOfPairs(pairIds, pairs, maxDistance: sensitivity);
+    _groups = (sensitivity: sensitivity, groups: groups);
+    return groups;
+  }
+
   /// Groups marked "gleich" (by first id) and the picture each keeps.
   final keep = <String, String>{};
 
@@ -1605,7 +1642,7 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
     _scan();
   }
 
-  Future<void> _scan() async {
+  Future<void> _scan({Map<String, MemePictureInfo> known = const {}}) async {
     final library = await MemeLibraryAccess.instance.load();
     final set = widget.setId == null ? null : library.sets[widget.setId];
     final list = set == null && widget.setId == null
@@ -1613,18 +1650,43 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
         : set == null
         ? <MemeImage>[]
         : library.imagesOf(set);
-    // Decoding takes a moment; yield between pictures.
+    // Decoding is slow: it runs in the background, in batches for progress.
+    // Pictures read before (a rescan after merging) are not read again.
     final found = <String, MemePictureInfo>{};
+    final missing = <MemeImage>[];
     for (final image in list) {
-      await Future<void>.delayed(Duration.zero);
-      final bytes = image.stillBytes; // a video without poster: no info
-      if (bytes == null) continue;
-      if (memePictureInfo(bytes) case final info?) found[image.id] = info;
+      if (known[image.id] case final info?) {
+        found[image.id] = info;
+      } else {
+        missing.add(image);
+      }
     }
     if (mounted) {
       setState(() {
+        scanned = 0;
+        scanTotal = missing.length;
+      });
+    }
+    const batch = 100;
+    for (var start = 0; start < missing.length; start += batch) {
+      final part = missing.sublist(
+        start,
+        (start + batch).clamp(0, missing.length),
+      );
+      found.addAll(await runInBackground(() => memePictureInfos(part)));
+      if (!mounted) return;
+      setState(() => scanned = start + part.length);
+    }
+    // Keep the order of the list (groups follow it).
+    final ordered = {for (final image in list) image.id: ?found[image.id]};
+    final pairs = await runInBackground(() => similarMemePairs(ordered));
+    if (mounted) {
+      setState(() {
         images = list;
-        infos = found;
+        infos = ordered;
+        pairIds = ordered.keys.toList();
+        this.pairs = pairs;
+        _groups = null;
       });
     }
   }
@@ -1633,9 +1695,7 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
   Widget build(BuildContext context) {
     final infos = this.infos;
     final byId = {for (final image in images) image.id: image};
-    final groups = infos == null
-        ? const <List<String>>[]
-        : similarMemeGroups(infos, maxDistance: sensitivity);
+    final groups = infos == null ? const <List<String>>[] : this.groups;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
@@ -1647,14 +1707,34 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
             // Without its own width the stretched theme button has no
             // finite size in the bar.
             style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-            onPressed: keep.isEmpty ? null : () => _apply(groups),
+            onPressed: keep.isEmpty || merging ? null : () => _apply(groups),
             child: Text(context.tr('Übernehmen')),
           ),
           const SizedBox(width: QuizmoSpace.sm),
         ],
       ),
-      body: infos == null
-          ? const Center(child: CircularProgressIndicator())
+      body: infos == null || merging
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    value: merging || scanTotal == 0
+                        ? null
+                        : scanned / scanTotal,
+                  ),
+                  const SizedBox(height: QuizmoSpace.md),
+                  Text(
+                    merging
+                        ? context.tr('Duplikate werden zusammengeführt …')
+                        : context.tr('Bilder werden verglichen: {0} von {1}', [
+                            scanned,
+                            scanTotal,
+                          ]),
+                  ),
+                ],
+              ),
+            )
           : LayoutBuilder(
               builder: (context, constraints) {
                 // One readable column, as in the library.
@@ -1760,18 +1840,24 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
         if (id != kept) replacements[id] = kept;
       }
     }
-    await MemeLibraryAccess.instance.update(
-      (library) => library.replaceImages(replacements),
-      quizzes: widget.quizzes,
-      followQuizzes: widget.saveQuizzes,
-    );
+    setState(() => merging = true);
+    try {
+      await MemeLibraryAccess.instance.update(
+        (library) => library.replaceImages(replacements),
+        quizzes: widget.quizzes,
+        followQuizzes: widget.saveQuizzes,
+      );
+    } finally {
+      if (mounted) setState(() => merging = false);
+    }
     if (!mounted) return;
     _snack(
       context,
       context.tr('{0} Duplikate zusammengeführt.', [replacements.length]),
     );
     setState(keep.clear);
-    await _scan();
+    // The kept pictures were read already; only the list changed.
+    await _scan(known: infos ?? const {});
   }
 }
 

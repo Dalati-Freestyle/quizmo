@@ -28,7 +28,19 @@ final class MediaAsset extends Equatable {
   final String id;
   final String mimeType;
   final String? data;
-  Uint8List? get bytes => data == null ? null : base64Decode(data!);
+
+  /// The decoded [data]. Decoded once per asset and kept as long as the asset
+  /// lives: views ask on every rebuild, and a new list each time made
+  /// pictures decode again and again (`MemoryImage` compares bytes by
+  /// identity). Treat the list as read-only.
+  Uint8List? get bytes {
+    final data = this.data;
+    if (data == null) return null;
+    return _decoded[this] ??= base64Decode(data);
+  }
+
+  static final _decoded = Expando<Uint8List>('MediaAsset.bytes');
+
   String get route => '/api/media/$id';
 
   /// Aspect ratio sent by the host along with a reference without bytes.
