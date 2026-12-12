@@ -233,6 +233,9 @@ final class MemeTextBox extends Equatable {
   ];
 }
 
+/// Most text boxes a template may have.
+const memeMaxBoxes = 8;
+
 /// Picture formats a meme template (or the poster of a video template) may
 /// have; GIFs play animated.
 const memePictureTypes = {'image/png', 'image/jpeg', 'image/webp', 'image/gif'};
@@ -313,7 +316,7 @@ final class MemeImage extends Equatable {
       if (!memePosterTypes.contains(poster.mimeType))
         'Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.',
     ],
-    if (boxes.length > 8) 'Höchstens acht Textfelder pro Bild.',
+    if (boxes.length > memeMaxBoxes) 'Höchstens acht Textfelder pro Bild.',
     for (final box in boxes) ...box.validationErrors,
   ];
 

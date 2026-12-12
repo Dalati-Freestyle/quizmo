@@ -305,4 +305,158 @@ void main() {
     await send(const StartMemeRoundEvent());
     expect(nextAutopilotStep(engine.state.game, 0), isNull);
   });
+
+  group('feedback on the templates', () {
+    test('a verdict only for the own template, while captioning', () async {
+      await start();
+      await send(const StartMemeRoundEvent());
+      final own = meme().assignments['p1']!;
+      final other = meme().assignments['p2']!;
+      await send(
+        RateMemeTemplateEvent(
+          playerId: 'p1',
+          imageId: own,
+          verdict: MemeTemplateVerdict.bad,
+        ),
+      );
+      await send(
+        RateMemeTemplateEvent(
+          playerId: 'p1',
+          imageId: other,
+          verdict: MemeTemplateVerdict.good,
+        ),
+      );
+      expect(meme().templateVerdicts, {
+        own: {'p1': MemeTemplateVerdict.bad},
+      });
+      expect(meme().verdictsOf(own), (good: 0, bad: 1));
+      // The player sees the own verdict, nobody else sees any.
+      expect(
+        meme().personalizedFor('p1').templateVerdicts[own]?['p1'],
+        MemeTemplateVerdict.bad,
+      );
+      expect(meme().personalizedFor('p2').templateVerdicts, isEmpty);
+      expect(meme().forGuests().templateVerdicts, isEmpty);
+      // Taken back.
+      await send(
+        RateMemeTemplateEvent(playerId: 'p1', imageId: own, verdict: null),
+      );
+      expect(meme().templateVerdicts, isEmpty);
+    });
+
+    test('extra texts become a box suggestion when asked for', () async {
+      await start(players: 2);
+      await send(const StartMemeRoundEvent());
+      final image = meme().assignments['p1']!;
+      const extra = MemeTextBox(
+        left: 0.1,
+        top: 0.4,
+        right: 0.5,
+        bottom: 0.5,
+        whiteBackground: true,
+      );
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p1',
+          entry: MemeEntry(
+            imageId: image,
+            extras: const [MemeExtraText(box: extra, text: 'hi')],
+          ),
+          suggestBoxes: true,
+        ),
+      );
+      final suggestion = meme().suggestionsFor(image).single;
+      expect(suggestion.playerId, 'p1');
+      expect(suggestion.boxes, [...MemeTextBox.classic, extra]);
+      expect(meme().forGuests().boxSuggestions, isEmpty);
+      expect(meme().personalizedFor('p1').boxSuggestions, isEmpty);
+
+      // Not between rounds: the texts belong to the boxes they were
+      // written for.
+      await send(ApplyMemeBoxesEvent(imageId: image, boxes: suggestion.boxes));
+      expect(meme().templates[image]!.boxes, isEmpty);
+
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p2',
+          entry: MemeEntry(imageId: meme().assignments['p2']!),
+        ),
+      );
+      await rateAll((voter, author) => MemeVote.like);
+      expect(meme().phase, MemePhase.roundResult);
+      // The result keeps the boxes it was rated with.
+      final result = meme().results.firstWhere((r) => r.authorId == 'p1');
+      expect(result.boxes, MemeTextBox.classic);
+
+      await send(ApplyMemeBoxesEvent(imageId: image, boxes: suggestion.boxes));
+      expect(meme().templates[image]!.boxes, suggestion.boxes);
+      expect(meme().boxSuggestions, isEmpty);
+      expect(
+        meme().results.firstWhere((r) => r.authorId == 'p1').boxes,
+        MemeTextBox.classic,
+      );
+      // The state survives a save (test templates have no valid ids).
+      final saved = meme().copyWith(templates: const {});
+      expect(MemeState.fromJson(saved.toJson()), saved);
+    });
+
+    test('without the wish or without extras nothing is suggested', () async {
+      await start(players: 2);
+      await send(const StartMemeRoundEvent());
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p1',
+          entry: MemeEntry(imageId: meme().assignments['p1']!),
+          suggestBoxes: true,
+        ),
+      );
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p2',
+          entry: MemeEntry(
+            imageId: meme().assignments['p2']!,
+            extras: const [
+              MemeExtraText(
+                box: MemeTextBox(left: 0, top: 0, right: 1, bottom: 0.2),
+                text: 'x',
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(meme().boxSuggestions, isEmpty);
+    });
+
+    test('the host discards a suggestion; feedback survives a reset', () async {
+      await start(players: 2);
+      await send(const StartMemeRoundEvent());
+      final image = meme().assignments['p1']!;
+      await send(
+        RateMemeTemplateEvent(
+          playerId: 'p1',
+          imageId: image,
+          verdict: MemeTemplateVerdict.good,
+        ),
+      );
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p1',
+          entry: MemeEntry(
+            imageId: image,
+            extras: const [
+              MemeExtraText(
+                box: MemeTextBox(left: 0, top: 0, right: 1, bottom: 0.2),
+                text: 'x',
+              ),
+            ],
+          ),
+          suggestBoxes: true,
+        ),
+      );
+      expect(meme().reset().boxSuggestions, hasLength(1));
+      expect(meme().reset().templateVerdicts, isNotEmpty);
+      await send(DismissMemeSuggestionEvent(imageId: image, playerId: 'p1'));
+      expect(meme().boxSuggestions, isEmpty);
+    });
+  });
 }

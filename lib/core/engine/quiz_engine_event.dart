@@ -928,12 +928,54 @@ final class SubmitMemeEvent extends QuizEngineEvent {
     required this.playerId,
     required this.entry,
     this.done = true,
+    this.suggestBoxes = false,
   });
   final String playerId;
   final MemeEntry entry;
   final bool done;
+
+  /// The player proposes the template's boxes plus the own extra boxes as
+  /// the template's text boxes (handed in memes only).
+  final bool suggestBoxes;
   @override
-  List<Object?> get props => [playerId, entry, done];
+  List<Object?> get props => [playerId, entry, done, suggestBoxes];
+}
+
+/// A player finds the template being captioned good or bad (`null` takes
+/// the verdict back).
+final class RateMemeTemplateEvent extends QuizEngineEvent {
+  const RateMemeTemplateEvent({
+    required this.playerId,
+    required this.imageId,
+    required this.verdict,
+  });
+  final String playerId;
+  final String imageId;
+  final MemeTemplateVerdict? verdict;
+  @override
+  List<Object?> get props => [playerId, imageId, verdict];
+}
+
+/// The host gives a template other text boxes (from a suggestion or the box
+/// editor); between rounds only.
+final class ApplyMemeBoxesEvent extends QuizEngineEvent {
+  const ApplyMemeBoxesEvent({required this.imageId, required this.boxes});
+  final String imageId;
+  final List<MemeTextBox> boxes;
+  @override
+  List<Object?> get props => [imageId, boxes];
+}
+
+/// The host discards the box suggestion of [playerId] for [imageId].
+final class DismissMemeSuggestionEvent extends QuizEngineEvent {
+  const DismissMemeSuggestionEvent({
+    required this.imageId,
+    required this.playerId,
+  });
+  final String imageId;
+  final String playerId;
+  @override
+  List<Object?> get props => [imageId, playerId];
 }
 
 /// The host closes the writing early and starts the vote.

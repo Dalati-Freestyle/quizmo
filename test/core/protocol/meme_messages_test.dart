@@ -31,6 +31,13 @@ void main() {
     ),
     MemeRateAction(votingIndex: 2, vote: MemeVote.dislike, buddy: true),
     MemeSetsAction([MemeSetRef(id: 's', versionId: 'v', name: 'classic')]),
+    MemeSubmitAction(
+      entry: MemeEntry(imageId: 'img'),
+      done: true,
+      suggestBoxes: true,
+    ),
+    MemeTemplateVerdictAction(imageId: 'img', verdict: MemeTemplateVerdict.bad),
+    MemeTemplateVerdictAction(imageId: 'img'),
   ];
 
   test('actions round-trip through the wire', () {
@@ -52,5 +59,21 @@ void main() {
       ),
     );
     expect(memeEventOf('p', actions[3]), isA<ReportMemeSetsEvent>());
+    expect(
+      memeEventOf('p', actions[4]),
+      const SubmitMemeEvent(
+        playerId: 'p',
+        entry: MemeEntry(imageId: 'img'),
+        suggestBoxes: true,
+      ),
+    );
+    expect(
+      memeEventOf('p', actions[5]),
+      const RateMemeTemplateEvent(
+        playerId: 'p',
+        imageId: 'img',
+        verdict: MemeTemplateVerdict.bad,
+      ),
+    );
   });
 }

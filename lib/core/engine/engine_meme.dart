@@ -192,8 +192,26 @@ extension _MemeRules on QuizEngineBloc {
       return;
     }
     _memeDrafts.remove(event.playerId);
+    final suggested = event.suggestBoxes
+        ? MemeBoxSuggestion.boxesOf(template, entry.extras)
+        : null;
     final next = meme.copyWith(
       entries: {...meme.entries, event.playerId: entry},
+      boxSuggestions: suggested == null
+          ? null
+          : [
+              // One suggestion per player and template: the newest.
+              for (final known in meme.boxSuggestions)
+                if (known.imageId != template.id ||
+                    known.playerId != event.playerId)
+                  known,
+              MemeBoxSuggestion(
+                imageId: template.id,
+                playerId: event.playerId,
+                round: meme.round,
+                boxes: suggested,
+              ),
+            ],
     );
     final everyone = _memeWaitingFor(
       game,
@@ -355,6 +373,9 @@ extension _MemeRules on QuizEngineBloc {
           points: points,
           ratedShare: rated,
           gaveBuddy: gaveBuddy,
+          boxes:
+              meme.templates[meme.entries[author]!.imageId]?.effectiveBoxes ??
+              const [],
         ),
       );
       scores = scores.apply(
@@ -457,6 +478,96 @@ extension _MemeRules on QuizEngineBloc {
         ),
       ),
     );
+  }
+
+  void _onRateMemeTemplate(
+    RateMemeTemplateEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    // Only the template the player is captioning right now.
+    if (meme == null ||
+        meme.phase != MemePhase.writing ||
+        meme.assignments[event.playerId] != event.imageId) {
+      return;
+    }
+    final known = meme.templateVerdicts[event.imageId] ?? const {};
+    if (known[event.playerId] == event.verdict) return;
+    final verdicts = {...known, event.playerId: ?event.verdict};
+    if (event.verdict == null) verdicts.remove(event.playerId);
+    emit(
+      _publish(
+        _withMeme(
+          state.game,
+          meme.copyWith(
+            templateVerdicts: {
+              ...meme.templateVerdicts,
+              event.imageId: verdicts,
+            }..removeWhere((_, value) => value.isEmpty),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onApplyMemeBoxes(
+    ApplyMemeBoxesEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    final template = meme?.templates[event.imageId];
+    if (meme == null || template == null) return;
+    // Texts in progress or on stage belong to the boxes they were written
+    // for.
+    if (meme.phase == MemePhase.writing || meme.phase == MemePhase.voting) {
+      emit(
+        state.copyWith(
+          notice: 'Textfelder lassen sich erst nach der Runde ändern.',
+        ),
+      );
+      return;
+    }
+    final changed = template.copyWith(boxes: event.boxes);
+    if (changed.validationErrors.isNotEmpty) {
+      emit(state.copyWith(notice: 'Diese Textfelder sind ungültig.'));
+      return;
+    }
+    emit(
+      _publish(
+        _withMeme(
+          state.game,
+          meme.copyWith(
+            templates: {...meme.templates, event.imageId: changed},
+            boxSuggestions: [
+              for (final suggestion in meme.boxSuggestions)
+                if (suggestion.imageId != event.imageId ||
+                    !_sameBoxes(suggestion.boxes, event.boxes))
+                  suggestion,
+            ],
+          ),
+        ),
+        notice: 'Textfelder der Vorlage übernommen.',
+      ),
+    );
+  }
+
+  bool _sameBoxes(List<MemeTextBox> a, List<MemeTextBox> b) =>
+      a.length == b.length && a.indexed.every((e) => e.$2 == b[e.$1]);
+
+  void _onDismissMemeSuggestion(
+    DismissMemeSuggestionEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null) return;
+    final kept = [
+      for (final suggestion in meme.boxSuggestions)
+        if (suggestion.imageId != event.imageId ||
+            suggestion.playerId != event.playerId)
+          suggestion,
+    ];
+    if (kept.length == meme.boxSuggestions.length) return;
+    emit(_publish(_withMeme(state.game, meme.copyWith(boxSuggestions: kept))));
   }
 
   /// Schedules the end of the current Meme-Party phase.

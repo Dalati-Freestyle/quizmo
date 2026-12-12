@@ -1089,6 +1089,14 @@ sealed class MemeAction extends Equatable {
     'submit' => MemeSubmitAction(
       entry: MemeEntry.fromJson(json.readObject('entry')),
       done: json.readBool('done'),
+      suggestBoxes: json['suggestBoxes'] == true,
+    ),
+    'verdict' => MemeTemplateVerdictAction(
+      imageId: json.readString('imageId'),
+      verdict: switch (json.readStringOrNull('verdict')) {
+        final name? => MemeTemplateVerdict.byName(name),
+        null => null,
+      },
     ),
     'rate' => MemeRateAction(
       votingIndex: json.readInt('votingIndex'),
@@ -1113,13 +1121,41 @@ final class MemeRerollAction extends MemeAction {
 
 /// The caption (a draft unless [done]).
 final class MemeSubmitAction extends MemeAction {
-  const MemeSubmitAction({required this.entry, required this.done});
+  const MemeSubmitAction({
+    required this.entry,
+    required this.done,
+    this.suggestBoxes = false,
+  });
   final MemeEntry entry;
   final bool done;
+
+  /// Proposes the template's boxes plus the own extra boxes as its boxes.
+  final bool suggestBoxes;
   @override
-  JsonMap toJson() => {'kind': 'submit', 'entry': entry.toJson(), 'done': done};
+  JsonMap toJson() => {
+    'kind': 'submit',
+    'entry': entry.toJson(),
+    'done': done,
+    if (suggestBoxes) 'suggestBoxes': true,
+  };
   @override
-  List<Object?> get props => [entry, done];
+  List<Object?> get props => [entry, done, suggestBoxes];
+}
+
+/// The player's verdict on the template being captioned (`null` takes it
+/// back).
+final class MemeTemplateVerdictAction extends MemeAction {
+  const MemeTemplateVerdictAction({required this.imageId, this.verdict});
+  final String imageId;
+  final MemeTemplateVerdict? verdict;
+  @override
+  JsonMap toJson() => {
+    'kind': 'verdict',
+    'imageId': imageId,
+    if (verdict case final verdict?) 'verdict': verdict.name,
+  };
+  @override
+  List<Object?> get props => [imageId, verdict];
 }
 
 /// The rating of the meme on stage.

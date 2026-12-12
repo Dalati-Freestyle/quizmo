@@ -2355,5 +2355,8 @@
   "Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto.": "Impact, Arial and Serif are system fonts: devices without them (e.g. browsers) show Roboto.",
   "How access works": "How access works",
   "Nur Video-Vorlagen haben ein Vorschaubild.": "Only video templates have a poster.",
-  "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.": "The poster must be a PNG, JPEG or WebP picture."
+  "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.": "The poster must be a PNG, JPEG or WebP picture.",
+  "Textfelder lassen sich erst nach der Runde ändern.": "Text boxes can only be changed after the round.",
+  "Diese Textfelder sind ungültig.": "These text boxes are invalid.",
+  "Textfelder der Vorlage übernommen.": "Template text boxes applied."
 }

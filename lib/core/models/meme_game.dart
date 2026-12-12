@@ -55,6 +55,71 @@ enum MemeVote {
   );
 }
 
+/// What a player thinks of a template while captioning it.
+enum MemeTemplateVerdict {
+  good,
+  bad;
+
+  static MemeTemplateVerdict byName(String name) => values.firstWhere(
+    (verdict) => verdict.name == name,
+    orElse: () =>
+        throw JsonContractException('Unbekannte Vorlagen-Bewertung "$name".'),
+  );
+}
+
+/// Text boxes a player proposes for a template: its boxes plus the player's
+/// own extra boxes, as the meme was handed in (texts are not part of it).
+final class MemeBoxSuggestion extends Equatable {
+  /// Creates a suggestion.
+  const MemeBoxSuggestion({
+    required this.imageId,
+    required this.playerId,
+    required this.round,
+    required this.boxes,
+  });
+
+  /// Restores a suggestion from [json].
+  factory MemeBoxSuggestion.fromJson(JsonMap json) => MemeBoxSuggestion(
+    imageId: json.readString('imageId'),
+    playerId: json.readString('playerId'),
+    round: json.readInt('round'),
+    boxes: json.readList('boxes', MemeTextBox.fromJson),
+  );
+
+  /// The boxes of [template] and the [extras] of a handed in meme, at most
+  /// the eight boxes a template may have; `null` without extras.
+  static List<MemeTextBox>? boxesOf(
+    MemeImage template,
+    List<MemeExtraText> extras,
+  ) => extras.isEmpty
+      ? null
+      : [
+          ...template.effectiveBoxes,
+          for (final extra in extras) extra.box,
+        ].take(memeMaxBoxes).toList();
+
+  final String imageId;
+
+  /// Who proposed it (host only).
+  final String playerId;
+
+  /// The round it was handed in.
+  final int round;
+
+  final List<MemeTextBox> boxes;
+
+  /// Serializes the suggestion.
+  JsonMap toJson() => {
+    'imageId': imageId,
+    'playerId': playerId,
+    'round': round,
+    'boxes': [for (final box in boxes) box.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [imageId, playerId, round, boxes];
+}
+
 /// Points of the ratings, set by the host (not part of the quiz).
 final class MemeScoring extends Equatable {
   /// Creates the rule.
@@ -219,6 +284,7 @@ final class MemeResult extends Equatable {
     this.points = 0,
     this.ratedShare = 1,
     this.gaveBuddy = true,
+    this.boxes = const [],
   });
 
   /// Restores a result from [json].
@@ -232,6 +298,9 @@ final class MemeResult extends Equatable {
     points: json.readInt('points'),
     ratedShare: readFiniteDouble(json, 'ratedShare'),
     gaveBuddy: json.readBool('gaveBuddy'),
+    boxes: json['boxes'] == null
+        ? const []
+        : json.readList('boxes', MemeTextBox.fromJson),
   );
 
   final String authorId;
@@ -252,6 +321,11 @@ final class MemeResult extends Equatable {
   /// Whether the author gave a Meme Buddy this round.
   final bool gaveBuddy;
 
+  /// The template's boxes when the meme was rated, so a later change of the
+  /// template's boxes never moves its texts; empty in older game saves (the
+  /// template's current boxes are used then).
+  final List<MemeTextBox> boxes;
+
   /// Serializes the result.
   JsonMap toJson() => {
     'authorId': authorId,
@@ -263,6 +337,7 @@ final class MemeResult extends Equatable {
     'points': points,
     'ratedShare': ratedShare,
     'gaveBuddy': gaveBuddy,
+    if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
   };
 
   @override
@@ -276,6 +351,7 @@ final class MemeResult extends Equatable {
     points,
     ratedShare,
     gaveBuddy,
+    boxes,
   ];
 }
 
@@ -312,6 +388,8 @@ final class MemeState extends Equatable {
     this.history = const [],
     this.missingSets = const {},
     this.ownMemeOnStage = false,
+    this.templateVerdicts = const {},
+    this.boxSuggestions = const [],
   });
 
   /// Restores the state from [json].
@@ -374,6 +452,17 @@ final class MemeState extends Equatable {
       (value) => [for (final id in value as List<Object?>) id as String],
     ),
     ownMemeOnStage: json.readBool('ownMemeOnStage'),
+    templateVerdicts: _readMap(
+      json,
+      'templateVerdicts',
+      (value) => {
+        for (final entry in (value as JsonMap).entries)
+          entry.key: MemeTemplateVerdict.byName(entry.value as String),
+      },
+    ),
+    boxSuggestions: json['boxSuggestions'] == null
+        ? const []
+        : json.readList('boxSuggestions', MemeBoxSuggestion.fromJson),
   );
 
   /// The sets played (id and version).
@@ -445,6 +534,28 @@ final class MemeState extends Equatable {
   /// (nobody rates the own meme).
   final bool ownMemeOnStage;
 
+  /// What the players think of the templates: template → player → verdict
+  /// (host only; a player sees the own verdict on the own template).
+  final Map<String, Map<String, MemeTemplateVerdict>> templateVerdicts;
+
+  /// Text boxes players proposed with their extra texts (host only).
+  final List<MemeBoxSuggestion> boxSuggestions;
+
+  /// How many players found [imageId] good and bad.
+  ({int good, int bad}) verdictsOf(String imageId) {
+    final verdicts = templateVerdicts[imageId]?.values ?? const [];
+    return (
+      good: verdicts.where((v) => v == MemeTemplateVerdict.good).length,
+      bad: verdicts.where((v) => v == MemeTemplateVerdict.bad).length,
+    );
+  }
+
+  /// The box suggestions for [imageId], oldest first.
+  List<MemeBoxSuggestion> suggestionsFor(String imageId) => [
+    for (final suggestion in boxSuggestions)
+      if (suggestion.imageId == imageId) suggestion,
+  ];
+
   /// Time limit of the current phase in seconds; 0 = none.
   int get phaseSeconds => noTimeLimits
       ? 0
@@ -494,6 +605,8 @@ final class MemeState extends Equatable {
     List<List<MemeResult>>? history,
     Map<String, List<String>>? missingSets,
     bool? ownMemeOnStage,
+    Map<String, Map<String, MemeTemplateVerdict>>? templateVerdicts,
+    List<MemeBoxSuggestion>? boxSuggestions,
   }) => MemeState(
     sets: sets ?? this.sets,
     templates: templates ?? this.templates,
@@ -522,12 +635,15 @@ final class MemeState extends Equatable {
     history: history ?? this.history,
     missingSets: missingSets ?? this.missingSets,
     ownMemeOnStage: ownMemeOnStage ?? this.ownMemeOnStage,
+    templateVerdicts: templateVerdicts ?? this.templateVerdicts,
+    boxSuggestions: boxSuggestions ?? this.boxSuggestions,
   );
 
   static const _unset = Object();
 
-  /// The state before the first round: settings, sets, templates and the
-  /// devices' readiness stay, everything played is gone.
+  /// The state before the first round: settings, sets, templates, the
+  /// devices' readiness and the feedback on the templates stay, everything
+  /// played is gone.
   MemeState reset() => MemeState(
     sets: sets,
     templates: templates,
@@ -539,6 +655,8 @@ final class MemeState extends Equatable {
     scoring: scoring,
     noTimeLimits: noTimeLimits,
     missingSets: missingSets,
+    templateVerdicts: templateVerdicts,
+    boxSuggestions: boxSuggestions,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
@@ -636,6 +754,11 @@ final class MemeState extends Equatable {
       },
       ownMemeOnStage: current == playerId,
       missingSets: {playerId: ?missingSets[playerId]},
+      templateVerdicts: {
+        if (own != null)
+          if (templateVerdicts[own]?[playerId] case final verdict?)
+            own: {playerId: verdict},
+      },
       buddies: {
         // Only whether the own buddy went to the meme on stage.
         if (buddies[playerId] case final author?)
@@ -685,6 +808,16 @@ final class MemeState extends Equatable {
       ],
     'missingSets': missingSets,
     if (ownMemeOnStage) 'ownMemeOnStage': true,
+    if (templateVerdicts.isNotEmpty)
+      'templateVerdicts': {
+        for (final entry in templateVerdicts.entries)
+          entry.key: {
+            for (final verdict in entry.value.entries)
+              verdict.key: verdict.value.name,
+          },
+      },
+    if (boxSuggestions.isNotEmpty)
+      'boxSuggestions': [for (final s in boxSuggestions) s.toJson()],
   };
 
   @override
@@ -714,6 +847,8 @@ final class MemeState extends Equatable {
     history,
     missingSets,
     ownMemeOnStage,
+    templateVerdicts,
+    boxSuggestions,
   ];
 }
 

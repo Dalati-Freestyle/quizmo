@@ -9,11 +9,19 @@ import 'quiz_engine_event.dart';
 QuizEngineEvent memeEventOf(String playerId, MemeAction action) =>
     switch (action) {
       MemeRerollAction() => RerollMemeEvent(playerId),
-      MemeSubmitAction(:final entry, :final done) => SubmitMemeEvent(
-        playerId: playerId,
-        entry: entry,
-        done: done,
-      ),
+      MemeSubmitAction(:final entry, :final done, :final suggestBoxes) =>
+        SubmitMemeEvent(
+          playerId: playerId,
+          entry: entry,
+          done: done,
+          suggestBoxes: suggestBoxes,
+        ),
+      MemeTemplateVerdictAction(:final imageId, :final verdict) =>
+        RateMemeTemplateEvent(
+          playerId: playerId,
+          imageId: imageId,
+          verdict: verdict,
+        ),
       MemeRateAction(:final votingIndex, :final vote, :final buddy) =>
         RateMemeEvent(
           playerId: playerId,
