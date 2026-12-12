@@ -835,6 +835,14 @@ final class SetChatSettingsEvent extends QuizEngineEvent {
   List<Object?> get props => [enabled, onTv];
 }
 
+/// The host switches the short sounds of the TV (`GameState.tvSounds`).
+final class SetTvSoundsEvent extends QuizEngineEvent {
+  const SetTvSoundsEvent(this.enabled);
+  final bool enabled;
+  @override
+  List<Object?> get props => [enabled];
+}
+
 /// The host mutes (and removes the messages of) a player in the chat, or
 /// lets the player write again.
 final class MutePlayerEvent extends QuizEngineEvent {
