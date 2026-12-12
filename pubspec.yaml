@@ -119,6 +119,9 @@ flutter:
     - assets/web_client/
     # Short sounds of the TV (question start, countdown, reveal, buzz, winner).
     - assets/sounds/
+    # Three short sounds per Meme-Party style (#116), synthesized by
+    # `tool/generate_meme_sounds.dart`.
+    - assets/sounds/meme/
     # Unicode fonts for the protocol PDF (Roboto, Apache 2.0, see LICENSE.txt;
     # monochrome Noto Emoji, OFL 1.1, see NotoEmoji-OFL.txt).
     - assets/fonts/protocol/

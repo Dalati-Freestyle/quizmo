@@ -15,6 +15,7 @@ import '../../core/models/models.dart';
 import '../common/media_playback_source.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import 'meme_look.dart';
 import 'meme_library_access.dart';
 
 /// Family name of the bundled Roboto Bold (Apache 2.0, the protocol font).
@@ -324,17 +325,37 @@ class MemeFrame extends StatelessWidget {
   const MemeFrame({
     required this.child,
     this.radius = QuizmoRadius.md,
+    this.seed = 0,
+    this.scale = 1,
+    this.highlight = false,
     super.key,
   });
 
   /// The meme.
   final Widget child;
 
-  /// Corner radius of the frame.
+  /// Corner radius of the frame outside of a Meme-Party look.
   final double radius;
+
+  /// Keeps what differs from frame to frame in a style (a tilt, a file
+  /// name) the same on every rebuild: the place in a list, the round.
+  final int seed;
+
+  /// Size factor of the frame: 1 on a phone, about 2 on the TV.
+  final double scale;
+
+  /// Marks the meme that matters right now (the winner, the own one).
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
+    // In a party the style frames the meme (a taped print, a chat bubble,
+    // a window).
+    if (MemeLook.active(context)) {
+      return memeSkinOf(
+        context,
+      ).frame(context, child, seed: seed, highlight: highlight, scale: scale);
+    }
     final shape = BorderRadius.circular(radius);
     return DecoratedBox(
       position: DecorationPosition.foreground,

@@ -34,6 +34,7 @@ class TvCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) => QuizDesignTheme(
     design: game.design,
+    memeStyle: game.meme?.style,
     child: Builder(builder: _canvas),
   );
 

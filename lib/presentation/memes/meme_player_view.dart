@@ -11,7 +11,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/models.dart';
 import '../../core/protocol/messages.dart';
-import '../common/circus.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
@@ -19,6 +18,7 @@ import '../player/player_session_cubit.dart';
 import 'meme_host.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
+import 'meme_look.dart';
 import 'meme_render.dart';
 import 'meme_view.dart';
 
@@ -62,7 +62,13 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<MemeLibrary?>(
+  Widget build(BuildContext context) => MemeLook(
+    style: meme.style,
+    design: widget.state.game!.design,
+    child: MemeBackdrop(child: _view()),
+  );
+
+  Widget _view() => ValueListenableBuilder<MemeLibrary?>(
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
       if (library != null) _report(library);
@@ -88,18 +94,16 @@ class _MemePlayerViewState extends State<MemePlayerView> {
               if (meme.round > 0)
                 Padding(
                   padding: const EdgeInsets.only(bottom: QuizmoSpace.xs),
-                  child: Text(
+                  child: MemeOverline(
                     context.tr('Runde {0} von {1}', [meme.round, meme.rounds]),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    color: scheme.primary,
                   ),
                 ),
               Text(
                 memePhaseText(context, meme),
-                // The end of the party is one of the few big titles.
+                // The end of the party is the one bigger title.
                 style: finished
-                    ? theme.textTheme.displaySmall?.copyWith(fontSize: 30)
+                    ? theme.textTheme.headlineMedium
                     : theme.textTheme.titleLarge,
               ),
               const SizedBox(height: QuizmoSpace.lg),
@@ -158,7 +162,7 @@ class _Stage extends StatelessWidget {
 enum _NoticeTone { success, stage, quiet }
 
 /// A line that tells the player where they stand: an icon and a sentence on
-/// a tinted card.
+/// a quiet card.
 class _Notice extends StatelessWidget {
   const _Notice({
     required this.icon,
@@ -177,38 +181,30 @@ class _Notice extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = QuizmoColors.of(context);
-    final (background, foreground, mark) = switch (tone) {
-      _NoticeTone.success => (
-        colors.successContainer,
-        colors.onSuccessContainer,
-        colors.success,
-      ),
-      _NoticeTone.stage => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-        scheme.onPrimaryContainer,
-      ),
-      _NoticeTone.quiet => (
-        scheme.surfaceContainerHigh,
-        scheme.onSurface,
-        scheme.onSurfaceVariant,
-      ),
+    // One quiet surface for every tone: the icon carries the colour.
+    final mark = switch (tone) {
+      _NoticeTone.success => colors.success,
+      _NoticeTone.stage => scheme.primary,
+      _NoticeTone.quiet => scheme.onSurfaceVariant,
     };
     return Card(
-      color: background,
+      color: scheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.lg,
+          vertical: QuizmoSpace.md,
+        ),
         child: Row(
           children: [
-            ExcludeSemantics(child: Icon(icon, size: 28, color: mark)),
+            ExcludeSemantics(child: Icon(icon, size: 22, color: mark)),
             const SizedBox(width: QuizmoSpace.md),
             Expanded(
               child: Text(
                 text,
                 key: textKey,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: foreground,
-                  height: 1.3,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurface,
+                  height: 1.35,
                 ),
               ),
             ),
@@ -421,80 +417,90 @@ class _WritingState extends State<_Writing> {
       children: [
         _Deadline(meme: meme),
         _Stage(
-          child: MemeFrame(
-            child: MemeView(
-              key: const ValueKey('meme-editor-preview'),
-              imageId: template.id,
-              boxes: boxes,
-              texts: entry.texts,
-              extras: [
-                for (final (box, controller) in extras)
-                  // An empty own text is not handed in.
-                  if (!handedIn || controller.text.trim().isNotEmpty)
-                    MemeExtraText(box: box, text: controller.text),
-              ],
-              // A meme that is handed in shows what the others will see.
-              showHints: !handedIn,
-              overlay: handedIn
-                  ? null
-                  : (context, size) => Stack(
-                      children: [
-                        for (final (index, (box, _)) in extras.indexed)
-                          Positioned.fromRect(
-                            rect: Rect.fromLTRB(
-                              box.left * size.width,
-                              box.top * size.height,
-                              box.right * size.width,
-                              box.bottom * size.height,
-                            ),
-                            child: Listener(
-                              behavior: HitTestBehavior.opaque,
-                              onPointerDown: (event) => setState(() {
-                                selectedExtra = index;
-                                _dragStart = event.position;
-                                _dragOriginal = box;
-                              }),
-                              onPointerMove: (event) {
-                                final start = _dragStart;
-                                final original = _dragOriginal;
-                                if (start == null || original == null) return;
-                                _setExtra(
-                                  index,
-                                  original.movedBy(
-                                    (event.position.dx - start.dx) / size.width,
-                                    (event.position.dy - start.dy) /
-                                        size.height,
+          // A new template (the first one, a reroll) arrives in the style
+          // of the party.
+          child: MemeEntrance(
+            trigger: template.id,
+            child: MemeFrame(
+              seed: meme.round,
+              child: MemeView(
+                key: const ValueKey('meme-editor-preview'),
+                imageId: template.id,
+                boxes: boxes,
+                texts: entry.texts,
+                extras: [
+                  for (final (box, controller) in extras)
+                    // An empty own text is not handed in.
+                    if (!handedIn || controller.text.trim().isNotEmpty)
+                      MemeExtraText(box: box, text: controller.text),
+                ],
+                // A meme that is handed in shows what the others will see.
+                showHints: !handedIn,
+                overlay: handedIn
+                    ? null
+                    : (context, size) => Stack(
+                        children: [
+                          for (final (index, (box, _)) in extras.indexed)
+                            Positioned.fromRect(
+                              rect: Rect.fromLTRB(
+                                box.left * size.width,
+                                box.top * size.height,
+                                box.right * size.width,
+                                box.bottom * size.height,
+                              ),
+                              child: Listener(
+                                behavior: HitTestBehavior.opaque,
+                                onPointerDown: (event) => setState(() {
+                                  selectedExtra = index;
+                                  _dragStart = event.position;
+                                  _dragOriginal = box;
+                                }),
+                                onPointerMove: (event) {
+                                  final start = _dragStart;
+                                  final original = _dragOriginal;
+                                  if (start == null || original == null) return;
+                                  _setExtra(
+                                    index,
+                                    original.movedBy(
+                                      (event.position.dx - start.dx) /
+                                          size.width,
+                                      (event.position.dy - start.dy) /
+                                          size.height,
+                                    ),
+                                  );
+                                },
+                                onPointerUp: (_) =>
+                                    _dragStart = _dragOriginal = null,
+                                // The accent on a dark hairline: an edge that shows
+                                // on any picture; the selected box has the thick
+                                // one.
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: colors.onMarquee),
                                   ),
-                                );
-                              },
-                              onPointerUp: (_) =>
-                                  _dragStart = _dragOriginal = null,
-                              // Gold on a dark hairline: an edge that shows on
-                              // any picture; the selected box has the thick one.
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: colors.onMarquee),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(1),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      border: Border.all(
-                                        color: colors.marquee,
-                                        width: index == selectedExtra ? 3 : 1.5,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(1),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: colors.marquee,
+                                          width: index == selectedExtra
+                                              ? 3
+                                              : 1.5,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                        ],
+                      ),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: QuizmoSpace.sm),
+        const SizedBox(height: QuizmoSpace.md),
         _TemplateVerdict(
           verdict: meme.templateVerdicts[template.id]?[playerId],
           onChanged: (verdict) => context.read<PlayerSessionCubit>().meme(
@@ -761,8 +767,8 @@ class _ExtraEditor extends StatelessWidget {
   }
 }
 
-/// The clock of the phase: a fuse that burns down and the seconds next to
-/// it. Nothing without a time limit.
+/// The clock of the phase: a line that runs out and the time at its end.
+/// Nothing without a time limit.
 class _Deadline extends StatelessWidget {
   const _Deadline({required this.meme});
   final MemeState meme;
@@ -775,70 +781,10 @@ class _Deadline extends StatelessWidget {
     return MemeSecondsLeft(
       deadlineMicros: deadline,
       now: cubit.hostNowMicros,
-      builder: (context, seconds) {
-        final scheme = Theme.of(context).colorScheme;
-        // Calm while there is time, the red accent for the last seconds.
-        final urgent = seconds <= 5;
-        final (background, foreground, border) = urgent
-            ? (scheme.tertiary, scheme.onTertiary, scheme.tertiary)
-            : (
-                scheme.surfaceContainerHigh,
-                scheme.onSurface,
-                scheme.outlineVariant,
-              );
-        return Padding(
-          padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: total > 0
-                    ? FuseBar(
-                        remaining: seconds / total,
-                        urgent: urgent,
-                        height: 8,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              const SizedBox(width: QuizmoSpace.md),
-              AnimatedContainer(
-                duration: QuizmoMotion.of(context, QuizmoMotion.base),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QuizmoSpace.md,
-                  vertical: QuizmoSpace.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(QuizmoRadius.pill),
-                  border: Border.all(color: border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        urgent ? Icons.timer : Icons.timer_outlined,
-                        size: 18,
-                        color: foreground,
-                      ),
-                    ),
-                    const SizedBox(width: QuizmoSpace.xs),
-                    Text(
-                      context.tr('Noch {0} s', [seconds]),
-                      style: TextStyle(
-                        fontSize: 16,
-                        height: 1.25,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: foreground,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (context, seconds) => Padding(
+        padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
+        child: MemeClock(seconds: seconds, total: total),
+      ),
     );
   }
 }
@@ -869,8 +815,14 @@ class _Voting extends StatelessWidget {
             buddy: giveBuddy ?? buddyHere,
           ),
         );
-    final picture = MemeFrame(
-      child: MemeView.entry(entry, meme.templates[entry.imageId]),
+    // Every meme of the vote arrives anew.
+    final picture = MemeEntrance(
+      trigger: meme.votingIndex,
+      child: MemeFrame(
+        seed: meme.votingIndex,
+        highlight: meme.ownMemeOnStage,
+        child: MemeView.entry(entry, meme.templates[entry.imageId]),
+      ),
     );
     // Three tiles of the same size: the icon above its word, so no label
     // breaks on a narrow phone.
@@ -902,17 +854,11 @@ class _Voting extends StatelessWidget {
       children: [
         _Deadline(meme: meme),
         if (meme.ownMemeOnStage) ...[
-          // The own meme on stage: the show sign lights up for a moment.
-          _Stage(
-            child: MarqueeFrame(
-              chaseFor: const Duration(milliseconds: 2600),
-              chaseKey: meme.votingIndex,
-              child: picture,
-            ),
-          ),
-          const SizedBox(height: QuizmoSpace.sm),
+          // The own meme on stage: the style marks it.
+          _Stage(child: picture),
+          const SizedBox(height: QuizmoSpace.lg),
           _Notice(
-            icon: Icons.theater_comedy,
+            icon: Icons.person_outline,
             tone: _NoticeTone.stage,
             text: context.tr('Das ist dein Meme. Du bewertest es nicht.'),
             textKey: const ValueKey('meme-own'),

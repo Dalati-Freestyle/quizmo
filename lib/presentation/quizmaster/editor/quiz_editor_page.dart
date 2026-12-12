@@ -240,7 +240,9 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
       void preview() {
         final draft = cubit.state.draft;
         final errors = draft.validationErrors();
-        if (errors.isNotEmpty || draft.questions.isEmpty) {
+        // A Meme-Party has no questions: its sets are what is played.
+        final empty = draft.questions.isEmpty && draft.format is! MemeFormat;
+        if (errors.isNotEmpty || empty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(

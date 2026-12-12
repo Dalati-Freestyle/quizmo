@@ -12,9 +12,11 @@ import 'package:quizmo/core/data/meme_library_repository.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/simulation/preview_session.dart';
+import 'package:quizmo/presentation/common/quizmo_theme.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/memes/meme_host.dart';
 import 'package:quizmo/presentation/memes/meme_library_access.dart';
+import 'package:quizmo/presentation/memes/meme_look.dart';
 import 'package:quizmo/presentation/memes/meme_player_view.dart';
 import 'package:quizmo/presentation/memes/meme_template_review.dart';
 import 'package:quizmo/presentation/memes/meme_view.dart';
@@ -157,6 +159,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('tv-meme-stage')), findsOneWidget);
     expect(find.byType(MemeView), findsOneWidget);
+    // The Meme-Party has its own quiet look: no circus decoration, and the
+    // lit colour is the accent of the look instead of the marquee gold.
+    final stage = tester.element(find.byKey(const ValueKey('tv-meme-stage')));
+    final colors = QuizmoColors.of(stage);
+    expect(MemeLook.active(stage), isTrue);
+    expect(colors.decorated, isFalse);
+    expect(colors.marquee, Theme.of(stage).colorScheme.primary);
+    expect(colors.marquee, isNot(kQuizmoSeed));
   });
 
   testWidgets('host sections show the meme panels instead of questions', (

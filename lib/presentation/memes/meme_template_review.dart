@@ -14,6 +14,7 @@ import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_library_access.dart';
 import 'meme_view.dart';
+import 'meme_look.dart';
 
 /// Opens the template view; shows what is waiting for the host.
 class MemeTemplateReviewButton extends StatelessWidget {
@@ -42,7 +43,8 @@ class MemeTemplateReviewButton extends StatelessWidget {
           key: const ValueKey('meme-template-review'),
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => MemeTemplateReviewPage(engine: engine),
+              builder: (_) =>
+                  MemeLook(child: MemeTemplateReviewPage(engine: engine)),
             ),
           ),
           icon: const Icon(Icons.collections_outlined),
@@ -163,9 +165,11 @@ class _MemeTemplateReviewPageState extends State<MemeTemplateReviewPage> {
                       template: meme.templates[id]!,
                       onOpen: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => MemeTemplateDetailPage(
-                            engine: widget.engine,
-                            imageId: id,
+                          builder: (_) => MemeLook(
+                            child: MemeTemplateDetailPage(
+                              engine: widget.engine,
+                              imageId: id,
+                            ),
                           ),
                         ),
                       ),
@@ -315,7 +319,7 @@ class MemeBoxesPreview extends StatelessWidget {
               child: Transform.rotate(
                 angle: box.rotation * 3.141592653589793 / 180,
                 child: IgnorePointer(
-                  // Gold on a dark hairline: visible on any picture.
+                  // The accent on a dark hairline: visible on any picture.
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       border: Border.all(color: colors.onMarquee),
@@ -369,8 +373,9 @@ class MemeTemplateDetailPage extends StatelessWidget {
     if (image == null || !context.mounted) return;
     final edited = await Navigator.of(context).push<MemeImage>(
       MaterialPageRoute(
-        builder: (_) =>
-            MemeBoxEditorPage(image: image.copyWith(boxes: current.boxes)),
+        builder: (_) => MemeLook(
+          child: MemeBoxEditorPage(image: image.copyWith(boxes: current.boxes)),
+        ),
       ),
     );
     if (edited != null) await _apply(edited.boxes);

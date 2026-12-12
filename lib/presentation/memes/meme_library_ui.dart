@@ -18,6 +18,7 @@ import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
 import 'meme_view.dart' show MemeStill;
+import 'meme_look.dart';
 
 /// Saves quizzes that follow their sets or come with an archive.
 typedef SaveQuizzes = Future<void> Function(List<Quiz> quizzes);
@@ -161,10 +162,12 @@ class MemeSetCard extends StatelessWidget {
             case 'check':
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => MemeDuplicateCheckPage(
-                    setId: set.id,
-                    quizzes: quizzes,
-                    saveQuizzes: saveQuizzes,
+                  builder: (_) => MemeLook(
+                    child: MemeDuplicateCheckPage(
+                      setId: set.id,
+                      quizzes: quizzes,
+                      saveQuizzes: saveQuizzes,
+                    ),
                   ),
                 ),
               );
@@ -420,8 +423,13 @@ Future<void> openMemeSet(
   SaveQuizzes saveQuizzes,
 ) => Navigator.of(context).push(
   MaterialPageRoute<void>(
-    builder: (_) =>
-        MemeSetPage(setId: setId, quizzes: quizzes, saveQuizzes: saveQuizzes),
+    builder: (_) => MemeLook(
+      child: MemeSetPage(
+        setId: setId,
+        quizzes: quizzes,
+        saveQuizzes: saveQuizzes,
+      ),
+    ),
   ),
 );
 
@@ -1202,7 +1210,9 @@ class _MemeSetPageState extends State<MemeSetPage> {
 
   Future<void> _edit(MemeImage image) async {
     final edited = await Navigator.of(context).push<MemeImage>(
-      MaterialPageRoute(builder: (_) => MemeBoxEditorPage(image: image)),
+      MaterialPageRoute(
+        builder: (_) => MemeLook(child: MemeBoxEditorPage(image: image)),
+      ),
     );
     if (edited == null) return;
     // The boxes belong to the picture: no new set version.

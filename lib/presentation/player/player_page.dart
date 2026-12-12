@@ -126,6 +126,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
       // The quiz design (#97) colours the whole page, app bar included.
       builder: (context, state) => QuizDesignTheme(
         design: state.game?.design ?? QuizDesign.none,
+        memeStyle: state.game?.meme?.style,
         child: Builder(builder: (context) => _page(context, state)),
       ),
     );
@@ -870,12 +871,15 @@ class PlayerGameColumn extends StatelessWidget {
     // The quiz design (#97); the preview has no scaffold of its own, so the
     // column paints the background itself.
     final design = state.game?.design ?? QuizDesign.none;
+    final memeStyle = state.game?.meme?.style;
     return QuizDesignTheme(
       design: design,
+      memeStyle: memeStyle,
       child: Builder(
-        builder: (context) => design.isDefault
+        builder: (context) => design.isDefault && memeStyle == null
             ? _content(context)
-            : ColoredBox(
+            // A Material, so list tiles inside paint their ink on it.
+            : Material(
                 color: Theme.of(context).colorScheme.surface,
                 child: _content(context),
               ),

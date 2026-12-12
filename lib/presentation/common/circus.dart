@@ -61,7 +61,10 @@ class TicketCard extends StatelessWidget {
       stubAtStart: !vertical && rtl,
     );
     final body = Padding(padding: padding, child: child);
-    final end = Padding(padding: padding, child: Center(child: stub));
+    final end = Padding(
+      padding: padding,
+      child: Center(child: stub),
+    );
     return CustomPaint(
       foregroundPainter: _TicketOutline(
         shape: shape,
@@ -204,6 +207,7 @@ class AwningBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    if (!QuizmoColors.of(context).decorated) return const SizedBox.shrink();
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
@@ -278,6 +282,7 @@ class Spotlight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!QuizmoColors.of(context).decorated) return child;
     final light = color ?? QuizmoColors.of(context).stageGlow;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: lit ? 1 : 0),
@@ -422,6 +427,22 @@ class _MarqueeFrameState extends State<MarqueeFrame> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (!QuizmoColors.of(context).decorated) {
+      // Without bulbs the frame is one quiet line in the accent colour.
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: Border.all(
+            color: widget.color ?? QuizmoColors.of(context).marquee,
+            width: 2,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(QuizmoSpace.sm),
+          child: widget.child,
+        ),
+      );
+    }
     return CustomPaint(
       painter: _FramePainter(
         lit: widget.color ?? QuizmoColors.of(context).stageGlow,
@@ -529,6 +550,19 @@ class FuseBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (!QuizmoColors.of(context).decorated) {
+      return ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+          child: LinearProgressIndicator(
+            value: remaining.clamp(0.0, 1.0),
+            minHeight: height / 2,
+            color: urgent ? scheme.tertiary : scheme.primary,
+            backgroundColor: scheme.surfaceContainerHighest,
+          ),
+        ),
+      );
+    }
     return ExcludeSemantics(
       child: SizedBox(
         height: height * 2,

@@ -405,6 +405,7 @@ class TvScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => QuizDesignTheme(
     design: state.game?.design ?? QuizDesign.none,
+    memeStyle: state.game?.meme?.style,
     child: Builder(
       builder: (context) => HostClock(
         nowMicros: _hostNow,

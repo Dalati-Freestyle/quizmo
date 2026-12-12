@@ -2,6 +2,7 @@
 /// time limits, readiness and what guests may see.
 library;
 
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -270,10 +271,19 @@ void main() {
     await send(const StartMemeRoundEvent());
     final host = engine.state.game;
     final guest = GameState.fromJson(host.redactedForPlayers().toJson());
-    expect(guest.meme!.assignments, isEmpty);
+    // Who plays is known (for "2 of 3 handed in"), which template is not.
+    expect(guest.meme!.assignments.keys, host.meme!.assignments.keys);
+    expect(guest.meme!.assignments.values.toSet(), {''});
     expect(guest.meme!.templates, isEmpty);
     final p1 = host.personalizedFor(guest, 'p1');
-    expect(p1.meme!.assignments.keys, ['p1']);
+    expect(p1.meme!.assignments.keys, host.meme!.assignments.keys);
+    expect(
+      {
+        for (final entry in p1.meme!.assignments.entries)
+          if (entry.value.isNotEmpty) entry.key,
+      },
+      {'p1'},
+    );
     expect(p1.meme!.templates.keys, [host.meme!.assignments['p1']]);
 
     await submitAll();
@@ -458,5 +468,141 @@ void main() {
       await send(DismissMemeSuggestionEvent(imageId: image, playerId: 'p1'));
       expect(meme().boxSuggestions, isEmpty);
     });
+  });
+
+  test('the host picks the style of the party; it survives a reset', () async {
+    await start();
+    expect(meme().style, MemeStyle.standard);
+    await send(const SetMemeStyleEvent(MemeStyle.arcade));
+    expect(meme().style, MemeStyle.arcade);
+    // Guests draw the same style, in the lobby and in a round.
+    expect(meme().forGuests().style, MemeStyle.arcade);
+    await send(const StartMemeRoundEvent());
+    expect(meme().personalizedFor('p1').style, MemeStyle.arcade);
+    expect(meme().reset().style, MemeStyle.arcade);
+    // A snapshot carries it; one from before styles, or with a style this
+    // version does not know, plays in the standard one.
+    final json = MemeState.start(
+      const MemeFormat(sets: [_set]),
+      const [],
+    ).copyWith(style: MemeStyle.arcade).toJson();
+    expect(MemeState.fromJson(json).style, MemeStyle.arcade);
+    expect(
+      MemeState.fromJson({...json}..remove('style')).style,
+      MemeStyle.standard,
+    );
+    expect(
+      MemeState.fromJson({...json, 'style': 'vaporwave'}).style,
+      MemeStyle.standard,
+    );
+  });
+
+  test(
+    'with the shuffle every round after the first changes the style',
+    () async {
+      await start(rounds: 4, players: 2);
+      await send(const SetMemeStyleEvent(MemeStyle.comic));
+      await send(const SetMemeStyleShuffleEvent(true));
+      expect(meme().shuffleStyle, isTrue);
+      // The first round keeps what the host picked.
+      await send(const StartMemeRoundEvent());
+      expect(meme().style, MemeStyle.comic);
+      for (var round = 2; round <= 4; round++) {
+        final before = meme().style;
+        await submitAll();
+        await rateAll((voter, author) => MemeVote.neutral);
+        await send(const StartMemeRoundEvent());
+        expect(meme().round, round);
+        expect(meme().style, isNot(before));
+      }
+      // Without it the style stays.
+      await send(const SetMemeStyleShuffleEvent(false));
+      expect(meme().reset().shuffleStyle, isFalse);
+      expect(
+        MemeState.fromJson(
+          MemeState.start(
+            const MemeFormat(sets: [_set]),
+            const [],
+          ).copyWith(shuffleStyle: true).toJson(),
+        ).shuffleStyle,
+        isTrue,
+      );
+    },
+  );
+
+  test('the party sounds like its style, from guest snapshots only', () async {
+    await start(players: 3);
+    await send(const SetMemeStyleEvent(MemeStyle.vhs));
+    GameState tv() => engine.state.game.copyWith(meme: meme().forGuests());
+    var before = tv();
+    (MemeStyle, MemeSting)? step() {
+      final after = tv();
+      final sound = memeSting(before, after);
+      before = after;
+      return sound;
+    }
+
+    // Nothing without a snapshot to compare with, nothing while writing.
+    expect(memeSting(null, tv()), isNull);
+    await send(const StartMemeRoundEvent());
+    expect(step(), isNull);
+    await submitAll();
+    expect(meme().phase, MemePhase.voting);
+    expect(step(), (MemeStyle.vhs, MemeSting.arrive));
+    expect(step(), isNull);
+
+    // A rating is heard, the next meme arrives, the result is the win.
+    final author = meme().currentAuthorId!;
+    final voters = [
+      for (final id in meme().assignments.keys)
+        if (id != author) id,
+    ];
+    await send(
+      RateMemeEvent(
+        playerId: voters.first,
+        votingIndex: meme().votingIndex,
+        vote: MemeVote.like,
+      ),
+    );
+    expect(step(), (MemeStyle.vhs, MemeSting.vote));
+    await send(
+      RateMemeEvent(
+        playerId: voters.last,
+        votingIndex: meme().votingIndex,
+        vote: MemeVote.dislike,
+      ),
+    );
+    expect(meme().votingIndex, 1);
+    expect(step(), (MemeStyle.vhs, MemeSting.arrive));
+    await rateAll((voter, author) => MemeVote.neutral);
+    expect(meme().phase, MemePhase.roundResult);
+    expect(step(), (MemeStyle.vhs, MemeSting.win));
+
+    // The host's switch for the TV sounds silences the party too.
+    final quiet = tv().copyWith(tvSounds: false);
+    expect(memeSting(before.copyWith(meme: null), quiet), isNull);
+    expect(
+      memeSting(
+        tv().copyWith(
+          meme: meme().forGuests().copyWith(phase: MemePhase.voting),
+        ),
+        quiet,
+      ),
+      isNull,
+    );
+    expect(
+      memeStingAsset(MemeStyle.vhs, MemeSting.win),
+      'assets/sounds/meme/vhs_win.wav',
+    );
+  });
+
+  test('every style has its three sounds in the bundle', () {
+    for (final style in MemeStyle.values) {
+      for (final sting in MemeSting.values) {
+        final file = File(memeStingAsset(style, sting));
+        expect(file.existsSync(), isTrue, reason: file.path);
+        expect(file.lengthSync(), lessThan(64 * 1024), reason: file.path);
+      }
+    }
   });
 }

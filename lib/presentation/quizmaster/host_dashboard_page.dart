@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../memes/meme_look.dart';
 import '../memes/meme_host.dart';
 import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
@@ -393,7 +394,7 @@ class _HostDashboardView extends StatelessWidget {
                 );
               }
 
-              return Scaffold(
+              final page = Scaffold(
                 appBar: AppBar(
                   title: Text(context.tr("Quizmaster · {0}", [quizName])),
                   actions: [
@@ -536,6 +537,11 @@ class _HostDashboardView extends StatelessWidget {
                   ),
                 ),
               );
+              // A Meme-Party has its own quiet look (#116).
+              return switch (game.meme) {
+                final meme? => MemeLook(style: meme.style, child: page),
+                null => page,
+              };
             },
           );
         },
