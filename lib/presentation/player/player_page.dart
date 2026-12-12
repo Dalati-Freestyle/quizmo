@@ -462,8 +462,14 @@ class _GameBoard extends StatelessWidget {
     final game = state.game;
     // A Meme-Party has its own views, loaded when needed (#116).
     if (game?.meme != null) {
+      // Once loaded the view is built directly; until then one shared future
+      // (a new one per snapshot would rebuild the view and scroll it back to
+      // the top).
+      if (_memeViewsLoaded) return meme_player.MemePlayerView(state: state);
       return FutureBuilder<void>(
-        future: meme_player.loadLibrary(),
+        future: _memeViews ??= meme_player.loadLibrary().then(
+          (_) => _memeViewsLoaded = true,
+        ),
         builder: (context, snapshot) =>
             snapshot.connectionState == ConnectionState.done
             ? meme_player.MemePlayerView(state: state)
@@ -754,6 +760,10 @@ class LocalPlayerBoard extends StatelessWidget {
         ),
       );
 }
+
+/// Loads the Meme-Party views once (#116).
+Future<void>? _memeViews;
+bool _memeViewsLoaded = false;
 
 /// Whether something on stage gains from a wider column.
 bool _hasVisualMedia(GameState? game) {

@@ -146,8 +146,8 @@ class MemePictureBytes extends StatelessWidget {
       return builder(context, image);
     }
     final access = MemeLibraryAccess.instance;
-    return FutureBuilder<MemeLibrary>(
-      future: access.load(),
+    return FutureBuilder<void>(
+      future: access.ready,
       builder: (context, snapshot) => ValueListenableBuilder<MemeLibrary?>(
         valueListenable: access.library,
         builder: (context, library, _) =>

@@ -196,4 +196,56 @@ void main() {
     expect(find.byType(MemeHostSettings), findsOneWidget);
     expect(find.byKey(const ValueKey('meme-start-round')), findsOneWidget);
   });
+
+  testWidgets('new snapshots keep the scroll position of the player view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = PreviewSession(quiz, meme: memeStateFor(quiz, library));
+    addTearDown(session.close);
+    final anna = session.addParticipant(name: 'Anna');
+    final ben = session.addParticipant(name: 'Ben');
+    session.send(const StartGameEvent());
+    session.send(const StartMemeRoundEvent());
+    await tester.runAsync(session.flush);
+    final player = PlayerSessionCubit.local(
+      playerId: anna,
+      initialGame: session.guestGameFor(anna),
+      snapshots: session.guestSnapshotsFor(anna),
+      send: session.send,
+      now: () => session.clock.nowMicros,
+    );
+    addTearDown(player.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: Scaffold(
+          body: BlocProvider.value(
+            value: player,
+            child: const LocalPlayerBoard(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final list = find.descendant(
+      of: find.byType(MemePlayerView),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(list.first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    final offset = tester.state<ScrollableState>(list.first).position.pixels;
+    expect(offset, greaterThan(0));
+
+    // Other players' moves bring new snapshots.
+    for (var i = 0; i < 3; i++) {
+      session.send(RerollMemeEvent(ben));
+      await tester.runAsync(session.flush);
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tester.state<ScrollableState>(list.first).position.pixels, offset);
+    }
+  });
 }

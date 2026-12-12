@@ -32,6 +32,12 @@ class MemeLibraryAccess {
   final ValueNotifier<MemeLibrary?> library = ValueNotifier(null);
 
   Future<MemeLibrary>? _loading;
+  Future<void>? _ready;
+
+  /// Completes once the library is loaded; always the same future, so
+  /// builders that wait for it never start over (and never reset their
+  /// subtree, e.g. a scroll position).
+  Future<void> get ready => _ready ??= load();
 
   /// The library, loaded on first use.
   Future<MemeLibrary> load() async {
