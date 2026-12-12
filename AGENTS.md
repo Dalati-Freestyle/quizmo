@@ -237,6 +237,12 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   enter the question pool, question statistics or the self-paced mode. A meme quiz has no teams, jokers or slides.
 * Templates (`MemeImage`, `core/models/meme.dart`): the picture bytes are stored **unchanged** (no re-encoding), the
   id is their SHA-256 and the **text boxes belong to the picture** (one picture, one set of boxes everywhere).
+  PNG, JPEG, WebP and, since schema 28, GIF (`image/gif`, plays through `Image.memory`) and silent MP4 loops
+  (`MemeImage.isVideo`, played muted and looping by `MemeView` on every device, not governed by `MediaPlayback`).
+  A video may carry a still `poster` (PNG/JPEG/WebP; `name.poster.jpg` next to `name.mp4` in folders and ZIPs):
+  lists draw `MemeStill` (never a player), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
+  first frame, a video's poster); the duplicate merge keeps the video or animated GIF. GIF is not offered for
+  question media; an older-schema file with a GIF asset is rejected (`Quiz._fromJsonV27`).
   `MemeSet.versionId` changes with every picture added or removed (renaming and box edits keep it). Local quizzes
   follow their sets (`withCurrentSetVersions`); hosting needs every set in the quiz's version.
 * The `MemeLibrary` (own store: file `meme-library/`, IndexedDB `quizmo-meme-library`, shared through

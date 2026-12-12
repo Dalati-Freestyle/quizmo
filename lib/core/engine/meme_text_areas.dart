@@ -21,7 +21,7 @@ List<MemeTextBox> suggestMemeTextBoxes(
 }) {
   final img.Image? decoded;
   try {
-    decoded = img.decodeImage(bytes);
+    decoded = img.decodeImage(bytes, frame: 0); // GIF: the first frame
   } on Object {
     return const [];
   }

@@ -46,7 +46,10 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
   }
 
   void _suggest() {
-    final suggested = suggestMemeTextBoxes(widget.image.asset.bytes!);
+    final still = widget.image.stillBytes;
+    final suggested = still == null
+        ? const <MemeTextBox>[]
+        : suggestMemeTextBoxes(still);
     if (suggested.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.tr('Keine weißen Flächen gefunden.'))),

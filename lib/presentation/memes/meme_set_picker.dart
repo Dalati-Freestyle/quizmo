@@ -8,6 +8,7 @@ import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_library_access.dart';
+import 'meme_view.dart' show MemeStill;
 
 /// Check boxes for the sets of the library; sets of the quiz that are
 /// missing here (or in another version) are named.
@@ -184,17 +185,19 @@ class _SetPeek extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final image in images.take(3))
-          if (image.asset.bytes case final bytes?)
+          if (image.asset.data != null)
             Padding(
               padding: const EdgeInsets.only(left: QuizmoSpace.xs),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(QuizmoRadius.sm),
-                child: Image.memory(
-                  bytes,
+                child: SizedBox(
                   width: _size,
                   height: _size,
-                  fit: BoxFit.cover,
-                  cacheHeight: (_size * 2).round(),
+                  child: MemeStill(
+                    image: image,
+                    fit: BoxFit.cover,
+                    cacheHeight: (_size * 2).round(),
+                  ),
                 ),
               ),
             ),

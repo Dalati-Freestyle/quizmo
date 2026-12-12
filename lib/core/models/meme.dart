@@ -9,6 +9,7 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 
@@ -232,15 +233,36 @@ final class MemeTextBox extends Equatable {
   ];
 }
 
+/// Picture formats a meme template (or the poster of a video template) may
+/// have; GIFs play animated.
+const memePictureTypes = {'image/png', 'image/jpeg', 'image/webp', 'image/gif'};
+
+/// Still picture formats a video template's [MemeImage.poster] may have.
+const memePosterTypes = {'image/png', 'image/jpeg', 'image/webp'};
+
 /// A meme template: the unchanged picture bytes plus its text boxes.
+///
+/// Since quiz schema 28 the template may also be a silent MP4 loop
+/// ([isVideo]); its optional [poster] is a still frame for lists, the box
+/// detection and the duplicate check, because MP4 cannot be decoded in pure
+/// Dart.
 final class MemeImage extends Equatable {
   /// Creates a template.
-  const MemeImage({required this.asset, this.name = '', this.boxes = const []});
+  const MemeImage({
+    required this.asset,
+    this.name = '',
+    this.boxes = const [],
+    this.poster,
+  });
 
   /// Restores a template from [json].
   factory MemeImage.fromJson(JsonMap json) {
     final image = MemeImage(
       asset: MediaAsset.fromJson(json.readObject('asset')),
+      poster: switch (json.readObjectOrNull('poster')) {
+        final JsonMap value => MediaAsset.fromJson(value),
+        null => null,
+      },
       name: json.readStringOrNull('name') ?? '',
       boxes: json['boxes'] == null
           ? const []
@@ -262,8 +284,19 @@ final class MemeImage extends Equatable {
   /// [MemeTextBox.classic].
   final List<MemeTextBox> boxes;
 
+  /// Still frame of a video template (PNG, JPEG or WebP), if known.
+  final MediaAsset? poster;
+
   /// Id of the template (SHA-256 of the picture).
   String get id => asset.id;
+
+  /// Whether the template is an MP4 loop instead of a picture.
+  bool get isVideo => asset.mimeType == 'video/mp4';
+
+  /// Decodable still bytes: the picture itself (a GIF's first frame is
+  /// read by the decoders), or the poster of a video; `null` for a video
+  /// without poster or a template without bytes.
+  Uint8List? get stillBytes => isVideo ? poster?.bytes : asset.bytes;
 
   /// Whether somebody defined the text boxes of this picture.
   bool get isTagged => boxes.isNotEmpty;
@@ -274,19 +307,34 @@ final class MemeImage extends Equatable {
 
   /// Problems of the template; empty when it is valid.
   List<String> get validationErrors => [
-    if (!asset.mimeType.startsWith('image/') ||
-        asset.mimeType == 'image/svg+xml')
-      'Meme-Vorlagen müssen PNG-, JPEG- oder WebP-Bilder sein.',
+    if (!memePictureTypes.contains(asset.mimeType) && !isVideo) 'Meme-Vorlagen müssen PNG-, JPEG-, WebP-, GIF-Bilder oder MP4-Videos sein.',
+    if (poster case final poster?) ...[
+      if (!isVideo) 'Nur Video-Vorlagen haben ein Vorschaubild.',
+      if (!memePosterTypes.contains(poster.mimeType))
+        'Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.',
+    ],
     if (boxes.length > 8) 'Höchstens acht Textfelder pro Bild.',
     for (final box in boxes) ...box.validationErrors,
   ];
 
-  /// Returns a copy with other [boxes] or [name].
-  MemeImage copyWith({List<MemeTextBox>? boxes, String? name}) => MemeImage(
+  /// Returns a copy with other [boxes], [name] or [poster].
+  MemeImage copyWith({
+    List<MemeTextBox>? boxes,
+    String? name,
+    MediaAsset? poster,
+  }) => MemeImage(
     asset: asset,
     name: name ?? this.name,
     boxes: boxes ?? this.boxes,
+    poster: poster ?? this.poster,
   );
+
+  /// This template with the poster of [other] when it has none itself (the
+  /// same video arrived again, now with a still frame).
+  MemeImage withPosterOf(MemeImage other) =>
+      poster == null && other.poster != null && other.id == id
+      ? copyWith(poster: other.poster)
+      : this;
 
   /// The template without picture bytes (wire, references).
   MemeImage withoutData() => MemeImage(
@@ -302,12 +350,14 @@ final class MemeImage extends Equatable {
   /// Serializes the template; [includeData] embeds the bytes.
   JsonMap toJson({bool includeData = true}) => {
     'asset': asset.toJson(includeData: includeData),
+    if (poster case final poster?)
+      'poster': poster.toJson(includeData: includeData),
     if (name.isNotEmpty) 'name': name,
     if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
   };
 
   @override
-  List<Object?> get props => [asset.id, asset.data, name, boxes];
+  List<Object?> get props => [asset.id, asset.data, name, boxes, poster];
 }
 
 /// A set as a meme quiz refers to it.
@@ -516,7 +566,9 @@ final class MemeLibrary extends Equatable {
     var library = this;
     final ids = [...set.imageIds];
     for (final image in added) {
-      if (!library.images.containsKey(image.id)) {
+      if (library.images[image.id] case final known?) {
+        library = library.withImage(known.withPosterOf(image));
+      } else {
         library = library.withImage(image);
       }
       if (!ids.contains(image.id)) ids.add(image.id);

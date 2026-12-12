@@ -37,14 +37,15 @@ Future<String?> pickMemeBoxFile({required String dialogTitle}) async {
   return utf8.decode(await file.readAsBytes(), allowMalformed: true);
 }
 
-/// Opens a picker for pictures (PNG, JPEG, WebP), empty on cancel.
+/// Opens a picker for templates (PNG, JPEG, WebP, GIF, MP4 with an optional
+/// `name.poster.jpg`), empty on cancel.
 Future<List<PickedMemeFile>> pickMemePictures({
   required String dialogTitle,
 }) async {
   final files = await FilePicker.pickFiles(
     dialogTitle: dialogTitle,
     type: FileType.custom,
-    allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
+    allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4'],
   );
   return [
     for (final file in files)

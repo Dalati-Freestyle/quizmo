@@ -16,6 +16,7 @@ import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
+import 'meme_view.dart' show MemeStill;
 
 /// Saves quizzes that follow their sets or come with an archive.
 typedef SaveQuizzes = Future<void> Function(List<Quiz> quizzes);
@@ -318,17 +319,17 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bytes = image.asset.bytes;
-    if (bytes == null) return SizedBox(width: height, height: height);
+    if (image.asset.data == null) {
+      return SizedBox(width: height, height: height);
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(QuizmoRadius.sm),
       child: SizedBox(
         height: height,
         width: height * (image.asset.aspectRatio ?? 1),
-        child: Image.memory(
-          bytes,
+        child: MemeStill(
+          image: image,
           fit: BoxFit.cover,
-          semanticLabel: image.name,
           cacheHeight: (height * 2).round(),
         ),
       ),
@@ -583,7 +584,7 @@ Future<void> importMemeArchive(
       archive.skipped.isEmpty
           ? context.tr('Meme-Sets importiert.')
           : context.tr(
-              'Meme-Sets importiert. Nicht unterstützt (nur PNG, JPEG, WebP): {0}',
+              'Meme-Sets importiert. Nicht unterstützt (nur PNG, JPEG, WebP, GIF, MP4): {0}',
               [archive.skipped.take(5).join(', ')],
             ),
     );
@@ -601,12 +602,14 @@ List<(MemeImage, MemeImage)> _similarNewPictures(
   if (existing == null) return const [];
   final local = library.imagesOf(existing);
   final infos = <String, MemePictureInfo>{
-    for (final image in local) image.id: ?memePictureInfo(image.asset.bytes!),
+    for (final image in local)
+      if (image.stillBytes case final bytes?) image.id: ?memePictureInfo(bytes),
   };
   final result = <(MemeImage, MemeImage)>[];
   for (final image in plan.incoming.images) {
     if (!plan.newImageIds.contains(image.id)) continue;
-    final info = memePictureInfo(image.asset.bytes!);
+    final still = image.stillBytes;
+    final info = still == null ? null : memePictureInfo(still);
     if (info == null) continue;
     MemeImage? best;
     var bestDistance = 65;
@@ -931,7 +934,7 @@ class _BoxPreview extends StatelessWidget {
           return Stack(
             fit: StackFit.expand,
             children: [
-              Image.memory(image.asset.bytes!, fit: BoxFit.fill),
+              MemeStill(image: image),
               for (final box in image.effectiveBoxes)
                 Positioned.fromRect(
                   rect: Rect.fromLTRB(
@@ -1095,7 +1098,7 @@ class _MemeSetPageState extends State<MemeSetPage> {
     if (mounted && archive.skipped.isNotEmpty) {
       _snack(
         context,
-        context.tr('Nicht unterstützt (nur PNG, JPEG, WebP): {0}', [
+        context.tr('Nicht unterstützt (nur PNG, JPEG, WebP, GIF, MP4): {0}', [
           archive.skipped.join(', '),
         ]),
       );
@@ -1604,9 +1607,9 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
     final found = <String, MemePictureInfo>{};
     for (final image in list) {
       await Future<void>.delayed(Duration.zero);
-      if (memePictureInfo(image.asset.bytes!) case final info?) {
-        found[image.id] = info;
-      }
+      final bytes = image.stillBytes; // a video without poster: no info
+      if (bytes == null) continue;
+      if (memePictureInfo(bytes) case final info?) found[image.id] = info;
     }
     if (mounted) {
       setState(() {

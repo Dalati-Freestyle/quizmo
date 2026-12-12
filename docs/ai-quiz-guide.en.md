@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **27**
+Quizmo schema version of this guide: **28**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 27,              // always exactly 27
+  "schemaVersion": 28,              // always exactly 28
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -143,7 +143,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 | Biggest Snowflake | `{"type": "snowflake", "scoring": "winnerOnly"}` | There is **no correct solution**: points go to whoever gives the answer the fewest players chose. `scoring`: `winnerOnly` (only the rarest answer scores) or `graded` (the share drops with every step of more common answers, the most common one earns nothing). Details below. |
 | Knock-out | `{"type": "knockout", "lives": 3}` | Since schema 21. Every team starts with `lives` lives (1–99). Wrong or no answer = one life lost (in buzzer questions only wrong attempts); the last team in the game wins. If all remaining teams lose their last life at once, nobody goes out. Every question type works; the points of the questions only order teams that go out together. Solutions are always shown after each question. |
-| Meme-Party | – | Since schema 27. **Do not create with an AI:** a Meme-Party consists of picture templates (meme sets) that are imported into Quizmo and exchanged as a ZIP; it has no questions. Whoever wants a Meme-Party creates it in Quizmo. |
+| Meme-Party | – | Since schema 27. **Do not create with an AI:** a Meme-Party consists of picture templates (meme sets) that are imported into Quizmo and exchanged as a ZIP; it has no questions. Whoever wants a Meme-Party creates it in Quizmo. Since schema 28 meme templates may also be (animated) GIFs and silent MP4 loops. |
 
 **Jokers** (`jokers`, optional): a quiz only has jokers if they are listed
 here. Each kind at most once; `usesPerTeam` says how often every team may play
@@ -370,7 +370,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 27` is at the very top.
+- [ ] `"schemaVersion": 28` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -399,7 +399,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -614,7 +614,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -685,7 +685,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -732,7 +732,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -776,7 +776,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

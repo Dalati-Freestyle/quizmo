@@ -160,8 +160,12 @@ MemeLibrary applyMemeImport(
       final known = result.images[image.id];
       if (known == null) {
         result = result.withImage(image);
-      } else if (boxChoices[image.id] == MemeBoxChoice.imported) {
-        result = result.withImage(known.copyWith(boxes: image.boxes));
+      } else {
+        var kept = known.withPosterOf(image);
+        if (boxChoices[image.id] == MemeBoxChoice.imported) {
+          kept = kept.copyWith(boxes: image.boxes);
+        }
+        if (kept != known) result = result.withImage(kept);
       }
     }
     final incoming = plan.incoming.set;

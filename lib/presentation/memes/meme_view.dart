@@ -4,12 +4,15 @@
 /// player's phone, the TV and the host.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:video_player/video_player.dart';
 
 import '../../core/models/models.dart';
+import '../common/media_playback_source.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_library_access.dart';
@@ -253,7 +256,6 @@ class MemeView extends StatelessWidget {
           ),
         );
       }
-      final bytes = image.asset.bytes!;
       final ratio = image.asset.aspectRatio ?? 4 / 3;
       final all = [
         for (final (index, box) in boxes.indexed)
@@ -283,7 +285,10 @@ class MemeView extends StatelessWidget {
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Picture(bytes: bytes),
+                  if (image.isVideo)
+                    _VideoPicture(image: image)
+                  else
+                    _Picture(bytes: image.asset.bytes!),
                   for (final (box, text, typed) in all)
                     _BoxText(
                       box: box,
@@ -363,6 +368,185 @@ class _PictureState extends State<_Picture> {
     gaplessPlayback: true,
     excludeFromSemantics: true,
   );
+}
+
+/// A video template: the MP4 plays silently in a loop on every device (it
+/// is part of the picture, not media the host starts). Until it runs, and
+/// when the device cannot play it, the poster stands in.
+class _VideoPicture extends StatefulWidget {
+  const _VideoPicture({required this.image});
+  final MemeImage image;
+  @override
+  State<_VideoPicture> createState() => _VideoPictureState();
+}
+
+class _VideoPictureState extends State<_VideoPicture> {
+  VideoPlayerController? controller;
+  MediaPlaybackSource? source;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(_VideoPicture oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image.id != widget.image.id) {
+      _release();
+      failed = false;
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _load() async {
+    final id = widget.image.id;
+    try {
+      final prepared = await MediaPlaybackSource.prepare(
+        Uri.dataFromBytes(widget.image.asset.bytes!, mimeType: 'video/mp4'),
+      );
+      if (!mounted || widget.image.id != id) {
+        await prepared.dispose();
+        return;
+      }
+      source = prepared;
+      final video = createMediaVideoController(prepared.uri);
+      controller = video;
+      await video.initialize().timeout(const Duration(seconds: 30));
+      await video.setVolume(0);
+      await video.setLooping(true);
+      await video.play();
+      if (mounted) setState(() {});
+    } on Object {
+      if (mounted && widget.image.id == id) setState(() => failed = true);
+    }
+  }
+
+  void _release() {
+    final video = controller;
+    final prepared = source;
+    controller = null;
+    source = null;
+    if (video != null) {
+      unawaited(video.dispose().whenComplete(() async => prepared?.dispose()));
+    } else {
+      unawaited(prepared?.dispose());
+    }
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final video = controller;
+    final running = video != null && video.value.isInitialized && !failed;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MemeStill(image: widget.image, showVideoBadge: false),
+        if (running)
+          FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox(
+              width: video.value.size.width,
+              height: video.value.size.height,
+              child: VideoPlayer(video),
+            ),
+          ),
+        if (failed && widget.image.poster == null)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(QuizmoSpace.md),
+              child: Text(
+                context.tr(
+                  'Video kann auf diesem Gerät nicht abgespielt werden.',
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A still of [image] for lists and grids: the picture (a GIF plays), or the
+/// poster of a video template with a small video mark; a video without
+/// poster shows a placeholder. Never starts a video, so long lists stay
+/// light.
+class MemeStill extends StatelessWidget {
+  /// Draws the still.
+  const MemeStill({
+    required this.image,
+    this.fit = BoxFit.fill,
+    this.cacheHeight,
+    this.showVideoBadge = true,
+    super.key,
+  });
+
+  final MemeImage image;
+  final BoxFit fit;
+
+  /// Decoding height in pixels (thumbnails), or `null` for full size.
+  final int? cacheHeight;
+
+  /// Marks video templates (lists); off under a running video.
+  final bool showVideoBadge;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bytes = image.stillBytes;
+    final picture = bytes == null
+        ? ColoredBox(
+            key: const ValueKey('meme-video-placeholder'),
+            color: scheme.surfaceContainerHighest,
+            child: Center(
+              child: Icon(Icons.movie_outlined, color: scheme.onSurfaceVariant),
+            ),
+          )
+        : Image.memory(
+            bytes,
+            fit: fit,
+            gaplessPlayback: true,
+            cacheHeight: cacheHeight,
+            semanticLabel: image.name.isEmpty ? null : image.name,
+          );
+    if (!image.isVideo || !showVideoBadge) return picture;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        picture,
+        Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surface.withValues(alpha: 0.8),
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  size: 14,
+                  color: scheme.onSurface,
+                  semanticLabel: context.tr('Video'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _BoxText extends StatelessWidget {

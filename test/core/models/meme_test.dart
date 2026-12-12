@@ -178,11 +178,11 @@ void main() {
       ),
     );
 
-    test('round-trips through schema 27', () {
+    test('round-trips through the current schema', () {
       final quiz = memeQuiz();
       expect(quiz.validationErrors(), isEmpty);
       final exported = exportQuizJson(quiz);
-      expect(jsonDecode(exported)['schemaVersion'], 27);
+      expect(jsonDecode(exported)['schemaVersion'], Quiz.currentSchemaVersion);
       expect(parseQuizImport(exported), quiz);
     });
 

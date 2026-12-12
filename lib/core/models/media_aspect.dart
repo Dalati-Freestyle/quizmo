@@ -43,6 +43,7 @@ double? mediaAspectRatio(Uint8List bytes, String mimeType) {
       'image/png' => _png(bytes),
       'image/jpeg' => _jpeg(bytes),
       'image/webp' => _webp(bytes),
+      'image/gif' => _gif(bytes),
       'image/svg+xml' => _svg(bytes),
       'video/mp4' => _mp4(bytes),
       _ => null,
@@ -108,6 +109,16 @@ bool? _rotated(Uint8List bytes, int start, int length) {
     }
   }
   return false;
+}
+
+/// Logical screen size of a GIF (bytes 6–9, little endian).
+(double, double)? _gif(Uint8List bytes) {
+  if (bytes.length < 10) return null;
+  final data = ByteData.sublistView(bytes);
+  return (
+    data.getUint16(6, Endian.little).toDouble(),
+    data.getUint16(8, Endian.little).toDouble(),
+  );
 }
 
 (double, double)? _webp(Uint8List bytes) {

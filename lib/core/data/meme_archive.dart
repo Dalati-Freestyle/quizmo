@@ -103,6 +103,12 @@ Uint8List encodeMemeArchive(
       final stem = _unique(_safeName(image.name, 'meme'), files);
       final file = '$stem.${_extension(image.asset.mimeType)}';
       add('$folder/$file', image.asset.bytes!);
+      if (image.poster case final poster? when poster.data != null) {
+        add(
+          '$folder/$stem$_posterSuffix.${_extension(poster.mimeType)}',
+          poster.bytes!,
+        );
+      }
       add(
         '$folder/$stem.json',
         utf8.encode(
@@ -155,7 +161,7 @@ MemeArchive decodeMemeArchive(
     final plain = memeSetsFromFiles(files, fallbackName: fallbackName);
     if (plain.sets.isEmpty) {
       throw const MemeArchiveException(
-        'Im Archiv wurden keine Meme-Bilder (PNG, JPEG, WebP) gefunden.',
+        'Im Archiv wurden keine Meme-Vorlagen (PNG, JPEG, WebP, GIF, MP4) gefunden.',
       );
     }
     return plain;
@@ -231,6 +237,7 @@ IncomingMemeSet _readSet(String folder, Map<String, Uint8List> files) {
     images.add(
       MemeImage(
         asset: asset,
+        poster: asset.mimeType == _video ? _poster(files, folder, file) : null,
         name: sidecar?.readStringOrNull('name') ?? _stem(file),
         boxes: sidecar?['boxes'] == null
             ? const []
@@ -282,6 +289,19 @@ MemeArchive memeSetsFromFiles(
   }
   for (final path in paths) {
     if (path.toLowerCase().endsWith('.json')) continue;
+    if (_isPoster(path)) {
+      // Belongs to the video next to it; alone it is an ordinary picture.
+      final directory = path.contains('/')
+          ? path.substring(0, path.lastIndexOf('/') + 1)
+          : '';
+      final video =
+          '${_stem(path).substring(0, _stem(path).length - _posterSuffix.length)}.mp4';
+      if (paths.any(
+        (other) => other.toLowerCase() == '$directory$video'.toLowerCase(),
+      )) {
+        continue;
+      }
+    }
     final slash = path.indexOf('/');
     final folder = slash < 0 ? fallbackName : path.substring(0, slash);
     final asset = _asset(files[path]!, path);
@@ -315,7 +335,16 @@ MemeArchive memeSetsFromFiles(
     }
     final images = byFolder.putIfAbsent(folder, () => []);
     if (images.any((image) => image.id == asset.id)) continue;
-    images.add(MemeImage(asset: asset, name: _stem(file), boxes: boxes));
+    images.add(
+      MemeImage(
+        asset: asset,
+        name: _stem(file),
+        boxes: boxes,
+        poster: asset.mimeType == _video
+            ? _poster(files, directory, file)
+            : null,
+      ),
+    );
   }
   return MemeArchive(
     sets: [
@@ -341,12 +370,39 @@ JsonMap? _sidecar(Map<String, Uint8List> files, String folder, String file) {
   return jsonDecode(utf8.decode(bytes)) as JsonMap;
 }
 
+const _video = 'video/mp4';
+
+/// A video template `name.mp4` takes its still frame from `name.poster.jpg`
+/// (or `.jpeg`, `.png`, `.webp`) next to it.
+const _posterSuffix = '.poster';
+
+bool _isPoster(String path) {
+  final dot = path.lastIndexOf('.');
+  final extension = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
+  return const {'png', 'jpg', 'jpeg', 'webp'}.contains(extension) &&
+      _stem(path).toLowerCase().endsWith(_posterSuffix);
+}
+
+/// The poster of the video [file] in [folder], `null` when there is none
+/// (or it is no still picture).
+MediaAsset? _poster(Map<String, Uint8List> files, String folder, String file) {
+  for (final extension in const ['jpg', 'jpeg', 'png', 'webp']) {
+    final bytes = files['$folder${_stem(file)}$_posterSuffix.$extension'];
+    if (bytes == null) continue;
+    final asset = _asset(bytes, '.$extension');
+    if (asset != null && memePosterTypes.contains(asset.mimeType)) return asset;
+  }
+  return null;
+}
+
 /// The picture as an asset (unchanged bytes), `null` when it is no
 /// supported meme picture.
 MediaAsset? _asset(Uint8List bytes, String path) {
   final dot = path.lastIndexOf('.');
   final extension = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
-  if (!const {'png', 'jpg', 'jpeg', 'webp'}.contains(extension)) return null;
+  if (!const {'png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4'}.contains(extension)) {
+    return null;
+  }
   try {
     final asset = MediaAsset.upload(bytes, extension);
     assert(asset.id == sha256.convert(bytes).toString());
@@ -378,6 +434,8 @@ String _extension(String mimeType) => switch (mimeType) {
   'image/png' => 'png',
   'image/jpeg' => 'jpg',
   'image/webp' => 'webp',
+  'image/gif' => 'gif',
+  'video/mp4' => 'mp4',
   _ => 'bin',
 };
 

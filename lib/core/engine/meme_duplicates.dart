@@ -17,6 +17,7 @@ final class MemePictureInfo {
     required this.hash,
     required this.width,
     required this.height,
+    this.animated = false,
   });
 
   /// Difference hash (dHash, 9 × 8 grey values compared row by row).
@@ -24,6 +25,9 @@ final class MemePictureInfo {
 
   final int width;
   final int height;
+
+  /// Whether the picture is an animated GIF (more than one frame).
+  final bool animated;
 
   /// Number of pixels.
   int get pixels => width * height;
@@ -33,11 +37,17 @@ final class MemePictureInfo {
 MemePictureInfo? memePictureInfo(Uint8List bytes) {
   final img.Image? decoded;
   try {
-    decoded = img.decodeImage(bytes);
+    decoded = img.decodeImage(bytes, frame: 0); // GIF: the first frame
   } on Object {
     return null;
   }
   if (decoded == null) return null;
+  var animated = false;
+  try {
+    animated = (img.GifDecoder().startDecode(bytes)?.numFrames ?? 1) > 1;
+  } on Object {
+    animated = false;
+  }
   final small = img.grayscale(
     img.copyResize(
       decoded,
@@ -60,6 +70,7 @@ MemePictureInfo? memePictureInfo(Uint8List bytes) {
     hash: hash,
     width: decoded.width,
     height: decoded.height,
+    animated: animated,
   );
 }
 
@@ -115,8 +126,10 @@ List<List<String>> similarMemeGroups(
   ];
 }
 
-/// The picture of [group] recommended to keep: the most pixels, then the
-/// larger file, then a lossless format (PNG before WebP before JPEG).
+/// The picture of [group] recommended to keep: a video template or an
+/// animated GIF first (a still of it loses the motion; a video's info comes
+/// from its poster), then the most pixels, then the larger
+/// file, then a lossless format (PNG before WebP before GIF and JPEG).
 String recommendedMemeToKeep(
   List<MemeImage> group,
   Map<String, MemePictureInfo> infos,
@@ -128,6 +141,10 @@ String recommendedMemeToKeep(
   };
   final sorted = [...group]
     ..sort((a, b) {
+      int moving(MemeImage image) =>
+          image.isVideo || (infos[image.id]?.animated ?? false) ? 1 : 0;
+      final animated = moving(b).compareTo(moving(a));
+      if (animated != 0) return animated;
       final pixels = (infos[b.id]?.pixels ?? 0).compareTo(
         infos[a.id]?.pixels ?? 0,
       );

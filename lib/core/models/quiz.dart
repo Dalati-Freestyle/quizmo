@@ -51,7 +51,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 27;
+  static const int currentSchemaVersion = 28;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -95,6 +95,7 @@ final class Quiz extends Equatable {
       25 => Quiz._fromJsonV25(json),
       26 => Quiz._fromJsonV26(json),
       27 => Quiz._fromJsonV27(json),
+      28 => Quiz._fromJsonV28(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -378,10 +379,26 @@ final class Quiz extends Equatable {
   }
 
   factory Quiz._fromJsonV27(JsonMap json) {
+    if (_containsGif(json)) {
+      throw const JsonContractException('GIF media need schemaVersion 28.');
+    }
+    return Quiz._fromJsonV28(json);
+  }
+
+  /// Schema 28: GIF pictures (`image/gif`), used by meme templates.
+  factory Quiz._fromJsonV28(JsonMap json) {
     final quiz = Quiz.draftFromJson(json);
     quiz.validate();
     return quiz;
   }
+
+  /// Whether a media asset anywhere in [value] is a GIF (allowed since 28).
+  static bool _containsGif(Object? value) => switch (value) {
+    final Map<String, Object?> map =>
+      map['mimeType'] == 'image/gif' || map.values.any(_containsGif),
+    final List<Object?> list => list.any(_containsGif),
+    _ => false,
+  };
 
   /// A quiz of the current schema without validation: an editor draft that
   /// may still be incomplete (shared editing, #93). Files go through
