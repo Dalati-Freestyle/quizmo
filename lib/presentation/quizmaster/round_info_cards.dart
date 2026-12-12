@@ -26,9 +26,10 @@ import '../common/quizmo_theme.dart';
 
 /// The kinds of round information, each with its own look.
 ///
-/// The cards differ by icon, title and a thin accent, never by a loud fill:
-/// during a show the host must tell note, solution and answers apart at a
-/// glance without four colours competing with the question.
+/// The cards differ by icon and title in their own colour, never by a loud
+/// fill or a bar at the edge: during a show the host must tell note, solution
+/// and answers apart at a glance without four colours competing with the
+/// question.
 enum RoundInfoKind {
   note(Icons.sticky_note_2_outlined),
   solution(Icons.verified_outlined),
@@ -51,7 +52,7 @@ enum RoundInfoKind {
   }
 }
 
-/// A quiet card with an accent bar, an icon and a title.
+/// A quiet card with an icon and a title in the colour of its kind.
 class RoundInfoCard extends StatelessWidget {
   const RoundInfoCard({
     required this.kind,
@@ -97,19 +98,10 @@ class RoundInfoCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          PositionedDirectional(
-            start: 0,
-            top: 0,
-            bottom: 0,
-            width: 3,
-            child: ColoredBox(color: accent),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              QuizmoSpace.lg,
-              QuizmoSpace.sm,
-              QuizmoSpace.md,
-              QuizmoSpace.sm,
+            padding: const EdgeInsets.symmetric(
+              horizontal: QuizmoSpace.md,
+              vertical: QuizmoSpace.sm,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

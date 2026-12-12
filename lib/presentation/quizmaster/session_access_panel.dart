@@ -153,22 +153,39 @@ class _SessionAccessPanelState extends State<SessionAccessPanel> {
             onChanged: (value) =>
                 widget.access.configure(allowSpectators: value),
           ),
-          _note(
-            context,
-            context.tr(
-              'Spectators need the join code, but no approval. The lobby lock only affects players. Disabling spectators or changing the code disconnects existing TVs.',
-            ),
-          ),
-          _note(
-            context,
-            context.tr(
-              'Remove invalidates the resume token; a new admission is possible. Ban excludes the known identity for this session. Without accounts, another browser or device cannot be reliably recognized.',
-            ),
-          ),
-          _note(
-            context,
-            context.tr(
-              'Keep invitation links, join codes and resume tokens confidential.',
+          // The fine print stays one tap away instead of filling the panel.
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const ValueKey('session-access-notes'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              leading: const Icon(Icons.info_outline),
+              title: Text(
+                context.tr('How access works'),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              children: [
+                _note(
+                  context,
+                  context.tr(
+                    'Spectators need the join code, but no approval. The lobby lock only affects players. Disabling spectators or changing the code disconnects existing TVs.',
+                  ),
+                ),
+                _note(
+                  context,
+                  context.tr(
+                    'Remove invalidates the resume token; a new admission is possible. Ban excludes the known identity for this session. Without accounts, another browser or device cannot be reliably recognized.',
+                  ),
+                ),
+                _note(
+                  context,
+                  context.tr(
+                    'Keep invitation links, join codes and resume tokens confidential.',
+                  ),
+                ),
+              ],
             ),
           ),
           if (state.bannedPlayerIds.isNotEmpty)

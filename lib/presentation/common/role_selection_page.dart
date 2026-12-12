@@ -42,7 +42,7 @@ class RoleSelectionPage extends StatelessWidget {
               )
             : embeddedServerSupported
             ? context.tr(
-                "Starts the embedded HTTP and web socket server on this device. Players join over your local network.",
+                "Run the quiz from this device. Players join over your Wi-Fi in any browser.",
               )
             : context.tr("Hosting is unavailable on this platform."),
         actionLabel: context.tr("Open quizmaster dashboard"),
@@ -54,7 +54,7 @@ class RoleSelectionPage extends StatelessWidget {
         icon: Icons.sports_esports,
         title: context.tr("Join as player"),
         description: context.tr(
-          "Connect to a host on your network, pick a team and get a buzzer that is corrected for your network latency.",
+          "Find a host on your network, pick a team and play. Your buzzer stays fair on slow Wi-Fi.",
         ),
         actionLabel: context.tr("Open player view"),
         enabled: true,
@@ -135,7 +135,7 @@ class RoleSelectionPage extends StatelessWidget {
                   "Create quizzes here or join with the invitation link from your host.",
                 )
               : context.tr(
-                  "Tip: start the host here, then open the Flutter web build in two browser tabs to simulate players.",
+                  "Tip: to try it alone, host here and join from two browser tabs.",
                 ),
           textAlign: isWide ? TextAlign.start : TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
