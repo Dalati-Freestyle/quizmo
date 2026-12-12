@@ -8,6 +8,7 @@ import '../../core/data/session_report.dart';
 import '../../core/data/question_stats_builder.dart';
 import '../../core/models/game_state.dart';
 import '../common/adaptive_layout.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../common/elimination_label.dart';
 import '../common/score_progress_chart.dart';
@@ -68,17 +69,35 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
         ? context.tr('Not applicable / unavailable')
         : value.toStringAsFixed(2);
     final unit = context.tr(report.format == 'poker' ? 'Chips' : 'Points');
+    final muted = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final children = <Widget>[
-      Text(context.tr('Report metrics explained')),
-      const SizedBox(height: 8),
-      Text(context.tr('Report storage explained')),
+      Text(context.tr('Report metrics explained'), style: muted),
+      const SizedBox(height: QuizmoSpace.sm),
+      Text(context.tr('Report storage explained'), style: muted),
       if (!report.historyComplete)
-        Text(
-          context.tr(
-            'Older save: detailed history is incomplete. Final standings are authoritative.',
+        Padding(
+          padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.warning_amber,
+                size: 18,
+                color: QuizmoColors.of(context).warning,
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
+              Expanded(
+                child: Text(
+                  context.tr(
+                    'Older save: detailed history is incomplete. Final standings are authoritative.',
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      const SizedBox(height: 12),
+      const SizedBox(height: QuizmoSpace.md),
       FilledButton.icon(
         onPressed: _exporting ? null : () => _export(report),
         icon: const Icon(Icons.download),
@@ -87,7 +106,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
       // The hardest and the easiest question of the evening (#104).
       if (extremeQuestions(questionStatsOfGame(widget.game))
           case final extremes?) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: QuizmoSpace.lg),
         for (final (label, id) in [
           ('Schwerste Frage des Abends: {0} ({1} % richtig)', extremes.hardest),
           (
@@ -107,7 +126,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
             ]),
           ),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: QuizmoSpace.xl),
       Text(
         context.tr('Final standings'),
         style: Theme.of(context).textTheme.titleLarge,
@@ -117,6 +136,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
           contentPadding: EdgeInsets.zero,
           title: Text(
             '${context.tr(entry.isTeam ? 'Team' : 'Player')}: ${entry.name}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
             [

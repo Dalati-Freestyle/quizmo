@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/data/session_checkpoint.dart';
 import '../../../core/data/session_recovery.dart';
+import '../../common/circus.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../host_dashboard_page.dart' deferred as host;
 import 'recovery_store.dart';
@@ -129,6 +131,11 @@ class _RecoveryGateState extends State<RecoveryGate> {
             child: Text(context.tr('Cancel')),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(context.tr('Discard')),
           ),
@@ -174,68 +181,159 @@ class _RecoveryGateState extends State<RecoveryGate> {
     }
     if (_contents == null && _error == null) return widget.child;
     final checkpoint = _checkpoint;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget note(String text) => Padding(
+      padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('Saved game recovery'))),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 650),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (checkpoint != null) ...[
-                  Text(
-                    checkpoint.quiz.name,
-                    style: Theme.of(context).textTheme.headlineSmall,
+      appBar: AppBar(
+        title: Text(context.tr('Saved game recovery')),
+        backgroundColor: Colors.transparent,
+      ),
+      extendBodyBehindAppBar: true,
+      body: QuizmoBackdrop(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(QuizmoSpace.lg),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Entry screen: the awning of the big top, once.
+                      const AwningBand(height: 14),
+                      Padding(
+                        padding: const EdgeInsets.all(QuizmoSpace.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (checkpoint != null) ...[
+                              Text(
+                                checkpoint.quiz.name,
+                                style: theme.textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: QuizmoSpace.xs),
+                              Text(
+                                DateTime.fromMicrosecondsSinceEpoch(
+                                  checkpoint.savedAtMicros,
+                                ).toLocal().toString(),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: QuizmoSpace.sm),
+                              note(
+                                context.tr(
+                                  'Recovery starts paused. Choose saved time, a fresh timer or a soft timer on the host dashboard. Accepted answers and points are retained.',
+                                ),
+                              ),
+                              note(
+                                context.tr(
+                                  'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
+                                ),
+                              ),
+                              note(
+                                context.tr(
+                                  'Resume uses this device and browser profile. The private report contains answers, solutions and media, but no resume credentials and cannot restore player access. Do not share it publicly.',
+                                ),
+                              ),
+                              const SizedBox(height: QuizmoSpace.lg),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(52),
+                                ),
+                                onPressed: _busy ? null : _resume,
+                                icon: const Icon(Icons.play_arrow),
+                                label: Text(context.tr('Continue saved game')),
+                              ),
+                            ],
+                            if (_error != null) ...[
+                              const SizedBox(height: QuizmoSpace.md),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: scheme.errorContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    QuizmoRadius.md,
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(QuizmoSpace.md),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.error_outline,
+                                        color: scheme.onErrorContainer,
+                                      ),
+                                      const SizedBox(width: QuizmoSpace.sm),
+                                      Expanded(
+                                        child: Text(
+                                          context.tr(_error!),
+                                          style: TextStyle(
+                                            color: scheme.onErrorContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: QuizmoSpace.sm),
+                            // Retry and the destructive way out: quiet, apart from
+                            // the main action.
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: QuizmoSpace.sm,
+                              children: [
+                                if (checkpoint != null)
+                                  TextButton.icon(
+                                    onPressed: _busy ? null : _export,
+                                    icon: const Icon(Icons.download_outlined),
+                                    label: Text(
+                                      context.tr(
+                                        'Export private session report',
+                                      ),
+                                    ),
+                                  ),
+                                TextButton.icon(
+                                  onPressed: _busy ? null : _load,
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(context.tr('Retry')),
+                                ),
+                                if (_contents != null)
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: scheme.error,
+                                    ),
+                                    onPressed: _busy ? null : _discard,
+                                    icon: const Icon(Icons.delete_outline),
+                                    label: Text(context.tr('Discard')),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    DateTime.fromMicrosecondsSinceEpoch(
-                      checkpoint.savedAtMicros,
-                    ).toLocal().toString(),
-                  ),
-                  Text(
-                    context.tr(
-                      'Recovery starts paused. Choose saved time, a fresh timer or a soft timer on the host dashboard. Accepted answers and points are retained.',
-                    ),
-                  ),
-                  Text(
-                    context.tr(
-                      'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
-                    ),
-                  ),
-                  Text(
-                    context.tr(
-                      'Resume uses this device and browser profile. The private report contains answers, solutions and media, but no resume credentials and cannot restore player access. Do not share it publicly.',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _busy ? null : _resume,
-                    child: Text(context.tr('Continue saved game')),
-                  ),
-                  OutlinedButton(
-                    onPressed: _busy ? null : _export,
-                    child: Text(context.tr('Export private session report')),
-                  ),
-                ],
-                if (_error != null)
-                  Text(
-                    context.tr(_error!),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                OutlinedButton(
-                  onPressed: _busy ? null : _load,
-                  child: Text(context.tr('Retry')),
                 ),
-                if (_contents != null)
-                  TextButton(
-                    onPressed: _busy ? null : _discard,
-                    child: Text(context.tr('Discard')),
-                  ),
-              ],
+              ),
             ),
           ),
         ),

@@ -22,6 +22,7 @@ import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
 import '../common/session_notifications.dart';
+import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
 import '../spectator/tv_page.dart';
 import 'dashboard_panels.dart';
@@ -249,11 +250,21 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
           child: _startupError == null
               ? const CircularProgressIndicator()
               : Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(QuizmoSpace.xl),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(context.tr(_startupError!)),
+                      Icon(
+                        Icons.error_outline,
+                        size: 32,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(height: QuizmoSpace.md),
+                      Text(
+                        context.tr(_startupError!),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: QuizmoSpace.lg),
                       OutlinedButton(
                         onPressed: () async {
                           await _errors?.cancel();
@@ -497,84 +508,162 @@ class _RecoveryPanel extends StatelessWidget {
   final int savedRemainingMicros;
 
   @override
-  Widget build(BuildContext context) => PanelCard(
-    title: context.tr('Saved game recovery'),
-    icon: Icons.save_outlined,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          recovery.lastError == null
-              ? context.tr('Automatic recovery save: {0}', [
-                  recovery.lastSavedAtMicros == null
-                      ? '-'
-                      : DateTime.fromMicrosecondsSinceEpoch(
-                          recovery.lastSavedAtMicros!,
-                        ).toLocal().toString(),
-                ])
-              : context.tr(recovery.lastError!.message),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = QuizmoColors.of(context);
+    final failed = recovery.lastError != null;
+    Widget note(String text) => Padding(
+      padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
         ),
-        if (recovery.lastError != null)
-          OutlinedButton(
-            onPressed: () async {
-              try {
-                await recovery.checkpoint();
-              } on RecoveryException {
-                // The persistent status above shows this failure.
-              }
-            },
-            child: Text(context.tr('Retry')),
+      ),
+    );
+    return PanelCard(
+      title: context.tr('Saved game recovery'),
+      icon: Icons.save_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Saved or failing: icon, colour and text.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                failed ? Icons.error_outline : Icons.cloud_done_outlined,
+                size: 20,
+                color: failed ? scheme.error : colors.success,
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
+              Expanded(
+                child: Text(
+                  !failed
+                      ? context.tr('Automatic recovery save: {0}', [
+                          recovery.lastSavedAtMicros == null
+                              ? '-'
+                              : DateTime.fromMicrosecondsSinceEpoch(
+                                  recovery.lastSavedAtMicros!,
+                                ).toLocal().toString(),
+                        ])
+                      : context.tr(recovery.lastError!.message),
+                  style: TextStyle(
+                    color: failed ? scheme.error : null,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
           ),
-        if (previousJoinUri != null)
-          Text(
-            context.tr('Previous invitation (may be invalid): {0}', [
-              previousJoinUri,
-            ]),
-          ),
-        if (game.recoveryPaused) ...[
-          if ((game.round.question?.hasTimeLimit ?? false) &&
-              game.round.status.acceptsInput &&
-              !(game.poker?.betting ?? false))
-            Text(
-              context.tr('Saved timer: {0} s remaining', [
-                savedRemainingMicros <= 0
-                    ? 0
-                    : (savedRemainingMicros / 1000000).ceil(),
+          if (failed) ...[
+            const SizedBox(height: QuizmoSpace.sm),
+            OutlinedButton.icon(
+              onPressed: () async {
+                try {
+                  await recovery.checkpoint();
+                } on RecoveryException {
+                  // The persistent status above shows this failure.
+                }
+              },
+              icon: const Icon(Icons.refresh),
+              label: Text(context.tr('Retry')),
+            ),
+          ],
+          if (previousJoinUri != null)
+            note(
+              context.tr('Previous invitation (may be invalid): {0}', [
+                previousJoinUri,
               ]),
             ),
-          Text(
-            context.tr(
-              'Timer choices affect the current round only. Closed rounds stay closed.',
-            ),
-          ),
-          Text(
-            context.tr(
-              'Game paused for recovery. Reconnect participants before continuing. Media stays paused.',
-            ),
-          ),
-          Text(
-            context.tr(
-              'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
-            ),
-          ),
-          RebindRecoveryPanel(engine: engine, game: game),
-          for (final policy in RecoveryTimerPolicy.values)
-            OutlinedButton(
-              onPressed: recovery.lastError != null
-                  ? null
-                  : () => engine.add(ResumeRecoveredGameEvent(policy)),
-              child: Text(
-                context.tr(switch (policy) {
-                  RecoveryTimerPolicy.savedTime => 'Continue with saved time',
-                  RecoveryTimerPolicy.restart => 'Restart the full timer',
-                  RecoveryTimerPolicy.soft => 'Continue with a soft timer',
-                }),
+          if (game.recoveryPaused) ...[
+            const SizedBox(height: QuizmoSpace.md),
+            // The game stands still until the host decides: say so first.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.warningContainer,
+                borderRadius: BorderRadius.circular(QuizmoRadius.md),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(QuizmoSpace.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.pause_circle_outline,
+                      color: colors.onWarningContainer,
+                    ),
+                    const SizedBox(width: QuizmoSpace.sm),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                          'Game paused for recovery. Reconnect participants before continuing. Media stays paused.',
+                        ),
+                        style: TextStyle(
+                          color: colors.onWarningContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+            const SizedBox(height: QuizmoSpace.xs),
+            if ((game.round.question?.hasTimeLimit ?? false) &&
+                game.round.status.acceptsInput &&
+                !(game.poker?.betting ?? false))
+              Padding(
+                padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                child: Text(
+                  context.tr('Saved timer: {0} s remaining', [
+                    savedRemainingMicros <= 0
+                        ? 0
+                        : (savedRemainingMicros / 1000000).ceil(),
+                  ]),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            note(
+              context.tr(
+                'Timer choices affect the current round only. Closed rounds stay closed.',
+              ),
+            ),
+            note(
+              context.tr(
+                'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.sm),
+            RebindRecoveryPanel(engine: engine, game: game),
+            for (final policy in RecoveryTimerPolicy.values)
+              Padding(
+                padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                  ),
+                  onPressed: failed
+                      ? null
+                      : () => engine.add(ResumeRecoveredGameEvent(policy)),
+                  child: Text(
+                    context.tr(switch (policy) {
+                      RecoveryTimerPolicy.savedTime =>
+                        'Continue with saved time',
+                      RecoveryTimerPolicy.restart => 'Restart the full timer',
+                      RecoveryTimerPolicy.soft => 'Continue with a soft timer',
+                    }),
+                  ),
+                ),
+              ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// Unmissable warning that guests and TVs get an outdated web player.
@@ -596,14 +685,14 @@ class OutdatedWebClientBanner extends StatelessWidget {
     return Material(
       key: const ValueKey('outdated-web-client'),
       color: scheme.errorContainer,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(QuizmoRadius.md),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 12),
+            const SizedBox(width: QuizmoSpace.md),
             Expanded(
               child: Text(
                 context.tr(

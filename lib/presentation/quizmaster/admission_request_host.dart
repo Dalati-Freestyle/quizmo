@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/engine/session_access.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'session_access_panel.dart';
 
@@ -89,8 +90,8 @@ class _AdmissionRequestHostState extends State<AdmissionRequestHost> {
         widget.child,
         if (count > 0 && !_open)
           PositionedDirectional(
-            end: 16,
-            bottom: 16,
+            end: QuizmoSpace.lg,
+            bottom: QuizmoSpace.lg,
             child: SafeArea(
               child: FloatingActionButton.extended(
                 key: const ValueKey('admission-badge'),
@@ -153,33 +154,82 @@ class _AdmissionRequestDialogState extends State<AdmissionRequestDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (state.locked)
-                  Text(
-                    context.tr(
-                      'Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.',
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          size: 20,
+                          color: QuizmoColors.of(context).warning,
+                        ),
+                        const SizedBox(width: QuizmoSpace.sm),
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                              'Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                // Name large, then two wide buttons: decided in one glance
+                // and one tap, also on a phone.
                 for (final id in waiting)
-                  ListTile(
+                  Padding(
                     key: ValueKey('admission-$id'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(state.requests[id]!.name),
-                    subtitle: Text(
-                      admissionTeamLabel(context, state.requests[id]!),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: QuizmoSpace.sm,
                     ),
-                    trailing: Wrap(
-                      spacing: 4,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        OutlinedButton(
-                          key: ValueKey('admission-reject-$id'),
-                          onPressed: () => access.decide(id, approve: false),
-                          child: Text(context.tr('Ablehnen')),
+                        Text(
+                          state.requests[id]!.name,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        FilledButton(
-                          key: ValueKey('admission-approve-$id'),
-                          onPressed: state.locked
-                              ? null
-                              : () => access.decide(id, approve: true),
-                          child: Text(context.tr('Zulassen')),
+                        Text(
+                          admissionTeamLabel(context, state.requests[id]!),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                key: ValueKey('admission-reject-$id'),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                onPressed: () =>
+                                    access.decide(id, approve: false),
+                                icon: const Icon(Icons.close),
+                                label: Text(context.tr('Ablehnen')),
+                              ),
+                            ),
+                            const SizedBox(width: QuizmoSpace.sm),
+                            Expanded(
+                              child: FilledButton.icon(
+                                key: ValueKey('admission-approve-$id'),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                onPressed: state.locked
+                                    ? null
+                                    : () => access.decide(id, approve: true),
+                                icon: const Icon(Icons.check),
+                                label: Text(context.tr('Zulassen')),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -194,8 +244,9 @@ class _AdmissionRequestDialogState extends State<AdmissionRequestDialog> {
             child: Text(context.tr('Später')),
           ),
           if (waiting.length > 1)
-            FilledButton.icon(
+            FilledButton.tonalIcon(
               key: const ValueKey('admission-approve-all'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: state.locked
                   ? null
                   : () {
