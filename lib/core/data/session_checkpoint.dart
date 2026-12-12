@@ -425,7 +425,13 @@ final class SessionCheckpoint {
                 (e.isTeamBooking
                     ? e.playerId.isEmpty && game.teams.containsKey(e.teamId)
                     : game.players.containsKey(e.playerId)) &&
-                (e.questionId.isEmpty || questions.containsKey(e.questionId)),
+                (e.questionId.isEmpty ||
+                    questions.containsKey(e.questionId) ||
+                    // A Meme-Party books per round, not per question (#116).
+                    switch ((game.meme, memeRoundOfScoreId(e.questionId))) {
+                      (final meme?, final round?) => round <= meme.round,
+                      _ => false,
+                    }),
           ) &&
           game.scores.byTeam.keys.every(game.teams.containsKey),
       'score history.',

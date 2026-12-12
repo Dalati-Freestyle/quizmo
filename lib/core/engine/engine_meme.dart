@@ -359,7 +359,7 @@ extension _MemeRules on QuizEngineBloc {
       );
       scores = scores.apply(
         playerId: author,
-        questionId: 'meme-round-${meme.round}',
+        questionId: memeRoundScoreId(meme.round),
         delta: ScoreDelta(points, reason: 'Meme-Runde ${meme.round}'),
         atHostMicros: now,
       );

@@ -9,6 +9,17 @@ import 'json.dart';
 import 'meme.dart';
 import 'quiz_format.dart';
 
+/// The id the points of Meme-Party round [round] are booked under (there is
+/// no question to name).
+String memeRoundScoreId(int round) => 'meme-round-$round';
+
+/// The round of a [memeRoundScoreId], `null` for any other id.
+int? memeRoundOfScoreId(String id) =>
+    switch (RegExp(r'^meme-round-([1-9][0-9]*)$').firstMatch(id)) {
+      final match? => int.parse(match.group(1)!),
+      null => null,
+    };
+
 /// Phases of a Meme-Party round.
 enum MemePhase {
   /// Before the first round.
