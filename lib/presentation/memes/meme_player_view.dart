@@ -67,7 +67,10 @@ class _MemePlayerViewState extends State<MemePlayerView> {
     style: meme.style,
     design: widget.state.game!.design,
     // Pictures of server sets are loaded by id when the state shows them.
-    child: MemeServerPictures.forParty(meme, child: MemeBackdrop(child: _view())),
+    child: MemeServerPictures.forParty(
+      meme,
+      child: MemeBackdrop(child: _view()),
+    ),
   );
 
   Widget _view() => ValueListenableBuilder<MemeLibrary?>(
@@ -420,90 +423,106 @@ class _WritingState extends State<_Writing> {
       children: [
         _Deadline(meme: meme),
         _Stage(
-          // A new template (the first one, a reroll) arrives in the style
-          // of the party.
-          child: MemeEntrance(
-            trigger: template.id,
-            child: MemeFrame(
-              seed: meme.round,
-              child: MemeView(
-                key: const ValueKey('meme-editor-preview'),
-                imageId: template.id,
-                // What the game knows about the picture (type, poster), for
-                // a template that is loaded from the server.
-                template: template,
-                boxes: boxes,
-                texts: entry.texts,
-                extras: [
-                  for (final (box, controller) in extras)
-                    // An empty own text is not handed in.
-                    if (!handedIn || controller.text.trim().isNotEmpty)
-                      MemeExtraText(box: box, text: controller.text),
-                ],
-                // A meme that is handed in shows what the others will see.
-                showHints: !handedIn,
-                overlay: handedIn
-                    ? null
-                    : (context, size) => Stack(
-                        children: [
-                          for (final (index, (box, _)) in extras.indexed)
-                            Positioned.fromRect(
-                              rect: Rect.fromLTRB(
-                                box.left * size.width,
-                                box.top * size.height,
-                                box.right * size.width,
-                                box.bottom * size.height,
-                              ),
-                              child: Listener(
-                                behavior: HitTestBehavior.opaque,
-                                onPointerDown: (event) => setState(() {
-                                  selectedExtra = index;
-                                  _dragStart = event.position;
-                                  _dragOriginal = box;
-                                }),
-                                onPointerMove: (event) {
-                                  final start = _dragStart;
-                                  final original = _dragOriginal;
-                                  if (start == null || original == null) return;
-                                  _setExtra(
-                                    index,
-                                    original.movedBy(
-                                      (event.position.dx - start.dx) /
-                                          size.width,
-                                      (event.position.dy - start.dy) /
-                                          size.height,
-                                    ),
-                                  );
-                                },
-                                onPointerUp: (_) =>
-                                    _dragStart = _dragOriginal = null,
-                                // The accent on a dark hairline: an edge that shows
-                                // on any picture; the selected box has the thick
-                                // one.
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: colors.onMarquee),
+          // The reroll sits on the picture (#145): right where the format of
+          // the template shows, and far from "Meme abgeben".
+          child: Stack(
+            children: [
+              // A new template (the first one, a reroll) arrives in the style
+              // of the party.
+              MemeEntrance(
+                trigger: template.id,
+                child: MemeFrame(
+                  seed: meme.round,
+                  child: MemeView(
+                    key: const ValueKey('meme-editor-preview'),
+                    imageId: template.id,
+                    // What the game knows about the picture (type, poster), for
+                    // a template that is loaded from the server.
+                    template: template,
+                    boxes: boxes,
+                    texts: entry.texts,
+                    extras: [
+                      for (final (box, controller) in extras)
+                        // An empty own text is not handed in.
+                        if (!handedIn || controller.text.trim().isNotEmpty)
+                          MemeExtraText(box: box, text: controller.text),
+                    ],
+                    // A meme that is handed in shows what the others will see.
+                    showHints: !handedIn,
+                    overlay: handedIn
+                        ? null
+                        : (context, size) => Stack(
+                            children: [
+                              for (final (index, (box, _)) in extras.indexed)
+                                Positioned.fromRect(
+                                  rect: Rect.fromLTRB(
+                                    box.left * size.width,
+                                    box.top * size.height,
+                                    box.right * size.width,
+                                    box.bottom * size.height,
                                   ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(1),
+                                  child: Listener(
+                                    behavior: HitTestBehavior.opaque,
+                                    onPointerDown: (event) => setState(() {
+                                      selectedExtra = index;
+                                      _dragStart = event.position;
+                                      _dragOriginal = box;
+                                    }),
+                                    onPointerMove: (event) {
+                                      final start = _dragStart;
+                                      final original = _dragOriginal;
+                                      if (start == null || original == null) {
+                                        return;
+                                      }
+                                      _setExtra(
+                                        index,
+                                        original.movedBy(
+                                          (event.position.dx - start.dx) /
+                                              size.width,
+                                          (event.position.dy - start.dy) /
+                                              size.height,
+                                        ),
+                                      );
+                                    },
+                                    onPointerUp: (_) =>
+                                        _dragStart = _dragOriginal = null,
+                                    // The accent on a dark hairline: an edge that shows
+                                    // on any picture; the selected box has the thick
+                                    // one.
                                     child: DecoratedBox(
                                       decoration: BoxDecoration(
                                         border: Border.all(
-                                          color: colors.marquee,
-                                          width: index == selectedExtra
-                                              ? 3
-                                              : 1.5,
+                                          color: colors.onMarquee,
+                                        ),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(1),
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: colors.marquee,
+                                              width: index == selectedExtra
+                                                  ? 3
+                                                  : 1.5,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                        ],
-                      ),
+                            ],
+                          ),
+                  ),
+                ),
               ),
-            ),
+              if (!handedIn && meme.rerolls > 0)
+                Positioned(
+                  top: QuizmoSpace.sm,
+                  right: QuizmoSpace.sm,
+                  child: _RerollButton(rerollsLeft: rerollsLeft),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: QuizmoSpace.md),
@@ -564,16 +583,6 @@ class _WritingState extends State<_Writing> {
                   icon: const Icon(Icons.add_comment_outlined),
                   label: Text(context.tr('Eigenen Text hinzufügen')),
                 ),
-              OutlinedButton.icon(
-                key: const ValueKey('meme-reroll'),
-                onPressed: rerollsLeft > 0
-                    ? () => context.read<PlayerSessionCubit>().meme(
-                        const MemeRerollAction(),
-                      )
-                    : null,
-                icon: const Icon(Icons.casino_outlined),
-                label: Text(context.tr('Neu ziehen ({0})', [rerollsLeft])),
-              ),
             ],
           ),
           if (entry.extras.isNotEmpty)
@@ -608,6 +617,38 @@ class _WritingState extends State<_Writing> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// "Neu ziehen" on the corner of the template (#145): a solid chip that
+/// reads on any picture and states how many rerolls are left.
+class _RerollButton extends StatelessWidget {
+  const _RerollButton({required this.rerollsLeft});
+
+  final int rerollsLeft;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton.tonalIcon(
+      key: const ValueKey('meme-reroll'),
+      style: FilledButton.styleFrom(
+        backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.92),
+        foregroundColor: scheme.onSurface,
+        visualDensity: VisualDensity.compact,
+        elevation: 2,
+        // The theme stretches buttons to the full width; on the picture it
+        // is only as wide as its label.
+        minimumSize: const Size(0, 40),
+      ),
+      onPressed: rerollsLeft > 0
+          ? () => context.read<PlayerSessionCubit>().meme(
+              const MemeRerollAction(),
+            )
+          : null,
+      icon: const Icon(Icons.casino_outlined),
+      label: Text(context.tr('Neu ziehen ({0})', [rerollsLeft])),
     );
   }
 }

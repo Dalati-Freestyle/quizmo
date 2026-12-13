@@ -121,6 +121,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MemePlayerView), findsOneWidget);
     expect(find.byKey(const ValueKey('meme-submit')), findsOneWidget);
+    // The reroll sits on the picture, far from "Meme abgeben" (#145).
+    final preview = tester.getRect(
+      find.byKey(const ValueKey('meme-editor-preview')),
+    );
+    final reroll = tester.getRect(find.byKey(const ValueKey('meme-reroll')));
+    expect(preview.overlaps(reroll), isTrue);
+    expect(reroll.center.dy, lessThan(preview.center.dy));
+    expect(
+      reroll.bottom,
+      lessThan(tester.getRect(find.byKey(const ValueKey('meme-submit'))).top),
+    );
 
     await tester.enterText(find.byKey(const ValueKey('meme-text-0')), 'Oben');
     await tester.tap(find.byKey(const ValueKey('meme-submit')));
