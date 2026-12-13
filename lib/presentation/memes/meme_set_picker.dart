@@ -247,7 +247,7 @@ class _SetPeek extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final image in images.take(3))
-          if (image.asset.data != null)
+          if (image.asset.hasData)
             Padding(
               padding: const EdgeInsets.only(left: QuizmoSpace.xs),
               child: ClipRRect(

@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../models/models.dart';
+import 'background.dart';
+import 'import_progress.dart';
 import 'quiz_repository.dart';
 
 /// Describes a quiz file that cannot be imported safely.
@@ -94,10 +96,13 @@ Future<Quiz> importQuiz({
   required String Function() createId,
   DateTime Function()? now,
 }) async {
-  final parsed = parseQuizImport(contents);
-  final existingIds = (await repository.loadAll())
-      .map((quiz) => quiz.id)
-      .toSet();
+  Progress.report(const ProgressStep('Quiz wird geprüft'));
+  // Decoding and checking every medium is slow: away from the UI.
+  final parsed = await runInBackground(() => parseQuizImport(contents));
+  Progress.report(const ProgressStep('Bibliothek wird gelesen'));
+  final existingIds = repository is PersistentQuizRepository
+      ? await repository.quizIds()
+      : (await repository.loadAll()).map((quiz) => quiz.id).toSet();
   var imported = parsed;
   if (existingIds.contains(parsed.id)) {
     var id = createId();

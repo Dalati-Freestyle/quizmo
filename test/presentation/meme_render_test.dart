@@ -168,6 +168,50 @@ void main() {
     ]);
   });
 
+  testWidgets('an animated GIF template exports an animated GIF (#147)', (
+    tester,
+  ) async {
+    final first = img.Image(width: 120, height: 60)
+      ..clear(img.ColorRgb8(30, 90, 30))
+      ..frameDuration = 100;
+    first.addFrame(
+      img.Image(width: 120, height: 60)
+        ..clear(img.ColorRgb8(90, 30, 30))
+        ..frameDuration = 100,
+    );
+    final gif = MemeImage(
+      asset: MediaAsset.upload(img.encodeGif(first), 'gif'),
+      name: 'gif',
+    );
+    final file = (await tester.runAsync(
+      () => renderMemeFile(
+        template: gif,
+        boxes: MemeTextBox.classic,
+        texts: const ['OBEN', 'UNTEN'],
+      ),
+    ))!;
+    expect(file.extension, 'gif');
+    expect(file.mimeType, 'image/gif');
+    final decoded = img.decodeGif(file.bytes)!;
+    expect(decoded.numFrames, 2);
+    // The texts are on every frame: more than the two flat colours.
+    for (final frame in decoded.frames) {
+      final colours = <int>{
+        for (final pixel in frame)
+          (pixel.r.toInt() << 16) | (pixel.g.toInt() << 8) | pixel.b.toInt(),
+      };
+      expect(colours.length, greaterThan(2));
+    }
+    // A still template stays a PNG; so does a video in an app.
+    final still = (await tester.runAsync(
+      () => renderMemeFile(
+        template: _template(80, 40),
+        boxes: MemeTextBox.classic,
+      ),
+    ))!;
+    expect(still.extension, 'png');
+  });
+
   testWidgets('a meme of a server set is drawn with the picture loaded by id', (
     tester,
   ) async {

@@ -100,7 +100,7 @@ Future<MediaAsset?> loadSessionMedia(
   BuildContext context,
   MediaAsset asset,
 ) async {
-  if (asset.data != null) return asset;
+  if (asset.hasData) return asset;
   final cache = context
       .getInheritedWidgetOfExactType<_SessionMediaScope>()
       ?.cache;
@@ -161,7 +161,7 @@ class QuestionMediaView extends StatelessWidget {
   static const sideBySideWidth = 700.0;
 
   Uri source(MediaAsset asset, [BuildContext? context]) {
-    if (asset.data != null) {
+    if (asset.hasData) {
       return Uri.parse('data:${asset.mimeType};base64,${asset.data}');
     }
     final base =
@@ -417,7 +417,7 @@ class _LoadedMediaState extends State<_LoadedMedia> {
 
   void _load() {
     final asset = widget.attachment.asset;
-    download = asset == null || asset.data != null ? null : cache!.load(asset);
+    download = asset == null || asset.hasData ? null : cache!.load(asset);
   }
 
   @override

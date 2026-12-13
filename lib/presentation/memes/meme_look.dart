@@ -1,5 +1,5 @@
 /// The look of the Meme-Party (#116): not the circus, but one of several
-/// styles the host picks (`MemeStyle`): a sticker wall, a group chat, an
+/// styles the host picks (`LookStyle`): a sticker wall, a group chat, an
 /// arcade, an old desktop or a quiet gallery.
 ///
 /// A style is a theme plus a [MemeSkin] (`meme_skin.dart`, `skins/`). The
@@ -26,6 +26,7 @@ import '../l10n/app_localizations.dart';
 import 'meme_skin.dart';
 import 'skins/arcade_skin.dart';
 import 'skins/chat_skin.dart';
+import 'skins/circus_skin.dart';
 import 'skins/comic_skin.dart';
 import 'skins/desktop_skin.dart';
 import 'skins/gallery_skin.dart';
@@ -37,16 +38,17 @@ import 'skins/vhs_skin.dart';
 export 'meme_skin.dart' show MemeFxKind, MemeSkin;
 
 /// The skin that draws [style].
-MemeSkin memeSkinFor(MemeStyle style) => switch (style) {
-  MemeStyle.stickers => const StickerSkin(),
-  MemeStyle.chat => const ChatSkin(),
-  MemeStyle.arcade => const ArcadeSkin(),
-  MemeStyle.desktop => const DesktopSkin(),
-  MemeStyle.gallery => const GallerySkin(),
-  MemeStyle.newspaper => const NewspaperSkin(),
-  MemeStyle.comic => const ComicSkin(),
-  MemeStyle.polaroid => const PolaroidSkin(),
-  MemeStyle.vhs => const VhsSkin(),
+MemeSkin memeSkinFor(LookStyle style) => switch (style) {
+  LookStyle.circus => const CircusSkin(),
+  LookStyle.stickers => const StickerSkin(),
+  LookStyle.chat => const ChatSkin(),
+  LookStyle.arcade => const ArcadeSkin(),
+  LookStyle.desktop => const DesktopSkin(),
+  LookStyle.gallery => const GallerySkin(),
+  LookStyle.newspaper => const NewspaperSkin(),
+  LookStyle.comic => const ComicSkin(),
+  LookStyle.polaroid => const PolaroidSkin(),
+  LookStyle.vhs => const VhsSkin(),
 };
 
 /// The skin of the look [context] stands in; the gallery outside of one.
@@ -57,7 +59,7 @@ MemeSkin memeSkinOf(BuildContext context) =>
 /// the font of [design] where the quiz sets them.
 ThemeData memeLookTheme(
   Brightness brightness, {
-  MemeStyle style = MemeStyle.gallery,
+  LookStyle style = LookStyle.gallery,
   QuizDesign design = QuizDesign.none,
 }) {
   final skin = memeSkinFor(style);
@@ -127,14 +129,14 @@ class MemeLook extends StatelessWidget {
   /// Applies the look to [child].
   const MemeLook({
     required this.child,
-    this.style = MemeStyle.gallery,
+    this.style = LookStyle.gallery,
     this.design = QuizDesign.none,
     super.key,
   });
 
   /// The style of the party; the quiet gallery where no party runs (the
   /// meme library).
-  final MemeStyle style;
+  final LookStyle style;
 
   /// The design of the quiz on stage; its accent, background and font win
   /// over the style's own.
@@ -626,16 +628,16 @@ class MemeCountUp extends StatelessWidget {
 /// A style in the host's picker: a small meme in the frame and on the
 /// ground of [style], with its name. Shows what the party will look like
 /// before anybody sees it.
-class MemeStylePreview extends StatelessWidget {
+class LookStylePreview extends StatelessWidget {
   /// Creates the card of [style].
-  const MemeStylePreview({
+  const LookStylePreview({
     required this.style,
     required this.selected,
     required this.onTap,
     super.key,
   });
 
-  final MemeStyle style;
+  final LookStyle style;
   final bool selected;
   final VoidCallback onTap;
 
@@ -775,5 +777,51 @@ class _MiniMeme extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// The styles to choose from (#149): a card per style, [selected] marked;
+/// with [hostLabel] a first chip "follow the host" stands for `null`.
+class LookStylePicker extends StatelessWidget {
+  /// Creates the picker.
+  const LookStylePicker({
+    required this.selected,
+    required this.onChanged,
+    this.hostLabel,
+    this.keyPrefix = 'look-style',
+    super.key,
+  });
+
+  final LookStyle? selected;
+  final ValueChanged<LookStyle?> onChanged;
+
+  /// Name of the "follow the host" choice; none when `null`.
+  final String? hostLabel;
+
+  /// Keys of the cards: `<prefix>-<style>` and `<prefix>-host`.
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: QuizmoSpace.sm,
+    runSpacing: QuizmoSpace.sm,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      if (hostLabel case final label?)
+        ChoiceChip(
+          key: ValueKey('$keyPrefix-host'),
+          avatar: const Icon(Icons.cast_connected, size: 18),
+          label: Text(label),
+          selected: selected == null,
+          onSelected: (_) => onChanged(null),
+        ),
+      for (final style in LookStyle.values)
+        LookStylePreview(
+          key: ValueKey('$keyPrefix-${style.name}'),
+          style: style,
+          selected: selected == style,
+          onTap: () => onChanged(style),
+        ),
+    ],
   );
 }

@@ -8,6 +8,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import 'json.dart';
+import 'look_style.dart';
 import 'meme.dart';
 import 'quiz_format.dart';
 
@@ -43,45 +44,6 @@ enum MemePhase {
     (phase) => phase.name == name,
     orElse: () => throw JsonContractException('Unbekannte Meme-Phase "$name".'),
   );
-}
-
-/// How a Meme-Party looks and moves on every device (host setting, not
-/// part of the quiz). Unknown names fall back to the default, so a saved
-/// game of another version still opens.
-enum MemeStyle {
-  /// Prints taped to a wall, votes as stickers, a stamp for the winner.
-  stickers,
-
-  /// A messenger: memes as chat bubbles, reactions floating up.
-  chat,
-
-  /// Neon and scanlines: an energy bar as clock, memes slam in.
-  arcade,
-
-  /// An old desktop: memes in windows, a loading bar as clock.
-  desktop,
-
-  /// Quiet greys and one accent, hardly any motion.
-  gallery,
-
-  /// A front page: ink on paper, memes spin in like a headline.
-  newspaper,
-
-  /// Comic panels: thick outlines, halftone dots, bursts.
-  comic,
-
-  /// Instant photos on a dark table that develop when they arrive.
-  polaroid,
-
-  /// A worn video tape: tracking lines, colour fringes, glitches.
-  vhs;
-
-  /// The style of a new party.
-  static const MemeStyle standard = MemeStyle.stickers;
-
-  /// The style called [name], [standard] when there is none.
-  static MemeStyle byName(Object? name) =>
-      values.firstWhere((style) => style.name == name, orElse: () => standard);
 }
 
 /// A rating of a meme.
@@ -129,13 +91,18 @@ final class MemeBoxSuggestion extends Equatable {
 
   /// The boxes of [template] and the [extras] of a handed in meme, at most
   /// the eight boxes a template may have; `null` without extras.
+  ///
+  /// Boxes of the template the player removed ([removed], #140) are left
+  /// out, so a suggestion may also take boxes away.
   static List<MemeTextBox>? boxesOf(
     MemeImage template,
-    List<MemeExtraText> extras,
-  ) => extras.isEmpty
+    List<MemeExtraText> extras, {
+    Set<int> removed = const {},
+  }) => extras.isEmpty && removed.isEmpty
       ? null
       : [
-          ...template.effectiveBoxes,
+          for (final (index, box) in template.effectiveBoxes.indexed)
+            if (!removed.contains(index)) box,
           for (final extra in extras) extra.box,
         ].take(memeMaxBoxes).toList();
 
@@ -258,6 +225,7 @@ final class MemeEntry extends Equatable {
     required this.imageId,
     this.texts = const [],
     this.extras = const [],
+    this.removedBoxes = const {},
     this.authorId,
   });
 
@@ -268,6 +236,12 @@ final class MemeEntry extends Equatable {
     extras: json['extras'] == null
         ? const []
         : json.readList('extras', MemeExtraText.fromJson),
+    removedBoxes: json['removedBoxes'] == null
+        ? const {}
+        : {
+            for (final index in json['removedBoxes'] as List<Object?>)
+              index as int,
+          },
     authorId: json.readStringOrNull('authorId'),
   );
 
@@ -280,6 +254,10 @@ final class MemeEntry extends Equatable {
   /// Free texts of the player.
   final List<MemeExtraText> extras;
 
+  /// Boxes of the template (by index) the player removed from this meme
+  /// (#140); they show nothing, not even their default text.
+  final Set<int> removedBoxes;
+
   /// The author; withheld from guests until the round result.
   final String? authorId;
 
@@ -287,6 +265,8 @@ final class MemeEntry extends Equatable {
   /// [maxExtras] extra texts; empty when it is valid.
   List<String> problems(int boxCount, int maxExtras) => [
     if (texts.length > boxCount) 'Zu viele Texte für diese Vorlage.',
+    if (removedBoxes.any((index) => index < 0 || index >= boxCount))
+      'Dieses Textfeld gibt es nicht.',
     if (extras.length > maxExtras) 'Zu viele Zusatztexte.',
     for (final text in [...texts, for (final extra in extras) extra.text])
       if (text.length > memeTextMaxLength) 'Ein Text ist zu lang.',
@@ -297,6 +277,7 @@ final class MemeEntry extends Equatable {
     imageId: imageId,
     texts: texts,
     extras: extras,
+    removedBoxes: removedBoxes,
     authorId: authorId,
   );
 
@@ -305,12 +286,35 @@ final class MemeEntry extends Equatable {
     'imageId': imageId,
     'texts': texts,
     if (extras.isNotEmpty) 'extras': [for (final e in extras) e.toJson()],
+    if (removedBoxes.isNotEmpty)
+      'removedBoxes': (removedBoxes.toList()..sort()),
     if (authorId != null) 'authorId': authorId,
   };
 
   @override
-  List<Object?> get props => [imageId, texts, extras, authorId];
+  List<Object?> get props => [imageId, texts, extras, removedBoxes, authorId];
 }
+
+/// The texts a finished meme shows, in drawing order (#140): the boxes of
+/// the template that were not [removed] with their text (or default text),
+/// then the [extras]. A box without any text is left out, so an empty box
+/// never shows as a blank (white) patch.
+List<(MemeTextBox, String)> memeShownTexts(
+  List<MemeTextBox> boxes,
+  List<String> texts,
+  List<MemeExtraText> extras, {
+  Set<int> removed = const {},
+}) => [
+  for (final (index, box) in boxes.indexed)
+    if (!removed.contains(index))
+      if (index < texts.length && texts[index].trim().isNotEmpty
+              ? texts[index]
+              : box.defaultText
+          case final text when text.trim().isNotEmpty)
+        (box, text),
+  for (final extra in extras)
+    if (extra.text.trim().isNotEmpty) (extra.box, extra.text),
+];
 
 /// The ratings of one meme and what its author got.
 final class MemeResult extends Equatable {
@@ -396,6 +400,10 @@ final class MemeResult extends Equatable {
   ];
 }
 
+/// How long a meme stays on stage after everybody rated it or its time ran
+/// out (#136, #137): the last ratings show, late ones still count.
+const Duration memeVotePause = Duration(seconds: 4);
+
 /// The state of a Meme-Party.
 ///
 /// Public to guests through [forGuests] / [personalizedFor]: a player sees
@@ -413,7 +421,7 @@ final class MemeState extends Equatable {
     this.extraTexts = 3,
     this.scoring = const MemeScoring(),
     this.noTimeLimits = false,
-    this.style = MemeStyle.standard,
+    this.style = LookStyle.standard,
     this.shuffleStyle = false,
     this.phase = MemePhase.lobby,
     this.round = 0,
@@ -434,6 +442,10 @@ final class MemeState extends Equatable {
     this.templateVerdicts = const {},
     this.boxSuggestions = const [],
     this.serverSetIds = const {},
+    this.votingLateness = const {},
+    this.manualVoting = false,
+    this.votesCompleteAtMicros,
+    this.phaseStartedAtMicros,
   });
 
   /// Restores the state from [json].
@@ -450,7 +462,7 @@ final class MemeState extends Equatable {
     extraTexts: json.readInt('extraTexts'),
     scoring: MemeScoring.fromJson(json.readObject('scoring')),
     noTimeLimits: json.readBool('noTimeLimits'),
-    style: MemeStyle.byName(json['style']),
+    style: LookStyle.byName(json['style']),
     shuffleStyle: json.readBool('shuffleStyle', orElse: false),
     phase: MemePhase._byName(json.readString('phase')),
     round: json.readInt('round'),
@@ -498,6 +510,16 @@ final class MemeState extends Equatable {
       (value) => [for (final id in value as List<Object?>) id as String],
     ),
     ownMemeOnStage: json.readBool('ownMemeOnStage'),
+    manualVoting: json.readBool('manualVoting', orElse: false),
+    votesCompleteAtMicros: json.readIntOrNull('votesCompleteAtMicros'),
+    phaseStartedAtMicros: json.readIntOrNull('phaseStartedAtMicros'),
+    votingLateness: json['votingLateness'] == null
+        ? const {}
+        : _readMap(
+            json,
+            'votingLateness',
+            (value) => (value as num).toDouble(),
+          ),
     templateVerdicts: _readMap(
       json,
       'templateVerdicts',
@@ -554,7 +576,7 @@ final class MemeState extends Equatable {
   final bool noTimeLimits;
 
   /// Host setting: the look of the party on every device.
-  final MemeStyle style;
+  final LookStyle style;
 
   /// Whether every round starts in another style, picked at random.
   final bool shuffleStyle;
@@ -575,6 +597,28 @@ final class MemeState extends Equatable {
 
   /// Authors in the order their memes are shown.
   final List<String> votingOrder;
+
+  /// Host setting "Bewerten ohne Zeitlimit" (#135): the vote has no clock
+  /// and does not move on by itself when everybody rated; the host (or the
+  /// autopilot) moves on.
+  final bool manualVoting;
+
+  /// When the meme on stage was rated by everybody, or its time ran out
+  /// (#136, #137): the vote then stays open for [memeVotePause] so the last
+  /// ratings show, and late ratings still count. `null` while the vote
+  /// waits for ratings.
+  final int? votesCompleteAtMicros;
+
+  /// Whether the meme on stage waits only for its short pause.
+  bool get votesComplete => votesCompleteAtMicros != null;
+
+  /// When the phase (or the meme on stage) started, for the autopilot.
+  final int? phaseStartedAtMicros;
+
+  /// Host-only: how late every author stood in the votes of this game so
+  /// far (sum of `memeVotingLateness`), so the next order balances it out
+  /// (#139). Never sent to guests.
+  final Map<String, double> votingLateness;
 
   /// The meme on stage in the vote ([votingOrder] index).
   final int votingIndex;
@@ -631,12 +675,15 @@ final class MemeState extends Equatable {
       if (suggestion.imageId == imageId) suggestion,
   ];
 
-  /// Time limit of the current phase in seconds; 0 = none.
-  int get phaseSeconds => noTimeLimits
+  /// Time limit of the current phase in seconds; 0 = none. While a rated
+  /// meme waits for its pause, the length of the pause.
+  int get phaseSeconds => phase == MemePhase.voting && votesComplete
+      ? (manualVoting ? 0 : memeVotePause.inSeconds)
+      : noTimeLimits
       ? 0
       : switch (phase) {
           MemePhase.writing => writeSeconds,
-          MemePhase.voting => voteSeconds,
+          MemePhase.voting => manualVoting ? 0 : voteSeconds,
           _ => 0,
         };
 
@@ -664,7 +711,7 @@ final class MemeState extends Equatable {
     Map<String, MemeImage>? templates,
     MemeScoring? scoring,
     bool? noTimeLimits,
-    MemeStyle? style,
+    LookStyle? style,
     bool? shuffleStyle,
     MemePhase? phase,
     int? round,
@@ -685,7 +732,19 @@ final class MemeState extends Equatable {
     Map<String, Map<String, MemeTemplateVerdict>>? templateVerdicts,
     List<MemeBoxSuggestion>? boxSuggestions,
     Set<String>? serverSetIds,
+    Map<String, double>? votingLateness,
+    bool? manualVoting,
+    Object? votesCompleteAtMicros = _unset,
+    Object? phaseStartedAtMicros = _unset,
   }) => MemeState(
+    votingLateness: votingLateness ?? this.votingLateness,
+    manualVoting: manualVoting ?? this.manualVoting,
+    votesCompleteAtMicros: identical(votesCompleteAtMicros, _unset)
+        ? this.votesCompleteAtMicros
+        : votesCompleteAtMicros as int?,
+    phaseStartedAtMicros: identical(phaseStartedAtMicros, _unset)
+        ? this.phaseStartedAtMicros
+        : phaseStartedAtMicros as int?,
     serverSetIds: serverSetIds ?? this.serverSetIds,
     sets: sets ?? this.sets,
     templates: templates ?? this.templates,
@@ -735,6 +794,7 @@ final class MemeState extends Equatable {
     extraTexts: extraTexts,
     scoring: scoring,
     noTimeLimits: noTimeLimits,
+    manualVoting: manualVoting,
     style: style,
     shuffleStyle: shuffleStyle,
     missingSets: missingSets,
@@ -831,6 +891,9 @@ final class MemeState extends Equatable {
           },
       },
       deadlineMicros: deadlineMicros,
+      manualVoting: manualVoting,
+      votesCompleteAtMicros: votesCompleteAtMicros,
+      phaseStartedAtMicros: phaseStartedAtMicros,
       results: results,
       history: history,
     );
@@ -926,6 +989,10 @@ final class MemeState extends Equatable {
     if (boxSuggestions.isNotEmpty)
       'boxSuggestions': [for (final s in boxSuggestions) s.toJson()],
     if (serverSetIds.isNotEmpty) 'serverSets': serverSetIds.toList(),
+    if (votingLateness.isNotEmpty) 'votingLateness': votingLateness,
+    if (manualVoting) 'manualVoting': true,
+    'votesCompleteAtMicros': ?votesCompleteAtMicros,
+    'phaseStartedAtMicros': ?phaseStartedAtMicros,
   };
 
   @override
@@ -958,6 +1025,10 @@ final class MemeState extends Equatable {
     missingSets,
     ownMemeOnStage,
     templateVerdicts,
+    votingLateness,
+    manualVoting,
+    votesCompleteAtMicros,
+    phaseStartedAtMicros,
     boxSuggestions,
     serverSetIds,
   ];

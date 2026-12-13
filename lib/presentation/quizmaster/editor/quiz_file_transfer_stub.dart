@@ -22,6 +22,13 @@ Future<String?> pickQuizJson({
   'Importing quiz files is unavailable on this platform.',
 );
 
+/// Throws because importing quiz files is unsupported on this platform.
+Future<({String name, Future<String> Function() read})?> pickQuizFile({
+  String dialogTitle = 'Import Quizmo quiz (including media)',
+}) => throw const QuizFileTransferException(
+  'Importing quiz files is unavailable on this platform.',
+);
+
 /// Throws because exporting quiz files is unsupported on this platform.
 Future<bool> exportQuizFile(
   Quiz quiz, {

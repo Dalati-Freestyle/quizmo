@@ -15,6 +15,16 @@ extension _SocialRules on QuizEngineBloc {
       if (enabled == game.chatEnabled && onTv == game.chatOnTv) return;
       emit(_publish(game.copyWith(chatEnabled: enabled, chatOnTv: onTv)));
     });
+    on<SetLookStyleEvent>((event, emit) {
+      final game = state.game;
+      if (game.meme case final meme?) {
+        if (meme.style == event.style) return;
+        emit(_publish(game.copyWith(meme: meme.copyWith(style: event.style))));
+        return;
+      }
+      if (game.lookStyle == event.style) return;
+      emit(_publish(game.copyWith(lookStyle: event.style)));
+    });
     on<SetTvSoundsEvent>((event, emit) {
       if (state.game.tvSounds == event.enabled) return;
       emit(_publish(state.game.copyWith(tvSounds: event.enabled)));

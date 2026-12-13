@@ -267,6 +267,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     Stream<void>? draftChanges,
     Stream<List<ChatEntry>>? chat,
     List<ChatEntry> initialChat = const [],
+    Stream<List<Reaction>>? reactions,
   }) : _store = PlayerSessionStore(),
        _createClient = ((host) => QuizClient(baseUri: host)),
        _localSend = send,
@@ -283,6 +284,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _chatSubscription = chat?.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
+    _reactionSubscription = reactions?.listen(_forwardReactions);
     _onSnapshot(initialGame, answers: _localAnswers?.call());
     _gameSubscription = snapshots.listen(
       (game) => _onSnapshot(game, answers: _localAnswers?.call()),
@@ -300,6 +302,15 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
   StreamSubscription<List<ChatEntry>>? _chatSubscription;
   StreamSubscription<String>? _socialSubscription;
+  StreamSubscription<List<Reaction>>? _reactionSubscription;
+  final _reactions = StreamController<List<Reaction>>.broadcast();
+
+  /// Anonymous live reactions of everybody (#131), across reconnects.
+  Stream<List<Reaction>> get reactions => _reactions.stream;
+
+  void _forwardReactions(List<Reaction> reactions) {
+    if (!_reactions.isClosed) _reactions.add(reactions);
+  }
 
   /// Client timestamp of the answer whose confirmation is awaited.
   int? _pendingTimestamp;
@@ -432,6 +443,18 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   Uri? _baseUri;
   Uri? get mediaBaseUri => _client?.mediaBaseUri ?? _baseUri;
 
+  /// The address the device connects (or last connected) to.
+  Uri? get hostUri => _baseUri;
+
+  /// How long a first connection may take before it is given up (#132).
+  static const connectAttemptLimit = Duration(seconds: 30);
+
+  /// What the player reads when the host cannot be reached (#132).
+  static const unreachableMessage =
+      'Keine Verbindung zum Host. Prüfe die Adresse, ob du im selben WLAN bist wie der Host, und ob eine Firewall oder ein VPN die Verbindung blockiert. Dann erneut versuchen.';
+
+  Timer? _attemptLimit;
+
   /// Current host time estimated through the clock synchronisation.
   int hostNowMicros() =>
       _localNow?.call() ?? systemNowMicros() - state.clockOffsetMicros;
@@ -473,6 +496,12 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     emit(PlayerSessionState(status: QuizClientStatus.connecting));
 
     _baseUri = baseUri;
+    // A first connection is given up after a while; a known session keeps
+    // trying (the host may be back any moment).
+    _attemptLimit?.cancel();
+    if (_saved == null) {
+      _attemptLimit = Timer(connectAttemptLimit, () => _giveUp(baseUri));
+    }
     final client = _createClient(baseUri);
     _client = client;
     if (_localSend == null) _preloadLink.attach(client);
@@ -495,6 +524,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _chatSubscription = client.chat.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
+    _reactionSubscription = client.reactions.listen(_forwardReactions);
     _socialSubscription = client.socialRefusals.listen((code) {
       if (!isClosed) emit(state.copyWith(socialRefusal: code));
     });
@@ -627,15 +657,45 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           status: QuizClientStatus.failed,
           error: error is JoinRejectedException
               ? error.message
+              : _saved == null
+              // A first connection that fails is a reachability problem
+              // (timeout, refused, unknown host): say what to check.
+              ? unreachableMessage
               : isInternetSession(baseUri)
               ? 'Connection interrupted. Reconnecting to the room...'
               : '$error',
         ),
       );
     } finally {
+      _attemptLimit?.cancel();
+      _attemptLimit = null;
       _connecting = false;
       if (client.status != QuizClientStatus.connected) _scheduleReconnect();
     }
+  }
+
+  /// The first connection to [baseUri] took too long: stop trying and say
+  /// what to check; joining again is the retry.
+  Future<void> _giveUp(Uri baseUri) async {
+    _attemptLimit = null;
+    if (isClosed ||
+        _baseUri != baseUri ||
+        state.isConnected ||
+        state.waitingForApproval ||
+        state.isChoosingTeam) {
+      return;
+    }
+    _intentionalDisconnect = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    await _client?.disconnect();
+    if (isClosed) return;
+    emit(
+      PlayerSessionState(
+        status: QuizClientStatus.failed,
+        error: unreachableMessage,
+      ),
+    );
   }
 
   void _stopForClosedRoom(String message) {
@@ -1117,6 +1177,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   @override
   Future<void> close() async {
     _intentionalDisconnect = true;
+    _attemptLimit?.cancel();
     await _teardown();
     MediaPreloadSettings.instance.enabled.removeListener(
       _preloadSettingChanged,
@@ -1126,6 +1187,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     );
     _preloadLink.dispose();
     preloader.dispose();
+    await _reactions.close();
     return super.close();
   }
 
@@ -1219,6 +1281,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();
     await _socialSubscription?.cancel();
+    await _reactionSubscription?.cancel();
     await _localDraftSubscription?.cancel();
     _gameSubscription = null;
     _snapshotSubscription = null;
@@ -1230,6 +1293,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _teamDraftsSubscription = null;
     _chatSubscription = null;
     _socialSubscription = null;
+    _reactionSubscription = null;
     _localDraftSubscription = null;
     _lastQuestionId = null;
     await _client?.dispose();

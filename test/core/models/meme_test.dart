@@ -62,6 +62,48 @@ void main() {
     expect(moved.width, closeTo(box.width, 1e-9));
   });
 
+  test('removed and empty boxes are not shown (#140)', () {
+    const boxes = MemeTextBox.classic;
+    final top = boxes.first;
+    final withDefault = boxes[1].copyWith(defaultText: 'Standard');
+    expect(memeShownTexts([top, withDefault], ['', ''], const []), [
+      (withDefault, 'Standard'),
+    ]);
+    expect(
+      memeShownTexts([top, withDefault], ['Oben', ''], const [], removed: {1}),
+      [(top, 'Oben')],
+    );
+    expect(
+      memeShownTexts([top], ['Oben'], [MemeExtraText(box: top, text: '  ')]),
+      [(top, 'Oben')],
+    );
+  });
+
+  test('an entry keeps its removed boxes and checks them', () {
+    const entry = MemeEntry(imageId: 'i', texts: ['a'], removedBoxes: {1});
+    expect(MemeEntry.fromJson(entry.toJson()), entry);
+    expect(entry.problems(2, 0), isEmpty);
+    expect(entry.problems(1, 0), isNotEmpty);
+    expect(entry.withAuthor('p').removedBoxes, {1});
+  });
+
+  test('own boxes change width and height on their own (#140)', () {
+    const box = MemeTextBox(left: 0.2, top: 0.2, right: 0.5, bottom: 0.4);
+    final wider = box.resizedBy(0.1, 0);
+    expect(wider.width, closeTo(0.4, 1e-9));
+    expect(wider.height, closeTo(box.height, 1e-9));
+    final tiny = box.resizedBy(-1, -1);
+    expect(tiny.width, closeTo(MemeTextBox.minWidth, 1e-9));
+    expect(tiny.height, closeTo(MemeTextBox.minHeight, 1e-9));
+    // At the edge of the picture the box grows to the other side.
+    const edge = MemeTextBox(left: 0.7, top: 0.8, right: 1, bottom: 1);
+    final grown = edge.resizedBy(0.1, 0.1);
+    expect(grown.right, 1);
+    expect(grown.bottom, 1);
+    expect(grown.width, closeTo(0.4, 1e-9));
+    expect(grown.height, closeTo(0.3, 1e-9));
+  });
+
   test('untagged templates play with the classic boxes', () {
     final image = meme(1);
     expect(image.isTagged, isFalse);

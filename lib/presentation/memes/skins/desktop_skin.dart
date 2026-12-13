@@ -14,7 +14,7 @@ final class DesktopSkin extends MemeSkin {
   const DesktopSkin();
 
   @override
-  MemeStyle get style => MemeStyle.desktop;
+  LookStyle get style => LookStyle.desktop;
   @override
   String get label => 'Retro-Desktop';
   @override

@@ -11,6 +11,7 @@ import '../../../core/data/background.dart';
 import '../../../core/data/question_pool_repository.dart';
 import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
+import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../editor/question_editor.dart';
@@ -384,13 +385,26 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
     final messenger = ScaffoldMessenger.of(context);
     final tr = context.tr;
     try {
-      final contents = await pickQuizJson(
+      final file = await pickQuizFile(
         dialogTitle: tr('Fragenpool importieren'),
       );
-      if (contents == null) return;
-      // Validated completely before anything is stored.
-      final imported = QuestionPool.decode(contents);
-      await _change(_pool.merge(imported, createId: () => newId('pool')));
+      if (file == null || !mounted) return;
+      // A bar shows that a large import is still running (#125).
+      final imported = await runWithProgress(
+        context,
+        title: tr('Fragenpool wird importiert'),
+        work: (step) async {
+          step('Datei wird gelesen');
+          final contents = await file.read();
+          step('Fragen werden geprüft');
+          // Validated completely before anything is stored.
+          final imported = await runInBackground(
+            () => QuestionPool.decode(contents),
+          );
+          await _change(_pool.merge(imported, createId: () => newId('pool')));
+          return imported;
+        },
+      );
       messenger.showSnackBar(
         SnackBar(
           content: Text(

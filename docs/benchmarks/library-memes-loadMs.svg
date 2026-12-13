@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="Segoe UI, Arial, sans-serif">
+<rect width="760" height="360" fill="white"/>
+<text x="70" y="28" font-size="18" font-weight="700" fill="#131417">Meme-Bibliothek: Laden</text>
+<line x1="70" x2="740" y1="300.0" y2="300.0" stroke="#e2e4e8"/>
+<text x="62" y="304.0" font-size="12" text-anchor="end" fill="#555b66">0.0</text>
+<line x1="70" x2="740" y1="237.5" y2="237.5" stroke="#e2e4e8"/>
+<text x="62" y="241.5" font-size="12" text-anchor="end" fill="#555b66">3.1</text>
+<line x1="70" x2="740" y1="175.0" y2="175.0" stroke="#e2e4e8"/>
+<text x="62" y="179.0" font-size="12" text-anchor="end" fill="#555b66">6.1</text>
+<line x1="70" x2="740" y1="112.5" y2="112.5" stroke="#e2e4e8"/>
+<text x="62" y="116.5" font-size="12" text-anchor="end" fill="#555b66">9.2</text>
+<line x1="70" x2="740" y1="50.0" y2="50.0" stroke="#e2e4e8"/>
+<text x="62" y="54.0" font-size="12" text-anchor="end" fill="#555b66">12</text>
+<text x="16" y="175.0" font-size="12" fill="#555b66" transform="rotate(-90 16 175.0)" text-anchor="middle">Sekunden</text>
+<rect x="95.1" y="280.5" width="56.6" height="19.5" fill="#e8833a"/>
+<text x="123.4" y="276.5" font-size="11" text-anchor="middle" fill="#131417">0.96</text>
+<rect x="153.8" y="298.0" width="56.6" height="2.0" fill="#3f6fd8"/>
+<text x="182.1" y="294.0" font-size="11" text-anchor="middle" fill="#131417">0.10</text>
+<text x="153.8" y="320" font-size="13" text-anchor="middle" fill="#131417">50 MB</text>
+<rect x="262.6" y="241.3" width="56.6" height="58.7" fill="#e8833a"/>
+<text x="290.9" y="237.3" font-size="11" text-anchor="middle" fill="#131417">2.88</text>
+<rect x="321.2" y="295.2" width="56.6" height="4.8" fill="#3f6fd8"/>
+<text x="349.6" y="291.2" font-size="11" text-anchor="middle" fill="#131417">0.24</text>
+<text x="321.2" y="320" font-size="13" text-anchor="middle" fill="#131417">150 MB</text>
+<rect x="430.1" y="195.4" width="56.6" height="104.6" fill="#e8833a"/>
+<text x="458.4" y="191.4" font-size="11" text-anchor="middle" fill="#131417">5.14</text>
+<rect x="488.8" y="290.5" width="56.6" height="9.5" fill="#3f6fd8"/>
+<text x="517.1" y="286.5" font-size="11" text-anchor="middle" fill="#131417">0.47</text>
+<text x="488.8" y="320" font-size="13" text-anchor="middle" fill="#131417">300 MB</text>
+<rect x="597.6" y="82.6" width="56.6" height="217.4" fill="#e8833a"/>
+<text x="625.9" y="78.6" font-size="11" text-anchor="middle" fill="#131417">11</text>
+<rect x="656.2" y="277.7" width="56.6" height="22.3" fill="#3f6fd8"/>
+<text x="684.6" y="273.7" font-size="11" text-anchor="middle" fill="#131417">1.10</text>
+<text x="656.2" y="320" font-size="13" text-anchor="middle" fill="#131417">600 MB</text>
+<rect x="70" y="338" width="14" height="14" fill="#e8833a"/>
+<text x="90" y="350" font-size="13" fill="#131417">vorher (ein JSON-Dokument, Base64)</text>
+<rect x="372" y="338" width="14" height="14" fill="#3f6fd8"/>
+<text x="392" y="350" font-size="13" fill="#131417">nachher (Index + Medienspeicher)</text>
+</svg>

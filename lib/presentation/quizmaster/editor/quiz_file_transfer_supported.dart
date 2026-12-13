@@ -21,6 +21,23 @@ Future<String?> pickQuizJson({
   return decodeQuizFile(await file.readAsBytes());
 }
 
+/// Opens a picker; the returned file is read only when asked, so a
+/// progress dialog can show while a large file loads (#125).
+Future<({String name, Future<String> Function() read})?> pickQuizFile({
+  String dialogTitle = 'Import Quizmo quiz (including media)',
+}) async {
+  final file = await FilePicker.pickFile(
+    dialogTitle: dialogTitle,
+    type: FileType.custom,
+    allowedExtensions: const ['json'],
+  );
+  if (file == null) return null;
+  return (
+    name: file.name,
+    read: () async => decodeQuizFile(await file.readAsBytes()),
+  );
+}
+
 /// Saves or downloads a complete quiz file, returning `false` on cancel.
 Future<bool> exportQuizFile(
   Quiz quiz, {

@@ -126,4 +126,68 @@ void main() {
       );
     });
   });
+
+  group('voting order (#138, #139)', () {
+    test('a vote of one or none keeps its authors', () {
+      expect(memeVotingOrder(['a'], math.Random(1)), ['a']);
+      expect(memeVotingOrder(const [], math.Random(1)), isEmpty);
+    });
+
+    test('lateness runs from -0.5 (first) to +0.5 (last)', () {
+      expect(memeVotingLateness(0, 4), -0.5);
+      expect(memeVotingLateness(3, 4), 0.5);
+      expect(memeVotingLateness(0, 1), 0);
+    });
+
+    test('every author stands last about equally often', () {
+      final random = math.Random(7);
+      final last = <String, int>{};
+      for (var i = 0; i < 4000; i++) {
+        final order = memeVotingOrder(['a', 'b', 'c', 'd'], random);
+        last[order.last] = (last[order.last] ?? 0) + 1;
+      }
+      for (final count in last.values) {
+        expect(count, inInclusiveRange(850, 1150));
+      }
+    });
+
+    test('over the rounds nobody stands late again and again', () {
+      // Ten games of eight rounds: the spread of the summed lateness is far
+      // smaller than with plain shuffling.
+      double spread({required bool balanced}) {
+        final random = math.Random(3);
+        var total = 0.0;
+        for (var game = 0; game < 10; game++) {
+          final lateness = <String, double>{};
+          for (var round = 0; round < 8; round++) {
+            final order = balanced
+                ? memeVotingOrder(
+                    ['a', 'b', 'c', 'd', 'e'],
+                    random,
+                    lateness: lateness,
+                  )
+                : (['a', 'b', 'c', 'd', 'e']..shuffle(random));
+            for (final (index, author) in order.indexed) {
+              lateness[author] =
+                  (lateness[author] ?? 0) +
+                  memeVotingLateness(index, order.length);
+            }
+          }
+          total += lateness.values.map((v) => v.abs()).reduce(math.max);
+        }
+        return total / 10;
+      }
+
+      expect(spread(balanced: true), lessThan(spread(balanced: false) / 2));
+    });
+
+    test('the one who stood last comes early next time', () {
+      final order = memeVotingOrder(
+        ['a', 'b', 'c', 'd'],
+        math.Random(11),
+        lateness: {'a': 0.5, 'b': 1 / 6, 'c': -1 / 6, 'd': -0.5},
+      );
+      expect(order.indexOf('a'), lessThan(2));
+    });
+  });
 }

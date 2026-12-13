@@ -121,6 +121,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MemePlayerView), findsOneWidget);
     expect(find.byKey(const ValueKey('meme-submit')), findsOneWidget);
+    // The reroll sits on the picture, far from "Meme abgeben" (#145).
+    final preview = tester.getRect(
+      find.byKey(const ValueKey('meme-editor-preview')),
+    );
+    final reroll = tester.getRect(find.byKey(const ValueKey('meme-reroll')));
+    expect(preview.overlaps(reroll), isTrue);
+    expect(reroll.center.dy, lessThan(preview.center.dy));
+    expect(
+      reroll.bottom,
+      lessThan(tester.getRect(find.byKey(const ValueKey('meme-submit'))).top),
+    );
 
     await tester.enterText(find.byKey(const ValueKey('meme-text-0')), 'Oben');
     await tester.tap(find.byKey(const ValueKey('meme-submit')));
@@ -148,6 +159,22 @@ void main() {
       find.byKey(const ValueKey('meme-vote-like')),
       ownOnStage ? findsNothing : findsOneWidget,
     );
+    // The host moves on by hand, so the pause cannot end in a slow run.
+    session.send(const SetMemeManualVotingEvent(true));
+    if (ownOnStage) {
+      session.send(const NextMemeEvent(votingIndex: 0));
+    }
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    // The rating shows at once and is confirmed; Anna is the only voter,
+    // so the vote is done and the meme stays for its pause (#136, #137).
+    await tester.tap(find.byKey(const ValueKey('meme-vote-like')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('meme-vote-feedback')), findsOneWidget);
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    expect(find.text('Your rating has arrived.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('meme-votes-complete')), findsOneWidget);
 
     // The TV of the preview shows the meme on stage.
     await tester.pumpWidget(
@@ -399,6 +426,101 @@ void main() {
     // test of this file may add one more).
     expect(suggestion.boxes.length, greaterThan(MemeTextBox.classic.length));
     expect(suggestion.boxes.take(2), MemeTextBox.classic);
+  });
+
+  testWidgets('template boxes can be removed, own boxes take any format', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = PreviewSession(quiz, meme: memeStateFor(quiz, library));
+    addTearDown(session.close);
+    final anna = session.addParticipant(name: 'Anna');
+    session.addParticipant(name: 'Ben');
+    session.addParticipant(name: 'Cleo');
+    session.send(const StartGameEvent());
+    session.send(const StartMemeRoundEvent());
+    await tester.runAsync(session.flush);
+    final player = PlayerSessionCubit.local(
+      playerId: anna,
+      initialGame: session.guestGameFor(anna),
+      snapshots: session.guestSnapshotsFor(anna),
+      send: session.send,
+      now: () => session.clock.nowMicros,
+    );
+    addTearDown(player.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: Scaffold(
+          body: BlocProvider.value(
+            value: player,
+            child: const LocalPlayerBoard(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    MemeState meme() => session.engine.state.game.meme!;
+    final image = meme().assignments[anna]!;
+
+    // The lower box leaves the meme and can come back.
+    await tester.tap(find.byKey(const ValueKey('meme-remove-box-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('meme-text-1')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('meme-restore-box-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('meme-text-1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('meme-remove-box-1')));
+    await tester.pumpAndSettle();
+
+    // An own box gets wider without getting higher.
+    if (find.byKey(const ValueKey('meme-extra-0')).evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('meme-add-extra')));
+      await tester.pumpAndSettle();
+    }
+    Rect extraRect() =>
+        tester.getRect(find.byKey(const ValueKey('meme-extra-box-0')));
+    final before = extraRect();
+    await tester.tap(find.byKey(const ValueKey('meme-extra-wider-0')));
+    await tester.pumpAndSettle();
+    expect(extraRect().width, greaterThan(before.width));
+    expect(extraRect().height, closeTo(before.height, 0.5));
+    // The handle of the selected box changes the height on its own.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('meme-extra-0')),
+        matching: find.byType(TextField),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final grown = extraRect();
+    await tester.drag(
+      find.byKey(const ValueKey('meme-extra-resize-0')),
+      const Offset(0, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(extraRect().height, greaterThan(grown.height));
+    expect(extraRect().width, closeTo(grown.width, 0.5));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('meme-extra-0')),
+        matching: find.byType(TextField),
+      ),
+      'Breit',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('meme-suggest-boxes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('meme-submit')));
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    expect(meme().entries[anna]!.removedBoxes, {1});
+    // The suggestion takes the removed box away.
+    final suggestion = meme().suggestionsFor(image).single;
+    expect(suggestion.boxes.first, MemeTextBox.classic.first);
+    expect(suggestion.boxes, isNot(contains(MemeTextBox.classic[1])));
   });
 
   testWidgets('the host reviews templates and applies a box suggestion', (

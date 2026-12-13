@@ -19,7 +19,7 @@ final class VhsSkin extends MemeSkin {
   const VhsSkin();
 
   @override
-  MemeStyle get style => MemeStyle.vhs;
+  LookStyle get style => LookStyle.vhs;
   @override
   String get label => 'Videokassette';
   @override

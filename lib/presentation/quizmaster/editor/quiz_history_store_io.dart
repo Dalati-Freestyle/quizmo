@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/data/quiz_history.dart';
 import '../../../core/data/quiz_library_store_io.dart';
+import '../../common/media_store_access.dart';
 
 /// Versions and trash live in their own file next to the quiz library.
 QuizHistoryRepository createQuizHistoryRepository() => QuizHistoryRepository(
@@ -13,4 +14,5 @@ QuizHistoryRepository createQuizHistoryRepository() => QuizHistoryRepository(
       p.join((await getApplicationSupportDirectory()).path, 'quiz-history'),
     ),
   ),
+  media: sharedMediaStore,
 );

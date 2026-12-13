@@ -176,7 +176,7 @@ class MemePictureBytes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (template case final image? when image.asset.data != null) {
+    if (template case final image? when image.asset.hasData) {
       return builder(context, image, MemePictureStatus.settled, null);
     }
     final access = MemeLibraryAccess.instance;
@@ -191,7 +191,7 @@ class MemePictureBytes extends StatelessWidget {
           final local = library?.images[imageId];
           // This device's own copy first; the server only once the library
           // is read and does not have the picture.
-          if (!remote || library == null || local?.asset.data != null) {
+          if (!remote || library == null || (local?.asset.hasData ?? false)) {
             return builder(context, local, MemePictureStatus.settled, null);
           }
           return _ServerPicture(
@@ -322,6 +322,7 @@ class MemeView extends StatelessWidget {
     required this.boxes,
     this.texts = const [],
     this.extras = const [],
+    this.removedBoxes = const {},
     this.template,
     this.showHints = false,
     this.overlay,
@@ -344,6 +345,7 @@ class MemeView extends StatelessWidget {
         : template?.effectiveBoxes ?? MemeTextBox.classic,
     texts: entry.texts,
     extras: entry.extras,
+    removedBoxes: entry.removedBoxes,
     template: template,
   );
 
@@ -351,6 +353,9 @@ class MemeView extends StatelessWidget {
   final List<MemeTextBox> boxes;
   final List<String> texts;
   final List<MemeExtraText> extras;
+
+  /// Boxes of the template the player removed (#140); never drawn.
+  final Set<int> removedBoxes;
 
   /// Template with bytes when at hand (editor), or what the game knows
   /// about it without bytes (type and poster of a picture that is loaded
@@ -376,7 +381,7 @@ class MemeView extends StatelessWidget {
     imageId: imageId,
     template: template,
     builder: (context, image, status, retry) {
-      if (image == null || image.asset.data == null) {
+      if (image == null || !image.asset.hasData) {
         final theme = Theme.of(context);
         final scheme = theme.colorScheme;
         // Three states, each with its own icon and words. Loading stands
@@ -446,17 +451,30 @@ class MemeView extends StatelessWidget {
         );
       }
       final ratio = image.asset.aspectRatio ?? 4 / 3;
-      final all = [
-        for (final (index, box) in boxes.indexed)
-          (
-            box,
-            index < texts.length && texts[index].trim().isNotEmpty
-                ? texts[index]
-                : box.defaultText,
-            index < texts.length ? texts[index] : '',
-          ),
-        for (final extra in extras) (extra.box, extra.text, extra.text),
-      ];
+      // While captioning ([showHints]) empty boxes show their hint; a
+      // finished meme leaves boxes without text out (#140).
+      final all = showHints
+          ? [
+              for (final (index, box) in boxes.indexed)
+                if (!removedBoxes.contains(index))
+                  (
+                    box,
+                    index < texts.length && texts[index].trim().isNotEmpty
+                        ? texts[index]
+                        : box.defaultText,
+                    index < texts.length ? texts[index] : '',
+                  ),
+              for (final extra in extras) (extra.box, extra.text, extra.text),
+            ]
+          : [
+              for (final (box, text) in memeShownTexts(
+                boxes,
+                texts,
+                extras,
+                removed: removedBoxes,
+              ))
+                (box, text, text),
+            ];
       return Semantics(
         label:
             semanticLabel ??

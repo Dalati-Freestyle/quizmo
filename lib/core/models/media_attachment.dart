@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -18,28 +19,79 @@ const maxMediaBytes = 20 * 1024 * 1024;
 /// staying below the relay's 28 MiB body limit).
 const mediaChunkBytes = 16 * 1024 * 1024;
 
+/// Receives every asset with bytes that is serialized inside
+/// [MediaAsset.collectInto] instead of putting its bytes into the JSON
+/// (#125).
+typedef MediaCollector = void Function(MediaAsset asset);
+
+/// Supplies the bytes of assets that come without `data` inside
+/// [MediaAsset.provideFrom]; `null` keeps the asset a reference.
+typedef MediaProvider = Uint8List? Function(String id);
+
 final class MediaAsset extends Equatable {
   const MediaAsset({
     required this.id,
     required this.mimeType,
-    this.data,
+    String? data,
     this.sentAspectRatio,
-  });
+  }) : _data = data,
+       _raw = null;
+
+  /// An asset holding its raw [bytes] (from the media store, #125): no Base64
+  /// copy exists until [data] is asked for.
+  const MediaAsset.raw({
+    required this.id,
+    required this.mimeType,
+    required Uint8List bytes,
+    this.sentAspectRatio,
+  }) : _data = null,
+       _raw = bytes;
+
   final String id;
   final String mimeType;
-  final String? data;
+  final String? _data;
+  final Uint8List? _raw;
+
+  /// The bytes as Base64 (files, the wire). Encoded once per asset that
+  /// holds raw bytes.
+  String? get data {
+    final raw = _raw;
+    if (raw == null) return _data;
+    return _encoded[this] ??= base64Encode(raw);
+  }
+
+  /// Whether the bytes are at hand (not just a reference).
+  bool get hasData => _raw != null || _data != null;
 
   /// The decoded [data]. Decoded once per asset and kept as long as the asset
   /// lives: views ask on every rebuild, and a new list each time made
   /// pictures decode again and again (`MemoryImage` compares bytes by
   /// identity). Treat the list as read-only.
   Uint8List? get bytes {
-    final data = this.data;
+    final raw = _raw;
+    if (raw != null) return raw;
+    final data = _data;
     if (data == null) return null;
     return _decoded[this] ??= base64Decode(data);
   }
 
   static final _decoded = Expando<Uint8List>('MediaAsset.bytes');
+  static final _encoded = Expando<String>('MediaAsset.data');
+
+  static const _collectorKey = #quizmoMediaCollector;
+  static const _providerKey = #quizmoMediaProvider;
+
+  /// Runs [encode]; every asset serialized meanwhile hands its bytes to
+  /// [collector] and is written as a reference (id, type) only. The local
+  /// libraries keep their documents small this way (#125).
+  static R collectInto<R>(MediaCollector collector, R Function() encode) =>
+      runZoned(encode, zoneValues: {_collectorKey: collector});
+
+  /// Runs [decode]; every asset read meanwhile without `data` asks
+  /// [provider] for its bytes. Bytes from the provider are trusted (the
+  /// content-addressed media store), so they are not hashed again.
+  static R provideFrom<R>(MediaProvider provider, R Function() decode) =>
+      runZoned(decode, zoneValues: {_providerKey: provider});
 
   String get route => '/api/media/$id';
 
@@ -51,7 +103,7 @@ final class MediaAsset extends Equatable {
   /// Width divided by height of a picture or video, if it is known.
   double? get aspectRatio =>
       sentAspectRatio ??
-      (data == null
+      (!hasData
           ? null
           : _aspectRatios.putIfAbsent(
               id,
@@ -88,17 +140,40 @@ final class MediaAsset extends Equatable {
   }
 
   factory MediaAsset.fromJson(JsonMap json) {
+    final id = json.readString('id');
+    final mimeType = json.readString('mimeType');
+    final data = json.readStringOrNull('data');
+    final ratio = switch (json['aspectRatio']) {
+      final num ratio when ratio.isFinite && ratio > 0 => ratio.toDouble(),
+      _ => null,
+    };
+    if (data == null) {
+      final provider = Zone.current[_providerKey] as MediaProvider?;
+      if (provider?.call(id) case final bytes?) {
+        final asset = MediaAsset.raw(
+          id: id,
+          mimeType: mimeType,
+          bytes: bytes,
+          sentAspectRatio: ratio,
+        );
+        asset._validateReference();
+        return asset;
+      }
+    }
     final asset = MediaAsset(
-      id: json.readString('id'),
-      mimeType: json.readString('mimeType'),
-      data: json.readStringOrNull('data'),
-      sentAspectRatio: switch (json['aspectRatio']) {
-        final num ratio when ratio.isFinite && ratio > 0 => ratio.toDouble(),
-        _ => null,
-      },
+      id: id,
+      mimeType: mimeType,
+      data: data,
+      sentAspectRatio: ratio,
     );
     asset.validate();
     return asset;
+  }
+
+  void _validateReference() {
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(id)) {
+      throw const JsonContractException('Ungültiges Medien-Asset.');
+    }
   }
 
   void validate() {
@@ -116,7 +191,7 @@ final class MediaAsset extends Equatable {
         }.contains(mimeType)) {
       throw const JsonContractException('Ungültiges Medien-Asset.');
     }
-    if (data == null) return;
+    if (!hasData) return;
     final decoded = bytes!;
     if (decoded.isEmpty || sha256.convert(decoded).toString() != id) {
       throw const JsonContractException('Beschädigtes Medien-Asset.');
@@ -195,13 +270,25 @@ final class MediaAsset extends Equatable {
     return asset;
   }
 
-  JsonMap toJson({bool includeData = true}) => {
-    'id': id,
-    'mimeType': mimeType,
-    if (includeData && data != null) 'data': data,
-  };
+  JsonMap toJson({bool includeData = true}) {
+    if (includeData && hasData) {
+      final collector = Zone.current[_collectorKey] as MediaCollector?;
+      if (collector != null) {
+        collector(this);
+        return {'id': id, 'mimeType': mimeType};
+      }
+    }
+    return {
+      'id': id,
+      'mimeType': mimeType,
+      if (includeData && hasData) 'data': data,
+    };
+  }
+
+  // The id is the SHA-256 of the bytes: equal ids mean equal bytes, so the
+  // bytes are never compared (cheap for assets of many megabytes).
   @override
-  List<Object?> get props => [id, mimeType, data];
+  List<Object?> get props => [id, mimeType, hasData];
 }
 
 bool _safeSvg(String svg) =>

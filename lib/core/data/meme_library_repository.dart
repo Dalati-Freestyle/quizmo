@@ -1,32 +1,67 @@
-/// Persists the meme library (#116) as one document in its own store
-/// (file `meme-library/`, IndexedDB `quizmo-meme-library`).
+/// Persists the meme library (#116) in its own store (file `meme-library/`,
+/// IndexedDB `quizmo-meme-library`): since #125 a small index document, the
+/// pictures in the shared [MediaStore]. An old document with embedded
+/// pictures is moved over on first load.
 library;
 
 import '../models/models.dart';
 import 'background.dart';
+import 'media_documents.dart';
+import 'media_store.dart';
 import 'quiz_repository.dart';
 
 /// Loads and saves the [MemeLibrary] of this device.
 final class MemeLibraryRepository {
-  /// Creates the repository on [store].
-  MemeLibraryRepository(this._store);
+  /// Creates the repository on [store]; with [media] the pictures live in
+  /// the media store, without (tests, old callers) inside the document.
+  MemeLibraryRepository(this._store, {MediaStore? media}) : _media = media;
 
   /// A repository in memory (tests, platforms without storage).
   factory MemeLibraryRepository.memory() =>
-      MemeLibraryRepository(_MemoryStore());
+      MemeLibraryRepository(_MemoryStore(), media: MemoryMediaStore());
 
   final QuizLibraryStore _store;
+  final MediaStore? _media;
 
   /// The stored library; empty before the first save.
-  Future<MemeLibrary> load() async {
+  Future<MemeLibrary> load({
+    void Function(int done, int total)? onProgress,
+  }) async {
     final contents = await _store.read();
     if (contents == null || contents.trim().isEmpty) return const MemeLibrary();
-    return _decode(contents);
+    final media = _media;
+    if (media != null && MediaDocuments.isIndex(contents)) {
+      return MediaDocuments.decode(
+        contents,
+        media,
+        MemeLibrary.decode,
+        onProgress: onProgress,
+      );
+    }
+    final library = await _decode(contents);
+    if (media != null) {
+      // First start with the media store: move the pictures over. The old
+      // document stays as a backup next to the index.
+      await backupLegacyDocument(_store);
+      await save(library);
+    }
+    return library;
   }
 
-  /// Replaces the stored library with [library].
-  Future<void> save(MemeLibrary library) async =>
-      _store.write(await _encode(library));
+  /// Replaces the stored library with [library]: only pictures the store
+  /// does not know yet are written, then the index.
+  Future<void> save(MemeLibrary library) async {
+    final media = _media;
+    if (media == null) return _store.write(await _encode(library));
+    await media.exclusive(() async {
+      final encoded = MediaDocuments.encode(library.toJson);
+      await media.writeAll(encoded.media);
+      await _store.write(encoded.document);
+    });
+  }
+
+  /// Ids of every picture the stored index references (for the clean-up).
+  Future<Set<String>> referencedMedia() => referencedMediaOf(_store);
 
   // Static, so the closures capture nothing but their argument.
   static Future<MemeLibrary> _decode(String contents) =>

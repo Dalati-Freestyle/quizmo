@@ -35,14 +35,17 @@ MemeImage _template(int n) {
 void main() {
   test('every style has a skin, a name and its own accent', () {
     final accents = <Color>{};
-    for (final style in MemeStyle.values) {
+    for (final style in LookStyle.values) {
       final skin = memeSkinFor(style);
       expect(skin.style, style);
       expect(skin.label, isNotEmpty);
       for (final brightness in Brightness.values) {
         final theme = memeLookTheme(brightness, style: style);
         expect(theme.extension<QuizmoColors>()!.decorated, isFalse);
-        expect(theme.colorScheme.primary, isNot(kQuizmoSeed));
+        // Only the circus lights in marquee gold (#149).
+        if (style != LookStyle.circus) {
+          expect(theme.colorScheme.primary, isNot(kQuizmoSeed));
+        }
         if (skin.fixedBrightness case final fixed?) {
           expect(theme.brightness, fixed);
         }
@@ -51,17 +54,17 @@ void main() {
         memeLookTheme(Brightness.dark, style: style).colorScheme.primary,
       );
     }
-    expect(accents, hasLength(MemeStyle.values.length));
+    expect(accents, hasLength(LookStyle.values.length));
     // The quiz design still wins over a style.
     final designed = memeLookTheme(
       Brightness.dark,
-      style: MemeStyle.arcade,
+      style: LookStyle.arcade,
       design: const QuizDesign(accentColor: 0x2E7D32),
     );
     expect(designed.colorScheme.primary, const Color(0xFF2E7D32));
   });
 
-  for (final style in MemeStyle.values) {
+  for (final style in LookStyle.values) {
     testWidgets('a round in the ${style.name} style', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1;
@@ -175,7 +178,7 @@ void main() {
       await show(host());
       expect(
         tester
-            .widget<MemeStylePreview>(
+            .widget<LookStylePreview>(
               find.byKey(ValueKey('meme-style-${style.name}')),
             )
             .selected,
@@ -265,9 +268,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(engine.state.game.meme!.style, MemeStyle.standard);
+    expect(engine.state.game.meme!.style, LookStyle.standard);
     await tester.tap(find.byKey(const ValueKey('meme-style-arcade')));
     await tester.pumpAndSettle();
-    expect(engine.state.game.meme!.style, MemeStyle.arcade);
+    expect(engine.state.game.meme!.style, LookStyle.arcade);
   });
 }

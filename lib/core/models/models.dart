@@ -6,6 +6,7 @@ library;
 
 export 'answer.dart';
 export 'answer_draft.dart';
+export 'chat_links.dart';
 export 'display_name.dart';
 export 'display_order.dart';
 export 'estimation_format.dart';
@@ -20,6 +21,9 @@ export 'json.dart';
 export 'manual_correction.dart';
 export 'markdown_text.dart';
 export 'meme.dart';
+export 'lobby.dart';
+export 'look_style.dart';
+export 'meme_feedback.dart';
 export 'meme_game.dart';
 export 'player.dart';
 export 'picture_reveal.dart';

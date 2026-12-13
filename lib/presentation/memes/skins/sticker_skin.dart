@@ -26,7 +26,7 @@ final class StickerSkin extends MemeSkin {
   const StickerSkin();
 
   @override
-  MemeStyle get style => MemeStyle.stickers;
+  LookStyle get style => LookStyle.stickers;
   @override
   String get label => 'Sticker-Wand';
   @override

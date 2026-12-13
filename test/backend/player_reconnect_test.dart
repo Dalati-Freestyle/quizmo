@@ -161,7 +161,10 @@ void main() {
     await join();
     engine.add(const StartRoundEvent('q'));
     await waitFor((g) => g.round.status.acceptsInput);
-    await pumpEventQueue();
+    // Like a real player: answer once the question is on the device.
+    await session.stream
+        .firstWhere((s) => s.game?.round.question?.id == 'q')
+        .timeout(const Duration(seconds: 5));
     session.submit(
       (id, t, o) => TrueFalseAnswer(
         playerId: id,

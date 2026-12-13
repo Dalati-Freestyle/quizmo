@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/data/quiz_library_store_io.dart';
 import '../../../core/data/quiz_repository.dart';
 import 'shared_preferences_quiz_library.dart';
+import '../../common/media_store_access.dart';
 
 /// Creates the persistent local quiz repository for native platforms.
 ///
@@ -21,4 +22,5 @@ QuizRepository createQuizRepository() => PersistentQuizRepository(
     ),
     legacy: SharedPreferencesQuizLibrary(),
   ),
+  media: sharedMediaStore,
 );

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../app.dart';
 import '../memes/meme_look.dart';
+import '../settings/look_style_settings.dart';
 import 'quizmo_theme.dart';
 import 'question_media_view.dart';
 
@@ -112,33 +113,80 @@ ThemeData designedTheme(QuizDesign design, Brightness brightness) {
 }
 
 /// Gives [child] the theme of [design] (unchanged when the design is empty)
-/// and the matching default text style.
+/// in the style of the session (#149) and the matching default text style.
+///
+/// The circus is the app's own theme; every other style (and every style of
+/// a Meme-Party, the circus included) is a [MemeLook] below the colours and
+/// the font of [design]. With [followDevice] (player devices) the device's
+/// own choice in the settings ([LookStyleSettings]) wins over [style].
 class QuizDesignTheme extends StatelessWidget {
   /// Applies [design] to [child].
   const QuizDesignTheme({
     required this.design,
     required this.child,
-    this.memeStyle,
+    this.style,
+    this.party = false,
+    this.followDevice = false,
     super.key,
   });
+
+  /// The theme of [game]'s design and session style.
+  factory QuizDesignTheme.of(
+    GameState? game, {
+    required Widget child,
+    bool followDevice = false,
+    Key? key,
+  }) => QuizDesignTheme(
+    key: key,
+    design: game?.design ?? QuizDesign.none,
+    style: game?.sessionStyle,
+    party: game?.meme != null,
+    followDevice: followDevice,
+    child: child,
+  );
 
   /// The design of the quiz on stage.
   final QuizDesign design;
 
-  /// The style of the Meme-Party on stage, `null` for every other quiz: a
-  /// party has its own look ([MemeLook]) below the colours and the font of
-  /// [design].
-  final MemeStyle? memeStyle;
+  /// The style of the session; `null` (no game yet) is the circus.
+  final LookStyle? style;
+
+  /// Whether a Meme-Party is on stage: its views need a skin, so even the
+  /// circus comes as a [MemeLook] there.
+  final bool party;
+
+  /// Whether the device's own style choice applies (players, not the TV).
+  final bool followDevice;
 
   /// The themed views.
   final Widget child;
 
+  /// Whether [context] stands in a theme of its own (a design or a style
+  /// other than the plain circus), so a page paints its own surface.
+  static bool themedOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Themed>()?.themed ?? false;
+
   @override
   Widget build(BuildContext context) {
-    if (memeStyle case final style?) {
-      return MemeLook(style: style, design: design, child: child);
+    if (!followDevice) return _build(context, style);
+    final settings = LookStyleSettings.instance;
+    // Reads the stored choice once per app start (later calls do nothing).
+    settings.load();
+    return ValueListenableBuilder<LookStyle?>(
+      valueListenable: settings.choice,
+      builder: (context, choice, _) => _build(context, choice ?? style),
+    );
+  }
+
+  Widget _build(BuildContext context, LookStyle? style) {
+    if (style != null && (party || style != LookStyle.circus)) {
+      return MemeLook(
+        style: style,
+        design: design,
+        child: _Themed(themed: true, child: child),
+      );
     }
-    if (design.isDefault) return child;
+    if (design.isDefault) return _Themed(themed: false, child: child);
     final theme = designedTheme(design, Theme.of(context).brightness);
     final families = quizFontFamilies[design.font]!;
     return Theme(
@@ -149,10 +197,19 @@ class QuizDesignTheme extends StatelessWidget {
           fontFamily: families.firstOrNull,
           fontFamilyFallback: families.skip(1).toList(),
         ),
-        child: child,
+        child: _Themed(themed: true, child: child),
       ),
     );
   }
+}
+
+class _Themed extends InheritedWidget {
+  const _Themed({required this.themed, required super.child});
+
+  final bool themed;
+
+  @override
+  bool updateShouldNotify(_Themed old) => old.themed != themed;
 }
 
 /// The logo of [design] at [height], or nothing when the quiz has none.
