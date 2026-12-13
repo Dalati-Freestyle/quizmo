@@ -106,7 +106,9 @@ englisch).
 Vor der ersten Frage findet der optionale
 [Technikcheck](docs/hosting-guide.md#tech-check-before-the-game)
 Verbindungsprobleme. Alles Weitere für die Spielleitung steht im
-[Hosting-Guide](docs/hosting-guide.md) (englisch).
+[Hosting-Guide](docs/hosting-guide.md) (englisch). Vor dem Hosten zeigt die
+[Qualitätsprüfung](docs/quality-check.md) im Editor fehlende Lösungen,
+doppelte Antworten und andere Fehler (englisch).
 
 ### 3. Mitspielen
 

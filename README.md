@@ -103,7 +103,9 @@ Linux desktops; those devices join in the browser
 Before the first question the optional
 [tech check](docs/hosting-guide.md#tech-check-before-the-game) finds
 connection problems. Everything else a host can do is in the
-[hosting guide](docs/hosting-guide.md).
+[hosting guide](docs/hosting-guide.md). Before you host, the
+[quality check](docs/quality-check.md) in the editor points out missing
+solutions, duplicate answers and other slips.
 
 ### 3. Play
 

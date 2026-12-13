@@ -120,6 +120,23 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
    (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
    `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
 
+### Quality check (#5)
+* `checkQuizQuality` (`core/engine/quiz_quality.dart`, pure Dart, read-only) returns `QualityFinding`s: severity
+  (`error` blocks the start, `warning` can be confirmed), a message key with arguments and the affected `QuizPart`
+  (`core/models/quiz_part.dart`, sealed: details, format, teams, questions, one question, slides, jokers, design).
+* There is **one** validation: every blocking error is a message of `Quiz.validationIssues()` (the located form of
+  `validationErrors()`, same order), plus "nothing to play" (no questions, empty Jeopardy board). Never copy a
+  validation rule into the check; a new rule beyond the validation is a warning unless the game provably cannot run.
+* A new question kind must add its cases to `minimumAnswerTime` and `_kindFindings`, a new format to the format
+  `switch` of `checkQuizQuality`, a new joker, media kind or `DesignWarning` to theirs (all exhaustive, no
+  `default`). A new `QuizPart` must be led to in `QuizEditorPage._openPart` and named in `qualityPartLabel`.
+  Document every rule in `docs/quality-check.md` and cover it in `test/core/engine/quiz_quality_test.dart`; new
+  messages go into both catalogs. The check never needs a schema change.
+* Views (`quizmaster/quality_check_view.dart`): the editor's "Qualität prüfen" shows `QualityCheckPanel` for the
+  draft as it was checked (never live, never saving; "Erneut prüfen" runs it again), `confirmQuizStart` is the gate
+  behind "Host this quiz" in `QuizLibraryPage` (first quiz and next quiz of a lobby). Connections, devices and media
+  hashes stay with the tech check.
+
 ### Local storage and imports (#125)
 * Quiz library, question pool, version history and meme library are small **index documents** (`MediaDocuments`,
   first key `"mediaStore":1`) in their stores; every medium lives once, unchanged, in the shared `MediaStore`
