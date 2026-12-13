@@ -2432,5 +2432,13 @@
   "Reaktionen der anderen zeigen": "Show the others' reactions",
   "Emojis steigen klein am Rand auf, nie über Eingabefeldern. Bei reduzierter Bewegung nur als Zähler.": "Small emojis rise at the edge, never over input fields. With reduced motion only as a counter.",
   "Reaktionen": "Reactions",
-  "Reaktionen: {0}": "Reactions: {0}"
+  "Reaktionen: {0}": "Reactions: {0}",
+  "Keine Verbindung zum Host. Prüfe die Adresse, ob du im selben WLAN bist wie der Host, und ob eine Firewall oder ein VPN die Verbindung blockiert. Dann erneut versuchen.": "No connection to the host. Check the address, whether you are on the same Wi-Fi as the host, and whether a firewall or VPN blocks the connection. Then try again.",
+  "Die Verbindung dauert ungewöhnlich lange.": "Connecting takes unusually long.",
+  "Adresse: {0}": "Address: {0}",
+  "Stimmt die Adresse genau (auch die Zahl nach dem Doppelpunkt)?": "Is the address exactly right (including the number after the colon)?",
+  "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?": "Is your device on the same Wi-Fi as the host (not a guest or mobile network)?",
+  "Ein VPN oder eine Firewall kann die Verbindung blockieren.": "A VPN or a firewall can block the connection.",
+  "Der Host zeigt weitere Adressen: Probiere eine andere oder scanne den QR-Code.": "The host shows more addresses: try another one or scan the QR code.",
+  "Der Versuch läuft weiter.": "Still trying."
 }

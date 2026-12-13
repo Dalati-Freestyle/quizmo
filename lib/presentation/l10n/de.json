@@ -2432,5 +2432,13 @@
   "Reaktionen der anderen zeigen": "Reaktionen der anderen zeigen",
   "Emojis steigen klein am Rand auf, nie über Eingabefeldern. Bei reduzierter Bewegung nur als Zähler.": "Emojis steigen klein am Rand auf, nie über Eingabefeldern. Bei reduzierter Bewegung nur als Zähler.",
   "Reaktionen": "Reaktionen",
-  "Reaktionen: {0}": "Reaktionen: {0}"
+  "Reaktionen: {0}": "Reaktionen: {0}",
+  "Keine Verbindung zum Host. Prüfe die Adresse, ob du im selben WLAN bist wie der Host, und ob eine Firewall oder ein VPN die Verbindung blockiert. Dann erneut versuchen.": "Keine Verbindung zum Host. Prüfe die Adresse, ob du im selben WLAN bist wie der Host, und ob eine Firewall oder ein VPN die Verbindung blockiert. Dann erneut versuchen.",
+  "Die Verbindung dauert ungewöhnlich lange.": "Die Verbindung dauert ungewöhnlich lange.",
+  "Adresse: {0}": "Adresse: {0}",
+  "Stimmt die Adresse genau (auch die Zahl nach dem Doppelpunkt)?": "Stimmt die Adresse genau (auch die Zahl nach dem Doppelpunkt)?",
+  "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?": "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?",
+  "Ein VPN oder eine Firewall kann die Verbindung blockieren.": "Ein VPN oder eine Firewall kann die Verbindung blockieren.",
+  "Der Host zeigt weitere Adressen: Probiere eine andere oder scanne den QR-Code.": "Der Host zeigt weitere Adressen: Probiere eine andere oder scanne den QR-Code.",
+  "Der Versuch läuft weiter.": "Der Versuch läuft weiter."
 }

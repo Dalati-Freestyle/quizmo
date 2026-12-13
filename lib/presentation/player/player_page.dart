@@ -41,6 +41,7 @@ import '../common/quizmo_theme.dart';
 import '../common/jeopardy_board_view.dart';
 import '../common/scoreboard_view.dart';
 import '../common/session_notifications.dart';
+import '../common/slow_connection_hint.dart';
 import '../common/connection_status_view.dart';
 import 'submission_status_view.dart';
 import '../spectator/tv_page.dart';
@@ -230,6 +231,14 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
               state: state,
               header: [
                 ConnectionStatusView(status: state.status),
+                SlowConnectionHint(
+                  trying:
+                      (state.status == QuizClientStatus.connecting ||
+                          state.status == QuizClientStatus.reconnecting) &&
+                      !state.isChoosingTeam &&
+                      !state.waitingForApproval,
+                  address: context.read<PlayerSessionCubit>().hostUri,
+                ),
                 // The join form and the team choice show their error
                 // next to the action it belongs to.
                 if (!state.isConnected &&

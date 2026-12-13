@@ -443,6 +443,18 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   Uri? _baseUri;
   Uri? get mediaBaseUri => _client?.mediaBaseUri ?? _baseUri;
 
+  /// The address the device connects (or last connected) to.
+  Uri? get hostUri => _baseUri;
+
+  /// How long a first connection may take before it is given up (#132).
+  static const connectAttemptLimit = Duration(seconds: 30);
+
+  /// What the player reads when the host cannot be reached (#132).
+  static const unreachableMessage =
+      'Keine Verbindung zum Host. Prüfe die Adresse, ob du im selben WLAN bist wie der Host, und ob eine Firewall oder ein VPN die Verbindung blockiert. Dann erneut versuchen.';
+
+  Timer? _attemptLimit;
+
   /// Current host time estimated through the clock synchronisation.
   int hostNowMicros() =>
       _localNow?.call() ?? systemNowMicros() - state.clockOffsetMicros;
@@ -484,6 +496,12 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     emit(PlayerSessionState(status: QuizClientStatus.connecting));
 
     _baseUri = baseUri;
+    // A first connection is given up after a while; a known session keeps
+    // trying (the host may be back any moment).
+    _attemptLimit?.cancel();
+    if (_saved == null) {
+      _attemptLimit = Timer(connectAttemptLimit, () => _giveUp(baseUri));
+    }
     final client = _createClient(baseUri);
     _client = client;
     if (_localSend == null) _preloadLink.attach(client);
@@ -639,15 +657,45 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           status: QuizClientStatus.failed,
           error: error is JoinRejectedException
               ? error.message
+              : _saved == null
+              // A first connection that fails is a reachability problem
+              // (timeout, refused, unknown host): say what to check.
+              ? unreachableMessage
               : isInternetSession(baseUri)
               ? 'Connection interrupted. Reconnecting to the room...'
               : '$error',
         ),
       );
     } finally {
+      _attemptLimit?.cancel();
+      _attemptLimit = null;
       _connecting = false;
       if (client.status != QuizClientStatus.connected) _scheduleReconnect();
     }
+  }
+
+  /// The first connection to [baseUri] took too long: stop trying and say
+  /// what to check; joining again is the retry.
+  Future<void> _giveUp(Uri baseUri) async {
+    _attemptLimit = null;
+    if (isClosed ||
+        _baseUri != baseUri ||
+        state.isConnected ||
+        state.waitingForApproval ||
+        state.isChoosingTeam) {
+      return;
+    }
+    _intentionalDisconnect = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    await _client?.disconnect();
+    if (isClosed) return;
+    emit(
+      PlayerSessionState(
+        status: QuizClientStatus.failed,
+        error: unreachableMessage,
+      ),
+    );
   }
 
   void _stopForClosedRoom(String message) {
@@ -1129,6 +1177,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   @override
   Future<void> close() async {
     _intentionalDisconnect = true;
+    _attemptLimit?.cancel();
     await _teardown();
     MediaPreloadSettings.instance.enabled.removeListener(
       _preloadSettingChanged,
