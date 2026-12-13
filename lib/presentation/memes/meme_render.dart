@@ -10,12 +10,15 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';
+import '../../core/data/meme_gif.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
 import 'meme_server_access.dart';
+import 'meme_video_frames.dart';
 import 'meme_view.dart';
 
 /// Longest side of a rendered meme in pixels; larger templates are scaled
@@ -77,6 +80,111 @@ Future<Uint8List> renderMemePng({
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return data!.buffer.asUint8List();
+}
+
+/// Only the texts of a meme, on a transparent [width] × [height] picture
+/// (PNG): the layer an animated export draws on every frame (#147).
+Future<Uint8List> renderMemeOverlayPng({
+  required int width,
+  required int height,
+  required List<MemeTextBox> boxes,
+  List<String> texts = const [],
+  List<MemeExtraText> extras = const [],
+  Set<int> removedBoxes = const {},
+}) async {
+  await ensureMemeFonts();
+  final size = Size(width.toDouble(), height.toDouble());
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder, Offset.zero & size);
+  for (final (box, text) in memeShownTexts(
+    boxes,
+    texts,
+    extras,
+    removed: removedBoxes,
+  )) {
+    _paintBox(canvas, size, box, text);
+  }
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+/// A meme ready to be saved: its bytes, file ending and type.
+typedef MemeFile = ({Uint8List bytes, String extension, String mimeType});
+
+MemeFile _png(Uint8List bytes) =>
+    (bytes: bytes, extension: 'png', mimeType: 'image/png');
+
+/// The meme in the format of its template (#147): an animated GIF template
+/// gives an animated GIF with the texts on every frame, a video one as well
+/// where the device can read its frames (browsers); everything else, and
+/// whatever cannot be animated, is a PNG.
+Future<MemeFile> renderMemeFile({
+  required MemeImage template,
+  required List<MemeTextBox> boxes,
+  List<String> texts = const [],
+  List<MemeExtraText> extras = const [],
+  Set<int> removedBoxes = const {},
+}) async {
+  Future<Uint8List> overlay(int width, int height) => renderMemeOverlayPng(
+    width: width,
+    height: height,
+    boxes: boxes,
+    texts: texts,
+    extras: extras,
+    removedBoxes: removedBoxes,
+  );
+  final bytes = template.asset.bytes;
+  try {
+    if (template.asset.mimeType == 'image/gif' && bytes != null) {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frames = codec.frameCount;
+      final first = (await codec.getNextFrame()).image;
+      final size = memeGifSize(first.width, first.height);
+      first.dispose();
+      codec.dispose();
+      if (frames > 1) {
+        final layer = await overlay(size.width, size.height);
+        final gif = await runInBackground(() => composeMemeGif(bytes, layer));
+        if (gif != null) {
+          return (bytes: gif, extension: 'gif', mimeType: 'image/gif');
+        }
+      }
+    } else if (template.isVideo && bytes != null) {
+      final video = await captureMemeVideoFrames(
+        bytes,
+        mimeType: template.asset.mimeType,
+        maxSide: memeGifMaxSide,
+      );
+      if (video != null && video.frames.length > 1) {
+        final layer = await overlay(video.width, video.height);
+        final gif = await runInBackground(
+          () => composeMemeGifFromFrames(
+            video.frames,
+            width: video.width,
+            height: video.height,
+            frameDurationMs: video.frameDurationMs,
+            overlayPng: layer,
+          ),
+        );
+        if (gif != null) {
+          return (bytes: gif, extension: 'gif', mimeType: 'image/gif');
+        }
+      }
+    }
+  } on Object {
+    // Animated export failed: the still picture below is still a meme.
+  }
+  return _png(
+    await renderMemePng(
+      template: template,
+      boxes: boxes,
+      texts: texts,
+      extras: extras,
+      removedBoxes: removedBoxes,
+    ),
+  );
 }
 
 /// Draws one box like `_BoxText` of [MemeView]: background, fitted text,
@@ -151,6 +259,43 @@ void _paintBox(Canvas canvas, Size size, MemeTextBox box, String text) {
 /// with server sets, with the picture loaded by id from the server; `null`
 /// when the template is missing here (or cannot be loaded).
 Future<Uint8List?> renderMemeResult(MemeResult result, MemeState? meme) async {
+  final template = await _resultTemplate(result, meme);
+  if (template == null) return null;
+  return renderMemePng(
+    template: template,
+    boxes: _resultBoxes(result, meme, template),
+    texts: result.entry.texts,
+    extras: result.entry.extras,
+    removedBoxes: result.entry.removedBoxes,
+  );
+}
+
+/// [result] as a file in the format of its template ([renderMemeFile]).
+Future<MemeFile?> renderMemeResultFile(
+  MemeResult result,
+  MemeState? meme,
+) async {
+  final template = await _resultTemplate(result, meme);
+  if (template == null) return null;
+  return renderMemeFile(
+    template: template,
+    boxes: _resultBoxes(result, meme, template),
+    texts: result.entry.texts,
+    extras: result.entry.extras,
+    removedBoxes: result.entry.removedBoxes,
+  );
+}
+
+List<MemeTextBox> _resultBoxes(
+  MemeResult result,
+  MemeState? meme,
+  MemeImage template,
+) => result.boxes.isNotEmpty
+    ? result.boxes
+    : (meme?.templates[result.entry.imageId] ?? template).effectiveBoxes;
+
+/// The template of [result] with its bytes, from the library or the server.
+Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
   final library = await MemeLibraryAccess.instance.load();
   final id = result.entry.imageId;
   final known = meme?.templates[id];
@@ -166,15 +311,7 @@ Future<Uint8List?> renderMemeResult(MemeResult result, MemeState? meme) async {
     }
   }
   if (template == null || template.asset.data == null) return null;
-  return renderMemePng(
-    template: template,
-    boxes: result.boxes.isNotEmpty
-        ? result.boxes
-        : (known ?? template).effectiveBoxes,
-    texts: result.entry.texts,
-    extras: result.entry.extras,
-    removedBoxes: result.entry.removedBoxes,
-  );
+  return template;
 }
 
 /// A file name part made of [text]: letters, digits and dashes only.
@@ -187,11 +324,17 @@ String memeFileStem(String text) {
 }
 
 /// The file name of the meme of [authorName] at [place] of [round].
-String memeResultFileName(int round, int place, String authorName) =>
+String memeResultFileName(
+  int round,
+  int place,
+  String authorName, {
+  String extension = 'png',
+}) =>
     'runde-${'$round'.padLeft(2, '0')}-platz-$place-'
-    '${memeFileStem(authorName)}.png';
+    '${memeFileStem(authorName)}.$extension';
 
-/// Every meme of [game]'s Meme-Party as PNGs in one ZIP, round by round;
+/// Every meme of [game]'s Meme-Party in one ZIP, round by round, each in the
+/// format of its template (animated GIF or PNG, #147);
 /// memes whose template this device lacks are left out (counted in
 /// `missing`).
 Future<({Uint8List zip, int count, int missing})> memePartyZip(
@@ -203,8 +346,8 @@ Future<({Uint8List zip, int count, int missing})> memePartyZip(
   var missing = 0;
   for (final (roundIndex, round) in (meme?.history ?? const []).indexed) {
     for (final (index, result) in round.indexed) {
-      final png = await renderMemeResult(result, meme);
-      if (png == null) {
+      final file = await renderMemeResultFile(result, meme);
+      if (file == null) {
         missing++;
         continue;
       }
@@ -214,8 +357,9 @@ Future<({Uint8List zip, int count, int missing})> memePartyZip(
             roundIndex + 1,
             index + 1,
             game.players[result.authorId]?.name ?? result.authorId,
+            extension: file.extension,
           ),
-          png,
+          file.bytes,
         ),
       );
       count++;
@@ -232,7 +376,7 @@ void _tell(BuildContext context, String message) =>
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(message)));
 
-/// Saves the meme of [result] as a PNG.
+/// Saves the meme of [result] in the format of its template (#147).
 Future<void> saveMemeResult(
   BuildContext context, {
   required MemeResult result,
@@ -240,9 +384,9 @@ Future<void> saveMemeResult(
   required int round,
   required int place,
 }) async {
-  final png = await renderMemeResult(result, game.meme);
+  final file = await renderMemeResultFile(result, game.meme);
   if (!context.mounted) return;
-  if (png == null) {
+  if (file == null) {
     _tell(context, context.tr('Diese Vorlage fehlt auf diesem Gerät.'));
     return;
   }
@@ -251,15 +395,16 @@ Future<void> saveMemeResult(
       round,
       place,
       game.players[result.authorId]?.name ?? result.authorId,
+      extension: file.extension,
     ),
-    png,
-    mimeType: 'image/png',
+    file.bytes,
+    mimeType: file.mimeType,
     dialogTitle: context.tr('Meme speichern'),
   );
   if (saved && context.mounted) _tell(context, context.tr('Meme gespeichert.'));
 }
 
-/// Saves every meme of the party as a ZIP of PNGs.
+/// Saves every meme of the party as a ZIP (animated GIFs and PNGs).
 Future<void> exportMemeParty(BuildContext context, GameState game) async {
   final export = await memePartyZip(game);
   if (!context.mounted) return;

@@ -298,6 +298,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.
+  Since 1.8.1 a save keeps the format of its template (#147, `renderMemeFile`): an animated GIF template becomes an
+  animated GIF with the texts on every frame (`core/data/meme_gif.dart`, octree palette, at most `memeGifMaxSide` px
+  and `memeGifMaxFrames`, composed in `runInBackground`), a video template too where the device can read its frames
+  (browsers, `captureMemeVideoFrames`); apps save the poster as PNG. The texts come from the same painter as the PNG.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
