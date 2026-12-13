@@ -434,6 +434,7 @@ final class MemeState extends Equatable {
     this.templateVerdicts = const {},
     this.boxSuggestions = const [],
     this.serverSetIds = const {},
+    this.votingLateness = const {},
   });
 
   /// Restores the state from [json].
@@ -498,6 +499,13 @@ final class MemeState extends Equatable {
       (value) => [for (final id in value as List<Object?>) id as String],
     ),
     ownMemeOnStage: json.readBool('ownMemeOnStage'),
+    votingLateness: json['votingLateness'] == null
+        ? const {}
+        : _readMap(
+            json,
+            'votingLateness',
+            (value) => (value as num).toDouble(),
+          ),
     templateVerdicts: _readMap(
       json,
       'templateVerdicts',
@@ -575,6 +583,11 @@ final class MemeState extends Equatable {
 
   /// Authors in the order their memes are shown.
   final List<String> votingOrder;
+
+  /// Host-only: how late every author stood in the votes of this game so
+  /// far (sum of `memeVotingLateness`), so the next order balances it out
+  /// (#139). Never sent to guests.
+  final Map<String, double> votingLateness;
 
   /// The meme on stage in the vote ([votingOrder] index).
   final int votingIndex;
@@ -685,7 +698,9 @@ final class MemeState extends Equatable {
     Map<String, Map<String, MemeTemplateVerdict>>? templateVerdicts,
     List<MemeBoxSuggestion>? boxSuggestions,
     Set<String>? serverSetIds,
+    Map<String, double>? votingLateness,
   }) => MemeState(
+    votingLateness: votingLateness ?? this.votingLateness,
     serverSetIds: serverSetIds ?? this.serverSetIds,
     sets: sets ?? this.sets,
     templates: templates ?? this.templates,
@@ -926,6 +941,7 @@ final class MemeState extends Equatable {
     if (boxSuggestions.isNotEmpty)
       'boxSuggestions': [for (final s in boxSuggestions) s.toJson()],
     if (serverSetIds.isNotEmpty) 'serverSets': serverSetIds.toList(),
+    if (votingLateness.isNotEmpty) 'votingLateness': votingLateness,
   };
 
   @override
@@ -958,6 +974,7 @@ final class MemeState extends Equatable {
     missingSets,
     ownMemeOnStage,
     templateVerdicts,
+    votingLateness,
     boxSuggestions,
     serverSetIds,
   ];

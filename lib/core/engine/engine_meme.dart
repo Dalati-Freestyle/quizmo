@@ -263,11 +263,22 @@ extension _MemeRules on QuizEngineBloc {
     for (final entry in entries.values) {
       used[entry.imageId] = (used[entry.imageId] ?? 0) + 1;
     }
-    final order = entries.keys.toList()..shuffle(_memeRandom);
+    final order = memeVotingOrder(
+      entries.keys,
+      _memeRandom,
+      lateness: meme.votingLateness,
+    );
     final voting = meme.copyWith(
       entries: entries,
       usedCounts: used,
       votingOrder: order,
+      votingLateness: {
+        ...meme.votingLateness,
+        for (final (index, author) in order.indexed)
+          author:
+              (meme.votingLateness[author] ?? 0) +
+              memeVotingLateness(index, order.length),
+      },
       votingIndex: 0,
       phase: MemePhase.voting,
       deadlineMicros: _memeDeadline(meme, MemePhase.voting),

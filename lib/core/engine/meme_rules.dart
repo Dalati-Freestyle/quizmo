@@ -42,3 +42,45 @@ String? pickMemeTemplate({
   }
   return candidates[random.nextInt(candidates.length)];
 }
+
+/// Where [author] stood in a vote of [count] memes, from -0.5 (first) to
+/// +0.5 (last); 0 for a vote of one.
+double memeVotingLateness(int position, int count) =>
+    count < 2 ? 0 : position / (count - 1) - 0.5;
+
+/// The order in which the memes of a round are rated (#138, #139): random,
+/// so nobody can tell an author from the order, but balanced over the
+/// rounds. Of [candidates] random orders the one is taken in which the
+/// authors who stood late so far ([lateness], the sum of
+/// [memeVotingLateness] of earlier rounds) come early and the early ones
+/// late; with no history the first random order is taken. The order never
+/// depends on when a meme was handed in.
+List<String> memeVotingOrder(
+  Iterable<String> authors,
+  math.Random random, {
+  Map<String, double> lateness = const {},
+  int candidates = 12,
+}) {
+  final pool = authors.toList();
+  if (pool.length < 2) return pool;
+  double cost(List<String> order) {
+    var sum = 0.0;
+    for (final (index, author) in order.indexed) {
+      sum +=
+          (lateness[author] ?? 0) * memeVotingLateness(index, order.length);
+    }
+    return sum;
+  }
+
+  var best = [...pool]..shuffle(random);
+  var bestCost = cost(best);
+  for (var i = 1; i < candidates; i++) {
+    final order = [...pool]..shuffle(random);
+    final value = cost(order);
+    if (value < bestCost) {
+      best = order;
+      bestCost = value;
+    }
+  }
+  return best;
+}

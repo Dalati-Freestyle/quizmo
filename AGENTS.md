@@ -273,7 +273,8 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   lazily (`MemeTemplateReviewPage`). Box changes of a server template apply to the running game only.
 * Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
   authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
-  `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); points
+  `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
+  order `memeVotingOrder` (random; the best of several orders balances the host-only `MemeState.votingLateness`, #139); points
   `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
   minus the buddy deduction). Rating points, multiplier, buddy deduction and "no time limits" are host settings
   (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`), not part of the quiz.
@@ -361,7 +362,8 @@ views MUST be checked in both, and the views are shared structurally:
   snapshot only, never mentions the solution (or how many answers are right) and replaces the former "team answers" /
   "verbal" pills; the TV keeps its slot even when it is empty. Ordering items and matching terms are mixed on every device
   (`OrderingQuestion.displayItems`, `MatchingQuestion.displayLeftItems` / `displayRightItems` from
-  `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order),
+  `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order;
+  a forbidden order is mixed again, never rotated, so no other order is favoured, #138),
   so players, TV, host and preview show the same order and it never looks like the solution.
 
 ### Co-host remote control (#98)

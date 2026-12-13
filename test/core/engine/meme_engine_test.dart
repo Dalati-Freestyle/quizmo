@@ -408,6 +408,11 @@ void main() {
       // The state survives a save (test templates have no valid ids).
       final saved = meme().copyWith(templates: const {});
       expect(MemeState.fromJson(saved.toJson()), saved);
+      // How late every author stood is kept for the next order, host-only.
+      expect(saved.votingLateness.keys, unorderedEquals(meme().votingOrder));
+      expect(saved.votingLateness.values.fold(0.0, (a, b) => a + b), 0);
+      expect(meme().forGuests().votingLateness, isEmpty);
+      expect(meme().personalizedFor('p1').votingLateness, isEmpty);
     });
 
     test('without the wish or without extras nothing is suggested', () async {

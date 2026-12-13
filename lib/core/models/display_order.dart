@@ -23,15 +23,24 @@ List<T> displayOrder<T>(List<T> items, String seed, {List<T>? avoid}) {
     return state % bound;
   }
 
-  for (var i = result.length - 1; i > 0; i--) {
-    final j = next(i + 1);
-    final swap = result[i];
-    result[i] = result[j];
-    result[j] = swap;
+  void shuffle() {
+    for (var i = result.length - 1; i > 0; i--) {
+      final j = next(i + 1);
+      final swap = result[i];
+      result[i] = result[j];
+      result[j] = swap;
+    }
   }
+
+  shuffle();
   final forbidden = avoid ?? items;
+  // Mixed again with the same generator, never rotated: a rotation would
+  // give one other order twice the chance of all the rest (#138).
+  for (var tries = 0; tries < 64 && _sameOrder(result, forbidden); tries++) {
+    shuffle();
+  }
   if (_sameOrder(result, forbidden)) {
-    // A rotation of an order is never that order itself.
+    // Practically unreachable; a rotation is never the order itself.
     result.add(result.removeAt(0));
   }
   return result;

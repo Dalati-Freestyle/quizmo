@@ -64,6 +64,21 @@ void main() {
       }
     }
   });
+
+  test('avoiding the entered order favours no other order (#138)', () {
+    // Over many questions every order but the entered one is about equally
+    // likely; a rotation would give one of them twice the chance.
+    final counts = <String, int>{};
+    for (var i = 0; i < 6000; i++) {
+      final order = displayOrder(['a', 'b', 'c'], 'question-$i').join();
+      counts[order] = (counts[order] ?? 0) + 1;
+    }
+    expect(counts.containsKey('abc'), isFalse);
+    expect(counts, hasLength(5));
+    for (final count in counts.values) {
+      expect(count, inInclusiveRange(1050, 1350));
+    }
+  });
 }
 
 const _expectedAbc = [2, 8, 6, 7, 4, 3, 5, 1];
