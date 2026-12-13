@@ -322,7 +322,8 @@ views MUST be checked in both, and the views are shared structurally:
    plus `JeopardyPickConfirmation` and `GameModeMenu`. `HostDashboardPage` adds only host-only sections (server,
    session access, guest Wi-Fi, recovery, server log); the preview adds only its simulation controls. Never build
    game panels (`LiveRoundPanel`, `QuestionBankPanel`, …) directly in either screen.
-2. **Player:** joined players see `PlayerGameColumn` (status, device test, game, final page with protocol) inside
+2. **Player:** joined players see `PlayerGameColumn` (status, player list `PlayerRoster` #142, device test, game, final
+   page with protocol; the player page moves the list's toggle into its app bar, `inlineRosterToggle: false`) inside
    `SessionNotifications`, both in `PlayerPage` and in the preview's `LocalPlayerBoard`.
 3. **TV:** both render `TvScreen` from the redacted guest snapshot (`guestSnapshotOf`).
    The optional admin section "TV-Vorschau" (`TvPreviewPanel`, also in the preview) renders the same `TvScreen` through

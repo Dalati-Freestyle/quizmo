@@ -27,6 +27,7 @@ import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
 import 'player_reactions.dart';
+import 'player_roster.dart';
 import 'social_bar.dart';
 import 'questions/creative_question_view.dart';
 import '../common/creative_gallery.dart';
@@ -152,29 +153,41 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             ? Colors.transparent
             : null,
         foregroundColor: yourTurn ? marquee.onMarquee : null,
-        title: Row(
-          children: [
+        // On a narrow phone with many actions only the logo stays.
+        title: LayoutBuilder(
+          builder: (context, constraints) {
+            final logoSize = constraints.maxWidth.clamp(0.0, 32.0);
             // The quiz's own logo (#97) replaces the Quizmo logo.
-            if (state.game?.design case final design? when design.logo != null)
-              DesignLogo(
-                design: design,
-                height: 32,
-                baseUri: state.playerId == null
-                    ? null
-                    : context.read<PlayerSessionCubit>().mediaBaseUri,
-              )
-            else
-              const QuizmoLogo(size: 32),
-            const SizedBox(width: QuizmoSpace.md),
-            Flexible(
-              child: Text(
-                state.serverName ?? context.tr("Join a quiz"),
-                overflow: TextOverflow.ellipsis,
-                // The title style of the theme carries its own colour.
-                style: yourTurn ? TextStyle(color: marquee.onMarquee) : null,
-              ),
-            ),
-          ],
+            final design = state.game?.design;
+            final logo = design != null && design.logo != null
+                ? DesignLogo(
+                    design: design,
+                    height: logoSize,
+                    baseUri: state.playerId == null
+                        ? null
+                        : context.read<PlayerSessionCubit>().mediaBaseUri,
+                  )
+                : QuizmoLogo(size: logoSize);
+            if (constraints.maxWidth < 96) {
+              return Align(alignment: Alignment.centerLeft, child: logo);
+            }
+            return Row(
+              children: [
+                logo,
+                const SizedBox(width: QuizmoSpace.md),
+                Flexible(
+                  child: Text(
+                    state.serverName ?? context.tr("Join a quiz"),
+                    overflow: TextOverflow.ellipsis,
+                    // The title style of the theme carries its own colour.
+                    style: yourTurn
+                        ? TextStyle(color: marquee.onMarquee)
+                        : null,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         actions: [
           const SettingsButton(hostSettings: false),
@@ -207,6 +220,9 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                 ),
               ),
             ),
+          // Who plays along (#142), at the top and away from the answers.
+          if (state.playerId != null && state.game != null)
+            PlayerRosterButton(game: state.game!),
           if (state.playerId != null ||
               state.isChoosingTeam ||
               state.status == QuizClientStatus.connecting ||
@@ -229,6 +245,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
           child: SafeArea(
             child: PlayerGameColumn(
               state: state,
+              inlineRosterToggle: false,
               header: [
                 ConnectionStatusView(status: state.status),
                 SlowConnectionHint(
@@ -859,8 +876,13 @@ class PlayerGameColumn extends StatelessWidget {
     required this.state,
     this.header = const [],
     this.notJoined = const SizedBox.shrink(),
+    this.inlineRosterToggle = true,
     super.key,
   });
+
+  /// Whether the column shows the toggle of the player list (#142) itself;
+  /// the player page puts it into its app bar instead.
+  final bool inlineRosterToggle;
 
   /// The player session.
   final PlayerSessionState state;
@@ -904,6 +926,14 @@ class PlayerGameColumn extends StatelessWidget {
       child: Column(
         children: [
           ...header,
+          // Who plays along (#142): hidden until asked for, at the top and
+          // away from the answer buttons.
+          if (state.playerId != null && state.game != null)
+            PlayerRoster(
+              game: state.game!,
+              playerId: state.playerId,
+              inlineToggle: inlineRosterToggle,
+            ),
           SubmissionStatusView(state: state),
           if (state.deviceCheckId != null && state.isConnected)
             const DeviceCheckBanner(),

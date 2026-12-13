@@ -40,6 +40,7 @@ Stand: Quizmo 1.8.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 22 | Vibration bei Antworten (1.8.0) | Eigene Muster für „Antwort eingeloggt“, „richtig“ und „falsch“. | Umgesetzt: zusätzlich zu Symbol, Farbe und Text, mit der Stärke aus den Einstellungen („Aus“ heißt keine); Fehler dabei werden nicht gemeldet, weil das Signal nur ergänzt. |
 | 23 | TV-Töne (1.8.0) | Kurze Töne bei Fragestart, den letzten fünf Sekunden, Auflösung, erstem Buzzer und Sieg. | Umgesetzt: abschaltbar durch den Spielleiter („TV-Töne“), folgen der Lautstärke des TVs, jede Information steht auch auf dem Bildschirm. Die Wiedergabe auf echten Geräten ist nicht geprüft. |
 | 24 | Verbindungsaufbau (#132) | Ein langer Verbindungsversuch war nur ein drehender Kreis. | Umgesetzt: Nach 8 s erscheint ein Hinweis als Live-Region mit der versuchten Adresse und einer Prüfliste (Adresse, WLAN, VPN/Firewall, andere Adresse/QR); ein erster Versuch endet nach spätestens 30 s mit einer Textmeldung, was zu prüfen ist; „Beitreten“ ist dann der neue Versuch. |
+| 25 | Mitspielende (#142) | Neue Liste auf dem Spielergerät. | Umgesetzt: Der Schalter (App-Leiste bzw. Textknopf in der Vorschau) hat Tooltip und Zahl; die Liste ist standardmäßig aus, nach Teams gruppiert, Online-Status als Symbol (gefüllt/leer), Kursivschrift und Screenreader-Text („…, nicht verbunden“), nie nur farbig. |
 
 ## Manuelle Prüfung (Checkliste)
 

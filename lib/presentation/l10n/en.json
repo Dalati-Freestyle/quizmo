@@ -2440,5 +2440,10 @@
   "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?": "Is your device on the same Wi-Fi as the host (not a guest or mobile network)?",
   "Ein VPN oder eine Firewall kann die Verbindung blockieren.": "A VPN or a firewall can block the connection.",
   "Der Host zeigt weitere Adressen: Probiere eine andere oder scanne den QR-Code.": "The host shows more addresses: try another one or scan the QR code.",
-  "Der Versuch läuft weiter.": "Still trying."
+  "Der Versuch läuft weiter.": "Still trying.",
+  "Mitspielende ausblenden": "Hide players",
+  "{0} von {1} Mitspielenden online": "{0} of {1} players online",
+  "{0} (du)": "{0} (you)",
+  "{0}, online": "{0}, online",
+  "{0}, nicht verbunden": "{0}, not connected"
 }
