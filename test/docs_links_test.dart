@@ -10,6 +10,7 @@ const _documents = [
   'AGENTS.md',
   'docs/quiz-file-format.md',
   'docs/question-types-and-media.md',
+  'docs/table-import.md',
   'docs/ai-quiz-guide.md',
   'docs/ai-quiz-guide.en.md',
   'docs/hosting-guide.md',

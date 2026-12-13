@@ -1,0 +1,15 @@
+Typ;Frage;Antwort A;Antwort B;Antwort C;Antwort D;Antwort E;Antwort F;Lösung;Zeitlimit (Sekunden);Punkte;Kategorie;Tags;Schwierigkeit;Admin-Notiz
+Multiple Choice;Welche Stadt ist die Hauptstadt von Österreich?;Zürich;Wien;München;Köln;;;B;30;10;Geografie;Hauptstädte, Europa;mittel;Größte Stadt: Wien
+Wahr/Falsch;Ein Oktopus hat drei Herzen.;;;;;;;WAHR;20;;Natur;Tiere;einfach;
+Kurzantwort;"Wer schrieb „Faust“; das ""Hauptwerk""?
+Bitte nur den Nachnamen.";Johann Wolfgang von Goethe;;;;;;Goethe;;15;Literatur;;;
+Schätzfrage;Wie hoch ist die Zugspitze?;m;2950;2970;;;;2962;45;10;Geografie;Berge;schwer;
+Schätzfrage;Wie viel ist ein halbes Dutzend geteilt durch vier?;;;;;;;1,5;;;;;;
+Sortieren;Sortiere von klein nach groß.;Elefant;Maus;Hund;;;;B, C, A;0;;;;;
+Mehrfachauswahl;Welche Zahlen sind Primzahlen?;2;9;11;15;;;A, C;;;;;;
+Kurzantwort;Was zeigt Excel für die Formel 1+1 an?;;;;;;;=2;;;;;;
+Buzzer;Wer bin ich?;;;;;;;Niemand;;;;;;
+Multiple Choice;Ohne Lösung?;Ja;Nein;;;;;;;;;;;
+Schätzfrage;Wann war das?;;;;;;;01.03.2024;;;;;;
+;;;;;;;;;;;;;;
+Wahr/Falsch;Die Erde ist eine Scheibe.;;;;;;;Falsch;;;;;;

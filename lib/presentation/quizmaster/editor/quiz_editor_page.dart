@@ -34,6 +34,7 @@ import 'quiz_editor_cubit.dart';
 import 'selection_dropdown.dart';
 import '../pool/pool_categories.dart';
 import '../pool/question_pool_page.dart';
+import '../table_import/table_import_page.dart';
 import '../preview/quiz_preview_page.dart';
 
 enum _QuizFormatKind { standard, jeopardy, poker, snowflake, knockout, meme }
@@ -709,6 +710,41 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       );
                     }
                   },
+                  // Questions from a CSV or Excel table (#105). The
+                  // assistant stores nothing; leaving it changes nothing.
+                  onAddFromTable: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final tr = context.tr;
+                    final result = await showTableImport(
+                      context,
+                      existing: cubit.state.draft.questions,
+                      intoQuiz: true,
+                      snowflake: cubit.state.draft.format is SnowflakeFormat,
+                    );
+                    if (result == null || result.rows.isEmpty || !mounted) {
+                      return;
+                    }
+                    final used = {
+                      for (final q in cubit.state.draft.questions) q.id,
+                    };
+                    cubit.addQuestions([
+                      for (final row in result.rows)
+                        questionWithId(row.question!, () {
+                          var id = widget.createId();
+                          while (!used.add(id)) {
+                            id = widget.createId();
+                          }
+                          return id;
+                        }()),
+                    ]);
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          tr('{0} Fragen importiert.', [result.rows.length]),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               },
             ],
@@ -1163,7 +1199,11 @@ class _QuestionsPanel extends StatefulWidget {
     required this.onRemove,
     required this.onReorder,
     this.onAddFromPool,
+    this.onAddFromTable,
   });
+
+  /// Imports questions from a CSV or Excel table (#105).
+  final VoidCallback? onAddFromTable;
 
   final List<Question> questions;
 
@@ -1243,7 +1283,20 @@ class _QuestionsPanelState extends State<_QuestionsPanel> {
           Wrap(
             spacing: QuizmoSpace.sm,
             runSpacing: QuizmoSpace.sm,
-            children: [add, ?fromPool],
+            children: [
+              add,
+              ?fromPool,
+              if (widget.onAddFromTable case final onAddFromTable?)
+                OutlinedButton.icon(
+                  key: const ValueKey('add-from-table'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                  ),
+                  onPressed: onAddFromTable,
+                  icon: const Icon(Icons.table_view_outlined),
+                  label: Text(context.tr('Aus Tabelle (CSV/Excel)')),
+                ),
+            ],
           ),
           const SizedBox(height: QuizmoSpace.lg),
           const Divider(),

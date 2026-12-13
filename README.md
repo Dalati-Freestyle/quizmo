@@ -38,7 +38,8 @@ browser, streaming stick or casted tab. The TV only watches: it shows the
 lobby with join QR codes, questions, timers, standings and the final page.
 
 **Create quizzes:** in the quiz library and editor (all question types and
-formats, media, preview with bots), by importing a `*.quizmo.json` file, or
+formats, media, preview with bots), by importing a `*.quizmo.json` file, by
+importing questions from a CSV or Excel table ([table import](docs/table-import.md)), or
 with an AI assistant using the AI quiz guide ([English](docs/ai-quiz-guide.en.md),
 [German](docs/ai-quiz-guide.md)).
 
@@ -101,6 +102,7 @@ with an AI assistant using the AI quiz guide ([English](docs/ai-quiz-guide.en.md
 
 * [Quiz file format and versions](docs/quiz-file-format.md)
 * [Question types and media](docs/question-types-and-media.md)
+* [Importing questions from CSV / Excel](docs/table-import.md)
 * AI quiz guide: [English](docs/ai-quiz-guide.en.md), [German](docs/ai-quiz-guide.md)
 * [Deployment of the internet server](deploy/README.md)
 * [Hosting guide](docs/hosting-guide.md): tech check, session access and

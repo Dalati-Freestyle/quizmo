@@ -1,0 +1,22 @@
+Typ;Frage;Antwort A;Antwort B;Antwort C;Antwort D;Antwort E;Antwort F;Lösung;Zeitlimit (Sekunden);Punkte;Kategorie;Tags;Schwierigkeit;Admin-Notiz
+Multiple Choice;Gültige Frage?;Ja;Nein;;;;;A;;;;;;
+Multiple Choice;Lösung fehlt?;Ja;Nein;;;;;;;;;;;
+Multiple Choice;Lösung zeigt auf leere Spalte?;Ja;Nein;;;;;D;;;;;;
+Multiple Choice;Mehrdeutige Lösung?;B;A;C;;;;A;;;;;;
+Multiple Choice;Nur eine Antwort?;Ja;;;;;;A;;;;;;
+Wahr/Falsch;Vielleicht?;;;;;;;vielleicht;;;;;;
+Wahr/Falsch;Mit Antworten?;Ja;Nein;;;;;wahr;;;;;;
+Schätzfrage;Mehrdeutige Zahl?;;;;;;;1.500;;;;;;
+Schätzfrage;Keine Zahl?;;;;;;;etwa zehn;;;;;;
+Sortieren;Unvollständige Reihenfolge?;Eins;Zwei;Drei;;;;A, B;;;;;;
+Zuordnung;Nicht unterstützt?;;;;;;;x;;;;;;
+Quatsch;Unbekannter Typ?;;;;;;;x;;;;;;
+;Typ fehlt?;;;;;;;x;;;;;;
+Kurzantwort;;;;;;;;Ohne Frage;;;;;;
+Kurzantwort;Falsches Zeitlimit?;;;;;;;Antwort;bald;viele;;;unmöglich;
+Kurzantwort;Zu viele Zellen; weil ein Semikolon im Text steht?;;;;;;;Antwort;;;;;;Notiz
+Kurzantwort;"Text nach Anführungszeichen" hier;;;;;;;Antwort;;;;;;
+Kurzantwort;Noch eine gültige Frage?;;;;;;;Antwort;;;;;;
+Kurzantwort;Doppelt?;;;;;;;Antwort;;;;;;
+Kurzantwort;Doppelt?;;;;;;;Antwort;;;;;;
+Kurzantwort;"Offenes Anführungszeichen;;;;;;;Antwort;;;;;;

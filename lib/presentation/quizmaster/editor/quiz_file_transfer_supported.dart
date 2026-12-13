@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -64,6 +65,36 @@ Future<bool> exportJsonFile(
     fileName: fileName,
     bytes: utf8.encode(contents),
     mimeType: 'application/json',
+  );
+  return saved != null;
+}
+
+/// Opens a picker for a table (CSV or Excel, #105); the bytes are read only
+/// when asked. `null` on cancel.
+Future<({String name, Future<Uint8List> Function() read})?> pickTableFile({
+  required String dialogTitle,
+}) async {
+  final file = await FilePicker.pickFile(
+    dialogTitle: dialogTitle,
+    type: FileType.custom,
+    allowedExtensions: const ['csv', 'xlsx', 'txt', 'tsv'],
+  );
+  if (file == null) return null;
+  return (name: file.name, read: file.readAsBytes);
+}
+
+/// Saves or downloads [bytes] as [fileName], returning `false` on cancel.
+Future<bool> exportBytesFile(
+  String fileName,
+  Uint8List bytes, {
+  required String dialogTitle,
+  required String mimeType,
+}) async {
+  final saved = await FilePicker.saveFile(
+    dialogTitle: dialogTitle,
+    fileName: fileName,
+    bytes: bytes,
+    mimeType: mimeType,
   );
   return saved != null;
 }

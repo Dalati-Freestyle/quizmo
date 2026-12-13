@@ -228,6 +228,17 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     state.draft.copyWith(questions: [...state.draft.questions, question]),
   );
 
+  /// Adds [questions] to the end of the question bank as one undo step (a
+  /// table import, #105).
+  void addQuestions(List<Question> questions) {
+    if (questions.isEmpty) return;
+    _replaceDraft(
+      state.draft.copyWith(
+        questions: [...state.draft.questions, ...questions],
+      ),
+    );
+  }
+
   /// Replaces [question] by matching its ID.
   void updateQuestion(Question question) => _replaceDraft(
     state.draft.copyWith(

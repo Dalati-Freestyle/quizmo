@@ -1,6 +1,6 @@
 # Barrierefreiheit: Audit und Stand (Ticket #12)
 
-Stand: Quizmo 1.8.0. Dieses Dokument behauptet keine vollständige Prüfung oder Zertifizierung nach einem Standard
+Stand: Quizmo 1.9.0. Dieses Dokument behauptet keine vollständige Prüfung oder Zertifizierung nach einem Standard
 (WCAG, BITV). Es hält fest, was geprüft wurde, was behoben ist und was offen bleibt.
 
 ## Vorgehen
@@ -43,6 +43,7 @@ Stand: Quizmo 1.8.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 25 | Mitspielende (#142) | Neue Liste auf dem Spielergerät. | Umgesetzt: Der Schalter (App-Leiste bzw. Textknopf in der Vorschau) hat Tooltip und Zahl; die Liste ist standardmäßig aus, nach Teams gruppiert, Online-Status als Symbol (gefüllt/leer), Kursivschrift und Screenreader-Text („…, nicht verbunden“), nie nur farbig. |
 | 26 | Nächstes Quiz in der Lobby (#141, #143) | Neuer Ablauf beim Host, neue Gesamtwertung. | Umgesetzt: Knopf mit Tooltip in der App-Leiste und beschrifteter Knopf im Ende-Banner; ein laufendes Quiz fragt vor dem Wechsel nach. Die Gesamtwertung ist eine Textliste (Platz, Name, Punkte) mit erklärender Zeile; der eigene Eintrag ist fett, nicht nur farbig. |
 | 27 | Vorlagen-Feedback (#140) | Neue Seite in der Meme-Bibliothek. | Umgesetzt: Zahlen als Text mit Symbol (gut/schlecht/Prozent/Vorschläge), Auswahl über beschriftete Kontrollkästchen, Auswahl zusätzlich als Rahmen und als Zähler „n ausgewählt“; alle Aktionen sind beschriftete Knöpfe, Entfernen fragt nach. |
+| 28 | Tabellenimport (#105) | Neuer Assistent (Datei, Spaltenzuordnung, Vorschau) im Fragenpool und im Editor. | Umgesetzt: Alle Schritte sind beschriftete Standard-Bedienelemente (Knöpfe, Auswahlfelder mit Feldnamen, Schalter, Kontrollkästchen, Filter-Chips) und damit per Tastatur erreichbar. Der Zeilenstatus steht als Wort neben einem Symbol („Zeile 3 · Fehler“), nie nur farbig; jede Fehlerursache ist ausgeschriebener Text in derselben Zeile, die für Screenreader als ein Eintrag zusammengefasst ist. Zusammenfassung, Datei- und Zuordnungsfehler sind Live-Regionen. Importknopf mit Anzahl und mindestens 44 px Höhe. Nicht geprüft: Durchlauf mit echtem Screenreader (TalkBack/VoiceOver/NVDA) und sehr lange Tabellen mit Tastatur allein (die Vorschau hat Filter, aber keine Sprungmarken zwischen Fehlern). |
 
 ## Manuelle Prüfung (Checkliste)
 

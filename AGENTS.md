@@ -190,6 +190,31 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
   counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
 
+### Table import (CSV / Excel, #105)
+* Format and rules for users: `docs/table-import.md` (table format version `kQuestionTableVersion`; independent of the
+  quiz `schemaVersion`). Everything that reads or writes tables is pure Dart in `core/data/table/` and web safe:
+  `csv_table.dart` (encoding detection, separator detection, RFC 4180 parser, `encodeCsv`), `xlsx_table.dart`
+  (`archive` + `xml`; first sheet only), `table_file.dart` (`readTableFile`), `question_table.dart` (`TableField`,
+  `TableKind`, `TableMapping`, `detectMapping`, `convertTable`), `question_table_export.dart` (template, export).
+* **Nothing is guessed, nothing is dropped silently.** An empty cell is the model default; a filled cell that cannot be
+  understood is a row error (`TableIssue`), as are ambiguous solutions, ambiguous numbers (`1.500`), date cells and
+  formula errors. Rows are converted independently: a faulty row never blocks the others. Every converted question
+  passes `Quiz.validationErrors` before it counts as valid. A file whose encoding is not certain is refused
+  (`TableFileException`), never shown garbled.
+* Messages are German keys with `{n}` placeholders (`TableIssue`, `TableFileException`); `TableField`/`TableKind`
+  arguments are translated by the UI (`tableIssueText`). A new message needs both catalogs.
+* Cells are plain text: prompt and admin note go through `escapeMarkdown` on import and `markdownToPlain` on export.
+  `encodeCsv` neutralises formula cells (`=`, `+`, `-`, `@`, tab, CR → leading `'`), `restoreCell` undoes exactly
+  that on import; keep both in step (round-trip tests in `test/core/data/table_import_test.dart`).
+* A new question kind stays "not importable" until it gets a `TableKind`, a converter, an export branch, a template
+  row and a section in the document; kinds without one must be named in `_unsupportedKinds` so the error is clear.
+  The export is an exhaustive `switch` over `Question` and lists what it leaves out or loses (`TableExport`).
+* UI: `presentation/quizmaster/table_import/` (`showTableImport` returns the chosen rows and stores nothing; the pool
+  page and the editor apply them, the editor as one undo step via `QuizEditorCubit.addQuestions`). Files go through
+  `pickTableFile`/`exportBytesFile` behind the `quiz_file_transfer.dart` conditional export. Row states are icon plus
+  word, never colour alone. Fixtures in `test/fixtures/table/` are byte exact (`.gitattributes`); the three
+  `fragen_excel*` files were saved by a German Excel.
+
 ### Question statistics (#104)
 * `PoolEntry.stats` (`QuestionStats`: games, scored answers, accuracy sum, answer time, top wrong answers, no player
   names) grows after every finished real game: `HostDashboardPage` calls `recordQuestionStats` (never the preview),
