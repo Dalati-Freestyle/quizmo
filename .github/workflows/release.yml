@@ -61,6 +61,16 @@ jobs:
                 git('rev-list', '-n', '1', plan.tag) !== context.sha) {
               throw new Error(`Existing tag ${plan.tag} points to another commit; increase the version`);
             }
+            // Patch notes for users (#151): a production release stops here,
+            // before anything is built or published, unless a human approved
+            // release-notes/<version>.md and <version>.en.md. A beta goes on
+            // with a draft or without notes.
+            if (plan.publish) {
+              const { planReleaseNotes } = require('./tool/release_notes.cjs');
+              const notes = planReleaseNotes({ version: plan.name, beta: plan.beta });
+              for (const problem of notes.problems) core.warning(problem);
+              core.info(`Patch notes for ${plan.name}: ${notes.status}`);
+            }
             for (const [key, value] of Object.entries(plan)) core.setOutput(key, value);
 
   cleanup:
@@ -93,7 +103,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Test release policy
-        run: node --test tool/release_policy.test.cjs
+        run: node --test tool/release_policy.test.cjs tool/release_notes.test.cjs
       - name: Test version helper
         shell: pwsh
         run: ./tool/test_bump_version.ps1
@@ -281,6 +291,13 @@ jobs:
           pattern: '*-release'
           merge-multiple: true
           path: dist
+      # Second look right before the first thing goes public (the version job
+      # already stopped a production release without approved notes).
+      - name: Check patch notes
+        env:
+          NOTES_VERSION: ${{ needs.version.outputs.name }}
+          BETA: ${{ needs.version.outputs.beta }}
+        run: node tool/release_notes.cjs check
       - name: Publish versioned container image
         id: container
         shell: bash
@@ -321,13 +338,18 @@ jobs:
           BETA: ${{ needs.version.outputs.beta }}
           CHANNEL: ${{ needs.version.outputs.beta == 'true' && 'beta' || 'latest' }}
           APP_BUILD: ${{ needs.version.outputs.build }}
+          NOTES_VERSION: ${{ needs.version.outputs.name }}
         run: |
           set -euo pipefail
           (cd dist && sha256sum *.exe *.zip *.apk *.tar.gz > SHA256SUMS.txt)
+          # Patch notes for users on top, then the download block and the
+          # `<!-- quizmo-build: N -->` marker of the update check; the text
+          # comes from tool/release_notes.cjs (tested in release_notes.test.cjs).
+          node tool/release_notes.cjs body > "$RUNNER_TEMP/release-body.md"
           flags=()
           if [ "$BETA" = true ]; then flags+=(--prerelease --latest=false); fi
           gh release create "$RELEASE_TAG" dist/* \
-            --draft --target "$GITHUB_SHA" --title "Quizmo $RELEASE_TAG" --generate-notes \
+            --draft --target "$GITHUB_SHA" --title "Quizmo $RELEASE_TAG" \
             "${flags[@]}" \
-            --notes "Downloads: Windows x64 Setup, Windows portable ZIP, self-signed Android APK, Linux amd64 Docker image archive and Docker deployment ZIP. Container: $CONTAINER_IMAGE (also available with tag $CHANNEL). Verify downloads with SHA256SUMS.txt. The Windows installer is not code-signed; SmartScreen may warn. See the deployment ZIP README for Docker setup. <!-- quizmo-build: $APP_BUILD -->"
+            --notes-file "$RUNNER_TEMP/release-body.md"
           gh release edit "$RELEASE_TAG" --draft=false "${flags[@]}"

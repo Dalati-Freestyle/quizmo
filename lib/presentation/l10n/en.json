@@ -2495,5 +2495,13 @@
   "Bilder werden gelesen": "Reading pictures",
   "Archiv wird gelesen": "Reading the archive",
   "Bilder werden übernommen": "Adding pictures",
-  "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most 128 devices including TVs). Ask the host whether a device can leave the room."
+  "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most 128 devices including TVs). Ask the host whether a device can leave the room.",
+  "Neuigkeiten": "What's new",
+  "Was sich in den Versionen von Quizmo geändert hat": "What changed in each version of Quizmo",
+  "Entwurf": "Draft",
+  "Diese Neuigkeiten sind ein Entwurf: noch nicht geprüft und bestätigt, sie können sich noch ändern.": "These notes are a draft: not reviewed and approved yet, they may still change.",
+  "Noch keine Neuigkeiten vorhanden.": "No notes yet.",
+  "Die Neuigkeiten konnten nicht geladen werden.": "The notes could not be loaded.",
+  "Neu in Quizmo {0}": "New in Quizmo {0}",
+  "Auf GitHub ansehen": "View on GitHub"
 }
