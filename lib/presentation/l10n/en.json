@@ -2504,5 +2504,11 @@
   "Bis zu {0} Spielergeräte.": "Up to {0} player devices.",
   "Mehr als {0} Geräte sind bisher nur mit der Desktop-App als Host gemessen. Auf diesem Gerät und über einen Internet-Server ist es ungetestet; dort gilt außerdem höchstens die Grenze des Servers.": "More than {0} devices have only been measured with the desktop app as host so far. On this device and through an internet server it is untested; there the server's own limit applies as well.",
   "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und kommst gleich dran.": "Many people are joining right now. You are number {0} in line and will be let in shortly.",
-  "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und in etwa {1} s dran.": "Many people are joining right now. You are number {0} in line, about {1} s to go."
+  "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und in etwa {1} s dran.": "Many people are joining right now. You are number {0} in line, about {1} s to go.",
+  "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most 128 devices including TVs). Ask the host whether a device can leave the room.",
+  "Vorlagen durchsuchen": "Search templates",
+  "Suche löschen": "Clear search",
+  "{0} von {1} Vorlagen": "{0} of {1} templates",
+  "Keine Vorlage passt zu „{0}“.": "No template matches “{0}”.",
+  "Animiertes GIF": "Animated GIF"
 }

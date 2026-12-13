@@ -2504,5 +2504,11 @@
   "Bis zu {0} Spielergeräte.": "Bis zu {0} Spielergeräte.",
   "Mehr als {0} Geräte sind bisher nur mit der Desktop-App als Host gemessen. Auf diesem Gerät und über einen Internet-Server ist es ungetestet; dort gilt außerdem höchstens die Grenze des Servers.": "Mehr als {0} Geräte sind bisher nur mit der Desktop-App als Host gemessen. Auf diesem Gerät und über einen Internet-Server ist es ungetestet; dort gilt außerdem höchstens die Grenze des Servers.",
   "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und kommst gleich dran.": "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und kommst gleich dran.",
-  "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und in etwa {1} s dran.": "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und in etwa {1} s dran."
+  "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und in etwa {1} s dran.": "Gerade treten viele bei. Du bist Nummer {0} in der Reihe und in etwa {1} s dran.",
+  "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.",
+  "Vorlagen durchsuchen": "Vorlagen durchsuchen",
+  "Suche löschen": "Suche löschen",
+  "{0} von {1} Vorlagen": "{0} von {1} Vorlagen",
+  "Keine Vorlage passt zu „{0}“.": "Keine Vorlage passt zu „{0}“.",
+  "Animiertes GIF": "Animiertes GIF"
 }

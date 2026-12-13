@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 
+import '../../core/data/meme_archive_file.dart';
+
 import 'meme_folder.dart';
 
 export 'meme_folder.dart' show canPickMemeFolder;
@@ -14,15 +16,25 @@ export 'meme_folder.dart' show canPickMemeFolder;
 /// A picked file: its name and bytes.
 typedef PickedMemeFile = ({String name, Uint8List bytes});
 
+/// A picked archive: its [path] where the app can read it there (the archive
+/// is then read in the background isolate, never held twice), otherwise its
+/// [bytes] (browsers).
+typedef PickedMemeZip = ({String name, String? path, Uint8List? bytes});
+
 /// Opens a picker for a meme ZIP, `null` on cancel.
-Future<PickedMemeFile?> pickMemeZip({required String dialogTitle}) async {
+Future<PickedMemeZip?> pickMemeZip({required String dialogTitle}) async {
   final file = await FilePicker.pickFile(
     dialogTitle: dialogTitle,
     type: FileType.custom,
     allowedExtensions: const ['zip'],
   );
   if (file == null) return null;
-  return (name: file.name, bytes: await file.readAsBytes());
+  final path = canReadMemeArchiveFiles ? file.path : null;
+  return (
+    name: file.name,
+    path: path,
+    bytes: path == null ? await file.readAsBytes() : null,
+  );
 }
 
 /// Opens a picker for an AI box file (`quizmo-meme-boxes.json`), `null` on
