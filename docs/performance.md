@@ -152,11 +152,79 @@ Zeitstempel beim Flutter-Ereignis `flutter-first-frame`), je drei Ladevorgänge,
   erst bei Bedarf kommen, stecken im Wasm-Hauptmodul. Das verletzt die Regel „Web-Player laden sofort“ (AGENTS.md).
 * Wasm zeigt den ersten Frame auf dem Desktop rund 40 % früher. Der Hauptgrund ist der kleinere, lokale Renderer.
 
+### Flüssigkeit auf simuliertem Android
+**Messaufbau.** Eine eigene Messseite (`tool/bench/frames/web_frames.dart`) spielt ein simuliertes Quiz: dieselbe
+Engine, Bots und Autopilot wie die Quiz-Vorschau, 41 Teilnehmer. Sie zeigt nacheinander je 15 s echte Ansichten:
+* die Handy-Ansicht eines Spielers (`LocalPlayerBoard`),
+* den TV (`TvCanvas`),
+* eine lange Liste, gescrollt im Tempo eines schnellen Wischens (4.000 px in 2,5 s).
+
+Jeder Frame wird mit seiner Flutter-Arbeitszeit (Build + Raster, `FrameTiming`) aufgezeichnet; die ersten 3 s einer
+Ansicht zählen nicht. `tool/bench/frames/run_frames.mjs` startet Chrome über das DevTools-Protokoll als Android-Handy
+(Pixel 7: 412 × 915, Pixeldichte 2,625, Touch, Android-Kennung) und drosselt die CPU:
+* 1x: Desktop,
+* 4x: Android-Mittelklasse (wie Lighthouse),
+* 6x: langsames Android.
+
+Beide Builds wurden je 3 Mal gemessen, abwechselnd; die Tabelle zeigt den Median. Auswertung mit
+`python tool/bench/frames/analyze_frames.py`, Rohdaten in `benchmarks/wasm-frames.json`.
+
+**Ergebnisse.** Die drei Werte je Zelle sind:
+* Anteil der Frames, die in 16,7 ms fertig werden (das Budget eines 60-Hz-Handys),
+* gezeichnete Frames pro Sekunde,
+* Arbeit pro Frame im 95. Perzentil.
+
+| Ansicht, CPU | JavaScript | WebAssembly |
+| --- | --- | --- |
+| Spieler, Desktop | 100 % · 48/s · 4,1 ms | 100 % · 49/s · 2,0 ms |
+| Spieler, 4x | 82 % · 32/s · 25,8 ms | **99 % · 47/s · 10,0 ms** |
+| Spieler, 6x | 70 % · 21/s · 48,3 ms | **89 % · 32/s · 20,0 ms** |
+| TV, Desktop | 100 % · 50/s · 6,5 ms | 100 % · 50/s · 3,4 ms |
+| TV, 4x | 31 % · 16/s · 41,1 ms | **73 % · 25/s · 22,0 ms** |
+| TV, 6x | 0 % · 9/s · 77,3 ms | **40 % · 15/s · 38,6 ms** |
+| Liste, Desktop | 100 % · 170/s · 2,2 ms | 100 % · 169/s · 1,5 ms |
+| Liste, 4x | 100 % · 127/s · 13,0 ms | **100 % · 165/s · 7,5 ms** |
+| Liste, 6x | 65 % · 56/s · 28,7 ms | **99 % · 101/s · 14,1 ms** |
+
+![Frames im Budget](benchmarks/wasm-frame-budget.svg)
+![Arbeit pro Frame](benchmarks/wasm-frame-work.svg)
+![Frames pro Sekunde](benchmarks/wasm-frame-fps.svg)
+
+* Wasm braucht pro Frame etwa die Hälfte der Zeit, auf jeder Stufe. Auf dem Desktop fällt das nicht auf, weil beide
+  im Budget bleiben. Auf einem langsamen Android entscheidet es, ob ein Bild ruckelt:
+  * Die Spieler-Ansicht bleibt mit Wasm auf der Mittelklasse praktisch ruckelfrei.
+  * Die Liste scrollt auf dem langsamen Gerät mit 101 statt 56 Bildern pro Sekunde.
+* Die TV-Ansicht (1920 × 1080, auf das Handy skaliert) ist auf einem gedrosselten Handy mit beiden zu schwer. Ein
+  echter TV hat aber meist eine eigene, stärkere Plattform oder bekommt JavaScript.
+* Das Dekodieren eines Snapshots mit 120 Spielern (`GameState.fromJson`) dauert mit beiden gleich lang: unter 1 ms
+  auf dem Desktop, 2–3 ms bei 6x. Der Gewinn kommt aus Layout und Zeichnen, nicht aus JSON.
+* Ein erster, verworfener Durchlauf scrollte 80.000 px in 3 s. Da schaukelte sich JavaScript auf langsamen Geräten
+  auf, auf bis zu 2,8 s pro Frame, weil jeder späte Frame noch mehr neue Einträge bauen musste. Wasm blieb dabei
+  rund fünfmal flüssiger.
+
+**Laden der echten App auf demselben simulierten Android.** Gemessen bis zum ersten Frame (`flutter-first-frame`),
+mit leerem Cache:
+
+| CPU, Netz | JavaScript | WebAssembly |
+| --- | --- | --- |
+| 4x, LAN | 1.991 ms | **1.601 ms** |
+| 6x, LAN | 2.827 ms | **2.288 ms** |
+| 4x, langsames 4G (150 ms, 1,6 Mbit/s) | 46,4 s | 48,7 s (+5 %) |
+
+![Laden auf Android](benchmarks/wasm-load-android.svg)
+
+Im WLAN des Hosts startet Wasm auch auf einem langsamen Handy rund 20 % schneller. Nur über eine sehr langsame
+Leitung kostet das größere Hauptmodul etwas: 2,3 s bei fast 50 s Ladezeit. Bei JavaScript kam CanvasKit dabei vom
+gstatic-CDN und lief durch dieselbe Drosselung.
+
+Grenzen: Die Drosselung bremst nur die CPU des Browsers, nicht die GPU. Echte Handys haben schwächere GPUs und
+thermische Grenzen. Die Bildwiederholrate des Messrechners (170 Hz) beeinflusst nur die Frames pro Sekunde der Liste.
+
 ### Entscheidung
-**Nicht umstellen (Stand 1.8.1).** Der Gewinn beim ersten Frame ist auf dem Desktop messbar, aber die Spieler laden
-13 % mehr Programm. Dazu gehört Code, den sie nie brauchen, weil Wasm keine deferred Teile kennt. Smart-TVs und ältere
-iPhones bekämen ohnehin JavaScript. Neu bewerten, wenn dart2wasm deferred Loading unterstützt oder Messungen auf einem
-Mittelklasse-Android einen klaren Vorteil zeigen. Die Messwerkzeuge bleiben dafür im Repository.
+**Stand 1.8.1, nach den Android-Messungen: Umstellen wird empfohlen.** Wasm ist auf schwachen Handys deutlich
+flüssiger. Im LAN startet es sogar schneller, obwohl es 13 % mehr Programm lädt und keine deferred Teile kennt. Der
+einzige gemessene Nachteil ist ein um 5 % längerer Start über eine sehr langsame Internetleitung. Browser ohne WasmGC
+(Safari vor 18.2, viele Smart-TVs, Chrome vor 119) bekommen automatisch den JavaScript-Build. Für sie ändert sich nichts.
 
 ### Nebenbefund: Ressourcen vom CDN
 Der Web-Build lädt **CanvasKit von `www.gstatic.com`** und eine **Roboto-Schrift von `fonts.gstatic.com`**, obwohl
@@ -165,7 +233,7 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
 
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
-  Paketverlust, Framezeiten auf Mittelklasse-Android und iPhone. Dafür wurden keine Geräte freigegeben; die Werkzeuge
+  Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge
   (`load_test.dart`, `serve_web.dart`) lassen sich darauf richten.
 * **Meme-Bibliothek lazy laden:** Vorschaubilder erst laden, wenn sie sichtbar sind (statt aller Bytes beim Start),
   um bei 3.000 Bildern sicher unter 1 s zu bleiben.
@@ -184,4 +252,4 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
 | 52 Quizze speichern | 151 s → 3,7 s |
 | Host mit 120 Spielern, langsamstes Gerät | 6,8 s → 57 ms |
 | Host-Speicher bei 120 Spielern | 2,7 GB → 472 MB |
-| Wasm | gemessen, nicht umgestellt (keine deferred Teile) |
+| Wasm auf langsamem Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |

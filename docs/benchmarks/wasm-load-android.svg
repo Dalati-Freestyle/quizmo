@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="Segoe UI, Arial, sans-serif">
+<rect width="760" height="360" fill="white"/>
+<text x="70" y="28" font-size="18" font-weight="700" fill="#131417">Erster Frame auf simuliertem Android (Median aus 3)</text>
+<line x1="70" x2="740" y1="300.0" y2="300.0" stroke="#e2e4e8"/>
+<text x="62" y="304.0" font-size="12" text-anchor="end" fill="#555b66">0.0</text>
+<line x1="70" x2="740" y1="237.5" y2="237.5" stroke="#e2e4e8"/>
+<text x="62" y="241.5" font-size="12" text-anchor="end" fill="#555b66">14.003</text>
+<line x1="70" x2="740" y1="175.0" y2="175.0" stroke="#e2e4e8"/>
+<text x="62" y="179.0" font-size="12" text-anchor="end" fill="#555b66">28.006</text>
+<line x1="70" x2="740" y1="112.5" y2="112.5" stroke="#e2e4e8"/>
+<text x="62" y="116.5" font-size="12" text-anchor="end" fill="#555b66">42.009</text>
+<line x1="70" x2="740" y1="50.0" y2="50.0" stroke="#e2e4e8"/>
+<text x="62" y="54.0" font-size="12" text-anchor="end" fill="#555b66">56.012</text>
+<text x="16" y="175.0" font-size="12" fill="#555b66" transform="rotate(-90 16 175.0)" text-anchor="middle">Millisekunden</text>
+<rect x="103.5" y="92.8" width="76.2" height="207.2" fill="#e8833a"/>
+<text x="141.6" y="88.8" font-size="11" text-anchor="middle" fill="#131417">46.433</text>
+<rect x="181.7" y="82.6" width="76.2" height="217.4" fill="#3f6fd8"/>
+<text x="219.8" y="78.6" font-size="11" text-anchor="middle" fill="#131417">48.706</text>
+<text x="181.7" y="320" font-size="13" text-anchor="middle" fill="#131417">4x CPU, langsames 4G</text>
+<rect x="326.8" y="291.1" width="76.2" height="8.9" fill="#e8833a"/>
+<text x="364.9" y="287.1" font-size="11" text-anchor="middle" fill="#131417">1.991</text>
+<rect x="405.0" y="292.9" width="76.2" height="7.1" fill="#3f6fd8"/>
+<text x="443.1" y="288.9" font-size="11" text-anchor="middle" fill="#131417">1.601</text>
+<text x="405.0" y="320" font-size="13" text-anchor="middle" fill="#131417">4x CPU, LAN</text>
+<rect x="550.2" y="287.4" width="76.2" height="12.6" fill="#e8833a"/>
+<text x="588.3" y="283.4" font-size="11" text-anchor="middle" fill="#131417">2.827</text>
+<rect x="628.3" y="289.8" width="76.2" height="10.2" fill="#3f6fd8"/>
+<text x="666.4" y="285.8" font-size="11" text-anchor="middle" fill="#131417">2.288</text>
+<text x="628.3" y="320" font-size="13" text-anchor="middle" fill="#131417">6x CPU, LAN</text>
+<rect x="70" y="338" width="14" height="14" fill="#e8833a"/>
+<text x="90" y="350" font-size="13" fill="#131417">JavaScript</text>
+<rect x="180" y="338" width="14" height="14" fill="#3f6fd8"/>
+<text x="200" y="350" font-size="13" fill="#131417">WebAssembly</text>
+</svg>

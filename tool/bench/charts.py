@@ -117,8 +117,40 @@ def wasm_charts():
     ])
 
 
+def frame_charts():
+    data = load('wasm-frames.json')
+    if not data:
+        return
+    scenes = [('player', 'Spieler'), ('tv', 'TV'), ('scroll', 'Liste')]
+    rates = [(1, 'Desktop'), (4, 'Android Mittelklasse (4x)'), (6, 'Android langsam (6x)')]
+    rows = {(r['renderer'], r['cpuRate'], r['scene']): r for r in data['frames']}
+    groups = [f'{s} / {rl.split(" (")[0].replace("Android ", "")}' for _, s in scenes for _, rl in rates]
+    def series(metric, scale=1):
+        return [
+            ('JavaScript', ORANGE, [rows[('js', r, s)][metric] * scale for s, _ in scenes for r, _ in rates]),
+            ('WebAssembly', BLUE, [rows[('wasm', r, s)][metric] * scale for s, _ in scenes for r, _ in rates]),
+        ]
+    bars('wasm-frame-work.svg', 'Arbeit pro Frame, 95. Perzentil (weniger ist besser)', 'Millisekunden',
+         groups, series('work_p95'))
+    bars('wasm-frame-budget.svg', 'Frames unter 16,7 ms (60 Hz), mehr ist besser', 'Prozent',
+         groups, series('in_budget', 100))
+    bars('wasm-frame-fps.svg', 'Gezeichnete Frames pro Sekunde (mehr ist besser)', 'Frames/s',
+         groups, series('flutter_fps'))
+    loads = data.get('load') or []
+    if loads:
+        cfg = sorted({(l['cpuRate'], l['network']) for l in loads})
+        lrows = {(l['renderer'], l['cpuRate'], l['network']): l for l in loads}
+        labels = [f'{r}x CPU' + (', langsames 4G' if n == '4g' else ', LAN') for r, n in cfg]
+        bars('wasm-load-android.svg', 'Erster Frame auf simuliertem Android (Median aus 3)', 'Millisekunden',
+             labels, [
+                 ('JavaScript', ORANGE, [lrows[('js', r, n)]['median'] for r, n in cfg]),
+                 ('WebAssembly', BLUE, [lrows[('wasm', r, n)]['median'] for r, n in cfg]),
+             ])
+
+
 if __name__ == '__main__':
     library_charts()
     load_charts()
     wasm_charts()
+    frame_charts()
     print('charts written to', os.path.abspath(ROOT))

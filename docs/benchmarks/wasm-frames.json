@@ -1,0 +1,354 @@
+{
+ "frames": [
+  {
+   "renderer": "js",
+   "cpuRate": 1,
+   "scene": "decode",
+   "runs": 3,
+   "decode_ms": 0.305,
+   "decode_bytes": 25291
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 1,
+   "scene": "player",
+   "runs": 3,
+   "fps": 169.508,
+   "jank": 0.002,
+   "work_p50": 1.1,
+   "work_p95": 4.1,
+   "flutter_frames": 723,
+   "flutter_fps": 48.213,
+   "in_budget": 0.999
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 1,
+   "scene": "scroll",
+   "runs": 3,
+   "fps": 169.91,
+   "jank": 0.0,
+   "work_p50": 1.0,
+   "work_p95": 2.199,
+   "flutter_frames": 2554,
+   "flutter_fps": 170.309,
+   "in_budget": 1.0
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 1,
+   "scene": "tv",
+   "runs": 3,
+   "fps": 169.176,
+   "jank": 0.004,
+   "work_p50": 3.2,
+   "work_p95": 6.499,
+   "flutter_frames": 753,
+   "flutter_fps": 50.212,
+   "in_budget": 0.999
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 4,
+   "scene": "decode",
+   "runs": 3,
+   "decode_ms": 1.56,
+   "decode_bytes": 22986
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 4,
+   "scene": "player",
+   "runs": 3,
+   "fps": 139.98,
+   "jank": 0.094,
+   "work_p50": 6.299,
+   "work_p95": 25.8,
+   "flutter_frames": 475,
+   "flutter_fps": 31.674,
+   "in_budget": 0.821
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 4,
+   "scene": "scroll",
+   "runs": 3,
+   "fps": 127.781,
+   "jank": 0.287,
+   "work_p50": 5.1,
+   "work_p95": 12.998,
+   "flutter_frames": 1909,
+   "flutter_fps": 127.398,
+   "in_budget": 0.997
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 4,
+   "scene": "tv",
+   "runs": 3,
+   "fps": 107.566,
+   "jank": 0.146,
+   "work_p50": 18.8,
+   "work_p95": 41.1,
+   "flutter_frames": 234,
+   "flutter_fps": 15.585,
+   "in_budget": 0.307
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 6,
+   "scene": "decode",
+   "runs": 3,
+   "decode_ms": 3.41,
+   "decode_bytes": 31940
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 6,
+   "scene": "player",
+   "runs": 3,
+   "fps": 109.843,
+   "jank": 0.165,
+   "work_p50": 13.0,
+   "work_p95": 48.3,
+   "flutter_frames": 321,
+   "flutter_fps": 21.214,
+   "in_budget": 0.704
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 6,
+   "scene": "scroll",
+   "runs": 3,
+   "fps": 55.859,
+   "jank": 0.33,
+   "work_p50": 10.7,
+   "work_p95": 28.698,
+   "flutter_frames": 844,
+   "flutter_fps": 56.259,
+   "in_budget": 0.646
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 6,
+   "scene": "tv",
+   "runs": 3,
+   "fps": 91.356,
+   "jank": 0.098,
+   "work_p50": 32.7,
+   "work_p95": 77.3,
+   "flutter_frames": 138,
+   "flutter_fps": 9.181,
+   "in_budget": 0.0
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 1,
+   "scene": "decode",
+   "runs": 3,
+   "decode_ms": 0.375,
+   "decode_bytes": 25291
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 1,
+   "scene": "player",
+   "runs": 3,
+   "fps": 169.842,
+   "jank": 0.0,
+   "work_p50": 0.701,
+   "work_p95": 2.0,
+   "flutter_frames": 728,
+   "flutter_fps": 48.545,
+   "in_budget": 1.0
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 1,
+   "scene": "scroll",
+   "runs": 3,
+   "fps": 169.909,
+   "jank": 0.0,
+   "work_p50": 0.899,
+   "work_p95": 1.5,
+   "flutter_frames": 2541,
+   "flutter_fps": 169.442,
+   "in_budget": 1.0
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 1,
+   "scene": "tv",
+   "runs": 3,
+   "fps": 169.843,
+   "jank": 0.0,
+   "work_p50": 1.901,
+   "work_p95": 3.401,
+   "flutter_frames": 747,
+   "flutter_fps": 49.793,
+   "in_budget": 1.0
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 4,
+   "scene": "decode",
+   "runs": 3,
+   "decode_ms": 1.595,
+   "decode_bytes": 25268
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 4,
+   "scene": "player",
+   "runs": 3,
+   "fps": 164.441,
+   "jank": 0.025,
+   "work_p50": 3.9,
+   "work_p95": 10.0,
+   "flutter_frames": 706,
+   "flutter_fps": 47.079,
+   "in_budget": 0.993
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 4,
+   "scene": "scroll",
+   "runs": 3,
+   "fps": 165.91,
+   "jank": 0.022,
+   "work_p50": 3.8,
+   "work_p95": 7.5,
+   "flutter_frames": 2477,
+   "flutter_fps": 165.11,
+   "in_budget": 1.0
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 4,
+   "scene": "tv",
+   "runs": 3,
+   "fps": 133.386,
+   "jank": 0.151,
+   "work_p50": 12.0,
+   "work_p95": 22.0,
+   "flutter_frames": 375,
+   "flutter_fps": 25.224,
+   "in_budget": 0.728
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 6,
+   "scene": "decode",
+   "runs": 3,
+   "decode_ms": 2.295,
+   "decode_bytes": 22986
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 6,
+   "scene": "player",
+   "runs": 3,
+   "fps": 143.779,
+   "jank": 0.108,
+   "work_p50": 6.799,
+   "work_p95": 20.0,
+   "flutter_frames": 485,
+   "flutter_fps": 32.329,
+   "in_budget": 0.889
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 6,
+   "scene": "scroll",
+   "runs": 3,
+   "fps": 101.426,
+   "jank": 0.102,
+   "work_p50": 7.098,
+   "work_p95": 14.101,
+   "flutter_frames": 1521,
+   "flutter_fps": 101.426,
+   "in_budget": 0.987
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 6,
+   "scene": "tv",
+   "runs": 3,
+   "fps": 111.363,
+   "jank": 0.135,
+   "work_p50": 18.799,
+   "work_p95": 38.6,
+   "flutter_frames": 224,
+   "flutter_fps": 14.92,
+   "in_budget": 0.402
+  }
+ ],
+ "load": [
+  {
+   "renderer": "js",
+   "cpuRate": 4,
+   "network": "4g",
+   "runs": [
+    45741,
+    46529,
+    46433
+   ],
+   "median": 46433
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 4,
+   "network": "none",
+   "runs": [
+    1758,
+    1991,
+    2206
+   ],
+   "median": 1991
+  },
+  {
+   "renderer": "js",
+   "cpuRate": 6,
+   "network": "none",
+   "runs": [
+    2277,
+    2827,
+    3540
+   ],
+   "median": 2827
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 4,
+   "network": "4g",
+   "runs": [
+    48706,
+    48742,
+    48621
+   ],
+   "median": 48706
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 4,
+   "network": "none",
+   "runs": [
+    1345,
+    1601,
+    1802
+   ],
+   "median": 1601
+  },
+  {
+   "renderer": "wasm",
+   "cpuRate": 6,
+   "network": "none",
+   "runs": [
+    1807,
+    2288,
+    2620
+   ],
+   "median": 2288
+  }
+ ]
+}
