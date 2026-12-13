@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -10,6 +11,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:quizmo/core/data/meme_archive.dart';
+import 'package:quizmo/core/data/meme_archive_file.dart';
 import 'package:quizmo/core/data/meme_import.dart';
 import 'package:quizmo/core/engine/meme_duplicates.dart';
 import 'package:quizmo/core/models/models.dart';
@@ -174,8 +176,71 @@ void main() {
     expect(
       () =>
           decodeMemeArchive(Uint8List.fromList(ZipEncoder().encode(tampered))),
+      throwsA(
+        isA<MemeArchiveException>().having(
+          (e) => e.message,
+          'message',
+          contains('Prüfsumme'),
+        ),
+      ),
+    );
+    // A file that is no picture is reported as such, not as damaged.
+    final notPicture = Archive();
+    for (final file in zip.files) {
+      notPicture.addFile(
+        ArchiveFile.bytes(
+          file.name,
+          file.name.endsWith('.png')
+              ? utf8.encode('kein Bild')
+              : file.readBytes()!,
+        ),
+      );
+    }
+    expect(
+      () => decodeMemeArchive(
+        Uint8List.fromList(ZipEncoder().encode(notPicture)),
+      ),
+      throwsA(
+        isA<MemeArchiveException>().having(
+          (e) => e.message,
+          'message',
+          contains('kein gültiges'),
+        ),
+      ),
+    );
+  });
+
+  test('the apps read an archive from its file, entry by entry', () {
+    final (lib, set) = library([_meme(20), _meme(30)]);
+    final dir = Directory.systemTemp.createTempSync('quizmo-meme-zip');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/sets.quizmo-memes.zip')
+      ..writeAsBytesSync(encodeMemeArchive(lib, [set]));
+    final archive = decodeMemeArchiveFile(file.path);
+    expect(archive.sets.single.images.map((i) => i.id), set.imageIds);
+    // A broken or missing file imports nothing.
+    final broken = File('${dir.path}/broken.zip')..writeAsBytesSync([1, 2, 3]);
+    expect(
+      () => decodeMemeArchiveFile(broken.path),
       throwsA(isA<MemeArchiveException>()),
     );
+    expect(
+      () => decodeMemeArchiveFile('${dir.path}/missing.zip'),
+      throwsA(isA<MemeArchiveException>()),
+    );
+  });
+
+  test('imported pictures keep their raw bytes and no view of the archive', () {
+    final (lib, set) = library([_meme(20), _meme(30)]);
+    final bytes = encodeMemeArchive(lib, [set]);
+    final archive = decodeMemeArchive(bytes);
+    for (final image in archive.sets.single.images) {
+      final raw = image.asset.bytes!;
+      // Its own buffer: the archive can be freed after the import.
+      expect(raw.lengthInBytes, raw.buffer.lengthInBytes);
+      expect(raw.buffer, isNot(same(bytes.buffer)));
+      expect(image.asset.id, lib.images[image.id]!.asset.id);
+    }
   });
 
   group('import of a known set', () {

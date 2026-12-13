@@ -2540,5 +2540,10 @@
   "Die Qualitätsprüfung von „{0}“ hat Fehler gefunden (Fehler: {1} · Hinweise: {2}). Behebe die Fehler im Editor, dann kann das Quiz starten.": "Die Qualitätsprüfung von „{0}“ hat Fehler gefunden (Fehler: {1} · Hinweise: {2}). Behebe die Fehler im Editor, dann kann das Quiz starten.",
   "Die Qualitätsprüfung von „{0}“ hat Hinweise gefunden (Hinweise: {1}). Du kannst sie im Editor beheben oder das Quiz trotzdem starten.": "Die Qualitätsprüfung von „{0}“ hat Hinweise gefunden (Hinweise: {1}). Du kannst sie im Editor beheben oder das Quiz trotzdem starten.",
   "Im Editor beheben": "Im Editor beheben",
-  "Trotzdem starten": "Trotzdem starten"
+  "Trotzdem starten": "Trotzdem starten",
+  "Vorlagen durchsuchen": "Vorlagen durchsuchen",
+  "Suche löschen": "Suche löschen",
+  "{0} von {1} Vorlagen": "{0} von {1} Vorlagen",
+  "Keine Vorlage passt zu „{0}“.": "Keine Vorlage passt zu „{0}“.",
+  "Animiertes GIF": "Animiertes GIF"
 }

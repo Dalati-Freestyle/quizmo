@@ -121,13 +121,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MemePlayerView), findsOneWidget);
     expect(find.byKey(const ValueKey('meme-submit')), findsOneWidget);
-    // The reroll sits on the picture, far from "Meme abgeben" (#145).
+    // The reroll stands above the picture, far from "Meme abgeben" (#145).
     final preview = tester.getRect(
       find.byKey(const ValueKey('meme-editor-preview')),
     );
     final reroll = tester.getRect(find.byKey(const ValueKey('meme-reroll')));
-    expect(preview.overlaps(reroll), isTrue);
-    expect(reroll.center.dy, lessThan(preview.center.dy));
+    // Above the template, never on it (#145): it covers no part of the
+    // picture.
+    expect(preview.overlaps(reroll), isFalse);
+    expect(reroll.bottom, lessThanOrEqualTo(preview.top));
     expect(
       reroll.bottom,
       lessThan(tester.getRect(find.byKey(const ValueKey('meme-submit'))).top),

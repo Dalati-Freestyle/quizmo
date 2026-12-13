@@ -71,8 +71,31 @@ Messwerkzeug erzeugten Daten). „Vorher“ ist der Stand vor dem Umbau (Commit 
 
 ### Import
 Quiz-, Pool- und Meme-Importe parsen im Hintergrund und zeigen einen Fortschrittsdialog (Schritt, gespeicherte Medien
-„n von m“). Der Meme-ZIP-Import liest das Archiv weiterhin vollständig in den Speicher; ein echtes Streaming (Eintrag
-für Eintrag in den Medienspeicher) steht unter „Offen“.
+„n von m“).
+
+**Meme-ZIP auf Android (1.8.1+143).** Ein großes Archiv (`public-memes`, aus OneDrive) brach auf einem Android-Handy
+mit „Bild … ist beschädigt“ ab. Zwei Ursachen:
+* Jedes Bild wurde in Base64 umgewandelt und zur Prüfung wieder dekodiert. Das kostete ein Vielfaches der
+  Archivgröße an Speicher.
+* Ein Speicherfehler beim Prüfen wurde abgefangen und als beschädigtes Bild gemeldet.
+
+Jetzt behält `MediaAsset.upload` die Rohbytes und hasht einmal. Nur echte Formatfehler gelten als „kein gültiges Bild“,
+und eine falsche Prüfsumme hat eine eigene Meldung. In den Apps liest der Hintergrund-Isolate das Archiv Eintrag für
+Eintrag von der Platte (`decodeMemeArchiveFile`), statt es im UI-Isolate zu halten und hinüberzukopieren.
+
+Messung: `dart run tool/bench/meme_import_bench.dart <zip>` mit einem Archiv von 656 MB und 4.729 Bildern, auf dem
+Messrechner.
+
+| | Zeit | Speicherspitze |
+| --- | --- | --- |
+| vorher (Base64, Bytes in den Isolate kopiert) | 17,5 s | 4,1 GB |
+| Rohbytes, Bytes in den Isolate kopiert (so bleibt es im Browser) | 7,5 s | 3,1 GB |
+| Rohbytes, Datei im Isolate eintragsweise gelesen (Apps) | 7,6 s | 1,8 GB |
+
+Der Rest sind im Wesentlichen die Bilder selbst: Der Import hält alle Bilder, bis er entschieden hat (Abgleich,
+Duplikate), und schreibt sie erst danach in den Medienspeicher. Sie direkt beim Lesen zu speichern, steht unter „Offen“.
+Ein Archiv, das wirklich unvollständig kopiert wurde, meldet weiterhin „beschädigt: Inhalt passt nicht zur
+Prüfsumme“.
 
 ## 2. Lasttest des Hosts (#121)
 
@@ -238,8 +261,9 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
   (`load_test.dart`, `serve_web.dart`) lassen sich darauf richten.
 * **Meme-Bibliothek lazy laden:** Vorschaubilder erst laden, wenn sie sichtbar sind (statt aller Bytes beim Start),
   um bei 3.000 Bildern sicher unter 1 s zu bleiben.
-* **ZIP-Import streamen:** Einträge einzeln in den Medienspeicher schreiben, damit sehr große Sets (Public GIFs, 2,3 GB)
-  auf Android nicht den Speicher sprengen.
+* **ZIP-Import direkt in den Medienspeicher:** Die Apps lesen Archive schon eintragsweise (1.8.1+143), halten die
+  Bilder aber bis zur Entscheidung im Speicher (1,8 GB bei 656 MB). Sie gleich beim Lesen in den Medienspeicher zu
+  schreiben, würde sehr große Sets (Public GIFs, 2,3 GB) auf Android sicher machen.
 * **Browser-Speicher:** Kontingent und belegten Platz in den Einstellungen anzeigen, einen Import, der nicht passt,
   vorher ablehnen.
 * **Lasttest in CI:** eine feste kleine Stufe mit Schwellwert.

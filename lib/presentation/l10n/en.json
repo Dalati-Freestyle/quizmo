@@ -2540,5 +2540,10 @@
   "Die Qualitätsprüfung von „{0}“ hat Fehler gefunden (Fehler: {1} · Hinweise: {2}). Behebe die Fehler im Editor, dann kann das Quiz starten.": "The quality check of \"{0}\" found errors (errors: {1} · notes: {2}). Fix the errors in the editor, then the quiz can start.",
   "Die Qualitätsprüfung von „{0}“ hat Hinweise gefunden (Hinweise: {1}). Du kannst sie im Editor beheben oder das Quiz trotzdem starten.": "The quality check of \"{0}\" found notes (notes: {1}). You can fix them in the editor or start the quiz anyway.",
   "Im Editor beheben": "Fix in the editor",
-  "Trotzdem starten": "Start anyway"
+  "Trotzdem starten": "Start anyway",
+  "Vorlagen durchsuchen": "Search templates",
+  "Suche löschen": "Clear search",
+  "{0} von {1} Vorlagen": "{0} of {1} templates",
+  "Keine Vorlage passt zu „{0}“.": "No template matches “{0}”.",
+  "Animiertes GIF": "Animated GIF"
 }
