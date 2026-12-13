@@ -30,6 +30,30 @@ the player check reports it by name. Use **Test playback** once on the host and
 start one media question on the TV, because browsers often allow sound only
 after a tap.
 
+## Room size
+
+A room takes 128 devices by default: players, TVs and co-hosts together, with
+8 of these places kept for TVs and co-hosts so that a full house of players
+cannot lock the TV out (120 player devices). Both numbers are in
+**Settings > Advanced settings > Devices per room** on the hosting device:
+"Devices in total" accepts 2 to 300, "kept free for TVs and co-hosts" 0 to 32
+(always fewer than the total). A change applies to the next room you open. A
+device beyond the limit reads "the room is full" with the number in force.
+
+Measured is only the desktop app as host on one computer, without a real
+network (`docs/performance.md`): there rooms of up to 200 simulated players
+stayed quick (a new question on every device within about 0.2 seconds), 300
+worked but took up to a second or two, and 500 did not get through while the
+room filled up, which is why 300 is the most the setting accepts. For a phone or tablet as host, for
+internet rooms and for real Wi-Fi nothing above 128 has been measured; the
+settings say so when you enter more. Internet rooms also never exceed the
+server's own limit (`QUIZMO_MAX_ROOM_DEVICES`, default 128, see
+`deploy/README.md`).
+
+When many devices join at the same moment (everybody scans the QR code at
+once), the host lets them in one group after the other. A waiting device shows
+its place in the line instead of an error and gets in without doing anything.
+
 ## Session access and moderation
 
 The host's **Session access** panel controls both LAN and internet games. A

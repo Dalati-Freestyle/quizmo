@@ -452,8 +452,32 @@ the release pipeline does this automatically.
 * `SocketHub` encodes the shared guest snapshot once per broadcast (`GameSnapshotMessage.encodedGame`); only
   personalized parts are built per connection. Broadcasts go out at most every `SocketHub.broadcastInterval` (40 ms:
   the first change at once, later ones together at the end of the window). Never order anything by send time.
-* A room serves at most `SocketHub.maxConnections` (128) sockets; a device beyond gets `roomFull` and the log warns.
-* Load test: `tool/bench/load_test.dart`, results in `docs/performance.md`; rerun it when touching the hub.
+* Room size (#152): `RoomLimits` (`core/models/room_limits.dart`) replaces the fixed 128. `devices` counts every
+  socket (players, TVs, co-hosts), `reservedScreens` of them are kept for TVs and co-hosts, so players (and lobby
+  browsers) get at most `limits.players` places; a device beyond gets `roomFull` with the number in force and the log
+  warns. Default 128 devices / 8 kept, allowed 2 to `RoomLimits.maxDevices` (300, the largest step the load test
+  ran). The host sets it under Settings → advanced (`RoomLimitSettings`, `RoomLimitSettingsStore`; applies to the next
+  room that is opened); the relay reads `QUIZMO_MAX_ROOM_DEVICES` (`InternetServer.maxGuestsFrom`, invalid values
+  stop the start) and tells the host (`maxDevices` in the `room` message): `RelayHost` uses the smaller of both. Keep
+  128 as default wherever nothing was measured (Android host, relay in a container, real Wi-Fi); never raise a default
+  without a run of the load test on that kind of host.
+* Join line (#152): join requests go through `SocketHub._joinLine`. The hub starts at most `joinBatchSize` joins per
+  turn of the event loop (so buzzer presses and clock probes get their turn during a stampede), holds the room's
+  snapshot while joins are under way (at most `joinBroadcastHold`, so a stampede is a few snapshots instead of one
+  per join) and tells everybody who waits that the host is alive (`JoinQueuedMessage` with the number of joins ahead,
+  repeated every `joinLineHeartbeat`). Never make a join wait for the save of the joins before it: all joins under
+  way share the next save (a first version let them in group by group and was twice as slow, with slow storage far
+  worse). The line orders admissions only: never derive anything about the game (buzzer, answers) from it. `QuizClient` counts its join timeout from the last
+  sign of life, not from the request, and repeats a failed attempt with `RetryBackoff` (exponential, with jitter; a
+  refusal by the host is final and never retried). Reconnects of the player page use the same backoff. Clients before
+  1.9.0 ignore `joinQueued` like every unknown server message and keep their fixed 10 s timeout.
+* A snapshot waits for the save of the game (`persistRecovery`). Never drop it only because a newer change came
+  meanwhile (`_broadcastCommitted` skips it only when it would repeat the last one): large rooms have large save files,
+  and a room that changed faster than the host saved heard nothing while it stayed busy (#152,
+  `test/backend/broadcast_under_load_test.dart`).
+* Load test: `tool/bench/load_test.dart` (steps up to 500, `--stampede` for everybody at the same instant), results
+  in `docs/performance.md`; rerun it when touching the hub. `test/backend/join_stampede_test.dart` is its small fixed
+  step for CI: it checks outcomes (nobody turned away, buzzer order by host timestamp), never timings.
 
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.

@@ -13,6 +13,7 @@ import 'media_preload_settings.dart';
 import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
+import 'room_limit_settings.dart';
 import 'vibration_settings.dart';
 import '../quizmaster/layout/dashboard_layout_settings_page.dart'
     deferred as admin_layout;
@@ -336,6 +337,14 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 const MediaUploadSettings(),
                 const Divider(),
+                // The size of a hosted room (#152).
+                if (widget.hostSettings) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: QuizmoSpace.md),
+                    child: RoomLimitSettings(),
+                  ),
+                  const Divider(),
+                ],
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.md),
                   child: FutureBuilder<void>(

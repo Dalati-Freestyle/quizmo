@@ -15,6 +15,7 @@ import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../settings/room_limit_settings.dart';
 import '../settings/settings_page.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -176,6 +177,8 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     webClient: bundledWebClient(),
     // Flags a stale packed player, which TV screens would load.
     appVersion: hostAppVersion,
+    // The room size of this host device (#152).
+    roomLimits: () => RoomLimitSettingsStore.instance.load(),
   );
 
   /// Whether the quiz on stage continues the lobby of an earlier one.

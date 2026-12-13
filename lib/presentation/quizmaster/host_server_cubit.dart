@@ -11,6 +11,7 @@ import '../../backend/server_launcher.dart';
 import '../../backend/web_client_bundle.dart';
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
+import '../../core/models/room_limits.dart';
 import '../../core/net/lan_discovery.dart';
 import '../discovery/lan_discovery_backend.dart';
 import '../discovery/lan_host_list.dart' show lanDiscoveryProblemMessage;
@@ -121,7 +122,9 @@ class HostServerCubit extends Cubit<HostServerState> {
     LanDiscoveryCubit? discovery,
     GuestWifiCubit? guestWifi,
     HostVersionLoader? appVersion,
+    Future<RoomLimits> Function()? roomLimits,
   }) : _engine = engine,
+       _roomLimits = roomLimits,
        _webClient = webClient,
        _appVersion = appVersion,
        _guestWifi = guestWifi,
@@ -174,6 +177,14 @@ class HostServerCubit extends Cubit<HostServerState> {
     });
   }
   final GuestWifiCubit? _guestWifi;
+
+  /// Reads the host's room size (#152) before every start; without it a
+  /// room has the default size.
+  final Future<RoomLimits> Function()? _roomLimits;
+
+  /// The size of the open room, or `null` while no room is open. Behind an
+  /// internet relay never more than the relay serves.
+  RoomLimits? get roomLimits => _server?.limits;
   final WebClientBundle? _webClient;
   final HostVersionLoader? _appVersion;
   final LanDiscoveryCubit _discovery;
@@ -218,11 +229,13 @@ class HostServerCubit extends Cubit<HostServerState> {
 
     try {
       await _teardown();
+      final limits = await _roomLimits?.call() ?? const RoomLimits();
       final server = createEmbeddedServer(
         engine: _engine,
         serverName: serverName,
         webClient: _webClient,
         guestWifi: _guestWifi,
+        limits: limits,
       );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);

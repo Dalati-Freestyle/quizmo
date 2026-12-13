@@ -46,6 +46,7 @@ import '../common/slow_connection_hint.dart';
 import '../common/connection_status_view.dart';
 import 'submission_status_view.dart';
 import '../spectator/tv_page.dart';
+import 'join_queue_notice.dart';
 import 'player_final_page.dart';
 import 'player_session_cubit.dart';
 import 'team_join_view.dart';
@@ -253,9 +254,21 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                       (state.status == QuizClientStatus.connecting ||
                           state.status == QuizClientStatus.reconnecting) &&
                       !state.isChoosingTeam &&
+                      state.joinQueue == null &&
                       !state.waitingForApproval,
                   address: context.read<PlayerSessionCubit>().hostUri,
                 ),
+                // Many devices join at once (#152): the place in the line.
+                if (state.joinQueue case final queue?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      QuizmoSpace.lg,
+                      0,
+                      QuizmoSpace.lg,
+                      QuizmoSpace.sm,
+                    ),
+                    child: JoinQueueNotice(queue),
+                  ),
                 // The join form and the team choice show their error
                 // next to the action it belongs to.
                 if (!state.isConnected &&

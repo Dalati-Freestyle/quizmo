@@ -6,6 +6,7 @@ import 'package:shelf/shelf.dart';
 
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/media_attachment.dart';
+import '../core/models/room_limits.dart';
 import '../core/net/session_uri.dart';
 import 'handlers/socket_handlers.dart';
 import 'handlers/media_handlers.dart';
@@ -19,8 +20,30 @@ final class RelayHost implements EmbeddedQuizServer {
     required this.origin,
     this.serverName = 'Quizmo Host',
     WebSocketChannel Function(Uri)? connect,
+    RoomLimits limits = const RoomLimits(),
   }) : _engine = engine,
-       _connect = connect ?? WebSocketChannel.connect;
+       _connect = connect ?? WebSocketChannel.connect,
+       _limits = limits;
+
+  /// What the host asked for; the relay may allow less ([relayDevices]).
+  RoomLimits _limits;
+
+  /// Most devices per room on this relay (`QUIZMO_MAX_ROOM_DEVICES`), told
+  /// with the room; `null` before the room is open and on older relays,
+  /// which serve 128.
+  int? relayDevices;
+
+  RoomLimits get _effectiveLimits =>
+      _limits.within(relayDevices ?? RoomLimits.defaultDevices);
+
+  @override
+  RoomLimits get limits => _effectiveLimits;
+
+  @override
+  set limits(RoomLimits value) {
+    _limits = value;
+    _hub?.limits = _effectiveLimits;
+  }
 
   final WebSocketChannel Function(Uri) _connect;
 
@@ -83,7 +106,14 @@ final class RelayHost implements EmbeddedQuizServer {
       );
       _socket = socket;
       await socket.ready.timeout(const Duration(seconds: 10));
-      _hub = SocketHub(engine: _engine, serverName: serverName);
+      _hub = SocketHub(
+        engine: _engine,
+        serverName: serverName,
+        limits: _effectiveLimits,
+        onLog: (entry) {
+          if (!_logs.isClosed) _logs.add(entry);
+        },
+      );
       _subscription = socket.stream.listen(
         (dynamic frame) {
           try {
@@ -91,6 +121,14 @@ final class RelayHost implements EmbeddedQuizServer {
             switch (json) {
               case {'type': 'room', 'room': final String room}:
                 if (json['accessKey'] case final String key) accessKey = key;
+                // The relay's own limit (#152): never promise more places
+                // than it serves, so a device beyond hears "room full" from
+                // the hub instead of a refused connection.
+                if (json['maxDevices'] case final int devices
+                    when devices >= RoomLimits.minDevices) {
+                  relayDevices = devices;
+                  _hub?.limits = _effectiveLimits;
+                }
                 if (!ready.isCompleted) ready.complete(room);
               case {'type': 'open', 'id': final String id}:
                 final guest = StreamController<String>();
