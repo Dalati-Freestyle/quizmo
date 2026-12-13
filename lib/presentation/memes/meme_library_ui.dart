@@ -1350,81 +1350,111 @@ class _MemeSetPageState extends State<MemeSetPage> {
             const SizedBox(width: QuizmoSpace.sm),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            QuizmoSpace.lg,
-            QuizmoSpace.lg,
-            QuizmoSpace.lg,
-            QuizmoSpace.xxl,
-          ),
-          children: [
-            if (all.isEmpty)
-              _EmptySet(onAdd: _addPictures)
-            else ...[
-              Row(
-                children: [
-                  FilterChip(
-                    key: const ValueKey('meme-filter-untagged'),
-                    label: Text(context.tr('Ohne Textfelder')),
-                    selected: onlyUntagged,
-                    onSelected: (value) => setState(() => onlyUntagged = value),
+        // Only the rows on screen are built (a set may hold thousands of
+        // templates; building all of them ran a phone out of memory).
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = QuizmoSpace.md;
+            final inner = constraints.maxWidth - 2 * QuizmoSpace.lg;
+            // Tiles of one width that fill the line: two on a phone.
+            final columns = ((inner + gap) / (200 + gap)).floor().clamp(2, 12);
+            final width = ((inner - gap * (columns - 1)) / columns)
+                .floorToDouble();
+            final rows = all.isEmpty ? 0 : (images.length / columns).ceil();
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    QuizmoSpace.lg,
+                    QuizmoSpace.lg,
+                    QuizmoSpace.lg,
+                    0,
                   ),
-                  const SizedBox(width: QuizmoSpace.md),
-                  Expanded(
-                    child: Text(
-                      context.tr('{0} Vorlagen', [images.length]),
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                  sliver: SliverList.list(
+                    children: [
+                      if (all.isEmpty)
+                        _EmptySet(onAdd: _addPictures)
+                      else ...[
+                        Row(
+                          children: [
+                            FilterChip(
+                              key: const ValueKey('meme-filter-untagged'),
+                              label: Text(context.tr('Ohne Textfelder')),
+                              selected: onlyUntagged,
+                              onSelected: (value) =>
+                                  setState(() => onlyUntagged = value),
+                            ),
+                            const SizedBox(width: QuizmoSpace.md),
+                            Expanded(
+                              child: Text(
+                                context.tr('{0} Vorlagen', [images.length]),
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: QuizmoSpace.lg),
+                        if (images.isEmpty)
+                          EmptyHint(
+                            context.tr('Alle Vorlagen haben Textfelder.'),
+                            icon: Icons.label_outline,
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    QuizmoSpace.lg,
+                    0,
+                    QuizmoSpace.lg,
+                    QuizmoSpace.xxl,
+                  ),
+                  sliver: SliverList.builder(
+                    itemCount: rows,
+                    itemBuilder: (context, row) => Padding(
+                      padding: EdgeInsets.only(
+                        bottom: row < rows - 1 ? gap : 0,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var column = 0; column < columns; column++) ...[
+                            if (column > 0) const SizedBox(width: gap),
+                            SizedBox(
+                              width: width,
+                              child: row * columns + column < images.length
+                                  ? _tile(images[row * columns + column])
+                                  : null,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: QuizmoSpace.lg),
-              if (images.isEmpty)
-                EmptyHint(
-                  context.tr('Alle Vorlagen haben Textfelder.'),
-                  icon: Icons.label_outline,
                 ),
-              // Tiles of one width that fill the line: two on a phone.
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  const gap = QuizmoSpace.md;
-                  final columns = ((constraints.maxWidth + gap) / (200 + gap))
-                      .floor()
-                      .clamp(2, 12);
-                  final width =
-                      ((constraints.maxWidth - gap * (columns - 1)) / columns)
-                          .floorToDouble();
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: [
-                      for (final image in images)
-                        SizedBox(
-                          width: width,
-                          child: _TemplateTile(
-                            image: image,
-                            selected: selected.contains(image.id),
-                            onEdit: () => _edit(image),
-                            onSelect: (value) => setState(
-                              () => value
-                                  ? selected.add(image.id)
-                                  : selected.remove(image.id),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ],
+              ],
+            );
+          },
         ),
       );
     },
+  );
+
+  Widget _tile(MemeImage image) => _TemplateTile(
+    key: ValueKey('meme-template-tile-${image.id}'),
+    image: image,
+    selected: selected.contains(image.id),
+    onEdit: () => _edit(image),
+    onSelect: (value) => setState(
+      () => value ? selected.add(image.id) : selected.remove(image.id),
+    ),
   );
 }
 
@@ -1489,6 +1519,7 @@ class _EmptySet extends StatelessWidget {
 class _TemplateTile extends StatelessWidget {
   const _TemplateTile({
     required this.image,
+    super.key,
     required this.selected,
     required this.onEdit,
     required this.onSelect,

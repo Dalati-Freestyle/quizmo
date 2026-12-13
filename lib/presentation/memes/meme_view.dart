@@ -5,8 +5,9 @@
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:video_player/video_player.dart';
@@ -703,10 +704,11 @@ class _VideoPictureState extends State<_VideoPicture> {
   }
 }
 
-/// A still of [image] for lists and grids: the picture (a GIF plays), or the
-/// poster of a video template with a small video mark; a video without
-/// poster shows a placeholder. Never starts a video, so long lists stay
-/// light.
+/// A still of [image] for lists and grids: the picture (a GIF shows its
+/// first frame), or the poster of a video template with a small video mark;
+/// a video without poster shows a placeholder. Nothing moves and every
+/// picture is decoded only as large as it is drawn ([MemeStillImage]), so
+/// sets of thousands of templates stay light on a phone.
 class MemeStill extends StatelessWidget {
   /// Draws the still.
   const MemeStill({
@@ -738,12 +740,24 @@ class MemeStill extends StatelessWidget {
               child: Icon(Icons.movie_outlined, color: scheme.onSurfaceVariant),
             ),
           )
-        : Image.memory(
-            bytes,
-            fit: fit,
-            gaplessPlayback: true,
-            cacheHeight: cacheHeight,
-            semanticLabel: image.name.isEmpty ? null : image.name,
+        : LayoutBuilder(
+            builder: (context, constraints) {
+              final ratio = MediaQuery.devicePixelRatioOf(context);
+              int? pixels(double extent) => extent.isFinite && extent > 0
+                  ? (extent * ratio).ceil()
+                  : null;
+              return Image(
+                image: MemeStillImage(
+                  bytes,
+                  id: (image.isVideo ? image.poster?.id : null) ?? image.id,
+                  width: pixels(constraints.maxWidth),
+                  height: cacheHeight ?? pixels(constraints.maxHeight),
+                ),
+                fit: fit,
+                gaplessPlayback: true,
+                semanticLabel: image.name.isEmpty ? null : image.name,
+              );
+            },
           );
     if (!image.isVideo || !showVideoBadge) return picture;
     return Stack(
@@ -899,4 +913,65 @@ class MemeFontChips extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The first frame of a picture, decoded no larger than [width] × [height]
+/// device pixels (whichever is given; enough to cover the box). Lists of
+/// meme templates draw these: a GIF does not play there, and a picture of
+/// several megapixels takes a thumbnail's memory instead of its full size.
+@immutable
+class MemeStillImage extends ImageProvider<MemeStillImage> {
+  /// A still of [bytes]; [id] (the asset id) identifies it in the cache.
+  const MemeStillImage(this.bytes, {required this.id, this.width, this.height});
+
+  final Uint8List bytes;
+  final String id;
+  final int? width;
+  final int? height;
+
+  @override
+  Future<MemeStillImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<MemeStillImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    MemeStillImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load(decode));
+
+  Future<ImageInfo> _load(ImageDecoderCallback decode) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    final codec = await decode(buffer, getTargetSize: _targetSize);
+    try {
+      final frame = await codec.getNextFrame();
+      return ImageInfo(image: frame.image, debugLabel: id);
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  /// Scales down (never up) so the picture still covers the box.
+  ui.TargetImageSize _targetSize(int intrinsicWidth, int intrinsicHeight) {
+    final scales = [
+      if (width case final width?) width / intrinsicWidth,
+      if (height case final height?) height / intrinsicHeight,
+    ];
+    if (scales.isEmpty) return const ui.TargetImageSize();
+    final scale = scales.reduce((a, b) => a > b ? a : b);
+    if (scale >= 1) return const ui.TargetImageSize();
+    return ui.TargetImageSize(
+      width: (intrinsicWidth * scale).ceil().clamp(1, intrinsicWidth),
+      height: (intrinsicHeight * scale).ceil().clamp(1, intrinsicHeight),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MemeStillImage &&
+      other.id == id &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(id, width, height);
 }

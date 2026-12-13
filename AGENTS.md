@@ -267,7 +267,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   PNG, JPEG, WebP and, since schema 28, GIF (`image/gif`, plays through `Image.memory`) and silent MP4 loops
   (`MemeImage.isVideo`, played muted and looping by `MemeView` on every device, not governed by `MediaPlayback`).
   A video may carry a still `poster` (PNG/JPEG/WebP; `name.poster.jpg` next to `name.mp4` in folders and ZIPs):
-  lists draw `MemeStill` (never a player), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
+  lists draw `MemeStill` (never a player; its `MemeStillImage` decodes the first frame at the drawn size, so a GIF does not play in a list), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
   first frame, a video's poster); the duplicate merge keeps the video or animated GIF. GIF is not offered for
   question media; an older-schema file with a GIF asset is rejected (`Quiz._fromJsonV27`).
   `MemeSet.versionId` changes with every picture added or removed (renaming and box edits keep it). Local quizzes
@@ -297,7 +297,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   **one by one, by id, when the state shows them** (`MemePictureBytes` inside `MemeServerPictures`, the device's
   own library first; still placeholder, automatic and manual retry; `renderMemeResult` for saving): never
   preload a set, and never put an id into a guest snapshot earlier than before. Lists of templates must build
-  lazily (`MemeTemplateReviewPage`). Box changes of a server template apply to the running game only.
+  lazily (`MemeTemplateReviewPage`, `MemeSetPage` builds only the rows on screen). Box changes of a server template apply to the running game only.
 * Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
   authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
   `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
