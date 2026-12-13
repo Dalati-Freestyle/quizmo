@@ -2422,5 +2422,11 @@
   "Bewertung wird gesendet …": "Sending rating …",
   "Deine Bewertung ist angekommen.": "Your rating has arrived.",
   "Bewertung abgeschlossen. Die Spielleitung zeigt gleich das nächste Meme.": "Rating finished. The host will show the next meme shortly.",
-  "Bewertung abgeschlossen. Gleich kommt das nächste Meme.": "Rating finished. The next meme is coming up."
+  "Bewertung abgeschlossen. Gleich kommt das nächste Meme.": "Rating finished. The next meme is coming up.",
+  "Textfeld entfernen": "Remove text box",
+  "{0} wiederherstellen": "Restore {0}",
+  "Schmaler": "Narrower",
+  "Breiter": "Wider",
+  "Niedriger": "Lower",
+  "Höher": "Taller"
 }

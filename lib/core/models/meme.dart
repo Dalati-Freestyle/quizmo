@@ -200,6 +200,28 @@ final class MemeTextBox extends Equatable {
     return copyWith(left: x, top: y, right: x + width, bottom: y + height);
   }
 
+  /// Smallest width and height of a box a player sizes, as shares of the
+  /// picture.
+  static const double minWidth = 0.08;
+  static const double minHeight = 0.05;
+
+  /// The box with its right and bottom edge moved by [dx] / [dy]: width and
+  /// height change on their own, so the box takes any format (#140). It
+  /// stays on the picture and never gets smaller than [minWidth] ×
+  /// [minHeight]; at the right or lower edge it grows to the other side.
+  MemeTextBox resizedBy(double dx, double dy) {
+    final newWidth = (width + dx).clamp(minWidth, 1.0);
+    final newHeight = (height + dy).clamp(minHeight, 1.0);
+    final x = left.clamp(0.0, 1 - newWidth);
+    final y = top.clamp(0.0, 1 - newHeight);
+    return copyWith(
+      left: x,
+      top: y,
+      right: x + newWidth,
+      bottom: y + newHeight,
+    );
+  }
+
   /// Serializes the box.
   JsonMap toJson() => {
     'left': _round(left),

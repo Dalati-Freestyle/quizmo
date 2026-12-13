@@ -285,6 +285,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Views: `MemeHostPanel` (live round) and `MemeHostSettings` (questions section) in `buildGameSections`,
   `MemePlayerView` (deferred) in `PlayerGameColumn`, `TvMemeStage` in `TvScreen`; the host-only export of the meme
   quiz with its sets sits in the session access section.
+* Captions (#140): a player may remove boxes of the template from the own meme (`MemeEntry.removedBoxes`, not even
+  the default text shows) and size own boxes freely (`MemeTextBox.resizedBy`, handle and buttons). What a finished
+  meme shows comes from `memeShownTexts` only (`MemeView` outside the editor, `renderMemePng`): removed boxes and
+  boxes without any text are left out. A box suggestion leaves removed boxes out too.
 * Template feedback: while captioning a player rates the own template (`MemeTemplateVerdictAction` →
   `MemeState.templateVerdicts`) and may hand in the own extra boxes as a box suggestion (`suggestBoxes` →
   `MemeBoxSuggestion`: the template's boxes plus the extras, no texts). Both are host-only (a player sees the own

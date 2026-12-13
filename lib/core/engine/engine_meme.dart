@@ -220,7 +220,11 @@ extension _MemeRules on QuizEngineBloc {
     }
     _memeDrafts.remove(event.playerId);
     final suggested = event.suggestBoxes
-        ? MemeBoxSuggestion.boxesOf(template, entry.extras)
+        ? MemeBoxSuggestion.boxesOf(
+            template,
+            entry.extras,
+            removed: entry.removedBoxes,
+          )
         : null;
     final next = meme.copyWith(
       entries: {...meme.entries, event.playerId: entry},

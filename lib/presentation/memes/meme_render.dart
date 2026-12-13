@@ -30,6 +30,7 @@ Future<Uint8List> renderMemePng({
   required List<MemeTextBox> boxes,
   List<String> texts = const [],
   List<MemeExtraText> extras = const [],
+  Set<int> removedBoxes = const {},
   int maxSide = memeRenderMaxSide,
 }) async {
   await ensureMemeFonts();
@@ -61,16 +62,12 @@ Future<Uint8List> renderMemePng({
   } else {
     canvas.drawRect(Offset.zero & size, Paint()..color = Colors.grey);
   }
-  for (final (box, text) in [
-    for (final (index, box) in boxes.indexed)
-      (
-        box,
-        index < texts.length && texts[index].trim().isNotEmpty
-            ? texts[index]
-            : box.defaultText,
-      ),
-    for (final extra in extras) (extra.box, extra.text),
-  ]) {
+  for (final (box, text) in memeShownTexts(
+    boxes,
+    texts,
+    extras,
+    removed: removedBoxes,
+  )) {
     _paintBox(canvas, size, box, text);
   }
   final image = await recorder.endRecording().toImage(
@@ -176,6 +173,7 @@ Future<Uint8List?> renderMemeResult(MemeResult result, MemeState? meme) async {
         : (known ?? template).effectiveBoxes,
     texts: result.entry.texts,
     extras: result.entry.extras,
+    removedBoxes: result.entry.removedBoxes,
   );
 }
 

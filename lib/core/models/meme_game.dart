@@ -129,13 +129,18 @@ final class MemeBoxSuggestion extends Equatable {
 
   /// The boxes of [template] and the [extras] of a handed in meme, at most
   /// the eight boxes a template may have; `null` without extras.
+  ///
+  /// Boxes of the template the player removed ([removed], #140) are left
+  /// out, so a suggestion may also take boxes away.
   static List<MemeTextBox>? boxesOf(
     MemeImage template,
-    List<MemeExtraText> extras,
-  ) => extras.isEmpty
+    List<MemeExtraText> extras, {
+    Set<int> removed = const {},
+  }) => extras.isEmpty && removed.isEmpty
       ? null
       : [
-          ...template.effectiveBoxes,
+          for (final (index, box) in template.effectiveBoxes.indexed)
+            if (!removed.contains(index)) box,
           for (final extra in extras) extra.box,
         ].take(memeMaxBoxes).toList();
 
@@ -258,6 +263,7 @@ final class MemeEntry extends Equatable {
     required this.imageId,
     this.texts = const [],
     this.extras = const [],
+    this.removedBoxes = const {},
     this.authorId,
   });
 
@@ -268,6 +274,12 @@ final class MemeEntry extends Equatable {
     extras: json['extras'] == null
         ? const []
         : json.readList('extras', MemeExtraText.fromJson),
+    removedBoxes: json['removedBoxes'] == null
+        ? const {}
+        : {
+            for (final index in json['removedBoxes'] as List<Object?>)
+              index as int,
+          },
     authorId: json.readStringOrNull('authorId'),
   );
 
@@ -280,6 +292,10 @@ final class MemeEntry extends Equatable {
   /// Free texts of the player.
   final List<MemeExtraText> extras;
 
+  /// Boxes of the template (by index) the player removed from this meme
+  /// (#140); they show nothing, not even their default text.
+  final Set<int> removedBoxes;
+
   /// The author; withheld from guests until the round result.
   final String? authorId;
 
@@ -287,6 +303,8 @@ final class MemeEntry extends Equatable {
   /// [maxExtras] extra texts; empty when it is valid.
   List<String> problems(int boxCount, int maxExtras) => [
     if (texts.length > boxCount) 'Zu viele Texte für diese Vorlage.',
+    if (removedBoxes.any((index) => index < 0 || index >= boxCount))
+      'Dieses Textfeld gibt es nicht.',
     if (extras.length > maxExtras) 'Zu viele Zusatztexte.',
     for (final text in [...texts, for (final extra in extras) extra.text])
       if (text.length > memeTextMaxLength) 'Ein Text ist zu lang.',
@@ -297,6 +315,7 @@ final class MemeEntry extends Equatable {
     imageId: imageId,
     texts: texts,
     extras: extras,
+    removedBoxes: removedBoxes,
     authorId: authorId,
   );
 
@@ -305,12 +324,35 @@ final class MemeEntry extends Equatable {
     'imageId': imageId,
     'texts': texts,
     if (extras.isNotEmpty) 'extras': [for (final e in extras) e.toJson()],
+    if (removedBoxes.isNotEmpty)
+      'removedBoxes': (removedBoxes.toList()..sort()),
     if (authorId != null) 'authorId': authorId,
   };
 
   @override
-  List<Object?> get props => [imageId, texts, extras, authorId];
+  List<Object?> get props => [imageId, texts, extras, removedBoxes, authorId];
 }
+
+/// The texts a finished meme shows, in drawing order (#140): the boxes of
+/// the template that were not [removed] with their text (or default text),
+/// then the [extras]. A box without any text is left out, so an empty box
+/// never shows as a blank (white) patch.
+List<(MemeTextBox, String)> memeShownTexts(
+  List<MemeTextBox> boxes,
+  List<String> texts,
+  List<MemeExtraText> extras, {
+  Set<int> removed = const {},
+}) => [
+  for (final (index, box) in boxes.indexed)
+    if (!removed.contains(index))
+      if (index < texts.length && texts[index].trim().isNotEmpty
+              ? texts[index]
+              : box.defaultText
+          case final text when text.trim().isNotEmpty)
+        (box, text),
+  for (final extra in extras)
+    if (extra.text.trim().isNotEmpty) (extra.box, extra.text),
+];
 
 /// The ratings of one meme and what its author got.
 final class MemeResult extends Equatable {
