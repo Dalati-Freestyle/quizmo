@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/models/app_release.dart';
 import '../../core/net/release_feed.dart';
 import '../l10n/app_localizations.dart';
+import 'quiz_markdown.dart';
 import 'quizmo_theme.dart';
 import 'self_update.dart';
 
@@ -148,6 +149,43 @@ class AppUpdates {
 
 Future<void> _openPage(Uri page) =>
     launchUrl(page, mode: LaunchMode.externalApplication);
+
+/// Shows the patch notes of an available [release] (#151) in the app
+/// language, as the release pipeline wrote them into the GitHub release.
+/// A release without notes (older ones) opens its page instead.
+Future<void> showUpdateNotes(
+  BuildContext context,
+  AppRelease release, {
+  Future<void> Function(Uri page) openPage = _openPage,
+}) async {
+  final notes = release.notesFor(
+    german: Localizations.localeOf(context).languageCode == 'de',
+  );
+  if (notes == null) return openPage(release.page);
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const ValueKey('update-notes-dialog'),
+      title: Text(context.tr('Neu in Quizmo {0}', [release.label])),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: QuizMarkdown(notes),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => openPage(release.page),
+          child: Text(context.tr('Auf GitHub ansehen')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tr('Schließen')),
+        ),
+      ],
+    ),
+  );
+}
 
 /// Downloads, verifies and installs [release] after a confirmation, with a
 /// progress dialog; browsers and other platforms open the release page.
@@ -350,7 +388,8 @@ class _UpdateBannerState extends State<UpdateBanner> {
                       style: TextButton.styleFrom(
                         minimumSize: const Size(0, 44),
                       ),
-                      onPressed: () => _openPage(update.page),
+                      key: const ValueKey('update-notes'),
+                      onPressed: () => showUpdateNotes(context, update),
                       child: Text(context.tr('Was ist neu?')),
                     ),
                     TextButton(

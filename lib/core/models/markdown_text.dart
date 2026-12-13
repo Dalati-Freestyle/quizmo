@@ -59,6 +59,14 @@ md.Document _document() => md.Document(
   encodeHtml: false,
 );
 
+const _blockTags = {
+  'p', 'ul', 'ol', 'pre', 'blockquote', 'hr', 'table', //
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+};
+
+bool _isBlock(md.Node node) =>
+    node is md.Element && _blockTags.contains(node.tag);
+
 /// [source] as runs of text: blocks are separated by blank lines, list items
 /// start with a bullet or their number, every line break stays.
 ///
@@ -142,7 +150,12 @@ List<MarkdownRun> markdownRuns(String source) {
           for (final (partIndex, part) in parts.indexed) {
             final nested =
                 part is md.Element && (part.tag == 'ul' || part.tag == 'ol');
-            if (partIndex > 0) add('\n', style);
+            // Only blocks start a new line: the inline pieces of one item
+            // ("text **bold** text") stay on its line.
+            if (partIndex > 0 &&
+                (_isBlock(part) || _isBlock(parts[partIndex - 1]))) {
+              add('\n', style);
+            }
             block(part, style, nested ? '$indent   ' : indent);
           }
         }

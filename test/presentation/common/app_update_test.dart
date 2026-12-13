@@ -99,6 +99,55 @@ void main() {
     );
   });
 
+  testWidgets('"What\'s new?" shows the notes of the available release (#151)', (
+    tester,
+  ) async {
+    final update = AppRelease(
+      version: AppVersion.tryParse('1.6.0')!,
+      beta: false,
+      page: Uri.parse('https://example.test/1.6.0'),
+      notes: const {
+        'de': '## Neu\n- Etwas **Neues**',
+        'en': '## New\n- Something **new**',
+      },
+    );
+    await _pump(tester, UpdateBanner(updates: _updates([update])));
+    await tester.tap(find.byKey(const ValueKey('update-notes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('update-notes-dialog')), findsOneWidget);
+    expect(find.text('New in Quizmo 1.6.0'), findsOneWidget);
+    expect(
+      find.textContaining('Something new', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Etwas', findRichText: true), findsNothing);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('update-notes-dialog')), findsNothing);
+  });
+
+  testWidgets('a release without notes opens its page instead', (tester) async {
+    final opened = <Uri>[];
+    late BuildContext context;
+    await _pump(
+      tester,
+      Builder(
+        builder: (found) {
+          context = found;
+          return const SizedBox();
+        },
+      ),
+    );
+    await showUpdateNotes(
+      context,
+      _release('1.6.0'),
+      openPage: (page) async => opened.add(page),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, [Uri.parse('https://example.test/1.6.0')]);
+    expect(find.byKey(const ValueKey('update-notes-dialog')), findsNothing);
+  });
+
   testWidgets('the switch is stored and a manual check still works', (
     tester,
   ) async {
