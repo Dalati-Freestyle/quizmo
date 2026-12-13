@@ -123,8 +123,9 @@ and the final page.
 
 ### Your own quizzes
 
-Create them in the editor, import a `*.quizmo.json` file, or have an AI
-assistant write one (settings → "Create a quiz with AI").
+Create them in the editor, import a `*.quizmo.json` file, bring your
+questions in from a CSV or Excel table ([table import](docs/table-import.md)),
+or have an AI assistant write one (settings → "Create a quiz with AI").
 
 ## Host it yourself
 

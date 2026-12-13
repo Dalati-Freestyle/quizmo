@@ -12,6 +12,7 @@ const _documents = [
   'docs/quiz-file-format.md',
   'docs/question-types-and-media.md',
   'docs/quality-check.md',
+  'docs/table-import.md',
   'docs/ai-quiz-guide.md',
   'docs/ai-quiz-guide.en.md',
   'docs/hosting-guide.md',

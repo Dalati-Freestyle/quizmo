@@ -1,0 +1,8 @@
+Type,Question,Answer A,Answer B,Answer C,Answer D,Answer E,Answer F,Solution,Time limit (seconds),Points,Category,Tags,Difficulty,Admin note
+Multiple choice,"Which city is called ""the Big Apple"", and why?",Zürich,"New York, NY",Köln,,,,"New York, NY",25,20,Geography,"cities, USA",easy,"Line one
+line two"
+True/False,An octopus has three hearts.,,,,,,,true,,,Nature,animals;sea,medium,
+Short answer,Who wrote "Hamlet"?,William Shakespeare,,,,,,Shakespeare,0,,Literature,,hard,*not* bold
+Estimate,How high is Mount Everest?,m,8840,8860,,,,"8,849.0",45,10,Geography,mountains,,
+Ordering,Sort from small to large.,Elephant,Mouse,Dog,,,,B > C > A,,,,,,
+Multiple select,Which are prime?,2,9,11,15,,,"A, C",,,,,,

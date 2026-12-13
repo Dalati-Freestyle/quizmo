@@ -127,8 +127,9 @@ Fragen, Timer, Rangliste und Abschlussseite.
 
 ### Eigene Quizze
 
-Im Editor erstellen, eine `*.quizmo.json`-Datei importieren oder von einem
-KI-Assistenten schreiben lassen (Einstellungen → „Quiz mit KI erstellen“).
+Im Editor erstellen, eine `*.quizmo.json`-Datei importieren, Fragen aus einer
+CSV- oder Excel-Tabelle übernehmen ([Tabellenimport](docs/table-import.md), englisch)
+oder von einem KI-Assistenten schreiben lassen (Einstellungen → „Quiz mit KI erstellen“).
 
 ## Selbst hosten
 

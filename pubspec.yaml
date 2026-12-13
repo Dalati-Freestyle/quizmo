@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.9.0+150
+version: 1.9.0+151
 
 environment:
   sdk: ^3.13.4
@@ -56,6 +56,9 @@ dependencies:
   # The bundled Flutter Web player is shipped as a single zip asset and unpacked
   # lazily in memory, so nested asset folders never have to be listed by hand.
   archive: ^4.7.1
+  # Reads the XML inside Excel workbooks for the table import (#105). Pure
+  # Dart, already in the dependency tree through flutter_svg and image.
+  xml: ^7.0.1
   shared_preferences: ^2.5.6
   file_picker: ^13.4.1
   share_plus: ^13.3.1

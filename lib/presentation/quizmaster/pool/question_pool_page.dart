@@ -19,6 +19,8 @@ import '../editor/quiz_file_transfer.dart';
 import '../editor/quiz_library_repository.dart';
 import '../../../core/data/quiz_repository.dart';
 import '../editor/category_field.dart';
+import '../table_import/table_export.dart';
+import '../table_import/table_import_page.dart';
 import 'pool_categories.dart';
 import 'question_pool_store.dart';
 
@@ -429,6 +431,61 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
     }
   }
 
+  /// The table menu (#105).
+  Future<void> _onTableAction(String action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final tr = context.tr;
+    try {
+      switch (action) {
+        case 'import':
+          // The assistant stores nothing: leaving it keeps the pool as it is.
+          final result = await showTableImport(
+            context,
+            existing: _pool.entries.map((entry) => entry.question),
+          );
+          if (result == null || result.rows.isEmpty || !mounted) return;
+          final next = _pool.addEntries(
+            [
+              for (final row in result.rows)
+                (
+                  question: row.question!,
+                  tags: row.tags,
+                  difficulty: row.difficulty,
+                ),
+            ],
+            createId: () => newId('pool'),
+            now: DateTime.now().toUtc(),
+            source: result.fileName.isEmpty ? null : result.fileName,
+          );
+          await _change(next);
+          if (identical(_pool, next)) {
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  tr('{0} Fragen importiert.', [result.rows.length]),
+                ),
+              ),
+            );
+          }
+        case 'template-csv':
+          await saveQuestionTableTemplate(context, xlsx: false);
+        case 'template-xlsx':
+          await saveQuestionTableTemplate(context, xlsx: true);
+        case 'export':
+          await exportQuestionsAsTable(context, [
+            for (final entry in _pool.entries)
+              (
+                question: entry.question,
+                tags: entry.tags,
+                difficulty: entry.difficulty,
+              ),
+          ], stem: tableSpeaksGerman(context) ? 'fragenpool' : 'question-pool');
+      }
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
   Future<void> _export() async {
     final messenger = ScaffoldMessenger.of(context);
     final withStats = _pool.entries.any((entry) => !entry.stats.isEmpty)
@@ -502,6 +559,33 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
               tooltip: context.tr('Fragenpool exportieren'),
               onPressed: _loading || _pool.entries.isEmpty ? null : _export,
               icon: const Icon(Icons.save_alt),
+            ),
+            // Tables (#105): import, template and export as CSV.
+            PopupMenuButton<String>(
+              key: const ValueKey('pool-table-menu'),
+              tooltip: context.tr('Tabelle (CSV/Excel)'),
+              icon: const Icon(Icons.table_view_outlined),
+              enabled: !_loading,
+              onSelected: _onTableAction,
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'import',
+                  child: Text(context.tr('Fragen aus Tabelle importieren')),
+                ),
+                PopupMenuItem(
+                  value: 'template-csv',
+                  child: Text(context.tr('Vorlage als CSV')),
+                ),
+                PopupMenuItem(
+                  value: 'template-xlsx',
+                  child: Text(context.tr('Vorlage als Excel-Datei')),
+                ),
+                PopupMenuItem(
+                  value: 'export',
+                  enabled: _pool.entries.isNotEmpty,
+                  child: Text(context.tr('Als CSV-Tabelle exportieren')),
+                ),
+              ],
             ),
           ],
         ],
