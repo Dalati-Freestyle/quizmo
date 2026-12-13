@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/media_attachment.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
 /// Stores whether the editor accepts media files above [maxMediaBytes].
@@ -98,9 +99,30 @@ class _MediaUploadSettingsState extends State<MediaUploadSettings> {
         onChanged: _unlimited == null ? null : _change,
       ),
       if (_error != null)
-        Text(
-          context.tr(_error!),
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        Padding(
+          padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+          child: Semantics(
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: QuizmoSpace.sm),
+                Expanded(
+                  child: Text(
+                    context.tr(_error!),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
     ],
   );

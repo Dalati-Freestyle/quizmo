@@ -60,3 +60,7 @@ github-secrets.json
 
 # Agent notes for review (not committed)
 /OFFENE_FRAGEN.md
+# Allowed addresses of a deployment with Google sign-in.
+deploy/google-auth-emails.txt
+# Settings and secrets of a deployment; only .env.example is committed.
+deploy/.env

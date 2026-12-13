@@ -26,6 +26,12 @@ import 'grading_dialog.dart';
 import 'team_admin.dart';
 import '../common/media_playback.dart';
 import '../common/quiz_markdown.dart';
+import '../common/circus.dart';
+import '../common/quizmo_theme.dart';
+import '../common/host_clock.dart';
+import '../common/round_countdown.dart';
+
+import 'dart:async';
 
 /// Start/stop control and reachability information of the embedded server.
 class ServerControlPanel extends StatelessWidget {
@@ -79,36 +85,41 @@ class ServerControlPanel extends StatelessWidget {
               icon: Icons.block,
             )
           else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: state.status == HostServerStatus.running
-                        ? onStop
-                        : onStart,
-                    icon: Icon(
-                      state.status == HostServerStatus.running
-                          ? Icons.stop
-                          : Icons.play_arrow,
-                    ),
-                    label: Text(switch (state.status) {
-                      HostServerStatus.running => context.tr("Stop server"),
-                      HostServerStatus.starting => 'Starting…',
-                      HostServerStatus.failed => context.tr("Retry"),
-                      HostServerStatus.stopped => context.tr("Start server"),
-                    }),
-                  ),
+            // Starting is the call to action; stopping a running show is
+            // deliberately quiet.
+            if (state.status == HostServerStatus.running)
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  foregroundColor: theme.colorScheme.onSurface,
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
+                onPressed: onStop,
+                icon: const Icon(Icons.stop),
+                label: Text(context.tr("Stop server")),
+              )
+            else
+              FilledButton.icon(
+                onPressed: onStart,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(switch (state.status) {
+                  HostServerStatus.running => context.tr("Stop server"),
+                  HostServerStatus.starting => context.tr("Starting…"),
+                  HostServerStatus.failed => context.tr("Retry"),
+                  HostServerStatus.stopped => context.tr("Start server"),
+                }),
+              ),
+            const SizedBox(height: QuizmoSpace.md),
             if (endpoint != null) ...[
+              // The address that admits the room is the ticket of the panel.
               _CopyableUri(
                 label: endpoint.publicUri == null
                     ? 'LAN'
                     : context.tr("Invitation"),
                 uri: endpoint.lanUri,
+                ticket: true,
               ),
+              const SizedBox(height: QuizmoSpace.sm),
               _CopyableUri(
                 label: context.tr("This device"),
                 uri: endpoint.loopbackUri,
@@ -123,13 +134,13 @@ class ServerControlPanel extends StatelessWidget {
                 value: '$connectedPlayers',
               ),
               _AlternativeAddresses(endpoint: endpoint),
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.md),
               if (endpoint.publicUri == null)
                 _WebClientHint(
                   isServed: state.servesWebClient,
                   outdatedVersion: state.outdatedWebClientVersion,
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: QuizmoSpace.sm),
               if (endpoint.publicUri == null)
                 _TvScreenHint(isServed: state.servesWebClient),
               if (endpoint.publicUri != null)
@@ -137,9 +148,12 @@ class ServerControlPanel extends StatelessWidget {
                   context.tr(
                     "Share the invitation or TV link. Keep this tab open and this device awake while hosting.",
                   ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               if (onOpenTvPreview != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: QuizmoSpace.md),
                 OutlinedButton.icon(
                   onPressed: onOpenTvPreview,
                   icon: const Icon(Icons.tv),
@@ -149,12 +163,25 @@ class ServerControlPanel extends StatelessWidget {
             ] else
               InfoRow(label: context.tr("Port"), value: '${state.port}'),
             if (state.error case final error?) ...[
-              const SizedBox(height: 8),
-              Text(
-                context.tr(error),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 18,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      context.tr(error),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -184,7 +211,7 @@ class _AlternativeAddresses extends StatelessWidget {
 
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: QuizmoSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -194,16 +221,20 @@ class _AlternativeAddresses extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: QuizmoSpace.xs),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.xs,
             children: [
               for (final address in alternatives)
                 ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.content_copy, size: 14),
-                  label: Text('$address:${endpoint.port}'),
+                  avatar: const Icon(Icons.content_copy, size: 16),
+                  label: Text(
+                    '$address:${endpoint.port}',
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
                   onPressed: () => Clipboard.setData(
                     ClipboardData(text: endpoint.uriFor(address).toString()),
                   ),
@@ -236,8 +267,6 @@ class _WebClientHint extends StatelessWidget {
     final outdated = isServed ? outdatedVersion : null;
     final colour = outdated != null
         ? theme.colorScheme.error
-        : isServed
-        ? theme.colorScheme.primary
         : theme.colorScheme.onSurfaceVariant;
 
     return Row(
@@ -287,14 +316,12 @@ class _TvScreenHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colour = isServed
-        ? theme.colorScheme.primary
-        : theme.colorScheme.onSurfaceVariant;
+    final colour = theme.colorScheme.onSurfaceVariant;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.tv, size: 16, color: colour),
+        Icon(isServed ? Icons.tv : Icons.tv_off, size: 16, color: colour),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -314,43 +341,100 @@ class _TvScreenHint extends StatelessWidget {
 }
 
 class _CopyableUri extends StatelessWidget {
-  const _CopyableUri({required this.label, required this.uri});
+  const _CopyableUri({
+    required this.label,
+    required this.uri,
+    this.ticket = false,
+  });
 
   final String label;
   final Uri uri;
 
+  /// Draws the row as an admission ticket with the copy action in the stub.
+  final bool ticket;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: () async {
-        await Clipboard.setData(ClipboardData(text: uri.toString()));
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.tr("Copied {0}", [uri]))),
-          );
-        }
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
-          children: [
-            Text(label, style: theme.textTheme.bodySmall),
-            const Spacer(),
-            Flexible(
-              child: Text(
-                uri.toString(),
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
+    final scheme = theme.colorScheme;
+    Future<void> copy() async {
+      await Clipboard.setData(ClipboardData(text: uri.toString()));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.tr("Copied {0}", [uri]))),
+        );
+      }
+    }
+
+    // Label above, address below on its own line: a full URL fits a phone
+    // and a narrow column, and the whole row copies on a tap.
+    final address = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        Text(
+          uri.toString(),
+          overflow: TextOverflow.ellipsis,
+          maxLines: ticket ? 2 : 1,
+          style:
+              (ticket
+                      ? theme.textTheme.titleMedium
+                      : theme.textTheme.bodyMedium)
+                  ?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+        ),
+      ],
+    );
+    if (ticket) {
+      return Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(QuizmoRadius.md),
+          onTap: copy,
+          child: TicketCard(
+            axis: Axis.horizontal,
+            stubExtent: 56,
+            color: scheme.surfaceContainerHigh,
+            padding: const EdgeInsets.symmetric(
+              horizontal: QuizmoSpace.md,
+              vertical: QuizmoSpace.md,
             ),
-            const SizedBox(width: 6),
-            Icon(Icons.copy, size: 13, color: theme.colorScheme.outline),
-          ],
+            stub: Icon(Icons.content_copy, size: 20, color: scheme.primary),
+            child: address,
+          ),
+        ),
+      );
+    }
+    return InkWell(
+      borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+      onTap: copy,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: QuizmoSpace.xs,
+            horizontal: QuizmoSpace.xs,
+          ),
+          child: Row(
+            children: [
+              Expanded(child: address),
+              const SizedBox(width: QuizmoSpace.sm),
+              Icon(
+                Icons.content_copy,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -365,22 +449,36 @@ class _StatusDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final (color, label) = switch (status) {
-      HostServerStatus.running => (Colors.green, 'live'),
-      HostServerStatus.starting => (scheme.tertiary, context.tr("starting")),
-      HostServerStatus.failed => (scheme.error, context.tr("failed")),
-      HostServerStatus.stopped => (scheme.outline, context.tr("stopped")),
+    final colors = QuizmoColors.of(context);
+    // Icon, text and colour: the state never depends on colour alone.
+    final (icon, color, label) = switch (status) {
+      HostServerStatus.running => (Icons.podcasts, colors.success, 'live'),
+      HostServerStatus.starting => (
+        Icons.hourglass_top,
+        colors.warning,
+        context.tr("starting"),
+      ),
+      HostServerStatus.failed => (
+        Icons.error_outline,
+        scheme.error,
+        context.tr("failed"),
+      ),
+      HostServerStatus.stopped => (
+        Icons.stop_circle_outlined,
+        scheme.onSurfaceVariant,
+        context.tr("stopped"),
+      ),
     };
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: QuizmoSpace.xs),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: color, fontWeight: FontWeight.w700),
         ),
-        const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
       ],
     );
   }
@@ -487,7 +585,9 @@ class PlayersPanel extends StatelessWidget {
               children: [
                 for (final player in players)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: QuizmoSpace.xs,
+                    ),
                     child: Row(
                       children: [
                         // Icon and colour, so the state never depends on
@@ -496,12 +596,12 @@ class PlayersPanel extends StatelessWidget {
                           connectionsAvailable && player.isConnected
                               ? Icons.wifi
                               : Icons.wifi_off,
-                          size: 16,
+                          size: 18,
                           color: connectionsAvailable && player.isConnected
-                              ? Colors.green
-                              : theme.colorScheme.outline,
+                              ? QuizmoColors.of(context).success
+                              : theme.colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: QuizmoSpace.md),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,7 +610,11 @@ class PlayersPanel extends StatelessWidget {
                                 player.name,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
+                                  color:
+                                      connectionsAvailable && player.isConnected
+                                      ? theme.colorScheme.onSurface
+                                      : theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               Text(
@@ -521,14 +625,32 @@ class PlayersPanel extends StatelessWidget {
                                       ? 'Connected to the host'
                                       : 'Disconnected. Waiting for the player to reconnect.',
                                 ),
-                                style: theme.textTheme.labelSmall,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                               if (game.round.hasSubmitted(player.id))
-                                Text(
-                                  context.tr(
-                                    'The host accepted your submission.',
-                                  ),
-                                  style: theme.textTheme.labelSmall,
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.check,
+                                      size: 12,
+                                      color: QuizmoColors.of(context).success,
+                                    ),
+                                    const SizedBox(width: QuizmoSpace.xs),
+                                    Flexible(
+                                      child: Text(
+                                        context.tr("Answer received."),
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               Text(
                                 player.isClockSynced
@@ -542,7 +664,10 @@ class PlayersPanel extends StatelessWidget {
                                       ])
                                     : context.tr("clock not synced yet"),
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.outline,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -658,7 +783,7 @@ class _TeamPicker extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: QuizmoSpace.sm),
                   Text(team.name, style: const TextStyle(fontSize: 12)),
                 ],
               ),
@@ -699,7 +824,6 @@ class QuestionBankPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return PanelCard(
       title: context.tr("Question bank"),
       icon: Icons.library_books_outlined,
@@ -718,65 +842,111 @@ class QuestionBankPanel extends StatelessWidget {
                 onHide: onHideSlide,
               )
             else if (item case final Question question)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Icon(
-                      switch (question) {
-                        MultipleChoiceQuestion() => Icons.checklist,
-                        BuzzerQuestion() => Icons.bolt,
-                        ShortAnswerQuestion() => Icons.text_fields,
-                        OrderingQuestion() => Icons.sort,
-                        MatchingQuestion() => Icons.compare_arrows,
-                        EstimationQuestion() => Icons.numbers,
-                        TrueFalseQuestion() => Icons.rule,
-                        LocationQuestion() => Icons.place_outlined,
-                        ImagePinQuestion() => Icons.ads_click,
-                        CreativeQuestion() => Icons.brush_outlined,
-                      },
-                      size: 16,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            markdownToPlain(question.prompt),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              decoration:
-                                  game.completedQuestionIds.contains(
-                                    question.id,
-                                  )
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                          ),
-                          Text(
-                            game.poker == null
-                                ? '${context.tr(question.kindLabel)} · ${context.tr(question.scoringRule.label)}'
-                                : context.tr("{0} · Teameinsatz in Chips", [
-                                    context.tr(question.kindLabel),
-                                  ]),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.outline,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: canStart ? () => onStart(question.id) : null,
-                      child: Text(context.tr("Start")),
-                    ),
-                  ],
-                ),
+              _QuestionBankRow(
+                game: game,
+                question: question,
+                onStart: canStart ? () => onStart(question.id) : null,
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One question of the bank: kind, prompt, scoring and its start button.
+///
+/// The question on stage is marked (icon, weight and a tint), played ones
+/// are struck through with a check, so the host sees where the quiz stands.
+class _QuestionBankRow extends StatelessWidget {
+  const _QuestionBankRow({
+    required this.game,
+    required this.question,
+    required this.onStart,
+  });
+
+  final GameState game;
+  final Question question;
+  final VoidCallback? onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final done = game.completedQuestionIds.contains(question.id);
+    final onStage = !done && game.round.question?.id == question.id;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.sm,
+        vertical: QuizmoSpace.xs,
+      ),
+      decoration: BoxDecoration(
+        color: onStage ? scheme.secondaryContainer : null,
+        // Gold outline: the tint alone is too quiet on the warm surfaces.
+        border: Border.all(
+          color: onStage ? scheme.primary : Colors.transparent,
+          width: 1.5,
+        ),
+        borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            done
+                ? Icons.check
+                : switch (question) {
+                    MultipleChoiceQuestion() => Icons.checklist,
+                    BuzzerQuestion() => Icons.bolt,
+                    ShortAnswerQuestion() => Icons.text_fields,
+                    OrderingQuestion() => Icons.sort,
+                    MatchingQuestion() => Icons.compare_arrows,
+                    EstimationQuestion() => Icons.numbers,
+                    TrueFalseQuestion() => Icons.rule,
+                    LocationQuestion() => Icons.place_outlined,
+                    ImagePinQuestion() => Icons.ads_click,
+                    CreativeQuestion() => Icons.brush_outlined,
+                  },
+            size: 18,
+            color: onStage
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: QuizmoSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  markdownToPlain(question.prompt),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: onStage ? FontWeight.w700 : FontWeight.w400,
+                    color: onStage
+                        ? scheme.onSecondaryContainer
+                        : done
+                        ? scheme.onSurfaceVariant
+                        : scheme.onSurface,
+                    decoration: done ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                Text(
+                  game.poker == null
+                      ? '${context.tr(question.kindLabel)} · ${context.tr(question.scoringRule.label)}'
+                      : context.tr("{0} · Teameinsatz in Chips", [
+                          context.tr(question.kindLabel),
+                        ]),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: onStage
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: QuizmoSpace.sm),
+          TextButton(onPressed: onStart, child: Text(context.tr("Start"))),
         ],
       ),
     );
@@ -806,16 +976,27 @@ class SlideControlRow extends StatelessWidget {
     final running =
         game.round.question != null &&
         game.round.status != RoundStatus.revealed;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.sm,
+        vertical: QuizmoSpace.xs,
+      ),
+      decoration: BoxDecoration(
+        color: active ? scheme.secondaryContainer : null,
+        borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+      ),
       child: Row(
         children: [
           Icon(
             Icons.slideshow_outlined,
-            size: 16,
-            color: theme.colorScheme.tertiary,
+            size: 18,
+            color: active
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: QuizmoSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -826,8 +1007,9 @@ class SlideControlRow extends StatelessWidget {
                       : slide.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+                    color: active ? scheme.onSecondaryContainer : null,
                   ),
                 ),
                 Text(
@@ -837,7 +1019,9 @@ class SlideControlRow extends StatelessWidget {
                       ? context.tr("Zwischenfolie · schon gezeigt")
                       : context.tr("Zwischenfolie"),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.outline,
+                    color: active
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -980,8 +1164,8 @@ class JeopardyBoardPanel extends StatelessWidget {
                 : context.tr(
                     "Finish the current question to pick the next cell.",
                   ),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.outline,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -1116,19 +1300,23 @@ class _WagerFormState extends State<_WagerForm> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: QuizmoSpace.md),
+      padding: const EdgeInsets.all(QuizmoSpace.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.star, size: 18),
-              const SizedBox(width: 8),
+              Icon(
+                Icons.star,
+                size: 18,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
               Expanded(
                 child: Text(
                   context.tr("Daily Double! {0} places a wager.", [
@@ -1136,6 +1324,7 @@ class _WagerFormState extends State<_WagerForm> {
                   ]),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
               ),
@@ -1367,43 +1556,73 @@ class LiveRoundPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final game = state.game;
     final round = game.round;
     final question = round.question;
     final jeopardy = game.jeopardy;
 
+    // One line for "where are we": phase on the left, the answer clock and
+    // the (rare, quiet) early end on the right. Inside a section frame the
+    // line is part of the body; a panel with its own title row carries the
+    // phase there and only adds the line when there is a clock or the flag.
+    final framed = InSectionFrame.of(context);
+    final pill = _RoundStatusPill(status: round.status);
+    final offersEarlyEnd =
+        game.canFinishEarly && !game.canFinish && onFinishEarly != null;
+    final hasClock =
+        remainingAnswerTime(
+          game,
+          (hostNowMicros ?? () => game.hostTimeMicros)(),
+        ) !=
+        null;
+    final Widget? header = !framed && !hasClock && !offersEarlyEnd
+        ? null
+        : Row(
+            children: [
+              Expanded(
+                child: framed
+                    ? Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: pill,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
+              _HostRoundClock(game: game, hostNowMicros: hostNowMicros),
+              if (offersEarlyEnd)
+                IconButton(
+                  key: const ValueKey('finish-quiz-early'),
+                  tooltip: context.tr('Quiz vorzeitig beenden'),
+                  color: scheme.onSurfaceVariant,
+                  icon: const Icon(Icons.outlined_flag),
+                  onPressed: () => _confirmEarlyFinish(context, game),
+                ),
+            ],
+          );
+    final settings = [
+      ?_verbalSwitch(context, game),
+      ?_categorySlidesSwitch(context, game),
+    ];
+
     return PanelCard(
       title: context.tr("Live round"),
       icon: Icons.sensors,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Chip(
-            visualDensity: VisualDensity.compact,
-            label: Text(
-              context.tr(round.status.name),
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-          if (game.canFinishEarly && !game.canFinish && onFinishEarly != null)
-            IconButton(
-              key: const ValueKey('finish-quiz-early'),
-              tooltip: context.tr('Quiz vorzeitig beenden'),
-              icon: const Icon(Icons.outlined_flag),
-              onPressed: () => _confirmEarlyFinish(context, game),
-            ),
-        ],
-      ),
+      trailing: framed ? null : pill,
       child: question == null
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (header != null) ...[
+                  header,
+                  const SizedBox(height: QuizmoSpace.sm),
+                ],
                 if (jeopardy != null && game.canFinish && onFinish != null)
-                  FilledButton.icon(
+                  _primaryAction(
                     key: const ValueKey('finish-quiz'),
                     onPressed: onFinish,
-                    icon: const Icon(Icons.emoji_events_outlined),
-                    label: Text(context.tr('Quiz abschließen')),
+                    icon: Icons.emoji_events_outlined,
+                    label: context.tr('Quiz abschließen'),
                   )
                 else if (jeopardy != null)
                   EmptyHint(
@@ -1421,42 +1640,90 @@ class LiveRoundPanel extends StatelessWidget {
                     context.tr("No question on stage. Pick one from the bank."),
                     icon: Icons.play_circle_outline,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: QuizmoSpace.xs),
                   if (game.canFinish && onFinish != null)
-                    FilledButton.icon(
+                    _primaryAction(
                       key: const ValueKey('finish-quiz'),
                       onPressed: onFinish,
-                      icon: const Icon(Icons.emoji_events_outlined),
-                      label: Text(context.tr('Quiz abschließen')),
+                      icon: Icons.emoji_events_outlined,
+                      label: context.tr('Quiz abschließen'),
                     )
                   else
-                    OutlinedButton.icon(
+                    _primaryAction(
                       onPressed: game.isStarted ? onNext : null,
-                      icon: const Icon(Icons.skip_next),
-                      label: Text(context.tr("Start next pending question")),
+                      icon: Icons.skip_next,
+                      label: context.tr("Start next pending question"),
                     ),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: QuizmoSpace.md),
                 AnswersCard(game: game),
-                ?_verbalSwitch(context, game),
-                ?_categorySlidesSwitch(context, game),
+                if (settings.isNotEmpty) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  const Divider(),
+                  ...settings,
+                ],
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (header != null) ...[
+                  header,
+                  const SizedBox(height: QuizmoSpace.sm),
+                  if (hasClock)
+                    _HostRoundClock(
+                      game: game,
+                      hostNowMicros: hostNowMicros,
+                      fuse: true,
+                    )
+                  else
+                    const SizedBox(height: QuizmoSpace.xs),
+                ],
                 if (jeopardy != null && jeopardy.hasActiveQuestion) ...[
                   _JeopardyRoundBanner(game: game, jeopardy: jeopardy),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: QuizmoSpace.sm),
                 ],
+                // The question is the one large thing of the panel.
                 QuizMarkdown(
                   question.prompt,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: scheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: QuizmoSpace.xs),
                 _QuestionContent(question: question),
+                if (game.round.answerDeadlineMicros case final deadline?)
+                  AnswerCountdownBanner(
+                    deadlineMicros: deadline,
+                    hostNowMicros: hostNowMicros ?? () => game.hostTimeMicros,
+                    onSkip: onSkipCountdown,
+                  ),
+                // The next step sits right below the question, where it does
+                // not move while answers come in.
+                const SizedBox(height: QuizmoSpace.sm),
+                _RoundActions(
+                  state: state,
+                  onJudge: onJudge,
+                  onJudgeBuzzer: onJudgeBuzzer,
+                  onReveal: onReveal,
+                  onLock: onLock,
+                  onNext: onNext,
+                  onCloseRound: onCloseRound,
+                  onFinish: onFinish,
+                  onReopenBuzzer: onReopenBuzzer,
+                  onReopenBuzzerForAll: onReopenBuzzerForAll,
+                  onEndRound: onEndRound,
+                ),
+                if (state.notice case final notice?) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  Text(
+                    context.tr(notice),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: QuizmoSpace.sm),
                 // The host's choice is the TV's: after the reveal the
                 // solution media, or again those of the question.
                 if (offersRevealMediaToggle(question, round.status) &&
@@ -1467,7 +1734,7 @@ class LiveRoundPanel extends StatelessWidget {
                       ShowRevealMediaEvent(questionMedia: value),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: QuizmoSpace.sm),
                 ],
                 if (visibleQuestionMedia(
                   question,
@@ -1485,63 +1752,255 @@ class LiveRoundPanel extends StatelessWidget {
                     commandRevision: game.tvMediaCommandRevision,
                     maxMediaHeight: hostMediaHeight(context),
                   ),
-                const SizedBox(height: 6),
-                // Note, solution and answers each get their own card so they
-                // cannot be mistaken for one another during a game.
-                if (question.adminNotes.trim().isNotEmpty)
-                  HostNoteCard(note: question.adminNotes),
+                // Answers, solution, hints and note each get their own card so
+                // they cannot be mistaken for one another during a game. A
+                // spoken answer is judged against the solution, so a buzzer
+                // round shows it first.
+                if (question is! BuzzerQuestion) AnswersCard(game: game),
+                if (question is BuzzerQuestion &&
+                    !visibleQuestionMedia(
+                      question,
+                      round.status,
+                      questionSide: round.showsQuestionMedia,
+                    ).solution)
+                  // What was said next to what is right: side by side where
+                  // the panel is wide enough.
+                  LayoutBuilder(
+                    builder: (context, constraints) =>
+                        constraints.maxWidth >= 640
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: SolutionCard(
+                                  question: question,
+                                  game: game,
+                                ),
+                              ),
+                              const SizedBox(width: QuizmoSpace.sm),
+                              Expanded(child: AnswersCard(game: game)),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SolutionCard(question: question, game: game),
+                              AnswersCard(game: game),
+                            ],
+                          ),
+                  )
+                else ...[
+                  SolutionCard(question: question, game: game),
+                  if (visibleQuestionMedia(
+                    question,
+                    round.status,
+                    questionSide: round.showsQuestionMedia,
+                  ).solution)
+                    QuestionMediaView(
+                      media: question.solutionMedia,
+                      playback: MediaPlayback.onDevice(game),
+                      playbackRevision: game.tvMediaRevision,
+                      commandRevision: game.tvMediaCommandRevision,
+                      maxMediaHeight: hostMediaHeight(context),
+                    ),
+                  if (question is BuzzerQuestion) AnswersCard(game: game),
+                ],
                 HintsCard(
                   game: game,
                   onShow: onShowHint,
                   onTakeBack: onTakeBackHint,
                 ),
-                SolutionCard(question: question, game: game),
-                if (visibleQuestionMedia(
-                  question,
-                  round.status,
-                  questionSide: round.showsQuestionMedia,
-                ).solution)
-                  QuestionMediaView(
-                    media: question.solutionMedia,
-                    playback: MediaPlayback.onDevice(game),
-                    playbackRevision: game.tvMediaRevision,
-                    commandRevision: game.tvMediaCommandRevision,
-                    maxMediaHeight: hostMediaHeight(context),
-                  ),
-                if (game.round.answerDeadlineMicros case final deadline?)
-                  AnswerCountdownBanner(
-                    deadlineMicros: deadline,
-                    hostNowMicros: hostNowMicros ?? () => game.hostTimeMicros,
-                    onSkip: onSkipCountdown,
-                  ),
-                AnswersCard(game: game),
-                ?_verbalSwitch(context, game),
-                ?_categorySlidesSwitch(context, game),
-                const SizedBox(height: 12),
-                _RoundActions(
-                  state: state,
-                  onJudge: onJudge,
-                  onJudgeBuzzer: onJudgeBuzzer,
-                  onReveal: onReveal,
-                  onLock: onLock,
-                  onNext: onNext,
-                  onCloseRound: onCloseRound,
-                  onFinish: onFinish,
-                  onReopenBuzzer: onReopenBuzzer,
-                  onReopenBuzzerForAll: onReopenBuzzerForAll,
-                  onEndRound: onEndRound,
-                ),
-                if (state.notice case final notice?) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    context.tr(notice),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.outline,
-                    ),
-                  ),
+                if (question.adminNotes.trim().isNotEmpty)
+                  HostNoteCard(note: question.adminNotes),
+                if (settings.isNotEmpty) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  const Divider(),
+                  ...settings,
                 ],
               ],
             ),
+    );
+  }
+}
+
+/// The one obvious next step of the round: full width, tall, filled. Every
+/// other control of the live round is outlined, tonal or text.
+Widget _primaryAction({
+  required VoidCallback? onPressed,
+  required IconData icon,
+  required String label,
+  Key? key,
+}) => FilledButton.icon(
+  key: key,
+  style: FilledButton.styleFrom(
+    minimumSize: const Size.fromHeight(52),
+    textStyle: const TextStyle(
+      fontFamily: QuizmoFonts.body,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    ),
+  ),
+  onPressed: onPressed,
+  icon: Icon(icon),
+  label: Text(label, textAlign: TextAlign.center),
+);
+
+/// Phase of the round as icon and text on a tinted pill.
+class _RoundStatusPill extends StatelessWidget {
+  const _RoundStatusPill({required this.status});
+
+  final RoundStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
+    final (icon, background, foreground) = switch (status) {
+      RoundStatus.idle => (
+        Icons.pause_circle_outline,
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+      ),
+      RoundStatus.acceptingAnswers => (
+        Icons.sensors,
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      RoundStatus.locked => (
+        Icons.lock_outline,
+        colors.warningContainer,
+        colors.onWarningContainer,
+      ),
+      RoundStatus.revealed => (
+        Icons.visibility_outlined,
+        colors.successContainer,
+        colors.onSuccessContainer,
+      ),
+    };
+    return AnimatedContainer(
+      duration: QuizmoMotion.of(context, QuizmoMotion.base),
+      curve: QuizmoMotion.move,
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.md,
+        vertical: QuizmoSpace.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: foreground),
+          const SizedBox(width: QuizmoSpace.xs + 2),
+          Flexible(
+            child: Text(
+              context.tr(status.name),
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The running answer clock of the host: large tabular seconds in marquee
+/// gold, the red accent for the last five. With [fuse] the same clock as a
+/// burning fuse (decoration; the number is its text). Nothing while no clock
+/// runs.
+class _HostRoundClock extends StatefulWidget {
+  const _HostRoundClock({
+    required this.game,
+    this.hostNowMicros,
+    this.fuse = false,
+  });
+
+  final GameState game;
+  final bool fuse;
+  final int Function()? hostNowMicros;
+
+  @override
+  State<_HostRoundClock> createState() => _HostRoundClockState();
+}
+
+class _HostRoundClockState extends State<_HostRoundClock> {
+  Timer? _ticker;
+  int? _shown;
+
+  int _now() =>
+      widget.hostNowMicros?.call() ??
+      HostClock.maybeOf(context)?.call() ??
+      widget.game.hostTimeMicros;
+
+  int? _seconds() {
+    final remaining = remainingAnswerTime(widget.game, _now());
+    return remaining == null ? null : (remaining.inMilliseconds / 1000).ceil();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Repaints only when the shown second changes.
+    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (mounted && _seconds() != _shown) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final seconds = _shown = _seconds();
+    if (seconds == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final urgent = seconds <= 5;
+    if (widget.fuse) {
+      final limit = widget.game.round.question?.timeLimit.inSeconds ?? 0;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+        child: FuseBar(
+          remaining: limit <= 0 ? 0 : seconds / limit,
+          urgent: urgent,
+          height: 6,
+        ),
+      );
+    }
+    final color = urgent ? scheme.tertiary : scheme.primary;
+    final expired = seconds == 0;
+    final label = expired ? context.tr("Time's up") : '$seconds s';
+    return Semantics(
+      liveRegion: urgent,
+      label: context.tr('Verbleibende Zeit: {0}', [label]),
+      child: ExcludeSemantics(
+        child: Row(
+          key: const ValueKey('host-round-clock'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              urgent ? Icons.timer : Icons.timer_outlined,
+              size: 20,
+              color: color,
+            ),
+            const SizedBox(width: QuizmoSpace.xs),
+            Text(
+              label,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: color,
+                fontSize: expired ? 18 : null,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1563,8 +2022,8 @@ class _JeopardyRoundBanner extends StatelessWidget {
     final picker = game.participantName(jeopardy.currentTeamId);
 
     return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+      spacing: QuizmoSpace.sm,
+      runSpacing: QuizmoSpace.xs,
       children: [
         if (category != null)
           Chip(
@@ -1684,9 +2143,15 @@ class _RoundActionsState extends State<_RoundActions> {
       _reason.clear();
     }
 
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
     if (game.poker?.betting ?? false) {
       return Text(
         context.tr("Einsatzphase: Einsätze im Pokerchips-Panel schließen."),
+        style: muted,
       );
     }
     final activeName = game.activePlayer?.name;
@@ -1707,20 +2172,19 @@ class _RoundActionsState extends State<_RoundActions> {
             context.tr(
               'Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.',
             ),
+            style: muted,
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
+          const SizedBox(height: QuizmoSpace.md),
+          _primaryAction(
             key: const ValueKey('open-grading'),
             onPressed: round.status.acceptsInput
                 ? onReveal
                 : GradingHost.maybeOf(context)?.open,
-            icon: const Icon(Icons.fact_check_outlined),
-            label: Text(
-              context.tr(
-                round.status.acceptsInput
-                    ? 'Antworten schließen & bewerten'
-                    : 'Bewertung öffnen',
-              ),
+            icon: Icons.fact_check_outlined,
+            label: context.tr(
+              round.status.acceptsInput
+                  ? 'Antworten schließen & bewerten'
+                  : 'Bewertung öffnen',
             ),
           ),
         ],
@@ -1731,25 +2195,148 @@ class _RoundActionsState extends State<_RoundActions> {
         question.retryLimit != null &&
         round.resolvedAttempts >= question.retryLimit! + 1;
     final answeredCorrectly = round.buzzerAnswerCorrect;
+    final isBuzzer = question is BuzzerQuestion;
+    final judging =
+        round.status == RoundStatus.locked && round.activePlayerId != null;
+
+    // Every step the phase offers, the recommended one first. The first one
+    // becomes the single filled button, the others stay outlined below it.
+    final steps = <_RoundStep>[
+      ...switch (round.status) {
+        RoundStatus.idle => [
+          if (game.canFinish && onFinish != null)
+            _RoundStep(
+              key: const ValueKey('finish-quiz'),
+              onPressed: onFinish,
+              icon: Icons.emoji_events_outlined,
+              label: context.tr('Quiz abschließen'),
+            )
+          else if (jeopardy == null)
+            _RoundStep(
+              onPressed: game.isStarted ? onNext : null,
+              icon: Icons.skip_next,
+              label: context.tr("Next question"),
+            ),
+        ],
+        RoundStatus.acceptingAnswers => [
+          // Somebody buzzed: hand over the floor. Otherwise: close.
+          if (round.buzzerQueue.isNotEmpty)
+            _RoundStep(
+              onPressed: onLock,
+              icon: Icons.lock_clock,
+              label: context.tr("Lock buzzer now"),
+            ),
+          _RoundStep(
+            onPressed: onReveal,
+            icon: passesToOthers ? Icons.swap_horiz : Icons.visibility,
+            label: passesToOthers
+                ? context.tr("Close & pass to other teams")
+                : game.revealMode == SolutionRevealMode.atEnd
+                ? context.tr('Frage abschließen')
+                : context.tr("Close & reveal"),
+          ),
+          if (isBuzzer && onReopenBuzzer != null)
+            _RoundStep(
+              onPressed: onReopenBuzzer,
+              icon: Icons.lock_open,
+              label: context.tr("Buzzer erneut freigeben"),
+            ),
+          if (isBuzzer && onReopenBuzzerForAll != null)
+            _RoundStep(
+              onPressed: onReopenBuzzerForAll,
+              icon: Icons.groups,
+              label: context.tr("Buzzer für alle freigeben"),
+            ),
+          if (onEndRound != null)
+            _RoundStep(
+              onPressed: onEndRound,
+              icon: Icons.stop,
+              label: context.tr("Runde beenden"),
+            ),
+        ],
+        RoundStatus.locked => [
+          // After the clock ran out the picking team missed: the others
+          // may still steal. "End round" would skip that.
+          if (passesToOthers && !judging && !answeredCorrectly)
+            _RoundStep(
+              key: const ValueKey('pass-to-other-teams'),
+              onPressed: onReveal,
+              icon: Icons.swap_horiz,
+              label: context.tr("Close & pass to other teams"),
+            ),
+          // Past the recommended retries (or without anything to reopen)
+          // ending the round is the suggestion.
+          if (onEndRound != null &&
+              !judging &&
+              (limitReached || answeredCorrectly || !isBuzzer))
+            _RoundStep(
+              onPressed: onEndRound,
+              icon: Icons.stop,
+              label: context.tr("Runde beenden"),
+            ),
+          if (isBuzzer &&
+              !judging &&
+              onReopenBuzzer != null &&
+              !answeredCorrectly)
+            _RoundStep(
+              onPressed: onReopenBuzzer,
+              icon: Icons.lock_open,
+              label: limitReached
+                  ? context.tr("Trotzdem Buzzer freigeben")
+                  : context.tr("Buzzer freigeben: Abstauben"),
+            ),
+          if (isBuzzer &&
+              !judging &&
+              onReopenBuzzerForAll != null &&
+              !answeredCorrectly)
+            _RoundStep(
+              onPressed: onReopenBuzzerForAll,
+              icon: Icons.groups,
+              label: context.tr("Buzzer für alle freigeben"),
+            ),
+          if (onEndRound != null &&
+              (judging || !(limitReached || answeredCorrectly || !isBuzzer)))
+            _RoundStep(
+              onPressed: onEndRound,
+              icon: Icons.stop,
+              label: context.tr("Runde beenden"),
+            ),
+        ],
+        RoundStatus.revealed => [
+          if (game.canFinish && onFinish != null)
+            _RoundStep(
+              key: const ValueKey('finish-quiz'),
+              onPressed: onFinish,
+              icon: Icons.emoji_events_outlined,
+              label: context.tr('Quiz abschließen'),
+            )
+          else if (jeopardy == null)
+            _RoundStep(
+              onPressed: game.isStarted ? onNext : null,
+              icon: Icons.skip_next,
+              label: context.tr("Next question"),
+            )
+          else
+            _RoundStep(
+              onPressed: onCloseRound,
+              icon: Icons.grid_view,
+              label: context.tr("Back to the board"),
+            ),
+        ],
+      },
+    ];
+    // While a spoken answer is judged, the verdict is the next step and
+    // everything else is secondary.
+    final primary = judging || steps.isEmpty ? null : steps.first;
+    final secondary = judging ? steps : steps.skip(1).toList();
+    final colors = QuizmoColors.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (round.status == RoundStatus.locked &&
-            round.activePlayerId != null &&
-            widget.onJudgeBuzzer != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: TextField(
-              controller: _reason,
-              decoration: InputDecoration(
-                labelText: context.tr('Grund (optional)'),
-              ),
-            ),
-          ),
         if (round.status == RoundStatus.locked && round.activePlayerId == null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
             child: Text(
               question is! BuzzerQuestion
                   ? context.tr("Zeit abgelaufen. Antworten sind geschlossen.")
@@ -1764,150 +2351,105 @@ class _RoundActionsState extends State<_RoundActions> {
                   : context.tr(
                       "Buzzer gesperrt. Der Spielleiter gibt die nächste Antwort frei oder beendet die Runde.",
                     ),
+              style: muted,
             ),
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: switch (round.status) {
-            RoundStatus.idle => [
-              if (game.canFinish && onFinish != null)
-                FilledButton.icon(
-                  key: const ValueKey('finish-quiz'),
-                  onPressed: onFinish,
-                  icon: const Icon(Icons.emoji_events_outlined),
-                  label: Text(context.tr('Quiz abschließen')),
-                )
-              else if (jeopardy == null)
-                FilledButton.icon(
-                  onPressed: game.isStarted ? onNext : null,
-                  icon: const Icon(Icons.skip_next),
-                  label: Text(context.tr("Next question")),
-                ),
-            ],
-            RoundStatus.acceptingAnswers => [
-              if (round.question is BuzzerQuestion && onReopenBuzzer != null)
-                OutlinedButton.icon(
-                  onPressed: onReopenBuzzer,
-                  icon: const Icon(Icons.lock_open),
-                  label: Text(context.tr("Buzzer erneut freigeben")),
-                ),
-              if (round.question is BuzzerQuestion &&
-                  onReopenBuzzerForAll != null)
-                OutlinedButton.icon(
-                  onPressed: onReopenBuzzerForAll,
-                  icon: const Icon(Icons.groups),
-                  label: Text(context.tr("Buzzer für alle freigeben")),
-                ),
-              if (onEndRound != null)
-                OutlinedButton.icon(
-                  onPressed: onEndRound,
-                  icon: const Icon(Icons.stop),
-                  label: Text(context.tr("Runde beenden")),
-                ),
-              if (round.buzzerQueue.isNotEmpty)
-                FilledButton.icon(
-                  onPressed: onLock,
-                  icon: const Icon(Icons.lock_clock),
-                  label: Text(context.tr("Lock buzzer now")),
-                ),
-              OutlinedButton.icon(
-                onPressed: onReveal,
-                icon: Icon(
-                  passesToOthers ? Icons.swap_horiz : Icons.visibility,
-                ),
-                label: Text(
-                  passesToOthers
-                      ? context.tr("Close & pass to other teams")
-                      : game.revealMode == SolutionRevealMode.atEnd
-                      ? context.tr('Frage abschließen')
-                      : context.tr("Close & reveal"),
-                ),
-              ),
-            ],
-            RoundStatus.locked => [
-              if (question is BuzzerQuestion &&
-                  round.activePlayerId == null &&
-                  onReopenBuzzer != null &&
-                  !answeredCorrectly)
-                FilledButton.icon(
-                  onPressed: onReopenBuzzer,
-                  icon: const Icon(Icons.lock_open),
-                  label: Text(
-                    limitReached
-                        ? context.tr("Trotzdem Buzzer freigeben")
-                        : context.tr("Buzzer freigeben: Abstauben"),
+        if (judging) ...[
+          // Two large verdicts side by side: right is filled, wrong outlined,
+          // each with its own icon.
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    backgroundColor: colors.success,
+                    foregroundColor: colors.onSuccess,
                   ),
-                ),
-              if (question is BuzzerQuestion &&
-                  round.activePlayerId == null &&
-                  onReopenBuzzerForAll != null &&
-                  !answeredCorrectly)
-                OutlinedButton.icon(
-                  onPressed: onReopenBuzzerForAll,
-                  icon: const Icon(Icons.groups),
-                  label: Text(context.tr("Buzzer für alle freigeben")),
-                ),
-              // After the clock ran out the picking team missed: the others
-              // may still steal. "End round" would skip that.
-              if (passesToOthers &&
-                  round.activePlayerId == null &&
-                  !answeredCorrectly)
-                FilledButton.icon(
-                  key: const ValueKey('pass-to-other-teams'),
-                  onPressed: onReveal,
-                  icon: const Icon(Icons.swap_horiz),
-                  label: Text(context.tr("Close & pass to other teams")),
-                ),
-              if (onEndRound != null)
-                OutlinedButton.icon(
-                  onPressed: onEndRound,
-                  icon: const Icon(Icons.stop),
-                  label: Text(context.tr("Runde beenden")),
-                ),
-              if (round.activePlayerId != null)
-                FilledButton.icon(
                   onPressed: () => judge(true),
                   icon: const Icon(Icons.check),
                   label: Text(
                     context.tr("{0} is right", [
                       activeName ?? context.tr("Player"),
                     ]),
+                    textAlign: TextAlign.center,
                   ),
                 ),
-              if (round.activePlayerId != null)
-                OutlinedButton.icon(
+              ),
+              const SizedBox(width: QuizmoSpace.sm),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    foregroundColor: scheme.error,
+                    side: BorderSide(color: scheme.error),
+                  ),
                   onPressed: () => judge(false),
                   icon: const Icon(Icons.close),
                   label: Text(context.tr("Wrong")),
                 ),
+              ),
             ],
-            RoundStatus.revealed => [
-              if (game.canFinish && onFinish != null)
-                FilledButton.icon(
-                  key: const ValueKey('finish-quiz'),
-                  onPressed: onFinish,
-                  icon: const Icon(Icons.emoji_events_outlined),
-                  label: Text(context.tr('Quiz abschließen')),
-                )
-              else if (jeopardy == null)
-                FilledButton.icon(
-                  onPressed: game.isStarted ? onNext : null,
-                  icon: const Icon(Icons.skip_next),
-                  label: Text(context.tr("Next question")),
-                )
-              else
-                FilledButton.icon(
-                  onPressed: onCloseRound,
-                  icon: const Icon(Icons.grid_view),
-                  label: Text(context.tr("Back to the board")),
+          ),
+          if (widget.onJudgeBuzzer != null)
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: TextField(
+                controller: _reason,
+                decoration: InputDecoration(
+                  labelText: context.tr('Grund (optional)'),
+                ),
+              ),
+            ),
+        ],
+        if (primary != null)
+          _primaryAction(
+            key: primary.key,
+            onPressed: primary.onPressed,
+            icon: primary.icon,
+            label: primary.label,
+          ),
+        if (secondary.isNotEmpty) ...[
+          const SizedBox(height: QuizmoSpace.sm),
+          Wrap(
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.sm,
+            children: [
+              for (final step in secondary)
+                OutlinedButton.icon(
+                  key: step.key,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    foregroundColor: scheme.onSurface,
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
+                  onPressed: step.onPressed,
+                  icon: Icon(step.icon, size: 18),
+                  label: Text(step.label),
                 ),
             ],
-          },
-        ),
+          ),
+        ],
       ],
     );
   }
+}
+
+/// One step the host may take in the current phase of the round.
+class _RoundStep {
+  const _RoundStep({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    this.key,
+  });
+
+  final VoidCallback? onPressed;
+  final IconData icon;
+  final String label;
+  final Key? key;
 }
 
 /// What the players see besides the prompt, without marking the solution.
@@ -1942,20 +2484,20 @@ class _QuestionContent extends StatelessWidget {
       BuzzerQuestion() => const [],
     };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             context.tr(question.kindLabel),
             style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           for (final line in lines)
             Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(line, style: theme.textTheme.bodySmall),
+              padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+              child: Text(line, style: theme.textTheme.bodyMedium),
             ),
         ],
       ),
@@ -1990,11 +2532,14 @@ class ServerLogPanel extends StatelessWidget {
                     child: Text(
                       entry.message,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        fontFamily: 'monospace',
+                        fontFeatures: const [FontFeature.tabularFigures()],
                         color: switch (entry.level) {
                           ServerLogLevel.error => theme.colorScheme.error,
-                          ServerLogLevel.warning => theme.colorScheme.tertiary,
-                          ServerLogLevel.info => theme.colorScheme.outline,
+                          ServerLogLevel.warning => QuizmoColors.of(
+                            context,
+                          ).warning,
+                          ServerLogLevel.info =>
+                            theme.colorScheme.onSurfaceVariant,
                         },
                       ),
                     ),

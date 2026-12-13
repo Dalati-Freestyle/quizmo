@@ -11,6 +11,7 @@ import 'json.dart';
 import 'picture_reveal.dart';
 import 'question.dart';
 import 'question_hint.dart';
+import 'quiz_design.dart';
 import 'quiz_format.dart';
 import 'team.dart';
 import 'team_color.dart';
@@ -45,11 +46,12 @@ final class Quiz extends Equatable {
     this.format = const StandardFormat(),
     this.jokers = const [],
     this.slides = const [],
+    this.design = QuizDesign.none,
     this.schemaVersion = currentSchemaVersion,
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 25;
+  static const int currentSchemaVersion = 28;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -91,6 +93,9 @@ final class Quiz extends Equatable {
       23 => Quiz._fromJsonV23(json),
       24 => Quiz._fromJsonV24(json),
       25 => Quiz._fromJsonV25(json),
+      26 => Quiz._fromJsonV26(json),
+      27 => Quiz._fromJsonV27(json),
+      28 => Quiz._fromJsonV28(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -355,11 +360,45 @@ final class Quiz extends Equatable {
     return Quiz._fromJsonV25(json);
   }
 
+  /// Schema 25 has no design (#97); everything else is equal.
   factory Quiz._fromJsonV25(JsonMap json) {
+    if (json['design'] != null) {
+      throw const JsonContractException(
+        'A quiz design needs schemaVersion 26.',
+      );
+    }
+    return Quiz._fromJsonV26(json);
+  }
+
+  /// Schema 26 has no Meme-Party (#116); everything else is equal.
+  factory Quiz._fromJsonV26(JsonMap json) {
+    if (json.readObjectOrNull('format')?['type'] == MemeFormat.type) {
+      throw const JsonContractException('Meme-Party needs schemaVersion 27.');
+    }
+    return Quiz._fromJsonV27(json);
+  }
+
+  factory Quiz._fromJsonV27(JsonMap json) {
+    if (_containsGif(json)) {
+      throw const JsonContractException('GIF media need schemaVersion 28.');
+    }
+    return Quiz._fromJsonV28(json);
+  }
+
+  /// Schema 28: GIF pictures (`image/gif`), used by meme templates.
+  factory Quiz._fromJsonV28(JsonMap json) {
     final quiz = Quiz.draftFromJson(json);
     quiz.validate();
     return quiz;
   }
+
+  /// Whether a media asset anywhere in [value] is a GIF (allowed since 28).
+  static bool _containsGif(Object? value) => switch (value) {
+    final Map<String, Object?> map =>
+      map['mimeType'] == 'image/gif' || map.values.any(_containsGif),
+    final List<Object?> list => list.any(_containsGif),
+    _ => false,
+  };
 
   /// A quiz of the current schema without validation: an editor draft that
   /// may still be incomplete (shared editing, #93). Files go through
@@ -390,6 +429,10 @@ final class Quiz extends Equatable {
       slides: json['slides'] == null
           ? const []
           : json.readList('slides', InfoSlide.fromJson),
+      design: switch (json.readObjectOrNull('design')) {
+        final JsonMap value => QuizDesign.fromJson(value),
+        null => QuizDesign.none,
+      },
       createdAt: DateTime.fromMicrosecondsSinceEpoch(
         json.readInt('createdAtMicros'),
         isUtc: true,
@@ -431,6 +474,9 @@ final class Quiz extends Equatable {
 
   /// Unscored interstitial slides, each placed before a question.
   final List<InfoSlide> slides;
+
+  /// Logo, colours and font on the TV and the player devices (#97).
+  final QuizDesign design;
 
   /// Instant at which this quiz was first created.
   final DateTime createdAt;
@@ -563,6 +609,19 @@ final class Quiz extends Equatable {
         }
       case JeopardyFormat(:final board):
         errors.addAll(_jeopardyValidationErrors(board, questions));
+      case final MemeFormat meme:
+        errors.addAll(meme.validationErrors);
+        if (questions.isNotEmpty) {
+          errors.add('Eine Meme-Party hat keine Fragen.');
+        }
+        if (teams.isNotEmpty) {
+          errors.add('Eine Meme-Party wird ohne Teams gespielt.');
+        }
+        if (jokers.isNotEmpty || slides.isNotEmpty) {
+          errors.add(
+            'Eine Meme-Party hat keine Joker und keine Zwischenfolien.',
+          );
+        }
     }
     for (final joker in jokers) {
       errors.addAll(joker.validationErrors(format));
@@ -585,6 +644,10 @@ final class Quiz extends Equatable {
     if (introduced.toSet().length != introduced.length) {
       errors.add('Jede Kategorie kann nur eine Kategorie-Folie haben.');
     }
+    errors.addAll(design.validationErrors);
+    if (design.logo case final logo? when logo.data == null) {
+      errors.add('Die Logo-Datei fehlt im Quiz.');
+    }
     return List.unmodifiable(errors);
   }
 
@@ -606,6 +669,7 @@ final class Quiz extends Equatable {
     QuizFormat? format,
     List<Joker>? jokers,
     List<InfoSlide>? slides,
+    QuizDesign? design,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Quiz(
@@ -619,6 +683,7 @@ final class Quiz extends Equatable {
     format: format ?? this.format,
     jokers: jokers ?? this.jokers,
     slides: slides ?? this.slides,
+    design: design ?? this.design,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -637,6 +702,7 @@ final class Quiz extends Equatable {
     'format': format.toJson(),
     'jokers': jokers.map((joker) => joker.toJson()).toList(growable: false),
     'slides': slides.map((slide) => slide.toJson()).toList(growable: false),
+    if (!design.isDefault) 'design': design.toJson(),
     'createdAtMicros': createdAt.toUtc().microsecondsSinceEpoch,
     'updatedAtMicros': updatedAt.toUtc().microsecondsSinceEpoch,
   };
@@ -653,6 +719,7 @@ final class Quiz extends Equatable {
     format,
     jokers,
     slides,
+    design,
     createdAt,
     updatedAt,
   ];

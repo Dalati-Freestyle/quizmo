@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/presentation/settings/vibration_settings.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
+import 'package:quizmo/presentation/common/quizmo_theme.dart';
 import 'package:quizmo/presentation/player/player_page.dart';
 import 'package:quizmo/presentation/player/player_session_cubit.dart';
 import 'package:quizmo/presentation/player/your_turn.dart';
@@ -155,7 +156,7 @@ void main() {
     });
   });
 
-  testWidgets('the app bar is red while the host waits for the player', (
+  testWidgets('the app bar is gold while the host waits for the player', (
     tester,
   ) async {
     mockLanDiscoveryUnavailable();
@@ -170,20 +171,20 @@ void main() {
     Color? barColor() => tester
         .widget<AppBar>(find.byKey(const ValueKey('player-app-bar')))
         .backgroundColor;
-    final error = Theme.of(tester.element(find.byType(AppBar)))
-        .colorScheme
-        .error;
-    expect(barColor(), isNot(error));
+    // The marquee gold, the same in both themes.
+    final gold = QuizmoColors.light.marquee;
+    expect(gold, QuizmoColors.dark.marquee);
+    expect(barColor(), isNot(gold));
     cubit.emit(playing());
     // The bloc delivers the state in a microtask.
     await tester.pump();
     await tester.pump();
-    expect(barColor(), error);
+    expect(barColor(), gold);
     expect(find.text('Du bist dran!'), findsOneWidget);
     cubit.emit(playing(submitted: 'submitted'));
     await tester.pump();
     await tester.pump();
-    expect(barColor(), isNot(error));
+    expect(barColor(), isNot(gold));
     await tester.pump(YourTurnSignal.duration);
   });
 }

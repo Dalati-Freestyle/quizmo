@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'quizmo_theme.dart';
 
 /// Tells that every team answered and when the answers close.
 class AnswerCountdownBanner extends StatefulWidget {
@@ -55,11 +56,14 @@ class _AnswerCountdownBannerState extends State<AnswerCountdownBanner> {
     final seconds = left <= 0 ? 0 : (left / 1000000).ceil();
     return Container(
       key: const ValueKey('answer-countdown'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      margin: const EdgeInsets.only(bottom: QuizmoSpace.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QuizmoSpace.lg,
+        vertical: QuizmoSpace.sm,
+      ),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(QuizmoRadius.md),
       ),
       child: Row(
         children: [
@@ -68,7 +72,7 @@ class _AnswerCountdownBannerState extends State<AnswerCountdownBanner> {
             size: widget.fontSize,
             color: scheme.onTertiaryContainer,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: QuizmoSpace.md),
           Expanded(
             child: Text(
               context.tr(
@@ -77,13 +81,14 @@ class _AnswerCountdownBannerState extends State<AnswerCountdownBanner> {
               ),
               style: TextStyle(
                 fontSize: widget.fontSize,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
                 color: scheme.onTertiaryContainer,
               ),
             ),
           ),
           if (widget.onSkip case final onSkip?) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: QuizmoSpace.sm),
             FilledButton.tonal(
               key: const ValueKey('skip-answer-countdown'),
               onPressed: onSkip,

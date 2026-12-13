@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:quizmo/core/models/game_protocol.dart';
+import 'package:quizmo/core/models/media_attachment.dart';
 import 'package:quizmo/core/models/score_chart.dart';
 import 'package:quizmo/presentation/player/protocol_pdf.dart';
 
@@ -83,6 +84,38 @@ void main() {
     );
     regular = pw.Font.ttf(font('Roboto-Regular.ttf'));
     bold = pw.Font.ttf(font('Roboto-Bold.ttf'));
+  });
+
+  test('the quiz design adds the logo and the accent colour (#97)', () async {
+    final png = Uint8List.fromList(
+      img.encodePng(img.Image(width: 8, height: 4)),
+    );
+    final plain = await buildProtocolPdf(
+      _protocol,
+      tr: _tr,
+      regular: regular,
+      bold: bold,
+    );
+    final designed = await buildProtocolPdf(
+      _protocol,
+      tr: _tr,
+      regular: regular,
+      bold: bold,
+      accentColor: 0xE63946,
+      logo: MediaAsset.upload(png, 'png'),
+    );
+    expect(String.fromCharCodes(designed.take(5)), '%PDF-');
+    // The embedded picture makes the file larger.
+    expect(designed.length, greaterThan(plain.length));
+    // WebP cannot be embedded: the PDF is still built, without logo.
+    final webp = await buildProtocolPdf(
+      _protocol,
+      tr: _tr,
+      regular: regular,
+      bold: bold,
+      logo: const MediaAsset(id: 'x', mimeType: 'image/webp'),
+    );
+    expect(String.fromCharCodes(webp.take(5)), '%PDF-');
   });
 
   test('builds a PDF with umlauts and rasterized emoji', () async {

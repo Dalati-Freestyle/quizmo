@@ -7,6 +7,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../common/host_clock.dart';
+
 import '../../core/models/models.dart';
 
 /// Reactions float up and fade away; with "reduce motion" they only fade.
@@ -122,18 +124,54 @@ class _ReactionOverlayState extends State<ReactionOverlay>
 }
 
 /// The last few chat messages in a corner of the TV.
-class TvChatCorner extends StatelessWidget {
+/// The chat on the TV: at most the last [maxEntries] messages, gone once
+/// the newest is [visibleFor] old (host clock), back with the next message.
+class TvChatCorner extends StatefulWidget {
   const TvChatCorner({required this.game, required this.entries, super.key});
 
   final GameState game;
   final List<ChatEntry> entries;
 
+  /// Messages shown at most.
+  static const maxEntries = 5;
+
+  /// How long the corner stays after the newest message.
+  static const visibleFor = Duration(seconds: 5);
+
+  @override
+  State<TvChatCorner> createState() => _TvChatCornerState();
+}
+
+class _TvChatCornerState extends State<TvChatCorner> {
+  Timer? _hide;
+
+  int _now() =>
+      HostClock.maybeOf(context)?.call() ??
+      DateTime.now().microsecondsSinceEpoch;
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    _hide?.cancel();
+    final entries = widget.entries;
     if (entries.isEmpty) return const SizedBox.shrink();
+    final age = _now() - entries.last.atMicros;
+    final rest = TvChatCorner.visibleFor.inMicroseconds - age;
+    if (rest <= 0) return const SizedBox.shrink();
+    // Hide on time even when nothing else changes on the TV.
+    _hide = Timer(Duration(microseconds: rest), () {
+      if (mounted) setState(() {});
+    });
     final scheme = Theme.of(context).colorScheme;
+    final game = widget.game;
     return IgnorePointer(
       child: Container(
+        key: const ValueKey('tv-chat-corner'),
         width: 520,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -144,7 +182,11 @@ class TvChatCorner extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final entry in entries.reversed.take(4).toList().reversed)
+            for (final entry
+                in entries.reversed
+                    .take(TvChatCorner.maxEntries)
+                    .toList()
+                    .reversed)
               Text.rich(
                 TextSpan(
                   children: [

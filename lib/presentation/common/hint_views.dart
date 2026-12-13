@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'question_media_view.dart';
 import 'media_playback.dart';
 import 'quiz_markdown.dart';
+import 'quizmo_theme.dart';
 
 /// Whether [hint] has media that plays (audio or video).
 bool hintPlaysMedia(QuestionHint hint) => hint.media.any(
@@ -81,17 +82,17 @@ class PlayerHintsView extends StatelessWidget {
     }
     return Card(
       key: const ValueKey('player-hints'),
-      margin: const EdgeInsets.only(top: 16),
+      margin: const EdgeInsets.only(top: QuizmoSpace.lg),
       color: scheme.surfaceContainerHigh,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Icon(Icons.lightbulb_outline, color: scheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: QuizmoSpace.sm),
                 Expanded(
                   child: Text(
                     revealed ? context.tr('Gezeigte Tipps') : status,
@@ -101,7 +102,7 @@ class PlayerHintsView extends StatelessWidget {
               ],
             ),
             for (final (index, hint) in shown.indexed) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               Text(
                 hintTitle(context, game, index),
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -111,7 +112,7 @@ class PlayerHintsView extends StatelessWidget {
               if (!isBlankMarkdown(hint.text))
                 QuizMarkdown(hint.text, style: theme.textTheme.bodyLarge),
               if (showMedia && hint.media.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: QuizmoSpace.sm),
                 QuestionMediaView(
                   key: ValueKey('hint-media-$index'),
                   media: hint.media,

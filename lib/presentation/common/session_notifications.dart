@@ -151,7 +151,7 @@ class _SessionNotificationsState extends State<SessionNotifications> {
     final route = RawDialogRoute<void>(
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black38,
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.4),
       transitionDuration: const Duration(milliseconds: 1500),
       pageBuilder: (_, _, _) => dialog,
       transitionBuilder: (_, animation, _, child) => FadeTransition(
@@ -188,6 +188,9 @@ class _SessionNotificationsState extends State<SessionNotifications> {
           children: [
             Material(
               color: Theme.of(context).colorScheme.tertiaryContainer,
+              textStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onTertiaryContainer,
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
@@ -209,9 +212,19 @@ class _SessionNotificationsState extends State<SessionNotifications> {
         );
 }
 
-String roundFeedback(GameState game, String playerId, {BuildContext? context}) {
+/// How the round on stage went for [playerId] (with teams: for the team):
+/// the best accuracy between 0 and 1, or `null` without an answer or
+/// question. The same judgement as the words of [roundFeedback].
+double? roundAccuracy(GameState game, String playerId) {
+  final (:answered, :accuracy, ids: _) = _roundResult(game, playerId);
+  return answered ? accuracy : null;
+}
+
+({bool answered, double accuracy, Set<String> ids}) _roundResult(
+  GameState game,
+  String playerId,
+) {
   final question = game.round.question;
-  if (question == null) return '';
   final teamId = game.players[playerId]?.teamId;
   final teamMode = game.mode is TeamMode || game.poker != null;
   final ids = teamMode && teamId != null
@@ -232,7 +245,18 @@ String roundFeedback(GameState game, String playerId, {BuildContext? context}) {
           final value = game.round.accuracyFor(answer) ?? 0;
           return value > best ? value : best;
         });
-  final answered = answers.isNotEmpty || verdicts.isNotEmpty;
+  return (
+    answered: answers.isNotEmpty || verdicts.isNotEmpty,
+    accuracy: accuracy,
+    ids: ids,
+  );
+}
+
+String roundFeedback(GameState game, String playerId, {BuildContext? context}) {
+  final question = game.round.question;
+  if (question == null) return '';
+  final teamId = game.players[playerId]?.teamId;
+  final (:answered, :accuracy, :ids) = _roundResult(game, playerId);
   final poker = game.poker;
   final points = poker != null
       ? (poker.wagers[teamId] ?? 0) * (accuracy == 1 ? 1 : -1)

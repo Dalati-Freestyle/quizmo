@@ -4,6 +4,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
+import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
 class CorrectionHistoryPanel extends StatelessWidget {
@@ -20,6 +21,10 @@ class CorrectionHistoryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitle = Text(
       context.tr('Nur für den Host · {0} Einträge', [game.corrections.length]),
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
     final children = _children(context);
     // In a dashboard section the frame is the title and the expander.
@@ -29,8 +34,23 @@ class CorrectionHistoryPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: subtitle,
+              padding: const EdgeInsets.fromLTRB(
+                QuizmoSpace.lg,
+                QuizmoSpace.lg,
+                QuizmoSpace.lg,
+                0,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.visibility_off_outlined,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(child: subtitle),
+                ],
+              ),
             ),
             ...children,
           ],
@@ -49,8 +69,14 @@ class CorrectionHistoryPanel extends StatelessWidget {
 
   List<Widget> _children(BuildContext context) => [
     Padding(
-      padding: const EdgeInsets.all(12),
-      child: FilledButton.tonalIcon(
+      padding: const EdgeInsets.fromLTRB(
+        QuizmoSpace.lg,
+        QuizmoSpace.md,
+        QuizmoSpace.lg,
+        QuizmoSpace.sm,
+      ),
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
         icon: const Icon(Icons.edit_outlined),
         label: Text(
           context.tr(
@@ -74,8 +100,16 @@ class CorrectionHistoryPanel extends StatelessWidget {
     ),
     if (game.corrections.isEmpty)
       Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(context.tr('Noch keine manuellen Korrekturen.')),
+        padding: const EdgeInsets.fromLTRB(
+          QuizmoSpace.lg,
+          0,
+          QuizmoSpace.lg,
+          QuizmoSpace.sm,
+        ),
+        child: EmptyHint(
+          context.tr('Noch keine manuellen Korrekturen.'),
+          icon: Icons.history,
+        ),
       )
     else
       SizedBox(
@@ -115,6 +149,10 @@ class CorrectionHistoryPanel extends StatelessWidget {
       isThreeLine: true,
       title: Text(
         '${entry.participantName}: ${value(entry.beforeValue)} → ${value(entry.afterValue)}',
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
       ),
       subtitle: Text(
         [

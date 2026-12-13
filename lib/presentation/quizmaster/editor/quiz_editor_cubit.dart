@@ -276,7 +276,11 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     ),
   );
 
-  /// Adds an interstitial slide or replaces the one with the same id.
+  /// Replaces the logo, colours and font of the quiz (#97).
+  void setDesign(QuizDesign design) =>
+      _replaceDraft(state.draft.copyWith(design: design));
+
+  /// Adds [slide] or replaces the slide with the same id.
   void saveSlide(InfoSlide slide) {
     final slides = [...state.draft.slides];
     final index = slides.indexWhere((existing) => existing.id == slide.id);
@@ -349,6 +353,26 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     );
   }
 
+  /// Switches to the Meme-Party (#116) or changes its settings. A meme quiz
+  /// has no questions, teams, jokers or slides; switching drops them (the
+  /// editor's undo brings them back).
+  void useMemeFormat([MemeFormat? format]) {
+    if (_board case final board?) _stashedBoard = board;
+    final current = switch (state.draft.format) {
+      final MemeFormat meme => meme,
+      _ => const MemeFormat(),
+    };
+    _replaceDraft(
+      state.draft.copyWith(
+        format: format ?? current,
+        questions: const [],
+        teams: const [],
+        jokers: const [],
+        slides: const [],
+      ),
+    );
+  }
+
   /// Switches to the knock-out format (#102) or changes its lives.
   void useKnockoutFormat({int? lives}) {
     if (_board case final board?) _stashedBoard = board;
@@ -377,7 +401,8 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
       StandardFormat() ||
       JeopardyFormat() ||
       SnowflakeFormat() ||
-      KnockoutFormat() => const PokerFormat(),
+      KnockoutFormat() ||
+      MemeFormat() => const PokerFormat(),
     };
     _replaceDraft(
       state.draft.copyWith(
@@ -571,7 +596,8 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     StandardFormat() ||
     PokerFormat() ||
     SnowflakeFormat() ||
-    KnockoutFormat() => null,
+    KnockoutFormat() ||
+    MemeFormat() => null,
   };
 
   JeopardyBoard? _stashedBoard;

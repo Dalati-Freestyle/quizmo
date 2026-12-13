@@ -7,6 +7,7 @@ import '../../core/models/models.dart';
 import '../../core/net/media_preloader.dart';
 import '../l10n/app_localizations.dart';
 import 'question_media_view.dart';
+import 'quizmo_theme.dart';
 
 /// `85 MB` from bytes.
 String formatMegabytes(int bytes) {
@@ -39,9 +40,10 @@ class MediaPreloadView extends StatelessWidget {
     }
     final status = preloader.status;
     final theme = Theme.of(context);
+    const figures = [FontFeature.tabularFigures()];
     final style = large
-        ? const TextStyle(fontSize: 24)
-        : theme.textTheme.bodySmall;
+        ? const TextStyle(fontSize: 24, fontFeatures: figures)
+        : theme.textTheme.bodySmall?.copyWith(fontFeatures: figures);
     final line = switch (status.phase) {
       MediaPreloadPhase.disabled when preloader.overLimit => context.tr(
         'Das Quiz ({0}) ist größer als dein Limit fürs Vorladen: Medien laden, wenn eine Frage sie braucht.',
@@ -81,18 +83,28 @@ class MediaPreloadView extends StatelessWidget {
                     MediaPreloadPhase.loading => Icons.downloading,
                   },
                   size: large ? 32 : 18,
-                  color: status.phase == MediaPreloadPhase.failed
-                      ? theme.colorScheme.error
-                      : theme.colorScheme.primary,
+                  color: switch (status.phase) {
+                    MediaPreloadPhase.failed => theme.colorScheme.error,
+                    MediaPreloadPhase.done => QuizmoColors.of(context).success,
+                    MediaPreloadPhase.disabled =>
+                      theme.colorScheme.onSurfaceVariant,
+                    MediaPreloadPhase.loading => theme.colorScheme.primary,
+                  },
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: QuizmoSpace.sm),
                 Expanded(child: Text(line, style: style)),
               ],
             ),
             if (status.phase == MediaPreloadPhase.loading ||
                 status.phase == MediaPreloadPhase.failed) ...[
-              const SizedBox(height: 6),
-              LinearProgressIndicator(value: status.fraction),
+              const SizedBox(height: QuizmoSpace.sm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(QuizmoRadius.pill),
+                child: LinearProgressIndicator(
+                  value: status.fraction,
+                  minHeight: large ? 8 : 4,
+                ),
+              ),
             ],
             if (status.phase == MediaPreloadPhase.failed)
               Text(
@@ -106,7 +118,9 @@ class MediaPreloadView extends StatelessWidget {
                 '{0} Online-Medien (YouTube, Karten) laden erst im Quiz.',
                 [manifest.onlineCount],
               ),
-              style: style?.copyWith(color: theme.colorScheme.outline),
+              style: style?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),

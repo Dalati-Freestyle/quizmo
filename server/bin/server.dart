@@ -5,6 +5,8 @@ import 'dart:io';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/internet_server.dart';
 // ignore: avoid_relative_lib_imports
+import '../../lib/backend/meme_store_routes.dart';
+// ignore: avoid_relative_lib_imports
 import '../../lib/backend/web_client_bundle_io.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/self_paced_host.dart';
@@ -29,6 +31,10 @@ Future<void> main() async {
     publicOrigin: Uri.parse(origin),
     accessKey: accessKey == null || accessKey.isEmpty ? null : accessKey,
     selfPaced: selfPaced,
+    // Server-hosted meme sets, filled by tool/import_meme_store.dart.
+    memeStore: MemeStoreRoutes(
+      dataDir == null || dataDir.isEmpty ? null : Directory('$dataDir/memes'),
+    ),
     webClient: DirectoryWebClientBundle(
       Directory(Platform.environment['WEB_ROOT'] ?? 'build/web'),
     ),

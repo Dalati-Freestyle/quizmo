@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/category_slides_warning.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'category_field.dart';
 import 'media_editor.dart';
@@ -153,6 +154,8 @@ class _SlideEditorDialogState extends State<SlideEditorDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Room for the floating label of the first field.
+              const SizedBox(height: QuizmoSpace.sm),
               TextFormField(
                 key: const ValueKey('slide-title'),
                 initialValue: _slide.title,
@@ -160,7 +163,7 @@ class _SlideEditorDialogState extends State<SlideEditorDialog> {
                 onChanged: (value) =>
                     setState(() => _slide = _slide.copyWith(title: value)),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               MarkdownField(
                 key: const ValueKey('slide-text'),
                 initialValue: _slide.text,
@@ -168,7 +171,7 @@ class _SlideEditorDialogState extends State<SlideEditorDialog> {
                 onChanged: (value) =>
                     setState(() => _slide = _slide.copyWith(text: value)),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               CategoryField(
                 key: const ValueKey('slide-category'),
                 controller: _category,
@@ -180,7 +183,7 @@ class _SlideEditorDialogState extends State<SlideEditorDialog> {
                 onChanged: (value) =>
                     setState(() => _slide = _slide.copyWith(category: value)),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               DropdownButtonFormField<String?>(
                 key: const ValueKey('slide-position'),
                 isExpanded: true,
@@ -210,7 +213,7 @@ class _SlideEditorDialogState extends State<SlideEditorDialog> {
                   () => _slide = _slide.copyWith(beforeQuestionId: value),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
               MediaEditor(
                 title: context.tr("Medien der Zwischenfolie"),
                 media: _slide.media,
@@ -219,12 +222,25 @@ class _SlideEditorDialogState extends State<SlideEditorDialog> {
               ),
               for (final error in errors)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    context.tr(error),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                  padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          context.tr(error),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],

@@ -64,6 +64,7 @@ extension _ScoringRules on QuizEngineBloc {
         },
       );
     }
+    _scheduleMemeTimer(game);
     return QuizEngineState(
       game: game.copyWith(
         hostTimeMicros: game.recoveryPaused ? game.hostTimeMicros : _now(),

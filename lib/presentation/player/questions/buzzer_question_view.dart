@@ -9,6 +9,8 @@ import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
 import '../../common/buzzer_button.dart';
 import '../../common/quiz_markdown.dart';
+import '../../common/quizmo_theme.dart';
+import 'new_question_views.dart';
 
 /// Shows the prompt and the latency compensated buzzer.
 class BuzzerQuestionView extends StatelessWidget {
@@ -74,29 +76,42 @@ class BuzzerQuestionView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: QuizmoSpace.xl),
         ],
         QuizMarkdown(
           question.prompt,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          style: promptStyle(context, question),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: QuizmoSpace.lg),
         _LatencyBadge(
           clockOffsetMicros: clockOffsetMicros,
           roundTripMicros: roundTripMicros,
         ),
         if (round.status == RoundStatus.revealed &&
             question.expectedAnswer != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            context.tr("Answer: {0}", [question.expectedAnswer]),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.tertiary,
+          const SizedBox(height: QuizmoSpace.lg),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: QuizmoColors.of(context).successContainer,
+              borderRadius: BorderRadius.circular(QuizmoRadius.md),
+              border: Border.all(
+                color: QuizmoColors.of(context).success,
+                width: 2,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QuizmoSpace.lg,
+                vertical: QuizmoSpace.md,
+              ),
+              child: Text(
+                context.tr("Answer: {0}", [question.expectedAnswer]),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: QuizmoColors.of(context).onSuccessContainer,
+                ),
+              ),
             ),
           ),
         ],
@@ -200,8 +215,12 @@ class BuzzerDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: beside
-        ? const EdgeInsets.only(top: 20, right: 8, bottom: 8)
-        : const EdgeInsets.all(8),
+        ? const EdgeInsets.only(
+            top: 20,
+            right: QuizmoSpace.sm,
+            bottom: QuizmoSpace.sm,
+          )
+        : const EdgeInsets.all(QuizmoSpace.sm),
     child: Align(
       key: const ValueKey('buzzer-dock'),
       alignment: beside ? Alignment.topCenter : Alignment.center,
@@ -226,12 +245,13 @@ class _LatencyBadge extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: QuizmoSpace.md,
+          vertical: QuizmoSpace.xs,
+        ),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(
-            alpha: 0.5,
-          ),
-          borderRadius: BorderRadius.circular(999),
+          color: theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(QuizmoRadius.pill),
         ),
         child: Text(
           roundTripMicros == 0

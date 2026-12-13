@@ -8,6 +8,7 @@ import 'category_field.dart';
 import '../../../core/engine/scoring_rules.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Which questions a bulk edit reaches.
@@ -35,8 +36,12 @@ class BulkEditPanel extends StatelessWidget {
           context.tr(
             "Zeitlimits, Kategorie, Wertung, Medien und weitere Einstellungen für viele Fragen auf einmal setzen. Fragetext und Lösungen bleiben unverändert; jede Frage lässt sich danach weiter einzeln anpassen.",
           ),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.45,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: QuizmoSpace.md),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(

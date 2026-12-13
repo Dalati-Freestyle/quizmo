@@ -123,7 +123,8 @@ final class CreditJoker extends Joker {
     StandardFormat() ||
     JeopardyFormat() ||
     SnowflakeFormat() ||
-    KnockoutFormat() => false,
+    KnockoutFormat() ||
+    MemeFormat() => false,
   };
 
   @override
@@ -187,7 +188,8 @@ final class ForcedStakeJoker extends Joker {
     StandardFormat() ||
     JeopardyFormat() ||
     SnowflakeFormat() ||
-    KnockoutFormat() => false,
+    KnockoutFormat() ||
+    MemeFormat() => false,
   };
 
   @override
@@ -242,7 +244,10 @@ final class DoublePointsJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     StandardFormat() || JeopardyFormat() => true,
-    PokerFormat() || SnowflakeFormat() || KnockoutFormat() => false,
+    PokerFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => false,
   };
 
   @override
@@ -282,7 +287,7 @@ final class ReduceOptionsJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     StandardFormat() || JeopardyFormat() || KnockoutFormat() => true,
-    PokerFormat() || SnowflakeFormat() => false,
+    PokerFormat() || SnowflakeFormat() || MemeFormat() => false,
   };
 
   @override
@@ -314,7 +319,7 @@ final class ExtraTimeJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     StandardFormat() || JeopardyFormat() || KnockoutFormat() => true,
-    PokerFormat() || SnowflakeFormat() => false,
+    PokerFormat() || SnowflakeFormat() || MemeFormat() => false,
   };
   @override
   List<String> validationErrors(QuizFormat format) => [
@@ -352,7 +357,7 @@ final class AudienceJoker extends Joker {
   @override
   bool isSupportedBy(QuizFormat format) => switch (format) {
     StandardFormat() || JeopardyFormat() || KnockoutFormat() => true,
-    PokerFormat() || SnowflakeFormat() => false,
+    PokerFormat() || SnowflakeFormat() || MemeFormat() => false,
   };
   @override
   JsonMap toJson() => {'type': _type, 'usesPerTeam': usesPerTeam};

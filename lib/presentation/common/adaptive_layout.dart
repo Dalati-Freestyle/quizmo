@@ -7,6 +7,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'quizmo_theme.dart';
+
 /// Width classes used across the app.
 enum FormFactor {
   /// Phones and narrow browser windows.
@@ -50,8 +52,8 @@ class AdaptivePanelGrid extends StatelessWidget {
   /// Creates a panel grid.
   const AdaptivePanelGrid({
     required this.panels,
-    this.padding = const EdgeInsets.all(16),
-    this.spacing = 16,
+    this.padding = const EdgeInsets.all(QuizmoSpace.lg),
+    this.spacing = QuizmoSpace.lg,
     this.widePanelIndex,
     super.key,
   });
@@ -140,7 +142,6 @@ class AdaptivePanelGrid extends StatelessWidget {
   }
 }
 
-/// A titled surface used for every dashboard section.
 /// Marks content that sits inside a titled dashboard section frame.
 ///
 /// Panels inside it drop their own title, which the frame already shows.
@@ -156,6 +157,7 @@ class InSectionFrame extends InheritedWidget {
   bool updateShouldNotify(InSectionFrame oldWidget) => false;
 }
 
+/// A titled surface used for every dashboard section.
 class PanelCard extends StatelessWidget {
   /// Creates a titled panel.
   const PanelCard({
@@ -181,11 +183,12 @@ class PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final framed = InSectionFrame.of(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -196,27 +199,27 @@ class PanelCard extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: trailing,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: QuizmoSpace.sm),
               ],
             ] else ...[
               Row(
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 18, color: theme.colorScheme.primary),
-                    const SizedBox(width: 8),
+                    Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: QuizmoSpace.sm),
                   ],
                   Expanded(
                     child: Text(
                       title,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   if (trailing != null) ?trailing,
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: QuizmoSpace.md),
             ],
             child,
           ],
@@ -248,15 +251,21 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xs),
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: theme.colorScheme.outline),
-            const SizedBox(width: 6),
+            Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+            const SizedBox(width: QuizmoSpace.sm),
           ],
-          Text(label, style: theme.textTheme.bodySmall),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
           const Spacer(),
           Flexible(
             child: Text(
@@ -264,7 +273,8 @@ class InfoRow extends StatelessWidget {
               textAlign: TextAlign.end,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -289,21 +299,28 @@ class EmptyHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // onSurfaceVariant instead of outline: the hint is text and must reach
+    // 4.5:1 on the card.
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.md),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon ?? Icons.info_outline,
-            size: 16,
-            color: theme.colorScheme.outline,
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              icon ?? Icons.info_outline,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: QuizmoSpace.sm),
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),

@@ -1,0 +1,62 @@
+# Optional: private deployment behind Google sign-in for everyone.
+#
+# Every visitor (host, players, TV) signs in with a Google account whose
+# address is on a fixed list. oauth2-proxy (see compose.google-auth.yaml) does
+# the sign-in and keeps the session cookie; Caddy asks it before every
+# request, including the WebSocket of a game and the server-hosted meme sets
+# (`/memes/...`). Invitation links carry no key here: leave QUIZMO_ACCESS_KEY
+# unset, so a link alone opens nothing.
+#
+# Required environment of the caddy service: QUIZMO_DOMAIN.
+# Use it instead of `Caddyfile` by mounting it to /etc/caddy/Caddyfile
+# (compose.google-auth.yaml does that).
+{$QUIZMO_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:; media-src 'self' data: blob: https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        -Server
+    }
+
+    # Sign-in, callback and sign-out pages of oauth2-proxy.
+    handle /oauth2/* {
+        reverse_proxy oauth2-proxy:4180 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Uri {uri}
+        }
+    }
+
+    # Monitoring may ask for the health of the relay without a session.
+    handle /api/health {
+        reverse_proxy quizmo:8080
+    }
+
+    handle {
+        # 2xx: signed in with a listed address. 401: start the sign-in and
+        # hand over the address that was asked for with all its parameters,
+        # so an invitation link ends in its room after the sign-in. (A
+        # redirect with `rd=` would lose every parameter after the first.)
+        forward_auth oauth2-proxy:4180 {
+            uri /oauth2/auth
+            header_up X-Real-IP {remote_host}
+
+            @unauthenticated status 401
+            handle_response @unauthenticated {
+                reverse_proxy oauth2-proxy:4180 {
+                    rewrite /oauth2/sign_in
+                    header_up X-Real-IP {remote_host}
+                    header_up X-Forwarded-Uri {http.request.orig_uri}
+                }
+            }
+        }
+        request_body {
+            max_size 64KB
+        }
+        reverse_proxy quizmo:8080
+    }
+}
