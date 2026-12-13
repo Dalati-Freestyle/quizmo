@@ -2624,5 +2624,10 @@
   "{0} Fragen verlieren Angaben, für die die Tabelle keine Spalte hat:": "{0} Fragen verlieren Angaben, für die die Tabelle keine Spalte hat:",
   "Der vollständige Export ohne Verluste ist die Pool-Datei (.quizmo-pool.json).": "Der vollständige Export ohne Verluste ist die Pool-Datei (.quizmo-pool.json).",
   "Tabelle (CSV/Excel)": "Tabelle (CSV/Excel)",
-  "Aus Tabelle (CSV/Excel)": "Aus Tabelle (CSV/Excel)"
+  "Aus Tabelle (CSV/Excel)": "Aus Tabelle (CSV/Excel)",
+  "Vorlagen durchsuchen": "Vorlagen durchsuchen",
+  "Suche löschen": "Suche löschen",
+  "{0} von {1} Vorlagen": "{0} von {1} Vorlagen",
+  "Keine Vorlage passt zu „{0}“.": "Keine Vorlage passt zu „{0}“.",
+  "Animiertes GIF": "Animiertes GIF"
 }

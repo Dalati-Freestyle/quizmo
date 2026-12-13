@@ -799,3 +799,59 @@ final class MemeLibrary extends Equatable {
   @override
   List<Object?> get props => [images, sets, trashedSets, feedback];
 }
+
+/// Whether a template called [name] fits the search [query]: every word of
+/// the query occurs in the name. Case, accents and umlauts are ignored, and
+/// `-`, `_` and other marks separate words like spaces (file names such as
+/// `ariel-meme.png`).
+bool memeNameMatches(String name, String query) {
+  final words = _searchWords(query);
+  if (words.isEmpty) return true;
+  final haystack = _searchWords(name).join(' ');
+  return words.every(haystack.contains);
+}
+
+List<String> _searchWords(String text) {
+  final buffer = StringBuffer();
+  for (final rune in text.toLowerCase().runes) {
+    final char = String.fromCharCode(rune);
+    buffer.write(_folded[char] ?? char);
+  }
+  return buffer
+      .toString()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .where((word) => word.isNotEmpty)
+      .toList();
+}
+
+const _folded = {
+  'ä': 'a',
+  'ö': 'o',
+  'ü': 'u',
+  'ß': 'ss',
+  'á': 'a',
+  'à': 'a',
+  'â': 'a',
+  'ã': 'a',
+  'å': 'a',
+  'é': 'e',
+  'è': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'í': 'i',
+  'ì': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ó': 'o',
+  'ò': 'o',
+  'ô': 'o',
+  'õ': 'o',
+  'ø': 'o',
+  'ú': 'u',
+  'ù': 'u',
+  'û': 'u',
+  'ç': 'c',
+  'ñ': 'n',
+  'æ': 'ae',
+  'œ': 'oe',
+};

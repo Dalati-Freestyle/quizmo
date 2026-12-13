@@ -130,13 +130,19 @@ final class MediaAsset extends Equatable {
         'Nicht unterstütztes Dateiformat.',
       ),
     };
-    final asset = MediaAsset(
+    // Raw bytes, hashed once: no Base64 copy and no second hash. A large
+    // meme archive holds thousands of pictures, and the copies used to cost
+    // several times its size in memory (an Android import ran out of it).
+    if (!_signatureFits(bytes, mime)) {
+      throw const JsonContractException(
+        'Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.',
+      );
+    }
+    return MediaAsset.raw(
       id: sha256.convert(bytes).toString(),
       mimeType: mime,
-      data: base64Encode(bytes),
+      bytes: bytes,
     );
-    asset.validate();
-    return asset;
   }
 
   factory MediaAsset.fromJson(JsonMap json) {
