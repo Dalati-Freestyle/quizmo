@@ -1002,9 +1002,10 @@ class SocketHub {
       _reactionTimer = null;
       final reactions = List.of(_pendingReactions);
       _pendingReactions.clear();
-      // Anonymous and only for the TVs: nothing tells who reacted.
+      // Anonymous: nothing tells who reacted. TVs and players (#131) get
+      // the same bundle.
       for (final connection in _connections.values.toList()) {
-        if (connection.isSpectator) {
+        if (connection.isSpectator || connection.playerId != null) {
           connection.send(ReactionsMessage(reactions));
         }
       }

@@ -267,6 +267,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     Stream<void>? draftChanges,
     Stream<List<ChatEntry>>? chat,
     List<ChatEntry> initialChat = const [],
+    Stream<List<Reaction>>? reactions,
   }) : _store = PlayerSessionStore(),
        _createClient = ((host) => QuizClient(baseUri: host)),
        _localSend = send,
@@ -283,6 +284,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _chatSubscription = chat?.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
+    _reactionSubscription = reactions?.listen(_forwardReactions);
     _onSnapshot(initialGame, answers: _localAnswers?.call());
     _gameSubscription = snapshots.listen(
       (game) => _onSnapshot(game, answers: _localAnswers?.call()),
@@ -300,6 +302,15 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
   StreamSubscription<List<ChatEntry>>? _chatSubscription;
   StreamSubscription<String>? _socialSubscription;
+  StreamSubscription<List<Reaction>>? _reactionSubscription;
+  final _reactions = StreamController<List<Reaction>>.broadcast();
+
+  /// Anonymous live reactions of everybody (#131), across reconnects.
+  Stream<List<Reaction>> get reactions => _reactions.stream;
+
+  void _forwardReactions(List<Reaction> reactions) {
+    if (!_reactions.isClosed) _reactions.add(reactions);
+  }
 
   /// Client timestamp of the answer whose confirmation is awaited.
   int? _pendingTimestamp;
@@ -495,6 +506,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _chatSubscription = client.chat.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
+    _reactionSubscription = client.reactions.listen(_forwardReactions);
     _socialSubscription = client.socialRefusals.listen((code) {
       if (!isClosed) emit(state.copyWith(socialRefusal: code));
     });
@@ -1126,6 +1138,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     );
     _preloadLink.dispose();
     preloader.dispose();
+    await _reactions.close();
     return super.close();
   }
 
@@ -1219,6 +1232,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();
     await _socialSubscription?.cancel();
+    await _reactionSubscription?.cancel();
     await _localDraftSubscription?.cancel();
     _gameSubscription = null;
     _snapshotSubscription = null;
@@ -1230,6 +1244,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _teamDraftsSubscription = null;
     _chatSubscription = null;
     _socialSubscription = null;
+    _reactionSubscription = null;
     _localDraftSubscription = null;
     _lastQuestionId = null;
     await _client?.dispose();

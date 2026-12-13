@@ -2428,5 +2428,9 @@
   "Schmaler": "Narrower",
   "Breiter": "Wider",
   "Niedriger": "Lower",
-  "Höher": "Taller"
+  "Höher": "Taller",
+  "Reaktionen der anderen zeigen": "Show the others' reactions",
+  "Emojis steigen klein am Rand auf, nie über Eingabefeldern. Bei reduzierter Bewegung nur als Zähler.": "Small emojis rise at the edge, never over input fields. With reduced motion only as a counter.",
+  "Reaktionen": "Reactions",
+  "Reaktionen: {0}": "Reactions: {0}"
 }

@@ -405,6 +405,7 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
         draftChanges: _session.engine.draftChanges,
         chat: _session.engine.social.chatChanges,
         initialChat: _session.engine.social.chat,
+        reactions: _reactions,
       );
     }
     return BlocProvider.value(value: _player!, child: const LocalPlayerBoard());

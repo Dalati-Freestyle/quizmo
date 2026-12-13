@@ -26,6 +26,7 @@ import '../common/reveal_media.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
+import 'player_reactions.dart';
 import 'social_bar.dart';
 import 'questions/creative_question_view.dart';
 import '../common/creative_gallery.dart';
@@ -889,30 +890,33 @@ class PlayerGameColumn extends StatelessWidget {
 
   Widget _content(BuildContext context) => YourTurnSignal(
     state: state,
-    child: Column(
-      children: [
-        ...header,
-        SubmissionStatusView(state: state),
-        if (state.deviceCheckId != null && state.isConnected)
-          const DeviceCheckBanner(),
-        Expanded(
-          child:
-              state.playerId != null &&
-                  state.game?.isFinished == true &&
-                  state.game?.protocol != null
-              // Stays usable after the host closed the room.
-              ? PlayerFinalPage(game: state.game!, playerId: state.playerId)
-              : state.playerId != null && state.game != null
-              ? AbsorbPointer(
-                  absorbing: !state.isConnected,
-                  child: _GameBoard(state: state),
-                )
-              : notJoined,
-        ),
-        // Also on the final page: the chat is open there.
-        if (state.playerId != null && state.game != null)
-          SocialBar(state: state),
-      ],
+    child: PlayerReactionLayer(
+      reactions: context.read<PlayerSessionCubit>().reactions,
+      child: Column(
+        children: [
+          ...header,
+          SubmissionStatusView(state: state),
+          if (state.deviceCheckId != null && state.isConnected)
+            const DeviceCheckBanner(),
+          Expanded(
+            child:
+                state.playerId != null &&
+                    state.game?.isFinished == true &&
+                    state.game?.protocol != null
+                // Stays usable after the host closed the room.
+                ? PlayerFinalPage(game: state.game!, playerId: state.playerId)
+                : state.playerId != null && state.game != null
+                ? AbsorbPointer(
+                    absorbing: !state.isConnected,
+                    child: _GameBoard(state: state),
+                  )
+                : notJoined,
+          ),
+          // Also on the final page: the chat is open there.
+          if (state.playerId != null && state.game != null)
+            SocialBar(state: state),
+        ],
+      ),
     ),
   );
 }

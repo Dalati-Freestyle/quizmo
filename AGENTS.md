@@ -552,7 +552,9 @@ the release pipeline does this automatically.
   `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
   busy (`playersBusy`: answers or buzzer open, poker betting, pending Jeopardy pick or Daily Double wager). Nothing is
   queued while closed. The host controls both in the shared players section (`SocialHostControls`).
-* Hub: `ReactionsMessage` (bundled every 300 ms) only to TVs, `ChatMessage` (whole history) to players and, with
+* Hub: `ReactionsMessage` (bundled every 300 ms) to TVs and players (#131; players show them through
+  `PlayerReactionLayer` in `PlayerGameColumn`: a narrow strip at the right edge, `IgnorePointer`, a counter with reduced
+  motion, off per device in `ReactionSettings`), `ChatMessage` (whole history) to players and, with
   `chatOnTv`, to TVs; the relay uses the same hub. Players show `SocialBar` in `PlayerGameColumn` (chat off by default
   per device, `ChatSettings`, which also stores the list height, #134); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
   the engine's streams.
