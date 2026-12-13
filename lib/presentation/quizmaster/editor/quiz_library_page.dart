@@ -13,6 +13,7 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
+import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
 import '../../memes/meme_feedback_page.dart';
 import '../../memes/meme_library_access.dart';
@@ -555,12 +556,20 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
 
   Future<void> _importQuiz(BuildContext context) async {
     try {
-      final contents = await pickQuizJson(
+      final file = await pickQuizFile(
         dialogTitle: context.tr('Import Quizmo quiz (including media)'),
       );
-      if (!context.mounted || contents == null) return;
-      final imported = await context.read<QuizLibraryCubit>().importContents(
-        contents,
+      if (!context.mounted || file == null) return;
+      final cubit = context.read<QuizLibraryCubit>();
+      // A bar shows that a large import is still running (#125).
+      final imported = await runWithProgress(
+        context,
+        title: context.tr('Quiz wird importiert'),
+        work: (step) async {
+          step('Datei wird gelesen');
+          final contents = await file.read();
+          return cubit.importContents(contents);
+        },
       );
       if (!context.mounted || imported == null) return;
       ScaffoldMessenger.of(context).showSnackBar(

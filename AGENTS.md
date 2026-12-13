@@ -120,6 +120,21 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
    (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
    `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
 
+### Local storage and imports (#125)
+* Quiz library, question pool, version history and meme library are small **index documents** (`MediaDocuments`,
+  first key `"mediaStore":1`) in their stores; every medium lives once, unchanged, in the shared `MediaStore`
+  (`core/data/media_store.dart`: `FileMediaStore` folder `media/<aa>/<id>` in the apps, `IndexedDbMediaStore`
+  database `quizmo-media` in browsers, `sharedMediaStore`). Assets are written as references through
+  `MediaAsset.collectInto` and read back through `MediaAsset.provideFrom` (raw bytes, `MediaAsset.raw`, no Base64,
+  no re-hash of trusted store media). Saves run in `MediaStore.exclusive`, write only unknown ids, then the index;
+  `PersistentQuizRepository.save` splices one quiz into the raw index. The history reads media only for a restore
+  (`QuizHistoryRepository.restoreVersion` / `restoreTrashed`). `sweepSharedMedia` removes unreferenced media (from the
+  main screen, half a minute after the start). An old document with embedded media moves over on first load; the
+  old document stays as `library.before-media.json` (IndexedDB key `library-before-media`).
+* Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
+  `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
+  runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`.
+
 ### Undo, versions and trash (#108)
 * `QuizEditorCubit` keeps an undo/redo stack of drafts (every `_replaceDraft`; typing in one field within 1.2 s is
   one step; Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and buttons). Every save adds a version to `QuizHistory`

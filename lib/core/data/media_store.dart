@@ -18,11 +18,14 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'import_progress.dart';
+
 /// Bytes of media by id.
 abstract base class MediaStore {
   MediaStore();
 
   final _cache = <String, WeakReference<Uint8List>>{};
+
   /// The end of the work queued in [exclusive]; `null` when nothing runs
   /// (no finished future is kept: it could belong to another zone).
   Future<void>? _queue;
@@ -96,6 +99,13 @@ abstract base class MediaStore {
       known.add(entry.key);
       _cache[entry.key] = WeakReference(entry.value);
       onProgress?.call(++done, fresh.length);
+      Progress.report(
+        ProgressStep(
+          'Medien werden gespeichert',
+          done: done,
+          total: fresh.length,
+        ),
+      );
     }
     return fresh.length;
   }

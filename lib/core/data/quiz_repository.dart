@@ -108,6 +108,19 @@ final class PersistentQuizRepository implements QuizRepository {
   /// Ids of every medium the stored index references (for the clean-up).
   Future<Set<String>> referencedMedia() => referencedMediaOf(_store);
 
+  /// Ids of the stored quizzes, without reading any media (#125).
+  Future<Set<String>> quizIds() async {
+    final contents = await _store.read();
+    if (_media != null && contents != null && MediaDocuments.isIndex(contents)) {
+      final raw = jsonDecode(contents) as Map<String, Object?>;
+      return {
+        for (final entry in raw['quizzes'] as List? ?? const [])
+          ?_idOf(entry),
+      };
+    }
+    return {for (final quiz in await loadAll()) quiz.id};
+  }
+
   @override
   Future<int?> newerSchemaVersion() async {
     final newer = (await _read()).newer;

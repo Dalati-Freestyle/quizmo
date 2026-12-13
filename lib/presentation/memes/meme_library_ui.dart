@@ -13,6 +13,7 @@ import '../../core/data/meme_import.dart';
 import '../../core/engine/meme_duplicates.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
+import '../common/progress_dialog.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
@@ -491,19 +492,38 @@ Future<void> importMemeFiles(
       final picked = await pickMemeFolder(
         dialogTitle: context.tr('Ordner mit Meme-Sets wählen'),
       );
-      if (picked == null) return;
-      archive = memeSetsFromFiles(picked.files, fallbackName: picked.name);
+      if (picked == null || !context.mounted) return;
+      archive = await runWithProgress(
+        context,
+        title: context.tr('Meme-Sets werden importiert'),
+        work: (step) async {
+          step('Bilder werden gelesen');
+          return runInBackground(
+            () => memeSetsFromFiles(picked.files, fallbackName: picked.name),
+          );
+        },
+      );
     } else {
       final picked = await pickMemeZip(
         dialogTitle: context.tr('Meme-Sets importieren (ZIP)'),
       );
-      if (picked == null) return;
-      archive = decodeMemeArchive(
-        picked.bytes,
-        fallbackName: picked.name.replaceAll(
-          RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
-          '',
-        ),
+      if (picked == null || !context.mounted) return;
+      final fallback = picked.name.replaceAll(
+        RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
+        '',
+      );
+      // Unpacking a large archive takes a while: away from the UI, with a
+      // bar that shows it runs (#125).
+      archive = await runWithProgress(
+        context,
+        title: context.tr('Meme-Sets werden importiert'),
+        work: (step) async {
+          step('Archiv wird gelesen');
+          final bytes = picked.bytes;
+          return runInBackground(
+            () => decodeMemeArchive(bytes, fallbackName: fallback),
+          );
+        },
       );
     }
     if (!context.mounted) return;
@@ -575,15 +595,22 @@ Future<void> importMemeArchive(
       },
     );
   }
-  final next = await access.update(
-    (library) => applyMemeImport(
-      library,
-      plans,
-      decisions: decisions,
-      boxChoices: decision.boxes,
-    ),
-    quizzes: quizzes,
-    followQuizzes: saveQuizzes,
+  final next = await runWithProgress(
+    context,
+    title: context.tr('Meme-Sets werden importiert'),
+    work: (step) {
+      step('Bilder werden übernommen');
+      return access.update(
+        (library) => applyMemeImport(
+          library,
+          plans,
+          decisions: decisions,
+          boxChoices: decision.boxes,
+        ),
+        quizzes: quizzes,
+        followQuizzes: saveQuizzes,
+      );
+    },
   );
   if (archive.quiz case final quiz? when saveQuizzes != null) {
     await saveQuizzes([withCurrentSetVersions(quiz, next)]);

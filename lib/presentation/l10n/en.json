@@ -2481,5 +2481,18 @@
   "{0} Feldvorschläge": "{0} box suggestions",
   "1 Spieler schlägt {0} Felder vor": "1 player suggests {0} boxes",
   "{1} Spieler schlagen {0} Felder vor": "{1} players suggest {0} boxes",
-  "{0} entfernt, {1} neu oder verschoben": "{0} removed, {1} new or moved"
+  "{0} entfernt, {1} neu oder verschoben": "{0} removed, {1} new or moved",
+  "Wird vorbereitet": "Preparing",
+  "{0}: {1} von {2}": "{0}: {1} of {2}",
+  "Medien werden gespeichert": "Saving media",
+  "Quiz wird geprüft": "Checking the quiz",
+  "Bibliothek wird gelesen": "Reading the library",
+  "Quiz wird importiert": "Importing quiz",
+  "Datei wird gelesen": "Reading the file",
+  "Fragenpool wird importiert": "Importing question pool",
+  "Fragen werden geprüft": "Checking the questions",
+  "Meme-Sets werden importiert": "Importing meme sets",
+  "Bilder werden gelesen": "Reading pictures",
+  "Archiv wird gelesen": "Reading the archive",
+  "Bilder werden übernommen": "Adding pictures"
 }
