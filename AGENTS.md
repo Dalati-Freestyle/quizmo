@@ -134,6 +134,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
   `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
   runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`.
+* Media from files are raw (`MediaAsset.upload` hashes once and keeps the bytes; Base64 only when a file or the wire
+  asks). In the apps meme ZIPs are read entry by entry inside the background isolate (`decodeMemeArchiveFile`), never
+  held in the UI isolate. Never catch `Object`/`Error` around media checks: running out of memory is no damaged file.
 
 ### Undo, versions and trash (#108)
 * `QuizEditorCubit` keeps an undo/redo stack of drafts (every `_replaceDraft`; typing in one field within 1.2 s is

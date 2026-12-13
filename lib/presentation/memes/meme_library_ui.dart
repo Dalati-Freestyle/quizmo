@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';
+import '../../core/data/meme_archive_file.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
 import '../../core/data/meme_import.dart';
@@ -519,9 +520,15 @@ Future<void> importMemeFiles(
         title: context.tr('Meme-Sets werden importiert'),
         work: (step) async {
           step('Archiv wird gelesen');
+          final path = picked.path;
           final bytes = picked.bytes;
+          // In the apps the archive is read inside the background isolate,
+          // entry by entry from the disk: it is never held as a whole and
+          // never copied between isolates (#125).
           return runInBackground(
-            () => decodeMemeArchive(bytes, fallbackName: fallback),
+            () => path != null
+                ? decodeMemeArchiveFile(path, fallbackName: fallback)
+                : decodeMemeArchive(bytes!, fallbackName: fallback),
           );
         },
       );
