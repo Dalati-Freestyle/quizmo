@@ -176,7 +176,7 @@ class MemePictureBytes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (template case final image? when image.asset.data != null) {
+    if (template case final image? when image.asset.hasData) {
       return builder(context, image, MemePictureStatus.settled, null);
     }
     final access = MemeLibraryAccess.instance;
@@ -191,7 +191,7 @@ class MemePictureBytes extends StatelessWidget {
           final local = library?.images[imageId];
           // This device's own copy first; the server only once the library
           // is read and does not have the picture.
-          if (!remote || library == null || local?.asset.data != null) {
+          if (!remote || library == null || (local?.asset.hasData ?? false)) {
             return builder(context, local, MemePictureStatus.settled, null);
           }
           return _ServerPicture(
@@ -381,7 +381,7 @@ class MemeView extends StatelessWidget {
     imageId: imageId,
     template: template,
     builder: (context, image, status, retry) {
-      if (image == null || image.asset.data == null) {
+      if (image == null || !image.asset.hasData) {
         final theme = Theme.of(context);
         final scheme = theme.colorScheme;
         // Three states, each with its own icon and words. Loading stands

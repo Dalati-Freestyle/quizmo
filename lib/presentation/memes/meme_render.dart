@@ -300,7 +300,7 @@ Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
   final id = result.entry.imageId;
   final known = meme?.templates[id];
   var template = library.images[id];
-  if (template?.asset.data == null && (meme?.usesServerSets ?? false)) {
+  if (!(template?.asset.hasData ?? false) && (meme?.usesServerSets ?? false)) {
     try {
       template = await MemeServerAccess.instance.loadPicture(
         id,
@@ -310,7 +310,7 @@ Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
       template = null;
     }
   }
-  if (template == null || template.asset.data == null) return null;
+  if (template == null || !template.asset.hasData) return null;
   return template;
 }
 

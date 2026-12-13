@@ -198,7 +198,7 @@ final class QuizLibraryCubit extends Cubit<QuizLibraryState> {
     emit(state.copyWith(isBusy: true, clearError: true));
     try {
       final current = await history.load();
-      var quiz = current.restoreTrashed(entry);
+      var quiz = await history.restoreTrashed(current, entry);
       final existing = await _repository.loadAll();
       if (existing.any((other) => other.id == quiz.id)) {
         quiz = quiz.copyWith(id: _createId());

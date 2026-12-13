@@ -14,6 +14,7 @@ import '../quizmaster/host_dashboard_page.dart' deferred as host_dashboard;
 import '../quizmaster/editor/quiz_library_page.dart' deferred as quiz_library;
 import '../quizmaster/pool/question_pool_page.dart' deferred as question_pool;
 import 'adaptive_layout.dart';
+import 'media_store_access.dart';
 import 'app_update.dart';
 import 'quizmo_logo.dart';
 import 'quizmo_theme.dart';
@@ -29,6 +30,9 @@ class RoleSelectionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The host's main screen: a while later the media no library needs any
+    // more are cleaned up (#125). Never on guest-only devices.
+    scheduleMediaSweep();
     final theme = Theme.of(context);
     final isWide = formFactorOf(context).isWide;
 

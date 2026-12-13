@@ -1,0 +1,95 @@
+{
+  "label": "baseline",
+  "date": "2026-12-13T04:36:07.274080",
+  "machine": "\"Windows 11 Pro\" 10.0 (Build 26300), 24 threads",
+  "dart": "3.13.4",
+  "results": [
+    {
+      "kind": "memes",
+      "label": "baseline",
+      "megabytes": 50,
+      "pictures": 256,
+      "saveAllMs": 520,
+      "loadMs": 957,
+      "loadedPictures": 256,
+      "saveSmallChangeMs": 517,
+      "diskBytes": 69957574,
+      "maxRssMb": 738
+    },
+    {
+      "kind": "memes",
+      "label": "baseline",
+      "megabytes": 150,
+      "pictures": 768,
+      "saveAllMs": 1537,
+      "loadMs": 2884,
+      "loadedPictures": 768,
+      "saveSmallChangeMs": 1424,
+      "diskBytes": 209872326,
+      "maxRssMb": 1590
+    },
+    {
+      "kind": "memes",
+      "label": "baseline",
+      "megabytes": 300,
+      "pictures": 1536,
+      "saveAllMs": 2844,
+      "loadMs": 5139,
+      "loadedPictures": 1536,
+      "saveSmallChangeMs": 3030,
+      "diskBytes": 419744990,
+      "maxRssMb": 2964
+    },
+    {
+      "kind": "memes",
+      "label": "baseline",
+      "megabytes": 600,
+      "pictures": 3072,
+      "saveAllMs": 5597,
+      "loadMs": 10681,
+      "loadedPictures": 3072,
+      "saveSmallChangeMs": 5753,
+      "diskBytes": 839490782,
+      "maxRssMb": 5676
+    },
+    {
+      "kind": "quizzes",
+      "label": "baseline",
+      "megabytes": 50,
+      "pictures": 256,
+      "saveAllMs": 8726,
+      "quizzes": 13,
+      "loadMs": 789,
+      "loadedQuizzes": 13,
+      "saveSmallChangeMs": 1213,
+      "diskBytes": 70198796,
+      "maxRssMb": 775
+    },
+    {
+      "kind": "quizzes",
+      "label": "baseline",
+      "megabytes": 100,
+      "pictures": 512,
+      "saveAllMs": 40086,
+      "quizzes": 26,
+      "loadMs": 2180,
+      "loadedQuizzes": 26,
+      "saveSmallChangeMs": 3331,
+      "diskBytes": 140397764,
+      "maxRssMb": 1295
+    },
+    {
+      "kind": "quizzes",
+      "label": "baseline",
+      "megabytes": 200,
+      "pictures": 1024,
+      "saveAllMs": 150980,
+      "quizzes": 52,
+      "loadMs": 3249,
+      "loadedQuizzes": 52,
+      "saveSmallChangeMs": 5131,
+      "diskBytes": 280795748,
+      "maxRssMb": 2290
+    }
+  ]
+}

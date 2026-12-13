@@ -324,7 +324,7 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (image.asset.data == null) {
+    if (!image.asset.hasData) {
       return SizedBox(width: height, height: height);
     }
     return ClipRRect(

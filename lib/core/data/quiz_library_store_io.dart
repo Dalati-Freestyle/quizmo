@@ -19,7 +19,8 @@ import 'quiz_repository.dart';
 /// interrupted write never corrupts the stored quizzes. Until the first write,
 /// [legacy] supplies the document of the previous storage location; it is
 /// cleared once the file has been written.
-final class FileQuizLibraryStore implements QuizLibraryStore {
+final class FileQuizLibraryStore
+    implements QuizLibraryStore, LegacyDocumentBackup {
   /// Creates a store whose directory is resolved lazily on first access.
   FileQuizLibraryStore(this._directory, {LegacyQuizLibrarySource? legacy})
     : _legacy = legacy;
@@ -43,6 +44,21 @@ final class FileQuizLibraryStore implements QuizLibraryStore {
       );
     }
     return _legacy?.read();
+  }
+
+  /// Keeps the document with embedded media as `library.before-media.json`
+  /// when the library moves to the media store (#125); never overwritten.
+  @override
+  Future<void> backupLegacy() async {
+    try {
+      final file = await _file('library.json');
+      final backup = await _file('library.before-media.json');
+      if (await file.exists() && !await backup.exists()) {
+        await file.copy(backup.path);
+      }
+    } on FileSystemException {
+      // Without a backup the migration still keeps the media and the index.
+    }
   }
 
   @override

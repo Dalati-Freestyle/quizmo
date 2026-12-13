@@ -7,8 +7,11 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../models/models.dart';
+import 'media_documents.dart';
+import 'media_store.dart';
 import 'question_pool_repository.dart' show MemoryQuizLibraryStore;
 import 'quiz_repository.dart';
 
@@ -136,13 +139,14 @@ final class QuizHistory {
   /// [quiz] as a new version, unless nothing changed since the last one.
   QuizHistory withVersion(Quiz quiz, DateTime now) {
     final list = [...versionsOf(quiz.id)];
-    final previous = list.isEmpty ? null : restoreVersion(list.last);
-    final changes = VersionChanges.between(previous, quiz);
-    if (previous != null && changes.isEmpty) return this;
     final media = {...this.media};
-    list.add(
-      QuizVersion(at: now, changes: changes, quizJson: _strip(quiz, media)),
-    );
+    final stripped = _strip(quiz, media);
+    // Compared without bytes on both sides: stored versions keep their media
+    // in the store until a restore (#125).
+    final previous = list.isEmpty ? null : _comparable(list.last.quizJson);
+    final changes = VersionChanges.between(previous, _comparable(stripped));
+    if (previous != null && changes.isEmpty) return this;
+    list.add(QuizVersion(at: now, changes: changes, quizJson: stripped));
     if (list.length > maxVersions) {
       list.removeRange(0, list.length - maxVersions);
     }
@@ -202,23 +206,28 @@ final class QuizHistory {
     return history;
   }
 
+  /// The JSON of [quiz] with references instead of bytes; the assets with
+  /// bytes go to [media] (no Base64 copy is made).
   JsonMap _strip(Quiz quiz, Map<String, MediaAsset> media) =>
-      _walk(quiz.toJson(), (asset) {
-        final id = asset['id'];
-        final data = asset['data'];
-        if (id is String && data is String) {
-          media[id] = MediaAsset(
-            id: id,
-            mimeType: asset['mimeType']! as String,
-            data: data,
-          );
-          return {
-            for (final entry in asset.entries)
-              if (entry.key != 'data') entry.key: entry.value,
-          };
-        }
-        return asset;
-      }) as JsonMap;
+      MediaAsset.collectInto((asset) => media[asset.id] = asset, quiz.toJson);
+
+  /// The quiz of [json] for a comparison only: every medium stands in with
+  /// an empty placeholder (ids decide what changed, never the bytes).
+  static Quiz _comparable(JsonMap json) =>
+      MediaAsset.provideFrom((_) => _placeholder, () => Quiz.fromJson(json));
+
+  static final _placeholder = Uint8List(0);
+
+  /// Ids of the media the quiz of [json] (a version or a trashed quiz)
+  /// needs, so a repository can load them before a restore.
+  static Set<String> mediaIdsOf(JsonMap json) {
+    final ids = <String>{};
+    _walk(json, (asset) {
+      if (asset['id'] case final String id) ids.add(id);
+      return asset;
+    });
+    return ids;
+  }
 
   Quiz _restore(JsonMap json) => Quiz.fromJson(
     _walk(json, (asset) {
@@ -280,7 +289,7 @@ final class QuizHistory {
     );
   }
 
-  String encode() => jsonEncode({
+  JsonMap toJson() => {
     'format': formatTag,
     'versions': {
       for (final entry in versions.entries)
@@ -302,11 +311,11 @@ final class QuizHistory {
           'quiz': entry.quizJson,
         },
     ],
-    'media': {
-      for (final asset in media.values)
-        asset.id: {'mimeType': asset.mimeType, 'data': asset.data},
-    },
-  });
+    // Inside `MediaDocuments.encode` the bytes go to the media store.
+    'media': {for (final asset in media.values) asset.id: asset.toJson()},
+  };
+
+  String encode() => jsonEncode(toJson());
 
   static QuizHistory decode(String contents) {
     final json = jsonDecode(contents) as JsonMap;
@@ -336,13 +345,14 @@ final class QuizHistory {
           quizJson: raw.readObject('quiz'),
         ),
       ),
+      // Old documents embed the bytes, index documents (#125) only refer
+      // to the media store; a provider zone may hand the bytes in.
       media: {
         for (final entry in json.readObject('media').entries)
-          entry.key: MediaAsset(
-            id: entry.key,
-            mimeType: (entry.value! as JsonMap).readString('mimeType'),
-            data: (entry.value! as JsonMap).readString('data'),
-          ),
+          entry.key: MediaAsset.fromJson({
+            ...(entry.value! as JsonMap),
+            'id': entry.key,
+          }),
       },
     );
   }
@@ -350,20 +360,65 @@ final class QuizHistory {
 
 /// Stores the history in its own file or IndexedDB database.
 final class QuizHistoryRepository {
-  QuizHistoryRepository(this._store);
+  /// With [media] the history is an index document and its media live in
+  /// the media store (#125); they are only read for a restore.
+  QuizHistoryRepository(this._store, {MediaStore? media}) : _media = media;
 
   /// A history that lives in memory only (tests, browsers without storage).
-  QuizHistoryRepository.memory() : _store = MemoryQuizLibraryStore();
+  QuizHistoryRepository.memory()
+    : _store = MemoryQuizLibraryStore(),
+      _media = MemoryMediaStore();
 
   final QuizLibraryStore _store;
+  final MediaStore? _media;
 
+  /// The history; with the media store its media stay references until
+  /// [restoreVersion] / [restoreTrashed] read them.
   Future<QuizHistory> load() async {
     final contents = await _store.read();
     if (contents == null || contents.trim().isEmpty) return const QuizHistory();
-    return QuizHistory.decode(contents);
+    final media = _media;
+    if (media != null && MediaDocuments.isIndex(contents)) {
+      return QuizHistory.decode(contents);
+    }
+    final history = await MediaDocuments.decodeLegacy(
+      contents,
+      QuizHistory.decode,
+    );
+    if (media != null) {
+      await backupLegacyDocument(_store);
+      await save(history);
+    }
+    return history;
   }
 
-  Future<void> save(QuizHistory history) => _store.write(history.encode());
+  Future<void> save(QuizHistory history) async {
+    final media = _media;
+    if (media == null) return _store.write(history.encode());
+    await media.exclusive(() async {
+      final encoded = MediaDocuments.encode(history.toJson);
+      await media.writeAll(encoded.media);
+      await _store.write(encoded.document);
+    });
+  }
+
+  /// Ids of every medium the stored index references (for the clean-up).
+  Future<Set<String>> referencedMedia() => referencedMediaOf(_store);
+
+  /// The quiz of [version] of [history] with its media bytes.
+  Future<Quiz> restoreVersion(QuizHistory history, QuizVersion version) =>
+      _withMedia(version.quizJson, () => history.restoreVersion(version));
+
+  /// The trashed quiz [entry] of [history] with its media bytes.
+  Future<Quiz> restoreTrashed(QuizHistory history, TrashedQuiz entry) =>
+      _withMedia(entry.quizJson, () => history.restoreTrashed(entry));
+
+  Future<Quiz> _withMedia(JsonMap json, Quiz Function() restore) async {
+    final media = _media;
+    if (media == null) return restore();
+    final bytes = await media.readAll(QuizHistory.mediaIdsOf(json));
+    return MediaAsset.provideFrom((id) => bytes[id], restore);
+  }
 
   /// Loads, changes and stores the history in one go.
   Future<QuizHistory> update(QuizHistory Function(QuizHistory) change) async {

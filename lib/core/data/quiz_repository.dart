@@ -5,6 +5,8 @@ import 'dart:convert';
 
 import '../models/models.dart';
 import 'background.dart';
+import 'media_documents.dart';
+import 'media_store.dart';
 import 'sample_quiz.dart';
 
 /// Describes an unavailable or malformed local quiz library.
@@ -29,6 +31,28 @@ abstract interface class QuizLibraryStore {
 }
 
 /// Reads or clears the library document of an older storage location.
+/// A store that can keep a copy of its current document before it is
+/// replaced by an index document for the first time (#125).
+abstract interface class LegacyDocumentBackup {
+  /// Copies the current document aside (once; later calls do nothing).
+  Future<void> backupLegacy();
+}
+
+/// Keeps the old document of [store] when the store supports it.
+Future<void> backupLegacyDocument(QuizLibraryStore store) async {
+  if (store is LegacyDocumentBackup) {
+    await (store as LegacyDocumentBackup).backupLegacy();
+  }
+}
+
+/// Media ids an index document in [store] references; empty for an old
+/// document with embedded media (it references nothing in the store).
+Future<Set<String>> referencedMediaOf(QuizLibraryStore store) async {
+  final contents = await store.read();
+  if (contents == null || !MediaDocuments.isIndex(contents)) return {};
+  return MediaDocuments.referencedIds(jsonDecode(contents));
+}
+
 abstract interface class LegacyQuizLibrarySource {
   /// The previously persisted document, or `null` when there is none.
   Future<String?> read();
@@ -65,17 +89,24 @@ abstract interface class QuizRepository {
 
 /// Serializes a complete library through an injected [QuizLibraryStore].
 final class PersistentQuizRepository implements QuizRepository {
-  /// Creates a repository backed by [store].
-  PersistentQuizRepository({required QuizLibraryStore store}) : _store = store;
+  /// Creates a repository backed by [store]; with [media] the library is an
+  /// index document and its media live in the media store (#125).
+  PersistentQuizRepository({required QuizLibraryStore store, MediaStore? media})
+    : _store = store,
+      _media = media;
 
   static const int _schemaVersion = 1;
 
   final QuizLibraryStore _store;
+  final MediaStore? _media;
 
   @override
   Future<List<Quiz>> loadAll() async {
     return (await _read()).quizzes;
   }
+
+  /// Ids of every medium the stored index references (for the clean-up).
+  Future<Set<String>> referencedMedia() => referencedMediaOf(_store);
 
   @override
   Future<int?> newerSchemaVersion() async {
@@ -93,13 +124,113 @@ final class PersistentQuizRepository implements QuizRepository {
         newer: const <_NewerQuiz>[],
       );
     }
+    final media = _media;
+    if (media != null && MediaDocuments.isIndex(contents)) {
+      try {
+        return await MediaDocuments.decode(contents, media, _decodeLibrary);
+      } on FormatException catch (error) {
+        throw QuizRepositoryException(
+          'The local quiz library contains invalid JSON: ${error.message}',
+        );
+      }
+    }
+    final library = await _decodeInBackground(contents);
+    if (media != null) {
+      // First start with the media store: move the media over and keep the
+      // old document as a backup.
+      await backupLegacyDocument(_store);
+      await media.exclusive(
+        () => _writeIndex(library.quizzes, library.defaultIds, library.newer),
+      );
+    }
+    return library;
+  }
 
-    return _decodeInBackground(contents);
+  /// The raw index (quizzes as JSON), migrating an old document first.
+  Future<JsonMap> _rawIndex() async {
+    var contents = await _store.read();
+    if (contents == null || contents.trim().isEmpty) {
+      return {'quizzes': <Object?>[], 'defaultQuizIds': <Object?>[]};
+    }
+    if (!MediaDocuments.isIndex(contents)) {
+      final library = await _decodeInBackground(contents);
+      await backupLegacyDocument(_store);
+      await _writeIndex(library.quizzes, library.defaultIds, library.newer);
+      contents = (await _store.read())!;
+    }
+    return Map<String, Object?>.from(jsonDecode(contents) as Map);
+  }
+
+  Future<void> _writeIndex(
+    List<Quiz> quizzes,
+    Set<String> defaultIds,
+    List<_NewerQuiz> newer,
+  ) async {
+    final media = _media!;
+    final encoded = MediaDocuments.encode(
+      () => {
+        'schemaVersion': _schemaVersion,
+        'quizzes': [
+          ...quizzes.map((quiz) => quiz.toJson()),
+          ...newer.map((entry) => entry.json),
+        ],
+        'defaultQuizIds': defaultIds.toList(),
+      },
+    );
+    await media.writeAll(encoded.media);
+    await _store.write(encoded.document);
+  }
+
+  /// Changes the raw quiz list of the index: only [quiz] is encoded (its new
+  /// media written), every other quiz stays as stored JSON.
+  Future<void> _spliceIndex({Quiz? quiz, String? removeId}) async {
+    final media = _media!;
+    await media.exclusive(() async {
+      final raw = await _rawIndex();
+      final quizzes = [...(raw['quizzes'] as List? ?? const [])];
+      final defaults = {
+        ...?(raw['defaultQuizIds'] as List?)?.cast<String>(),
+      };
+      final id = quiz?.id ?? removeId!;
+      final index = quizzes.indexWhere((entry) => _idOf(entry) == id);
+      if (quiz != null) {
+        final stored = index < 0 ? null : quizzes[index];
+        if (stored is Map &&
+            stored['schemaVersion'] is int &&
+            (stored['schemaVersion'] as int) > Quiz.currentSchemaVersion) {
+          throw QuizRepositoryException(
+            'A newer version of Quizmo saved a quiz with the ID "$id". '
+            'Update Quizmo to edit it.',
+          );
+        }
+        final encoded = MediaDocuments.encode(quiz.toJson);
+        await media.writeAll(encoded.media);
+        final json = jsonDecode(encoded.document) as Map<String, Object?>
+          ..remove(MediaDocuments.marker);
+        if (index < 0) {
+          quizzes.add(json);
+        } else {
+          quizzes[index] = json;
+        }
+      } else if (index >= 0) {
+        quizzes.removeAt(index);
+      }
+      defaults.remove(id);
+      await _store.write(
+        jsonEncode({
+          MediaDocuments.marker: MediaDocuments.version,
+          'schemaVersion': _schemaVersion,
+          'quizzes': quizzes,
+          'defaultQuizIds': defaults.toList(),
+        }),
+      );
+    });
   }
 
   @override
   Future<void> save(Quiz quiz) async {
     quiz.validate();
+    if (_media != null) return _spliceIndex(quiz: quiz);
     final library = await _read();
     if (library.newer.any((entry) => _idOf(entry.json) == quiz.id)) {
       throw QuizRepositoryException(
@@ -119,6 +250,7 @@ final class PersistentQuizRepository implements QuizRepository {
 
   @override
   Future<void> delete(String quizId) async {
+    if (_media != null) return _spliceIndex(removeId: quizId);
     final library = await _read();
     await _write(
       library.quizzes.where((quiz) => quiz.id != quizId).toList(),
@@ -146,7 +278,13 @@ final class PersistentQuizRepository implements QuizRepository {
     List<Quiz> quizzes,
     Set<String> defaultIds,
     List<_NewerQuiz> newer,
-  ) async => _store.write(await _encodeLibrary(quizzes, defaultIds, newer));
+  ) async {
+    final media = _media;
+    if (media != null) {
+      return media.exclusive(() => _writeIndex(quizzes, defaultIds, newer));
+    }
+    await _store.write(await _encodeLibrary(quizzes, defaultIds, newer));
+  }
 
   // Static, so the closure captures nothing but its arguments.
   static Future<String> _encodeLibrary(
