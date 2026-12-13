@@ -26,6 +26,7 @@ import '../../core/data/session_recovery.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
+import '../common/lobby_totals_view.dart';
 import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
@@ -38,6 +39,7 @@ import 'recovery/rebind_recovery_panel.dart';
 import '../../core/engine/session_access.dart';
 import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
+import 'editor/quiz_library_page.dart' deferred as quiz_library;
 import 'layout/dashboard_layout.dart';
 import 'layout/dashboard_section_view.dart';
 import 'cohost_access_panel.dart';
@@ -46,7 +48,97 @@ import 'pool/question_stats_recorder.dart';
 import 'wifi/guest_wifi_toggle.dart';
 
 /// Host facing screen: run the server, drive rounds, judge answers.
-class HostDashboardPage extends StatelessWidget {
+/// The engine of a hosted [quiz]: restored from [checkpoint], or fresh; with
+/// [lobby] it continues the lobby of the game before (#141, #143) and keeps
+/// its [recoverySessionId] and [accessState].
+QuizEngineBloc hostEngineFor(
+  Quiz quiz, {
+  SessionCheckpoint? checkpoint,
+  LobbyCarry? lobby,
+  String? recoverySessionId,
+  SessionAccessState? accessState,
+}) => QuizEngineBloc(
+  restoredGame: checkpoint?.pausedGame(),
+  recoverySessionId:
+      checkpoint?.sessionId ?? recoverySessionId ?? newRecoveryId(),
+  resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
+  accessState:
+      checkpoint?.accessState ?? accessState ?? const SessionAccessState(),
+  lobby: checkpoint == null ? lobby : null,
+  questionBank: quiz.questions,
+  design: quiz.design,
+  // The templates of a Meme-Party come from this device's library
+  // (prepared before hosting, #116).
+  meme: memeStateFor(
+    quiz,
+    MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
+  ),
+  autoContinueBuzzer: false,
+  answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
+  draftGrace: QuizEngineBloc.defaultDraftGrace,
+  teams: quiz.teamsById,
+  mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
+  revealMode: switch (quiz.format) {
+    StandardFormat(:final revealMode) => revealMode,
+    JeopardyFormat() ||
+    PokerFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => SolutionRevealMode.afterEachQuestion,
+  },
+  pokerStartingChips: switch (quiz.format) {
+    PokerFormat(:final startingChips) => startingChips,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => null,
+  },
+  pokerMinStake: switch (quiz.format) {
+    PokerFormat(:final minStake) => minStake,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => 0,
+  },
+  jokers: quiz.jokers,
+  slides: quiz.slides,
+  pokerMaxStake: switch (quiz.format) {
+    PokerFormat(:final maxStake) => maxStake,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => null,
+  },
+  jeopardyBoard: switch (quiz.format) {
+    JeopardyFormat(:final board) => board,
+    StandardFormat() ||
+    PokerFormat() ||
+    SnowflakeFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => null,
+  },
+  snowflakeScoring: switch (quiz.format) {
+    SnowflakeFormat(:final scoring) => scoring,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    PokerFormat() ||
+    KnockoutFormat() ||
+    MemeFormat() => null,
+  },
+  knockoutLives: switch (quiz.format) {
+    KnockoutFormat(:final lives) => lives,
+    StandardFormat() ||
+    JeopardyFormat() ||
+    PokerFormat() ||
+    SnowflakeFormat() ||
+    MemeFormat() => null,
+  },
+);
+
+class HostDashboardPage extends StatefulWidget {
   /// Creates the dashboard for [quiz].
   const HostDashboardPage({
     required this.quiz,
@@ -55,122 +147,136 @@ class HostDashboardPage extends StatelessWidget {
     super.key,
   });
 
-  /// Quiz definition fixed for this hosted session.
+  /// The quiz the session starts with; the lobby may move on to others
+  /// (#141, #143).
   final Quiz quiz;
   final SessionCheckpoint? checkpoint;
   final SessionRecoveryStore? recoveryStore;
 
   @override
-  Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<QuizEngineBloc>(
-          create: (_) => QuizEngineBloc(
-            restoredGame: checkpoint?.pausedGame(),
-            recoverySessionId: checkpoint?.sessionId ?? newRecoveryId(),
-            resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
-            accessState: checkpoint?.accessState ?? const SessionAccessState(),
-            questionBank: quiz.questions,
-            design: quiz.design,
-            // The templates of a Meme-Party come from this device's library
-            // (prepared before hosting, #116).
-            meme: memeStateFor(
-              quiz,
-              MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
-            ),
-            autoContinueBuzzer: false,
-            answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
-            draftGrace: QuizEngineBloc.defaultDraftGrace,
-            teams: quiz.teamsById,
-            mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
-            revealMode: switch (quiz.format) {
-              StandardFormat(:final revealMode) => revealMode,
-              JeopardyFormat() ||
-              PokerFormat() ||
-              SnowflakeFormat() ||
-              KnockoutFormat() ||
-              MemeFormat() => SolutionRevealMode.afterEachQuestion,
-            },
-            pokerStartingChips: switch (quiz.format) {
-              PokerFormat(:final startingChips) => startingChips,
-              StandardFormat() ||
-              JeopardyFormat() ||
-              SnowflakeFormat() ||
-              KnockoutFormat() ||
-              MemeFormat() => null,
-            },
-            pokerMinStake: switch (quiz.format) {
-              PokerFormat(:final minStake) => minStake,
-              StandardFormat() ||
-              JeopardyFormat() ||
-              SnowflakeFormat() ||
-              KnockoutFormat() ||
-              MemeFormat() => 0,
-            },
-            jokers: quiz.jokers,
-            slides: quiz.slides,
-            pokerMaxStake: switch (quiz.format) {
-              PokerFormat(:final maxStake) => maxStake,
-              StandardFormat() ||
-              JeopardyFormat() ||
-              SnowflakeFormat() ||
-              KnockoutFormat() ||
-              MemeFormat() => null,
-            },
-            jeopardyBoard: switch (quiz.format) {
-              JeopardyFormat(:final board) => board,
-              StandardFormat() ||
-              PokerFormat() ||
-              SnowflakeFormat() ||
-              KnockoutFormat() ||
-              MemeFormat() => null,
-            },
-            snowflakeScoring: switch (quiz.format) {
-              SnowflakeFormat(:final scoring) => scoring,
-              StandardFormat() ||
-              JeopardyFormat() ||
-              PokerFormat() ||
-              KnockoutFormat() ||
-              MemeFormat() => null,
-            },
-            knockoutLives: switch (quiz.format) {
-              KnockoutFormat(:final lives) => lives,
-              StandardFormat() ||
-              JeopardyFormat() ||
-              PokerFormat() ||
-              SnowflakeFormat() ||
-              MemeFormat() => null,
-            },
-          ),
-        ),
-        BlocProvider<GuestWifiCubit>(create: (_) => GuestWifiCubit()),
-        BlocProvider<HostServerCubit>(
-          create: (context) => HostServerCubit(
-            engine: context.read<QuizEngineBloc>(),
-            guestWifi: context.read<GuestWifiCubit>(),
-            serverName: quiz.name,
-            // Lets guests load the player client straight from this device, so
-            // the LAN address is all they need.
-            webClient: bundledWebClient(),
-            // Flags a stale packed player, which TV screens would load.
-            appVersion: hostAppVersion,
-          ),
-        ),
-      ],
-      child: _RecoveryOwner(
-        quiz: quiz,
-        checkpoint: checkpoint,
-        store: recoveryStore,
+  State<HostDashboardPage> createState() => HostDashboardPageState();
+}
+
+/// Owns the engine of the quiz on stage, the guest Wi-Fi and the server.
+/// The next quiz of the lobby gets a new engine; server, address and
+/// connections stay ([HostServerCubit.replaceEngine]).
+class HostDashboardPageState extends State<HostDashboardPage> {
+  late Quiz _quiz = widget.quiz;
+  late QuizEngineBloc _engine = hostEngineFor(
+    widget.quiz,
+    checkpoint: widget.checkpoint,
+  );
+  late final GuestWifiCubit _guestWifi = GuestWifiCubit();
+  late final HostServerCubit _server = HostServerCubit(
+    engine: _engine,
+    guestWifi: _guestWifi,
+    serverName: widget.quiz.name,
+    // Lets guests load the player client straight from this device, so the
+    // LAN address is all they need.
+    webClient: bundledWebClient(),
+    // Flags a stale packed player, which TV screens would load.
+    appVersion: hostAppVersion,
+  );
+
+  /// Whether the quiz on stage continues the lobby of an earlier one.
+  bool _continuesLobby = false;
+
+  /// Completes when the recovery of the quiz before has let go of the store;
+  /// the recovery of the next quiz waits for it.
+  Future<void> _previousRecovery = Future.value();
+
+  /// The engine of the quiz on stage.
+  @visibleForTesting
+  QuizEngineBloc get engine => _engine;
+
+  /// Moves the lobby on to [quiz] without the library page (tests).
+  @visibleForTesting
+  Future<void> startNextQuiz(Quiz quiz) => _startNextQuiz(quiz);
+
+  /// Hands the lobby to [quiz]: a new engine with the players, teams,
+  /// settings and the overall standing of the old one.
+  Future<void> _startNextQuiz(Quiz quiz) async {
+    final old = _engine;
+    final next = hostEngineFor(
+      quiz,
+      lobby: LobbyCarry.after(
+        old.state.game,
+        quizName: _quiz.name,
+        resumeTokenHashes: old.resumeTokenHashes,
       ),
+      recoverySessionId: old.recoverySessionId,
+      accessState: old.access.state,
     );
+    await _server.replaceEngine(next, serverName: quiz.name);
+    if (!mounted) {
+      await next.close();
+      return;
+    }
+    setState(() {
+      _quiz = quiz;
+      _engine = next;
+      _continuesLobby = true;
+    });
+    // The old engine goes once no widget of the old quiz listens any more.
+    old.autopilot.stop();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(old.close()));
   }
+
+  @override
+  void dispose() {
+    // Like nested providers: the server first, the engine last, all at once.
+    unawaited(_server.close());
+    unawaited(_guestWifi.close());
+    unawaited(_engine.close());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider<QuizEngineBloc>.value(value: _engine),
+      BlocProvider<GuestWifiCubit>.value(value: _guestWifi),
+      BlocProvider<HostServerCubit>.value(value: _server),
+    ],
+    child: _RecoveryOwner(
+      // A new engine starts its own recovery.
+      key: ObjectKey(_engine),
+      quiz: _quiz,
+      checkpoint: _continuesLobby ? null : widget.checkpoint,
+      store: widget.recoveryStore,
+      continuesLobby: _continuesLobby,
+      waitFor: () => _previousRecovery,
+      onRecoveryClosing: (closing) => _previousRecovery = closing,
+      onNextQuiz: _startNextQuiz,
+    ),
+  );
 }
 
 class _RecoveryOwner extends StatefulWidget {
-  const _RecoveryOwner({required this.quiz, this.checkpoint, this.store});
+  const _RecoveryOwner({
+    required this.quiz,
+    required this.onNextQuiz,
+    this.checkpoint,
+    this.store,
+    this.continuesLobby = false,
+    this.waitFor,
+    this.onRecoveryClosing,
+    super.key,
+  });
   final Quiz quiz;
+
+  /// The recovery of the quiz before, still letting go of the store. Read
+  /// after the frame: the old owner is disposed after the new one starts.
+  final Future<void> Function()? waitFor;
+
+  /// Told when this recovery closes, so the next one can wait for it.
+  final ValueChanged<Future<void>>? onRecoveryClosing;
   final SessionCheckpoint? checkpoint;
   final SessionRecoveryStore? store;
+  final bool continuesLobby;
+
+  /// Moves the lobby on to another quiz (#141, #143).
+  final Future<void> Function(Quiz quiz) onNextQuiz;
   @override
   State<_RecoveryOwner> createState() => _RecoveryOwnerState();
 }
@@ -194,6 +300,9 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
 
   Future<void> _start() async {
     try {
+      // The old owner of the store is disposed in this very frame.
+      await Future<void>.value();
+      await widget.waitFor?.call();
       final store = widget.store ?? await createRecoveryStore();
       if (!mounted) return;
       final recovery = SessionRecovery(
@@ -202,6 +311,7 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
         store: store,
         restored: widget.checkpoint,
         previousJoinUri: widget.checkpoint?.previousJoinUri,
+        continuesLobby: widget.continuesLobby,
       );
       _recovery = recovery;
       _errors = recovery.errors.listen((_) {
@@ -251,12 +361,32 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
     }
   }
 
+  bool _switching = false;
+
+  /// Saves and closes the recovery of the quiz on stage, then hands the
+  /// lobby to [quiz]; the next quiz starts a recovery of its own.
+  Future<void> _nextQuiz(Quiz quiz) async {
+    if (_switching) return;
+    _switching = true;
+    try {
+      await _recovery?.checkpoint();
+    } on RecoveryException {
+      // The error is shown; the next quiz replaces the save anyway.
+    }
+    await _recovery?.close();
+    _ticker?.cancel();
+    if (!mounted) return;
+    await widget.onNextQuiz(quiz);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     unawaited(_errors?.cancel());
-    unawaited(_recovery?.close());
+    final closing = _recovery?.close() ?? Future<void>.value();
+    widget.onRecoveryClosing?.call(closing);
+    unawaited(closing);
     super.dispose();
   }
 
@@ -343,6 +473,7 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
               quizName: widget.quiz.name,
               recovery: _recovery!,
               previousJoinUri: widget.checkpoint?.previousJoinUri,
+              onNextQuiz: _nextQuiz,
             ),
           ),
         ),
@@ -356,8 +487,12 @@ class _HostDashboardView extends StatelessWidget {
     required this.quiz,
     required this.quizName,
     required this.recovery,
+    required this.onNextQuiz,
     this.previousJoinUri,
   });
+
+  /// Moves the lobby on to another quiz (#141, #143).
+  final Future<void> Function(Quiz quiz) onNextQuiz;
 
   final Quiz quiz;
   final String quizName;
@@ -405,6 +540,12 @@ class _HostDashboardView extends StatelessWidget {
                     ),
                     const SettingsButton(),
                     IconButton(
+                      key: const ValueKey('next-quiz'),
+                      tooltip: context.tr('Nächstes Quiz in dieser Lobby'),
+                      icon: const Icon(Icons.playlist_play),
+                      onPressed: () => _pickNextQuiz(context, game),
+                    ),
+                    IconButton(
                       tooltip: context.tr("Preview the TV screen"),
                       onPressed: openTvPreview,
                       icon: const Icon(Icons.tv),
@@ -446,6 +587,14 @@ class _HostDashboardView extends StatelessWidget {
                       if (serverState.outdatedWebClientVersion
                           case final version?)
                         OutdatedWebClientBanner(webClientVersion: version),
+                      // The quiz is over: the next one in the same lobby
+                      // (#141, #143), with the overall standing.
+                      if (game.isFinished)
+                        _NextQuizBanner(
+                          game: game,
+                          quizName: quizName,
+                          onNextQuiz: () => _pickNextQuiz(context, game),
+                        ),
                     ],
                     sections: {
                       DashboardSection.sessionAccess: Column(
@@ -545,6 +694,102 @@ class _HostDashboardView extends StatelessWidget {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+extension on _HostDashboardView {
+  /// Lets the host pick the next quiz for the same lobby (#141, #143).
+  Future<void> _pickNextQuiz(BuildContext context, GameState game) async {
+    if (game.isStarted && !game.isFinished) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Quiz wechseln?')),
+          content: Text(
+            context.tr(
+              'Das laufende Quiz endet sofort und zählt nicht für die Gesamtwertung. Spieler und Teams bleiben in der Lobby.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Abbrechen')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Wechseln')),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !context.mounted) return;
+    }
+    await quiz_library.loadLibrary();
+    if (!context.mounted) return;
+    final chosen = await Navigator.of(context).push<Quiz>(
+      MaterialPageRoute<Quiz>(
+        builder: (_) => quiz_library.QuizLibraryPage(selectForHosting: true),
+      ),
+    );
+    if (chosen == null || !context.mounted) return;
+    // A Meme-Party needs its sets on this device (#116).
+    final quiz = await prepareMemeHosting(context, chosen);
+    if (quiz == null || !context.mounted) return;
+    await onNextQuiz(quiz);
+  }
+}
+
+/// "Quiz beendet": the overall standing so far and the next quiz.
+class _NextQuizBanner extends StatelessWidget {
+  const _NextQuizBanner({
+    required this.game,
+    required this.quizName,
+    required this.onNextQuiz,
+  });
+
+  final GameState game;
+  final String quizName;
+  final VoidCallback onNextQuiz;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const ValueKey('next-quiz-banner'),
+      child: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.tr('„{0}“ ist beendet.', [quizName]),
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: QuizmoSpace.xs),
+            Text(
+              context.tr(
+                'Starte das nächste Quiz in dieser Lobby: Adresse, QR-Code, Spieler und Teams bleiben, die Punkte beginnen bei 0.',
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.md),
+            LobbyTotalsView(
+              game: game,
+              totals: game.lobbyTotals.plus(game, quizName),
+            ),
+            const SizedBox(height: QuizmoSpace.md),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                key: const ValueKey('next-quiz-start'),
+                onPressed: onNextQuiz,
+                icon: const Icon(Icons.playlist_play),
+                label: Text(context.tr('Nächstes Quiz wählen')),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

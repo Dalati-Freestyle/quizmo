@@ -41,6 +41,7 @@ Stand: Quizmo 1.8.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 23 | TV-Töne (1.8.0) | Kurze Töne bei Fragestart, den letzten fünf Sekunden, Auflösung, erstem Buzzer und Sieg. | Umgesetzt: abschaltbar durch den Spielleiter („TV-Töne“), folgen der Lautstärke des TVs, jede Information steht auch auf dem Bildschirm. Die Wiedergabe auf echten Geräten ist nicht geprüft. |
 | 24 | Verbindungsaufbau (#132) | Ein langer Verbindungsversuch war nur ein drehender Kreis. | Umgesetzt: Nach 8 s erscheint ein Hinweis als Live-Region mit der versuchten Adresse und einer Prüfliste (Adresse, WLAN, VPN/Firewall, andere Adresse/QR); ein erster Versuch endet nach spätestens 30 s mit einer Textmeldung, was zu prüfen ist; „Beitreten“ ist dann der neue Versuch. |
 | 25 | Mitspielende (#142) | Neue Liste auf dem Spielergerät. | Umgesetzt: Der Schalter (App-Leiste bzw. Textknopf in der Vorschau) hat Tooltip und Zahl; die Liste ist standardmäßig aus, nach Teams gruppiert, Online-Status als Symbol (gefüllt/leer), Kursivschrift und Screenreader-Text („…, nicht verbunden“), nie nur farbig. |
+| 26 | Nächstes Quiz in der Lobby (#141, #143) | Neuer Ablauf beim Host, neue Gesamtwertung. | Umgesetzt: Knopf mit Tooltip in der App-Leiste und beschrifteter Knopf im Ende-Banner; ein laufendes Quiz fragt vor dem Wechsel nach. Die Gesamtwertung ist eine Textliste (Platz, Name, Punkte) mit erklärender Zeile; der eigene Eintrag ist fett, nicht nur farbig. |
 
 ## Manuelle Prüfung (Checkliste)
 

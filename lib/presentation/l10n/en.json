@@ -2451,5 +2451,15 @@
   "Wie die Spielleitung": "Like the host",
   "So sehen Quiz und Meme-Party auf diesem Gerät aus. Standard ist der Stil, den die Spielleitung wählt; der TV folgt immer ihr.": "How quiz and Meme-Party look on this device. By default the style the host picks; the TV always follows the host.",
   "Stil für Spieler und TV: {0}": "Style for players and TV: {0}",
-  "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.": "The TV follows it; every device can pick its own in its settings."
+  "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.": "The TV follows it; every device can pick its own in its settings.",
+  "Gesamtwertung nach 1 Quiz": "Overall standing after 1 quiz",
+  "Gesamtwertung nach {0} Quizzen": "Overall standing after {0} quizzes",
+  "Platzpunkte: Wer gewinnt, bekommt so viele Punkte, wie mitspielen.": "Place points: the winner gets as many points as there are participants.",
+  "Nächstes Quiz in dieser Lobby": "Next quiz in this lobby",
+  "Quiz wechseln?": "Switch quiz?",
+  "Das laufende Quiz endet sofort und zählt nicht für die Gesamtwertung. Spieler und Teams bleiben in der Lobby.": "The running quiz ends right away and does not count for the overall standing. Players and teams stay in the lobby.",
+  "Wechseln": "Switch",
+  "„{0}“ ist beendet.": "“{0}” has ended.",
+  "Starte das nächste Quiz in dieser Lobby: Adresse, QR-Code, Spieler und Teams bleiben, die Punkte beginnen bei 0.": "Start the next quiz in this lobby: address, QR code, players and teams stay, the points start at 0.",
+  "Nächstes Quiz wählen": "Choose the next quiz"
 }

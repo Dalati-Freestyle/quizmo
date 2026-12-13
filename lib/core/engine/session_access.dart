@@ -97,6 +97,11 @@ final class SessionAccess extends Cubit<SessionAccessState> {
     return token;
   }
 
+  /// Takes over the media read credentials of [other] (the next game of a
+  /// lobby, #141), so open connections keep loading media.
+  void adoptReadCredentials(SessionAccess other) =>
+      _readCredentials.addAll(other._readCredentials);
+
   void revokeReadCredential(String connectionId) =>
       _readCredentials.remove(connectionId);
 

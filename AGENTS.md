@@ -110,6 +110,15 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 3. Validate an imported file fully before calling the repository. A malformed file, an unknown tag or an invalid multiple-choice solution must leave the persisted library untouched; regenerate IDs on collision instead of overwriting an existing quiz.
 4. Keep persistent storage and file transfer behind conditional exports. Nothing reachable from `main.dart` may import `dart:io` unconditionally; browser persistence must work or fail loudly with an actionable explanation.
 5. The host must receive the selected `Quiz` before it creates its `QuizEngineBloc`. Never swap a question bank into an already running engine: keep the existing engine, clock-sync and buzzer guarantees intact.
+6. One lobby, several quizzes (#141, #143): the next quiz of a lobby gets a **new** engine
+   (`hostEngineFor(quiz, lobby: LobbyCarry.after(...))` in `host_dashboard_page.dart`), never a swapped bank. Players
+   (same ids, connection state, clock offsets, resume tokens), teams (a solo quiz drops them), the host's session
+   settings and the recovery id go over; `EmbeddedQuizServer.replaceEngine` / `SocketHub.replaceEngine` hand every
+   open connection to it (read credentials and co-hosts adopted, new snapshot, chat and media offer to every device).
+   The recovery of the old quiz closes before the next one starts (`SessionRecovery(continuesLobby:)`).
+   `GameState.lobbyTotals` (`LobbyTotals`, `core/models/lobby.dart`, public) is the overall standing in place points
+   (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
+   `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
 
 ### Undo, versions and trash (#108)
 * `QuizEditorCubit` keeps an undo/redo stack of drafts (every `_replaceDraft`; typing in one field within 1.2 s is

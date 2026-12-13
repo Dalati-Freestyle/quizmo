@@ -58,9 +58,13 @@ class EmbeddedServer implements EmbeddedQuizServer {
        _guestWifi = guestWifi;
 
   /// Friendly name announced to clients.
-  final String serverName;
+  String serverName;
 
-  final QuizEngineBloc _engine;
+  QuizEngineBloc _engine;
+
+  /// The routes of the engine on stage; rebuilt when the lobby moves on to
+  /// the next quiz ([replaceEngine]) while the socket stays bound.
+  Handler? _routes;
   final NowMicros _now;
   final WebClientBundle? _webClient;
 
@@ -116,19 +120,13 @@ class EmbeddedServer implements EmbeddedQuizServer {
     );
     _hub = hub;
 
-    final router = buildApiRouter(
-      engine: _engine,
-      serverName: serverName,
-      now: _now,
-    )..get('/ws', hub.handler);
-
-    // Registered last so that `/api/**` and `/ws` keep priority over the
-    // single page application fallback inside the static handler.
-    router.all('/<path|.*>', await _buildWebClientHandler());
+    final webClient = await _buildWebClientHandler();
+    _webClientHandler = webClient;
+    _routes = _buildRoutes(hub, webClient);
 
     final handler = const Pipeline()
         .addMiddleware(corsMiddleware())
-        .addHandler(router.call);
+        .addHandler((request) => _routes!(request));
 
     try {
       _httpServer = await shelf_io.serve(
@@ -158,6 +156,34 @@ class EmbeddedServer implements EmbeddedQuizServer {
       );
     }
     return endpoint;
+  }
+
+  Handler? _webClientHandler;
+
+  Handler _buildRoutes(SocketHub hub, Handler webClient) {
+    final router = buildApiRouter(
+      engine: _engine,
+      serverName: serverName,
+      now: _now,
+    )..get('/ws', hub.handler);
+    // Registered last so that `/api/**` and `/ws` keep priority over the
+    // single page application fallback inside the static handler.
+    router.all('/<path|.*>', webClient);
+    return router.call;
+  }
+
+  @override
+  Future<void> replaceEngine(
+    QuizEngineBloc engine, {
+    String? serverName,
+  }) async {
+    _engine = engine;
+    if (serverName != null) this.serverName = serverName;
+    final hub = _hub;
+    if (hub == null) return;
+    await hub.replaceEngine(engine, serverName: serverName);
+    _routes = _buildRoutes(hub, _webClientHandler!);
+    _log(ServerLogLevel.info, 'The lobby moved on to the next quiz.');
   }
 
   @override

@@ -91,7 +91,31 @@ class SocketHub {
        _now = now,
        _onLog = onLog,
        _guestWifi = guestWifi {
+    _listenToEngine();
+    _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      for (final connection in _connections.values.toList()) {
+        if ((connection.playerId != null ||
+                connection.isSpectator ||
+                connection.isCoHost) &&
+            _now() - connection.lastFrameAt >
+                const Duration(seconds: 35).inMicroseconds) {
+          _onDisconnected(connection);
+          unawaited(connection.closeSocket());
+        }
+      }
+    });
+  }
+
+  /// Friendly name announced to every client; the next quiz of a lobby
+  /// brings its own ([replaceEngine]).
+  String serverName;
+
+  QuizEngineBloc _engine;
+
+  void _listenToEngine() {
     _knownPlayerIds = _engine.state.game.players.keys.toSet();
+    _chatOnTv = _engine.state.game.chatOnTv;
     _engineSubscription = _engine.stream.listen(_broadcastState);
     _draftSubscription = _engine.draftChanges.listen(_onDraftChanged);
     _reactionSubscription = _engine.social.reactions.listen(_onReaction);
@@ -109,25 +133,60 @@ class SocketHub {
       }
     });
     _accessSubscription = _engine.access.stream.listen(_accessChanged);
-    _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      for (final connection in _connections.values.toList()) {
-        if ((connection.playerId != null ||
-                connection.isSpectator ||
-                connection.isCoHost) &&
-            _now() - connection.lastFrameAt >
-                const Duration(seconds: 35).inMicroseconds) {
-          _onDisconnected(connection);
-          unawaited(connection.closeSocket());
-        }
-      }
-    });
   }
 
-  /// Friendly name announced to every client.
-  final String serverName;
+  Future<void> _stopListeningToEngine() async {
+    await _engineSubscription?.cancel();
+    await _draftSubscription?.cancel();
+    await _reactionSubscription?.cancel();
+    await _chatSubscription?.cancel();
+    await _coHostSubscription?.cancel();
+    await _accessSubscription?.cancel();
+    _engineSubscription = null;
+    _draftSubscription = null;
+    _reactionSubscription = null;
+    _chatSubscription = null;
+    _coHostSubscription = null;
+    _accessSubscription = null;
+  }
 
-  final QuizEngineBloc _engine;
+  /// Hands every open connection to [next], the engine of the next quiz in
+  /// the same lobby (#141, #143): players keep their identity (the next
+  /// engine starts with them, see `LobbyCarry`), TVs and co-hosts stay, and
+  /// every device gets the new snapshot, the chat and the new media offer.
+  Future<void> replaceEngine(QuizEngineBloc next, {String? serverName}) async {
+    if (identical(next, _engine)) return;
+    await _stopListeningToEngine();
+    _draftTimer?.cancel();
+    _changedDrafts.clear();
+    next.access.adoptReadCredentials(_engine.access);
+    next.coHosts.adopt(_engine.coHosts);
+    _engine = next;
+    if (serverName != null) this.serverName = serverName;
+    _listenToEngine();
+    final game = next.state.game;
+    for (final connection in _connections.values.toList()) {
+      final id = connection.playerId;
+      if (id != null && !game.players.containsKey(id)) {
+        // Cannot happen with a carried lobby; never leave a ghost behind.
+        connection.playerId = null;
+        _reject(
+          connection,
+          'kicked',
+          'You were removed. Joining again requires a new admission.',
+          close: true,
+        );
+        continue;
+      }
+      if (connection.isCoHost) continue;
+      if (id == null && !connection.isSpectator) continue;
+      connection.send(_snapshotFor(connection));
+      // Players always get the chat, TVs only when the host shows it there.
+      if (id != null || _chatOnTv) connection.send(ChatMessage(next.social.chat));
+      _sendPreload(connection);
+    }
+    _sendCoHostState(next.state);
+  }
   final NowMicros _now;
   final void Function(ServerLogEntry entry)? _onLog;
 
@@ -250,17 +309,10 @@ class SocketHub {
   /// Closes every socket and stops listening to the engine.
   Future<void> close() async {
     _heartbeatTimer?.cancel();
-    await _accessSubscription?.cancel();
     await _guestWifiSubscription?.cancel();
-    await _engineSubscription?.cancel();
-    _engineSubscription = null;
+    await _stopListeningToEngine();
     _draftTimer?.cancel();
-    await _draftSubscription?.cancel();
-    await _reactionSubscription?.cancel();
-    await _chatSubscription?.cancel();
-    await _coHostSubscription?.cancel();
     _reactionTimer?.cancel();
-    _draftSubscription = null;
     final connections = _connections.values.toList(growable: false);
     _connections.clear();
     for (final connection in connections) {
