@@ -460,63 +460,72 @@ class _ProposalRow extends StatelessWidget {
         .where((box) => !proposal.boxes.contains(box))
         .length;
     final added = proposal.boxes.where((box) => !current.contains(box)).length;
+    final preview = SizedBox(
+      width: 160,
+      child: image == null
+          ? const SizedBox.shrink()
+          : MemeView(
+              imageId: image!.id,
+              template: image,
+              boxes: proposal.boxes,
+              texts: [for (final _ in proposal.boxes) 'Text'],
+            ),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr(
+            proposal.count == 1
+                ? '1 Spieler schlägt {0} Felder vor'
+                : '{1} Spieler schlagen {0} Felder vor',
+            [proposal.boxes.length, proposal.count],
+          ),
+          style: theme.textTheme.titleSmall,
+        ),
+        Text(
+          context.tr('{0} entfernt, {1} neu oder verschoben', [removed, added]),
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: QuizmoSpace.xs),
+        Wrap(
+          spacing: QuizmoSpace.sm,
+          children: [
+            FilledButton.tonal(
+              key: ValueKey('meme-feedback-apply-${proposal.hashCode}'),
+              // Only as wide as its label: the theme stretches buttons.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+              onPressed: onApply,
+              child: Text(context.tr('Übernehmen')),
+            ),
+            TextButton(onPressed: onDrop, child: Text(context.tr('Verwerfen'))),
+          ],
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(top: QuizmoSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(width: 48),
-          SizedBox(
-            width: 160,
-            child: image == null
-                ? const SizedBox.shrink()
-                : MemeView(
-                    imageId: image!.id,
-                    template: image,
-                    boxes: proposal.boxes,
-                    texts: [for (final _ in proposal.boxes) 'Text'],
-                  ),
-          ),
-          const SizedBox(width: QuizmoSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr(
-                    proposal.count == 1
-                        ? '1 Spieler schlägt {0} Felder vor'
-                        : '{1} Spieler schlagen {0} Felder vor',
-                    [proposal.boxes.length, proposal.count],
-                  ),
-                  style: theme.textTheme.titleSmall,
-                ),
-                Text(
-                  context.tr('{0} entfernt, {1} neu oder verschoben', [
-                    removed,
-                    added,
-                  ]),
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: QuizmoSpace.xs),
-                Wrap(
-                  spacing: QuizmoSpace.sm,
-                  children: [
-                    FilledButton.tonal(
-                      key: ValueKey('meme-feedback-apply-${proposal.hashCode}'),
-                      onPressed: onApply,
-                      child: Text(context.tr('Übernehmen')),
-                    ),
-                    TextButton(
-                      onPressed: onDrop,
-                      child: Text(context.tr('Verwerfen')),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+      // On a phone the preview stands above the text; side by side the
+      // buttons had too little room and broke inside their words.
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth < 480
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  preview,
+                  const SizedBox(height: QuizmoSpace.sm),
+                  details,
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(width: 48),
+                  preview,
+                  const SizedBox(width: QuizmoSpace.md),
+                  Expanded(child: details),
+                ],
+              ),
       ),
     );
   }
