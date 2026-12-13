@@ -2503,5 +2503,10 @@
   "Noch keine Neuigkeiten vorhanden.": "No notes yet.",
   "Die Neuigkeiten konnten nicht geladen werden.": "The notes could not be loaded.",
   "Neu in Quizmo {0}": "New in Quizmo {0}",
-  "Auf GitHub ansehen": "View on GitHub"
+  "Auf GitHub ansehen": "View on GitHub",
+  "Vorlagen durchsuchen": "Search templates",
+  "Suche löschen": "Clear search",
+  "{0} von {1} Vorlagen": "{0} of {1} templates",
+  "Keine Vorlage passt zu „{0}“.": "No template matches “{0}”.",
+  "Animiertes GIF": "Animated GIF"
 }

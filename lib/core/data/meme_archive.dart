@@ -14,7 +14,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:crypto/crypto.dart';
 
 import '../models/models.dart';
 import 'meme_box_suggestions.dart';
@@ -144,18 +143,34 @@ Uint8List encodeMemeArchive(
 MemeArchive decodeMemeArchive(
   Uint8List bytes, {
   String fallbackName = 'Memes',
+}) => decodeMemeArchiveStream(
+  InputMemoryStream(bytes),
+  fallbackName: fallbackName,
+);
+
+/// [decodeMemeArchive] from [input]. With a file stream (apps,
+/// `meme_archive_file.dart`) every entry is read from the disk on its own, so
+/// the archive is never held in memory as a whole (#125).
+MemeArchive decodeMemeArchiveStream(
+  InputStream input, {
+  String fallbackName = 'Memes',
 }) {
   final Archive archive;
   try {
-    archive = ZipDecoder().decodeBytes(bytes);
+    archive = ZipDecoder().decodeStream(input);
   } on Object {
     throw const MemeArchiveException('Die Datei ist kein gültiges ZIP-Archiv.');
   }
-  final files = <String, Uint8List>{
-    for (final file in archive.files)
-      if (file.isFile && !_ignored(file.name))
-        _normalise(file.name): file.readBytes() ?? Uint8List(0),
-  };
+  final Map<String, Uint8List> files;
+  try {
+    files = {
+      for (final file in archive.files)
+        if (file.isFile && !_ignored(file.name))
+          _normalise(file.name): _own(file.readBytes() ?? Uint8List(0)),
+    };
+  } on Exception {
+    throw const MemeArchiveException('Die Datei ist kein gültiges ZIP-Archiv.');
+  }
   final manifest = files['manifest.json'];
   if (manifest == null) {
     final plain = memeSetsFromFiles(files, fallbackName: fallbackName);
@@ -230,8 +245,17 @@ IncomingMemeSet _readSet(String folder, Map<String, Uint8List> files) {
       throw MemeArchiveException('Bild „$folder$file“ fehlt im Archiv.');
     }
     final asset = _asset(bytes, file);
-    if (asset == null || asset.id != entry.readString('id')) {
-      throw MemeArchiveException('Bild „$folder$file“ ist beschädigt.');
+    if (asset == null) {
+      throw MemeArchiveException(
+        'Bild „$folder$file“ ist kein gültiges PNG, JPEG, WebP, GIF oder MP4.',
+      );
+    }
+    if (asset.id != entry.readString('id')) {
+      throw MemeArchiveException(
+        'Bild „$folder$file“ ist beschädigt: sein Inhalt passt nicht zur '
+        'Prüfsumme im Archiv. Die Datei wurde vermutlich unvollständig '
+        'kopiert; lade sie erneut herunter.',
+      );
     }
     final sidecar = _sidecar(files, folder, file);
     images.add(
@@ -404,13 +428,21 @@ MediaAsset? _asset(Uint8List bytes, String path) {
     return null;
   }
   try {
-    final asset = MediaAsset.upload(bytes, extension);
-    assert(asset.id == sha256.convert(bytes).toString());
-    return asset;
-  } on Object {
+    return MediaAsset.upload(bytes, extension);
+    // Only a file that is no picture; running out of memory is no damage and
+    // must not be reported as one.
+  } on JsonContractException {
     return null;
   }
 }
+
+/// [bytes] in a list of their own. An entry read from the archive may be a
+/// view into the whole archive; keeping such a view in the library would
+/// keep the entire archive in memory.
+Uint8List _own(Uint8List bytes) =>
+    bytes.lengthInBytes == bytes.buffer.lengthInBytes
+    ? bytes
+    : Uint8List.fromList(bytes);
 
 String _normalise(String path) =>
     path.replaceAll(r'\', '/').replaceFirst(RegExp('^/+'), '');
