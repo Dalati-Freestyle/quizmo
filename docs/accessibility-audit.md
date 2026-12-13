@@ -42,6 +42,7 @@ Stand: Quizmo 1.8.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 24 | Verbindungsaufbau (#132) | Ein langer Verbindungsversuch war nur ein drehender Kreis. | Umgesetzt: Nach 8 s erscheint ein Hinweis als Live-Region mit der versuchten Adresse und einer Prüfliste (Adresse, WLAN, VPN/Firewall, andere Adresse/QR); ein erster Versuch endet nach spätestens 30 s mit einer Textmeldung, was zu prüfen ist; „Beitreten“ ist dann der neue Versuch. |
 | 25 | Mitspielende (#142) | Neue Liste auf dem Spielergerät. | Umgesetzt: Der Schalter (App-Leiste bzw. Textknopf in der Vorschau) hat Tooltip und Zahl; die Liste ist standardmäßig aus, nach Teams gruppiert, Online-Status als Symbol (gefüllt/leer), Kursivschrift und Screenreader-Text („…, nicht verbunden“), nie nur farbig. |
 | 26 | Nächstes Quiz in der Lobby (#141, #143) | Neuer Ablauf beim Host, neue Gesamtwertung. | Umgesetzt: Knopf mit Tooltip in der App-Leiste und beschrifteter Knopf im Ende-Banner; ein laufendes Quiz fragt vor dem Wechsel nach. Die Gesamtwertung ist eine Textliste (Platz, Name, Punkte) mit erklärender Zeile; der eigene Eintrag ist fett, nicht nur farbig. |
+| 27 | Vorlagen-Feedback (#140) | Neue Seite in der Meme-Bibliothek. | Umgesetzt: Zahlen als Text mit Symbol (gut/schlecht/Prozent/Vorschläge), Auswahl über beschriftete Kontrollkästchen, Auswahl zusätzlich als Rahmen und als Zähler „n ausgewählt“; alle Aktionen sind beschriftete Knöpfe, Entfernen fragt nach. |
 
 ## Manuelle Prüfung (Checkliste)
 

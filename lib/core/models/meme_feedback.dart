@@ -1,0 +1,162 @@
+/// What players said about meme templates, kept in the device's meme
+/// library across every party (#116, #140): verdicts (good/bad) and the text
+/// box suggestions (boxes removed, added or moved). Anonymous: no player
+/// names, only counts and dates. The host reviews it in one place and
+/// applies a suggestion, removes a template or discards the feedback.
+library;
+
+import 'package:equatable/equatable.dart';
+
+import 'json.dart';
+import 'meme.dart';
+import 'meme_game.dart';
+
+/// One proposed set of boxes for a template; equal proposals add up.
+final class MemeBoxProposal extends Equatable {
+  const MemeBoxProposal({
+    required this.boxes,
+    required this.count,
+    required this.lastAt,
+  });
+
+  factory MemeBoxProposal.fromJson(JsonMap json) => MemeBoxProposal(
+    boxes: json.readList('boxes', MemeTextBox.fromJson),
+    count: json.readInt('count'),
+    lastAt: DateTime.fromMicrosecondsSinceEpoch(
+      json.readInt('lastAtMicros'),
+      isUtc: true,
+    ),
+  );
+
+  final List<MemeTextBox> boxes;
+
+  /// How many players proposed exactly these boxes.
+  final int count;
+  final DateTime lastAt;
+
+  JsonMap toJson() => {
+    'boxes': [for (final box in boxes) box.toJson()],
+    'count': count,
+    'lastAtMicros': lastAt.microsecondsSinceEpoch,
+  };
+
+  @override
+  List<Object?> get props => [boxes, count, lastAt];
+}
+
+/// The feedback on one template.
+final class MemeTemplateFeedback extends Equatable {
+  const MemeTemplateFeedback({
+    this.good = 0,
+    this.bad = 0,
+    this.proposals = const [],
+    this.lastAt,
+  });
+
+  factory MemeTemplateFeedback.fromJson(JsonMap json) => MemeTemplateFeedback(
+    good: json.readIntOrNull('good') ?? 0,
+    bad: json.readIntOrNull('bad') ?? 0,
+    proposals: json['proposals'] == null
+        ? const []
+        : json.readList('proposals', MemeBoxProposal.fromJson),
+    lastAt: switch (json.readIntOrNull('lastAtMicros')) {
+      final micros? => DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true),
+      null => null,
+    },
+  );
+
+  final int good;
+  final int bad;
+
+  /// Box proposals, the most frequent first.
+  final List<MemeBoxProposal> proposals;
+  final DateTime? lastAt;
+
+  bool get isEmpty => good == 0 && bad == 0 && proposals.isEmpty;
+
+  /// Share of bad verdicts (0 without verdicts).
+  double get badShare => good + bad == 0 ? 0 : bad / (good + bad);
+
+  MemeTemplateFeedback withVerdicts(int good, int bad, DateTime at) =>
+      MemeTemplateFeedback(
+        good: this.good + good,
+        bad: this.bad + bad,
+        proposals: proposals,
+        lastAt: at,
+      );
+
+  MemeTemplateFeedback withProposal(List<MemeTextBox> boxes, DateTime at) {
+    final next = [...proposals];
+    final index = next.indexWhere((p) => _sameBoxes(p.boxes, boxes));
+    if (index >= 0) {
+      final known = next[index];
+      next[index] = MemeBoxProposal(
+        boxes: known.boxes,
+        count: known.count + 1,
+        lastAt: at,
+      );
+    } else {
+      next.add(MemeBoxProposal(boxes: boxes, count: 1, lastAt: at));
+    }
+    next.sort((a, b) => b.count.compareTo(a.count));
+    return MemeTemplateFeedback(
+      good: good,
+      bad: bad,
+      proposals: next,
+      lastAt: at,
+    );
+  }
+
+  MemeTemplateFeedback withoutProposal(MemeBoxProposal proposal) =>
+      MemeTemplateFeedback(
+        good: good,
+        bad: bad,
+        proposals: [
+          for (final p in proposals)
+            if (p != proposal) p,
+        ],
+        lastAt: lastAt,
+      );
+
+  JsonMap toJson() => {
+    if (good > 0) 'good': good,
+    if (bad > 0) 'bad': bad,
+    if (proposals.isNotEmpty)
+      'proposals': [for (final p in proposals) p.toJson()],
+    if (lastAt != null) 'lastAtMicros': lastAt!.microsecondsSinceEpoch,
+  };
+
+  @override
+  List<Object?> get props => [good, bad, proposals, lastAt];
+}
+
+bool _sameBoxes(List<MemeTextBox> a, List<MemeTextBox> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// The verdicts and box suggestions of the party [meme] as feedback per
+/// template, to be added to the library ([MemeLibrary.withFeedback]).
+Map<String, MemeTemplateFeedback> memeFeedbackOf(MemeState meme, DateTime at) {
+  final result = <String, MemeTemplateFeedback>{};
+  for (final MapEntry(key: id, value: verdicts)
+      in meme.templateVerdicts.entries) {
+    final good = verdicts.values.where((v) => v == MemeTemplateVerdict.good);
+    final bad = verdicts.values.where((v) => v == MemeTemplateVerdict.bad);
+    if (good.isEmpty && bad.isEmpty) continue;
+    result[id] = (result[id] ?? const MemeTemplateFeedback()).withVerdicts(
+      good.length,
+      bad.length,
+      at,
+    );
+  }
+  for (final suggestion in meme.boxSuggestions) {
+    result[suggestion.imageId] =
+        (result[suggestion.imageId] ?? const MemeTemplateFeedback())
+            .withProposal(suggestion.boxes, at);
+  }
+  return result;
+}

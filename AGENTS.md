@@ -304,6 +304,12 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   verdict) and survive a reset. The host reviews them in `MemeTemplateReviewPage` (button in `MemeHostSettings`,
   filters all / rated bad / suggestions); applying (`ApplyMemeBoxesEvent`, between rounds only) changes the library
   and the running game. `MemeResult.boxes` keeps the boxes a meme was rated with, so later changes never move texts.
+  Since 1.8.1 the feedback of every party also goes into the meme library (`MemeLibrary.feedback`,
+  `MemeTemplateFeedback`: good/bad counts and box proposals, equal proposals add up, no player names; never in an
+  archive): the host dashboard saves it once per engine when the party ends, the lobby moves on or the dashboard
+  closes (`memeFeedbackOf`). `MemeFeedbackPage` (library menu "Vorlagen-Feedback ansehen" and the notice above the
+  sets) is the one place to react across all sets: filters bad / proposals / all, apply or drop a proposal
+  (`applyProposal`), discard feedback, remove templates from every set (`removeTemplates`, several at once).
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.

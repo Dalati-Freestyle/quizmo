@@ -181,6 +181,25 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   /// Whether the quiz on stage continues the lobby of an earlier one.
   bool _continuesLobby = false;
 
+  /// Whether the template feedback of the party on stage went into the
+  /// meme library already (once per engine, #140).
+  bool _memeFeedbackSaved = false;
+
+  /// Keeps what players said about the templates of the party on stage in
+  /// the meme library, the one place the host reviews it (#140).
+  void _saveMemeFeedback() {
+    final meme = _engine.state.game.meme;
+    if (_memeFeedbackSaved || meme == null) return;
+    _memeFeedbackSaved = true;
+    final feedback = memeFeedbackOf(meme, DateTime.now().toUtc());
+    if (feedback.isEmpty) return;
+    unawaited(
+      MemeLibraryAccess.instance
+          .update((library) => library.withFeedback(feedback))
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
+  }
+
   /// Completes when the recovery of the quiz before has let go of the store;
   /// the recovery of the next quiz waits for it.
   Future<void> _previousRecovery = Future.value();
@@ -196,6 +215,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   /// Hands the lobby to [quiz]: a new engine with the players, teams,
   /// settings and the overall standing of the old one.
   Future<void> _startNextQuiz(Quiz quiz) async {
+    _saveMemeFeedback();
     final old = _engine;
     final next = hostEngineFor(
       quiz,
@@ -216,6 +236,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
       _quiz = quiz;
       _engine = next;
       _continuesLobby = true;
+      _memeFeedbackSaved = false;
     });
     // The old engine goes once no widget of the old quiz listens any more.
     old.autopilot.stop();
@@ -224,6 +245,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
 
   @override
   void dispose() {
+    _saveMemeFeedback();
     // Like nested providers: the server first, the engine last, all at once.
     unawaited(_server.close());
     unawaited(_guestWifi.close());
@@ -232,7 +254,17 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   }
 
   @override
-  Widget build(BuildContext context) => MultiBlocProvider(
+  Widget build(BuildContext context) =>
+      BlocListener<QuizEngineBloc, QuizEngineState>(
+        bloc: _engine,
+        listenWhen: (previous, current) =>
+            previous.game.meme?.phase != MemePhase.finished &&
+            current.game.meme?.phase == MemePhase.finished,
+        listener: (context, state) => _saveMemeFeedback(),
+        child: _providers(),
+      );
+
+  Widget _providers() => MultiBlocProvider(
     providers: [
       BlocProvider<QuizEngineBloc>.value(value: _engine),
       BlocProvider<GuestWifiCubit>.value(value: _guestWifi),
