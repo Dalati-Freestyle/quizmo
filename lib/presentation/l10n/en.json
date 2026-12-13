@@ -2495,5 +2495,10 @@
   "Bilder werden gelesen": "Reading pictures",
   "Archiv wird gelesen": "Reading the archive",
   "Bilder werden übernommen": "Adding pictures",
-  "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most 128 devices including TVs). Ask the host whether a device can leave the room."
+  "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most 128 devices including TVs). Ask the host whether a device can leave the room.",
+  "Vorlagen durchsuchen": "Search templates",
+  "Suche löschen": "Clear search",
+  "{0} von {1} Vorlagen": "{0} of {1} templates",
+  "Keine Vorlage passt zu „{0}“.": "No template matches “{0}”.",
+  "Animiertes GIF": "Animated GIF"
 }
