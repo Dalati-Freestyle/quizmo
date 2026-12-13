@@ -535,7 +535,8 @@ the release pipeline does this automatically.
 ### Reactions and chat (#106, #112)
 * Both live outside `GameState` in `SocialFeed` (`core/engine/social_feed.dart`, owned by the engine): reactions are
   anonymous (`Reaction`, fixed emojis), the chat keeps the last 100 messages in memory (`ChatEntry`, plain text through
-  `cleanChatText`, at most 200 characters). Every limit is enforced there (per-player throttles, global reaction rate);
+  `cleanChatText`, at most 200 characters). Only `http(s)`/`www.` addresses become links (`chatRuns`,
+  `core/models/chat_links.dart`); they open after `confirmChatLink` shows the full address, never on the TV. Every limit is enforced there (per-player throttles, global reaction rate);
   the hub answers refusals with `SocialRefusal` codes, which the client keeps apart from session errors.
 * Host settings are in `GameState` (`reactionPolicy`, `chatEnabled`, `chatOnTv`, host-only `mutedPlayerIds`).
   `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
@@ -543,7 +544,7 @@ the release pipeline does this automatically.
   queued while closed. The host controls both in the shared players section (`SocialHostControls`).
 * Hub: `ReactionsMessage` (bundled every 300 ms) only to TVs, `ChatMessage` (whole history) to players and, with
   `chatOnTv`, to TVs; the relay uses the same hub. Players show `SocialBar` in `PlayerGameColumn` (chat off by default
-  per device, `ChatSettings`); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
+  per device, `ChatSettings`, which also stores the list height, #134); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
   the engine's streams.
 
 ### Join requests

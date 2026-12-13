@@ -2407,5 +2407,11 @@
   "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.": "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.",
   "Vorlagen werden vom Server geladen …": "Vorlagen werden vom Server geladen …",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.",
-  "Auf dem Server · {0} Vorlagen": "Auf dem Server · {0} Vorlagen"
+  "Auf dem Server · {0} Vorlagen": "Auf dem Server · {0} Vorlagen",
+  "Höhe des Chats": "Höhe des Chats",
+  "Chat kleiner": "Chat kleiner",
+  "Chat größer": "Chat größer",
+  "Link {0}": "Link {0}",
+  "Link öffnen?": "Link öffnen?",
+  "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.": "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust."
 }

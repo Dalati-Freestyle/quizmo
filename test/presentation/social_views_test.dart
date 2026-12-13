@@ -20,6 +20,7 @@ Future<(PlayerSessionCubit, List<QuizEngineEvent>)> _pump(
   WidgetTester tester,
   GameState game, {
   bool chatVisible = false,
+  List<ChatEntry> chat = const [],
 }) async {
   tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
@@ -34,6 +35,7 @@ Future<(PlayerSessionCubit, List<QuizEngineEvent>)> _pump(
     snapshots: snapshots.stream,
     send: sent.add,
     now: () => _start,
+    initialChat: chat,
   );
   addTearDown(cubit.close);
   await tester.pumpWidget(
@@ -71,6 +73,81 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('chat-input')), 'Hallo');
     await tester.tap(find.byKey(const ValueKey('chat-send')));
     expect(sent.whereType<PostChatEvent>().single.text, 'Hallo');
+  });
+
+  testWidgets('the field keeps the focus after sending (#130, #133)', (
+    tester,
+  ) async {
+    final (_, sent) = await _pump(
+      tester,
+      const GameState(hostTimeMicros: _start, players: players),
+      chatVisible: true,
+    );
+    final input = find.byKey(const ValueKey('chat-input'));
+    await tester.enterText(input, 'Eins');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(sent.whereType<PostChatEvent>().single.text, 'Eins');
+    expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
+    await tester.enterText(input, 'Zwei');
+    await tester.tap(find.byKey(const ValueKey('chat-send')));
+    await tester.pump();
+    expect(sent.whereType<PostChatEvent>().last.text, 'Zwei');
+    expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('links ask before they open and show the address (#130)', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const GameState(hostTimeMicros: _start, players: players),
+      chatVisible: true,
+      chat: const [
+        ChatEntry(
+          id: 'c1',
+          playerId: 'x',
+          name: 'Bea',
+          text: 'Schau: https://example.org/a?b=1.',
+          atMicros: _start,
+        ),
+      ],
+    );
+    final text = find.textContaining('example.org', findRichText: true);
+    expect(text, findsOneWidget);
+    // Tap on the link part of the rich text.
+    await tester.tapOnText(find.textRange.ofSubstring('example.org/a'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link öffnen?'), findsOneWidget);
+    expect(find.text('https://example.org/a?b=1'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link öffnen?'), findsNothing);
+  });
+
+  testWidgets('the chat list can be made higher and lower (#134)', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const GameState(hostTimeMicros: _start, players: players),
+      chatVisible: true,
+    );
+    final settings = ChatSettings.instance;
+    expect(settings.height.value, ChatSettings.defaultHeight);
+    await tester.tap(find.byKey(const ValueKey('chat-larger')));
+    await tester.pump();
+    expect(settings.height.value, ChatSettings.defaultHeight + 60);
+    await tester.drag(
+      find.byKey(const ValueKey('chat-resize')),
+      const Offset(0, 100),
+    );
+    await tester.pump();
+    expect(settings.height.value, ChatSettings.defaultHeight - 40);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(const ValueKey('chat-smaller')));
+    }
+    expect(settings.height.value, ChatSettings.minHeight);
   });
 
   testWidgets('during a question the chat is paused', (tester) async {
