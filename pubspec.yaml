@@ -136,6 +136,10 @@ flutter:
     # the repository (docs/ai-meme-guide.md).
     - docs/ai-meme-guide.md
     - docs/ai-meme-guide.en.md
+    # Patch notes for users (#151): every file directly in the repository's
+    # release-notes/ folder ships unchanged (single source, no copy step);
+    # settings → "Neuigkeiten" lists what it finds. Keep the folder flat.
+    - release-notes/
 
   # Interface fonts (SIL OFL 1.1, licences next to the files). Latin subset,
   # bundled so that LAN guests without internet get them from the host.

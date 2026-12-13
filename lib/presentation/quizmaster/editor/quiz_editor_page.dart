@@ -36,6 +36,8 @@ import '../pool/pool_categories.dart';
 import '../pool/question_pool_page.dart';
 import '../table_import/table_import_page.dart';
 import '../preview/quiz_preview_page.dart';
+import '../quality_check_view.dart';
+import '../../../core/engine/quiz_quality.dart';
 
 enum _QuizFormatKind { standard, jeopardy, poker, snowflake, knockout, meme }
 
@@ -48,8 +50,13 @@ class QuizEditorPage extends StatelessWidget {
     required this.createId,
     this.link,
     this.isNew = false,
+    this.focus,
     super.key,
   });
+
+  /// The part of the quiz to open right away (a finding of the quality
+  /// check at the start gate, #5); the editor then also shows the check.
+  final QuizPart? focus;
 
   /// Whether [quiz] is not in the library yet: the editor then shows it as
   /// unsaved from the start.
@@ -79,6 +86,7 @@ class QuizEditorPage extends StatelessWidget {
       createId: createId,
       repository: repository,
       isNew: isNew,
+      focus: focus,
     ),
   );
 }
@@ -88,11 +96,13 @@ class _QuizEditorView extends StatefulWidget {
     required this.createId,
     required this.repository,
     required this.isNew,
+    this.focus,
   });
 
   final String Function() createId;
   final QuizRepository repository;
   final bool isNew;
+  final QuizPart? focus;
 
   @override
   State<_QuizEditorView> createState() => _QuizEditorViewState();
@@ -117,6 +127,87 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
     _categoryController = TextEditingController(text: quiz.category);
     // Category fields also offer the categories of the question pool.
     unawaited(PoolCategories.load());
+    if (widget.focus case final part?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _runQualityCheck(reveal: false);
+        _openPart(part);
+      });
+    }
+  }
+
+  /// The last result of the quality check (#5) and the draft it ran on;
+  /// `null` until the host asks for the check.
+  QualityReport? _quality;
+  Quiz? _qualityDraft;
+
+  final _qualityAnchor = _Anchor();
+  final _detailsAnchor = _Anchor();
+  final _teamsAnchor = _Anchor();
+  final _mainAnchor = _Anchor();
+  final _slidesAnchor = _Anchor();
+  final _designAnchor = _Anchor();
+  final _jokersAnchor = _Anchor();
+
+  /// Checks the current draft. Only reads it: nothing is saved or changed,
+  /// so the check can run again after every correction.
+  void _runQualityCheck({bool reveal = true}) {
+    final draft = context.read<QuizEditorCubit>().state.draft;
+    setState(() {
+      _quality = runQualityCheck(draft);
+      _qualityDraft = draft;
+    });
+    if (!reveal) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reveal(_qualityAnchor);
+    });
+  }
+
+  /// Scrolls to [anchor] and moves the keyboard focus there.
+  void _reveal(_Anchor anchor) {
+    final target = anchor.key.currentContext;
+    if (target == null) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.05,
+        duration: QuizmoMotion.of(context, QuizmoMotion.fast),
+      ),
+    );
+    anchor.focus.requestFocus();
+  }
+
+  /// Leads to the question or setting a finding points to.
+  void _openPart(QuizPart part) {
+    final cubit = context.read<QuizEditorCubit>();
+    final draft = cubit.state.draft;
+    if (part case QuizQuestionPart(:final questionId)) {
+      final question = draft.questions
+          .where((question) => question.id == questionId)
+          .firstOrNull;
+      if (question != null) {
+        unawaited(_editQuestion(cubit, question));
+        return;
+      }
+    }
+    final anchor = switch (part) {
+      QuizDetailsPart() => _detailsAnchor,
+      // Chips and lives stand with the quiz type; a board and the sets of
+      // a Meme-Party are the main panel.
+      QuizFormatPart() => switch (draft.format) {
+        JeopardyFormat() || MemeFormat() => _mainAnchor,
+        StandardFormat() ||
+        PokerFormat() ||
+        SnowflakeFormat() ||
+        KnockoutFormat() => _detailsAnchor,
+      },
+      QuizTeamsPart() => _teamsAnchor,
+      QuizQuestionsPart() || QuizQuestionPart() => _mainAnchor,
+      QuizSlidesPart() => _slidesAnchor,
+      QuizJokersPart() => _jokersAnchor,
+      QuizDesignPart() => _designAnchor,
+    };
+    _reveal(anchor.key.currentContext == null ? _detailsAnchor : anchor);
   }
 
   /// Sharing this quiz for editing together (#93), while it runs.
@@ -194,6 +285,17 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
   @override
   void dispose() {
     unawaited(_sharing?.stop());
+    for (final anchor in [
+      _qualityAnchor,
+      _detailsAnchor,
+      _teamsAnchor,
+      _mainAnchor,
+      _slidesAnchor,
+      _designAnchor,
+      _jokersAnchor,
+    ]) {
+      anchor.focus.dispose();
+    }
     _nameController.dispose();
     _descriptionController.dispose();
     _categoryController.dispose();
@@ -338,6 +440,12 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                   selectedIcon: const Icon(Icons.groups),
                 ),
               IconButton(
+                key: const ValueKey('editor-quality-check'),
+                tooltip: context.tr('Qualität prüfen'),
+                onPressed: _runQualityCheck,
+                icon: const Icon(Icons.fact_check_outlined),
+              ),
+              IconButton(
                 key: const ValueKey('editor-versions'),
                 tooltip: context.tr('Versionsverlauf'),
                 onPressed: () => _showVersions(context),
@@ -376,300 +484,330 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
             // twice as wide as the outer ones.
             wideMain: state.draft.format is JeopardyFormat,
             settings: [
-              PanelCard(
-                title: context.tr("Quiz details"),
-                icon: Icons.edit_note_outlined,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Room for the floating label of the first field.
-                    const SizedBox(height: QuizmoSpace.xs),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: context.tr("Name"),
+              _detailsAnchor.wrap(
+                PanelCard(
+                  title: context.tr("Quiz details"),
+                  icon: Icons.edit_note_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Room for the floating label of the first field.
+                      const SizedBox(height: QuizmoSpace.xs),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: context.tr("Name"),
+                        ),
+                        onChanged: (_) => _updateMetadata(cubit),
                       ),
-                      onChanged: (_) => _updateMetadata(cubit),
-                    ),
-                    const SizedBox(height: QuizmoSpace.md),
-                    TextField(
-                      controller: _descriptionController,
-                      decoration: InputDecoration(
-                        labelText: context.tr("Description"),
+                      const SizedBox(height: QuizmoSpace.md),
+                      TextField(
+                        controller: _descriptionController,
+                        decoration: InputDecoration(
+                          labelText: context.tr("Description"),
+                        ),
+                        minLines: 2,
+                        maxLines: 4,
+                        onChanged: (_) => _updateMetadata(cubit),
                       ),
-                      minLines: 2,
-                      maxLines: 4,
-                      onChanged: (_) => _updateMetadata(cubit),
-                    ),
-                    const SizedBox(height: QuizmoSpace.md),
-                    TextField(
-                      controller: _categoryController,
-                      decoration: InputDecoration(
-                        labelText: context.tr("Category"),
+                      const SizedBox(height: QuizmoSpace.md),
+                      TextField(
+                        controller: _categoryController,
+                        decoration: InputDecoration(
+                          labelText: context.tr("Category"),
+                        ),
+                        onChanged: (_) => _updateMetadata(cubit),
                       ),
-                      onChanged: (_) => _updateMetadata(cubit),
-                    ),
-                    const SizedBox(height: QuizmoSpace.xl),
-                    SelectionDropdown<_QuizFormatKind>(
-                      label: context.tr("Quiz type"),
-                      value: formatKind,
-                      items: [
-                        DropdownMenuItem(
-                          value: _QuizFormatKind.standard,
-                          child: Row(
-                            children: [
-                              const Icon(Icons.list_alt),
-                              const SizedBox(width: QuizmoSpace.sm),
-                              Text(context.tr("Standard")),
-                            ],
+                      const SizedBox(height: QuizmoSpace.xl),
+                      SelectionDropdown<_QuizFormatKind>(
+                        label: context.tr("Quiz type"),
+                        value: formatKind,
+                        items: [
+                          DropdownMenuItem(
+                            value: _QuizFormatKind.standard,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.list_alt),
+                                const SizedBox(width: QuizmoSpace.sm),
+                                Text(context.tr("Standard")),
+                              ],
+                            ),
                           ),
+                          DropdownMenuItem(
+                            value: _QuizFormatKind.jeopardy,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.grid_view),
+                                const SizedBox(width: QuizmoSpace.sm),
+                                Text(context.tr("Jeopardy")),
+                              ],
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: _QuizFormatKind.poker,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.casino_outlined),
+                                const SizedBox(width: QuizmoSpace.sm),
+                                Text(context.tr("Pokerchips")),
+                              ],
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: _QuizFormatKind.snowflake,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.ac_unit),
+                                const SizedBox(width: QuizmoSpace.sm),
+                                Text(context.tr("Biggest Snowflake")),
+                              ],
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: _QuizFormatKind.knockout,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.favorite_outline),
+                                const SizedBox(width: QuizmoSpace.sm),
+                                Text(context.tr("Knock-out")),
+                              ],
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: _QuizFormatKind.meme,
+                            child: Row(
+                              children: [
+                                Icon(Icons.mood),
+                                SizedBox(width: 8),
+                                Text(context.tr("Meme-Party")),
+                              ],
+                            ),
+                          ),
+                        ],
+                        onChanged: (selection) {
+                          if (selection == null || selection == formatKind) {
+                            return;
+                          }
+                          switch (selection) {
+                            case _QuizFormatKind.standard:
+                              cubit.useStandardFormat();
+                            case _QuizFormatKind.jeopardy:
+                              cubit.useJeopardyFormat();
+                            case _QuizFormatKind.poker:
+                              cubit.usePokerFormat();
+                            case _QuizFormatKind.snowflake:
+                              cubit.useSnowflakeFormat();
+                            case _QuizFormatKind.knockout:
+                              cubit.useKnockoutFormat();
+                            case _QuizFormatKind.meme:
+                              cubit.useMemeFormat();
+                          }
+                        },
+                      ),
+                      if (state.draft.format case StandardFormat(
+                        :final revealMode,
+                      )) ...[
+                        const SizedBox(height: QuizmoSpace.xl),
+                        SelectionDropdown<SolutionRevealMode>(
+                          label: context.tr('Auflösung'),
+                          value: revealMode,
+                          items: [
+                            DropdownMenuItem(
+                              value: SolutionRevealMode.afterEachQuestion,
+                              child: Text(context.tr('Nach jeder Frage')),
+                            ),
+                            DropdownMenuItem(
+                              value: SolutionRevealMode.atEnd,
+                              child: Text(context.tr('Am Quizende')),
+                            ),
+                          ],
+                          onChanged: (mode) {
+                            if (mode != null) {
+                              cubit.useStandardFormat(revealMode: mode);
+                            }
+                          },
                         ),
-                        DropdownMenuItem(
-                          value: _QuizFormatKind.jeopardy,
-                          child: Row(
-                            children: [
-                              const Icon(Icons.grid_view),
-                              const SizedBox(width: QuizmoSpace.sm),
-                              Text(context.tr("Jeopardy")),
-                            ],
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Text(
+                          context.tr(
+                            'Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.',
                           ),
-                        ),
-                        DropdownMenuItem(
-                          value: _QuizFormatKind.poker,
-                          child: Row(
-                            children: [
-                              const Icon(Icons.casino_outlined),
-                              const SizedBox(width: QuizmoSpace.sm),
-                              Text(context.tr("Pokerchips")),
-                            ],
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: _QuizFormatKind.snowflake,
-                          child: Row(
-                            children: [
-                              const Icon(Icons.ac_unit),
-                              const SizedBox(width: QuizmoSpace.sm),
-                              Text(context.tr("Biggest Snowflake")),
-                            ],
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: _QuizFormatKind.knockout,
-                          child: Row(
-                            children: [
-                              const Icon(Icons.favorite_outline),
-                              const SizedBox(width: QuizmoSpace.sm),
-                              Text(context.tr("Knock-out")),
-                            ],
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: _QuizFormatKind.meme,
-                          child: Row(
-                            children: [
-                              Icon(Icons.mood),
-                              SizedBox(width: 8),
-                              Text(context.tr("Meme-Party")),
-                            ],
-                          ),
+                          style: explanation,
                         ),
                       ],
-                      onChanged: (selection) {
-                        if (selection == null || selection == formatKind) {
-                          return;
-                        }
-                        switch (selection) {
-                          case _QuizFormatKind.standard:
-                            cubit.useStandardFormat();
-                          case _QuizFormatKind.jeopardy:
-                            cubit.useJeopardyFormat();
-                          case _QuizFormatKind.poker:
-                            cubit.usePokerFormat();
-                          case _QuizFormatKind.snowflake:
-                            cubit.useSnowflakeFormat();
-                          case _QuizFormatKind.knockout:
-                            cubit.useKnockoutFormat();
-                          case _QuizFormatKind.meme:
-                            cubit.useMemeFormat();
-                        }
-                      },
-                    ),
-                    if (state.draft.format case StandardFormat(
-                      :final revealMode,
-                    )) ...[
-                      const SizedBox(height: QuizmoSpace.xl),
-                      SelectionDropdown<SolutionRevealMode>(
-                        label: context.tr('Auflösung'),
-                        value: revealMode,
-                        items: [
-                          DropdownMenuItem(
-                            value: SolutionRevealMode.afterEachQuestion,
-                            child: Text(context.tr('Nach jeder Frage')),
-                          ),
-                          DropdownMenuItem(
-                            value: SolutionRevealMode.atEnd,
-                            child: Text(context.tr('Am Quizende')),
-                          ),
-                        ],
-                        onChanged: (mode) {
-                          if (mode != null) {
-                            cubit.useStandardFormat(revealMode: mode);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: QuizmoSpace.sm),
-                      Text(
-                        context.tr(
-                          'Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.',
+                      if (state.draft.format case SnowflakeFormat(
+                        :final scoring,
+                      )) ...[
+                        const SizedBox(height: QuizmoSpace.xl),
+                        SelectionDropdown<SnowflakeScoring>(
+                          key: const ValueKey('snowflake-scoring'),
+                          label: context.tr('Punkte'),
+                          value: scoring,
+                          items: [
+                            DropdownMenuItem(
+                              value: SnowflakeScoring.winnerOnly,
+                              child: Text(
+                                context.tr('Nur die seltenste Antwort'),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            DropdownMenuItem(
+                              value: SnowflakeScoring.graded,
+                              child: Text(
+                                context.tr('Abgestuft nach Seltenheit'),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              cubit.useSnowflakeFormat(scoring: value);
+                            }
+                          },
                         ),
-                        style: explanation,
-                      ),
-                    ],
-                    if (state.draft.format case SnowflakeFormat(
-                      :final scoring,
-                    )) ...[
-                      const SizedBox(height: QuizmoSpace.xl),
-                      SelectionDropdown<SnowflakeScoring>(
-                        key: const ValueKey('snowflake-scoring'),
-                        label: context.tr('Punkte'),
-                        value: scoring,
-                        items: [
-                          DropdownMenuItem(
-                            value: SnowflakeScoring.winnerOnly,
-                            child: Text(
-                              context.tr('Nur die seltenste Antwort'),
-                              overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Text(
+                          context.tr(
+                            "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
+                          ),
+                          style: explanation,
+                        ),
+                      ],
+                      if (state.draft.format case KnockoutFormat(
+                        :final lives,
+                      )) ...[
+                        const SizedBox(height: QuizmoSpace.md),
+                        TextFormField(
+                          key: const ValueKey('knockout-lives'),
+                          initialValue: '$lives',
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: context.tr("Leben pro Team (1–99)"),
+                          ),
+                          onChanged: (value) => cubit.useKnockoutFormat(
+                            lives: int.tryParse(value.trim()) ?? 0,
+                          ),
+                        ),
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Text(
+                          context.tr(
+                            "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
+                          ),
+                          style: explanation,
+                        ),
+                      ],
+                      if (state.draft.format case PokerFormat(
+                        :final startingChips,
+                        :final minStake,
+                        :final maxStake,
+                      )) ...[
+                        const SizedBox(height: QuizmoSpace.md),
+                        TextFormField(
+                          key: const ValueKey('poker-starting-chips'),
+                          initialValue: '$startingChips',
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              "Startchips pro Team (1–1000000)",
                             ),
                           ),
-                          DropdownMenuItem(
-                            value: SnowflakeScoring.graded,
-                            child: Text(
-                              context.tr('Abgestuft nach Seltenheit'),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            cubit.useSnowflakeFormat(scoring: value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: QuizmoSpace.sm),
-                      Text(
-                        context.tr(
-                          "Es gibt keine richtige Lösung: Punkte bekommt, wer die Antwort gibt, die am wenigsten Spieler gewählt haben. Abgestuft: Mit jeder Stufe häufigerer Antworten sinkt der Anteil, die häufigste Antwort bekommt nichts. Geben alle dieselbe Antwort, punktet niemand. Möglich sind nur Multiple Choice, Wahr/Falsch, Reihenfolge und Zuordnung.",
-                        ),
-                        style: explanation,
-                      ),
-                    ],
-                    if (state.draft.format case KnockoutFormat(
-                      :final lives,
-                    )) ...[
-                      const SizedBox(height: QuizmoSpace.md),
-                      TextFormField(
-                        key: const ValueKey('knockout-lives'),
-                        initialValue: '$lives',
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: context.tr("Leben pro Team (1–99)"),
-                        ),
-                        onChanged: (value) => cubit.useKnockoutFormat(
-                          lives: int.tryParse(value.trim()) ?? 0,
-                        ),
-                      ),
-                      const SizedBox(height: QuizmoSpace.sm),
-                      Text(
-                        context.tr(
-                          "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
-                        ),
-                        style: explanation,
-                      ),
-                    ],
-                    if (state.draft.format case PokerFormat(
-                      :final startingChips,
-                      :final minStake,
-                      :final maxStake,
-                    )) ...[
-                      const SizedBox(height: QuizmoSpace.md),
-                      TextFormField(
-                        key: const ValueKey('poker-starting-chips'),
-                        initialValue: '$startingChips',
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: context.tr(
-                            "Startchips pro Team (1–1000000)",
+                          onChanged: (value) => cubit.usePokerFormat(
+                            startingChips: int.tryParse(value) ?? 0,
                           ),
                         ),
-                        onChanged: (value) => cubit.usePokerFormat(
-                          startingChips: int.tryParse(value) ?? 0,
-                        ),
-                      ),
-                      const SizedBox(height: QuizmoSpace.md),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              key: const ValueKey('poker-min-stake'),
-                              initialValue: '$minStake',
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: context.tr(
-                                  "Mindesteinsatz pro Frage",
+                        const SizedBox(height: QuizmoSpace.md),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                key: const ValueKey('poker-min-stake'),
+                                initialValue: '$minStake',
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: context.tr(
+                                    "Mindesteinsatz pro Frage",
+                                  ),
+                                  helperText: context.tr(
+                                    "0 = Aussetzen erlaubt",
+                                  ),
                                 ),
-                                helperText: context.tr("0 = Aussetzen erlaubt"),
-                              ),
-                              onChanged: (value) => cubit.usePokerFormat(
-                                minStake: int.tryParse(value.trim()) ?? -1,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: QuizmoSpace.md),
-                          Expanded(
-                            child: TextFormField(
-                              key: const ValueKey('poker-max-stake'),
-                              initialValue: maxStake == null ? '' : '$maxStake',
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: context.tr(
-                                  "Höchsteinsatz pro Frage",
+                                onChanged: (value) => cubit.usePokerFormat(
+                                  minStake: int.tryParse(value.trim()) ?? -1,
                                 ),
-                                helperText: context.tr("Leer = kein Limit"),
                               ),
-                              onChanged: (value) => value.trim().isEmpty
-                                  ? cubit.usePokerFormat(clearMaxStake: true)
-                                  : cubit.usePokerFormat(
-                                      maxStake: int.tryParse(value.trim()) ?? 0,
-                                    ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: QuizmoSpace.sm),
-                      Text(
-                        context.tr(
-                          "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.",
+                            const SizedBox(width: QuizmoSpace.md),
+                            Expanded(
+                              child: TextFormField(
+                                key: const ValueKey('poker-max-stake'),
+                                initialValue: maxStake == null
+                                    ? ''
+                                    : '$maxStake',
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: context.tr(
+                                    "Höchsteinsatz pro Frage",
+                                  ),
+                                  helperText: context.tr("Leer = kein Limit"),
+                                ),
+                                onChanged: (value) => value.trim().isEmpty
+                                    ? cubit.usePokerFormat(clearMaxStake: true)
+                                    : cubit.usePokerFormat(
+                                        maxStake:
+                                            int.tryParse(value.trim()) ?? 0,
+                                      ),
+                              ),
+                            ),
+                          ],
                         ),
-                        style: explanation,
-                      ),
+                        const SizedBox(height: QuizmoSpace.sm),
+                        Text(
+                          context.tr(
+                            "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.",
+                          ),
+                          style: explanation,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-              _TeamsPanel(
-                teams: state.draft.teams,
-                onAdd: () => _editTeam(cubit),
-                onEdit: (team) => _editTeam(cubit, team),
-                onRemove: cubit.removeTeam,
+              _teamsAnchor.wrap(
+                _TeamsPanel(
+                  teams: state.draft.teams,
+                  onAdd: () => _editTeam(cubit),
+                  onEdit: (team) => _editTeam(cubit, team),
+                  onRemove: cubit.removeTeam,
+                ),
               ),
             ],
             main: [
               // What stopped the last save stands where the work happens.
               if (state.error case final error?)
                 _SaveError(message: context.tr(error)),
-              switch (state.draft.format) {
+              // The quality check (#5) shows the draft as it was checked;
+              // it never changes it.
+              if ((_quality, _qualityDraft) case (
+                final report?,
+                final checked?,
+              ))
+                _qualityAnchor.wrap(
+                  QualityCheckPanel(
+                    quiz: checked,
+                    report: report,
+                    outdated:
+                        !identical(checked, state.draft) &&
+                        checked != state.draft,
+                    onRerun: _runQualityCheck,
+                    onClose: () => setState(() {
+                      _quality = null;
+                      _qualityDraft = null;
+                    }),
+                    onOpen: (finding) => _openPart(finding.part),
+                  ),
+                ),
+              _mainAnchor.wrap(switch (state.draft.format) {
                 JeopardyFormat(:final board) => JeopardyBoardEditorPanel(
                   quiz: state.draft,
                   board: board,
@@ -746,25 +884,34 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                     );
                   },
                 ),
-              },
+              }),
             ],
             extras: [
               BulkEditPanel(
                 quiz: state.draft,
                 onApply: cubit.bulkEditQuestions,
               ),
-              SlidesEditorPanel(
-                quiz: state.draft,
-                createId: widget.createId,
-                onSave: cubit.saveSlide,
-                onRemove: cubit.removeSlide,
-              ),
-              DesignEditorPanel(quiz: state.draft, onChanged: cubit.setDesign),
-              if (JokerEditorPanel.offersJokers(state.draft.format))
-                JokerEditorPanel(
+              _slidesAnchor.wrap(
+                SlidesEditorPanel(
                   quiz: state.draft,
-                  onSet: cubit.setJoker,
-                  onRemove: cubit.removeJoker,
+                  createId: widget.createId,
+                  onSave: cubit.saveSlide,
+                  onRemove: cubit.removeSlide,
+                ),
+              ),
+              _designAnchor.wrap(
+                DesignEditorPanel(
+                  quiz: state.draft,
+                  onChanged: cubit.setDesign,
+                ),
+              ),
+              if (JokerEditorPanel.offersJokers(state.draft.format))
+                _jokersAnchor.wrap(
+                  JokerEditorPanel(
+                    quiz: state.draft,
+                    onSet: cubit.setJoker,
+                    onRemove: cubit.removeJoker,
+                  ),
                 ),
             ],
           ),
@@ -864,6 +1011,16 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
       cubit.updateTeam(edited);
     }
   }
+}
+
+/// A place of the editor the quality check can lead to: scrolled into view
+/// and given the keyboard focus, so Tab continues inside it.
+class _Anchor {
+  final key = GlobalKey();
+  final focus = FocusNode(skipTraversal: true);
+
+  Widget wrap(Widget child) =>
+      Focus(key: key, focusNode: focus, skipTraversal: true, child: child);
 }
 
 /// A hairline between groups of actions in the app bar.

@@ -20,6 +20,7 @@ import '../../memes/meme_library_access.dart';
 import '../../memes/meme_file_transfer.dart' show canPickMemeFolder;
 import '../../memes/meme_library_ui.dart';
 import '../../selfpaced/self_paced_publish_dialog.dart';
+import '../quality_check_view.dart';
 import 'quiz_history_access.dart';
 import 'trash_dialog.dart';
 import 'quiz_editor_page.dart';
@@ -409,7 +410,7 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                               quiz: quiz,
                               isBusy: state.isBusy,
                               onHost: selectForHosting
-                                  ? () => Navigator.of(context).pop(quiz)
+                                  ? () => _hostQuiz(context, quiz)
                                   : null,
                               onEdit: () => _editQuiz(context, quiz),
                               onExport: () => _exportQuiz(context, quiz),
@@ -522,10 +523,24 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
   Future<void> _editQuiz(BuildContext context, Quiz quiz) =>
       _openEditor(context, quiz);
 
+  /// The start gate of a hosted game (#5): the quality check runs first.
+  /// Blocking errors keep the quiz here, warnings must be confirmed, and a
+  /// finding the host picks opens the editor at the affected place.
+  Future<void> _hostQuiz(BuildContext context, Quiz quiz) async {
+    final choice = await confirmQuizStart(context, quiz);
+    if (!context.mounted) return;
+    if (choice.fix case final part?) {
+      await _openEditor(context, quiz, focus: part);
+      return;
+    }
+    if (choice.start) Navigator.of(context).pop(quiz);
+  }
+
   Future<void> _openEditor(
     BuildContext context,
     Quiz quiz, {
     bool isNew = false,
+    QuizPart? focus,
   }) async {
     final repository = context.read<QuizLibraryCubit>().repository;
     final saved = await Navigator.of(context).push<Quiz>(
@@ -535,6 +550,7 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
           quiz: quiz,
           createId: createId,
           isNew: isNew,
+          focus: focus,
         ),
       ),
     );

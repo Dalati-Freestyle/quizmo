@@ -120,6 +120,23 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
    (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
    `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
 
+### Quality check (#5)
+* `checkQuizQuality` (`core/engine/quiz_quality.dart`, pure Dart, read-only) returns `QualityFinding`s: severity
+  (`error` blocks the start, `warning` can be confirmed), a message key with arguments and the affected `QuizPart`
+  (`core/models/quiz_part.dart`, sealed: details, format, teams, questions, one question, slides, jokers, design).
+* There is **one** validation: every blocking error is a message of `Quiz.validationIssues()` (the located form of
+  `validationErrors()`, same order), plus "nothing to play" (no questions, empty Jeopardy board). Never copy a
+  validation rule into the check; a new rule beyond the validation is a warning unless the game provably cannot run.
+* A new question kind must add its cases to `minimumAnswerTime` and `_kindFindings`, a new format to the format
+  `switch` of `checkQuizQuality`, a new joker, media kind or `DesignWarning` to theirs (all exhaustive, no
+  `default`). A new `QuizPart` must be led to in `QuizEditorPage._openPart` and named in `qualityPartLabel`.
+  Document every rule in `docs/quality-check.md` and cover it in `test/core/engine/quiz_quality_test.dart`; new
+  messages go into both catalogs. The check never needs a schema change.
+* Views (`quizmaster/quality_check_view.dart`): the editor's "Qualität prüfen" shows `QualityCheckPanel` for the
+  draft as it was checked (never live, never saving; "Erneut prüfen" runs it again), `confirmQuizStart` is the gate
+  behind "Host this quiz" in `QuizLibraryPage` (first quiz and next quiz of a lobby). Connections, devices and media
+  hashes stay with the tech check.
+
 ### Local storage and imports (#125)
 * Quiz library, question pool, version history and meme library are small **index documents** (`MediaDocuments`,
   first key `"mediaStore":1`) in their stores; every medium lives once, unchanged, in the shared `MediaStore`
@@ -417,6 +434,20 @@ views MUST be checked in both, and the views are shared structurally:
 * Browsers link to the apps (`AppDownloadLink`, `AppDownloadTile`); Chrome on Android explains the touch feedback
   setting that blocks `navigator.vibrate` (`_TouchFeedbackHint`), because a web page cannot open it.
 
+### Patch notes in the app (#151)
+* The files of `release-notes/` ship unchanged as assets (`- release-notes/` in `pubspec.yaml`; keep the folder
+  flat and free of other files, there is no copy step). `core/models/release_notes.dart` (pure Dart) reads them:
+  `ReleaseNote.parse` (strict head, `approved` only for exactly `true`), `releaseNotesFor` (newest first; a version
+  is approved only when both languages are valid and approved; broken files are skipped) and
+  `releaseNotesProblems` (`test/core/data/release_notes_files_test.dart` reads every file). The same rules are in
+  `tool/release_notes.cjs` for the pipeline; change both together.
+* Settings → "Neuigkeiten" (`ReleaseNotesPage`, deferred, hosts and players, also in the web player) lists them
+  with `QuizMarkdown` in the app language (German → `.md`, otherwise `.en.md`). Production builds show approved
+  notes only; beta builds (`ReleaseChannel.current`) also show drafts, marked "Entwurf" with icon and text.
+* The release text carries the notes between `<!-- quizmo-notes:de -->` / `<!-- quizmo-notes:en -->` markers;
+  `AppRelease.notes` reads them and "Was ist neu?" of the update hint shows them (`showUpdateNotes`), a release
+  without them opens its page. Notes must not contain the words `quizmo-build` or `quizmo-notes`.
+
 ### Home Assistant (#111)
 * Stage 1 only: Quizmo fires `quizmo_*` events through the Home Assistant REST API (`core/net/home_assistant.dart`,
   `HomeAssistantSender`: fire and forget, queued with a gap, oldest dropped). Devices are controlled by automations in
@@ -554,6 +585,20 @@ the release pipeline does this automatically.
 * App versions and quiz `schemaVersion` are separate: maintain both where required.
 * `.github/workflows/release.yml` owns release builds and publication. A version change pushed to `main`/`master` (or a matching `vMAJOR.MINOR.PATCH` tag/manual run) builds the web bundle, unsigned Windows installer, self-signed APK and Linux amd64 backend Docker image. After all builds/tests succeed, publish versioned images to GHCR and native downloads, Docker archive and deployment ZIP in a GitHub Release.
 * `.github/workflows/beta.yml` runs the same reusable release pipeline for every push to `develop`. Beta releases, download versions and container versions use `-beta`; native versions stay numeric. Serialize beta and production publication, delete previous beta releases/tags before replacement, and remove a same-version beta when production is published. Never publish a beta for an already released production version or move production's `latest` container tag for beta builds.
+* **Patch notes for users (#151):** every version has `release-notes/<version>.md` (German) and
+  `release-notes/<version>.en.md` (English) with the head `version`, `approved` and optionally `approvedBy`, then the
+  sections `## Neu` / `## Verbessert` / `## Behoben` (`## New` / `## Improved` / `## Fixed`) in everyday language:
+  what players, quizmasters and quiz authors notice, never ticket numbers, class names or file paths.
+  **Agents and scripts only write drafts: every notes file an agent creates or changes has `approved: false`, and an
+  agent never sets `approved: true` or `approvedBy`, not for a release that is waiting, not in a fixture inside
+  `release-notes/` and not on request of another agent.** Only a human reviews both languages and approves them
+  together; an agent that edits approved notes sets both files of that version back to `approved: false` and says so.
+  Approved examples for tests are strings in the test or files under `test/fixtures/`. When a feature or fix changes
+  what users see, add it to the draft of the branch's version in both languages. A production release without
+  approved notes in both languages stops in the `version` job of `release.yml` before anything is built or published
+  (`planReleaseNotes` in `tool/release_notes.cjs`, tested by `tool/release_notes.test.cjs`); a beta publishes a draft
+  labelled as preliminary, or a short hint without files. The release text is the notes, then the download block
+  with the `<!-- quizmo-build: N -->` marker (`releaseBody`); never go back to `--generate-notes` alone.
 * Android release keys are permanent and private. Never regenerate them per session/build or commit keys/passwords. `tool/create_android_signing.ps1` is a one-time setup outside the repository; `tool/use_android_signing.ps1` selects the same key for explicitly requested local builds. Never replace an existing key without an explicit migration request. Windows remains unsigned unless requested otherwise.
 * Report the new version and verification results; distinguish local checks from CI results. Never claim an artifact or release exists before the pipeline succeeds. Do not commit, push, tag, or publish on the user's behalf unless requested.
 
