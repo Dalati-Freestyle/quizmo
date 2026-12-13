@@ -34,6 +34,12 @@ void main() {
     );
     expect(markdownToPlain('# Titel\nText'), 'Titel\n\nText');
     expect(markdownToPlain('- a\n- b\n  - c'), '• a\n• b\n   • c');
+    // Formatting inside a list item stays on the item's line.
+    expect(
+      markdownToPlain('- **Titel:** Text mit *Betonung* darin\n- b'),
+      '• Titel: Text mit Betonung darin\n• b',
+    );
+    expect(markdownToPlain('- a\n\n  Absatz\n- b'), '• a\nAbsatz\n• b');
     expect(markdownToPlain('3. x\n4. y'), '3. x\n4. y');
     expect(markdownToPlain('> zitat'), 'zitat');
     expect(markdownToPlain('```\nblock\n```'), 'block');

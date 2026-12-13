@@ -22,6 +22,7 @@ import '../quizmaster/wifi/guest_wifi_settings_page.dart'
 import '../quizmaster/tech_check_settings_page.dart'
     deferred as tech_check_settings;
 import 'ai_guide_download.dart' deferred as ai_guide;
+import 'release_notes_page.dart' deferred as release_notes;
 
 class SettingsButton extends StatelessWidget {
   const SettingsButton({
@@ -64,8 +65,13 @@ class SettingsPage extends StatefulWidget {
     this.loadVersion,
     this.hostSettings = true,
     this.updates,
+    this.loadReleaseNotes,
     super.key,
   });
+
+  /// Overrides where the patch notes come from (tests); defaults to the
+  /// files bundled with the app.
+  final Future<Map<String, String>> Function()? loadReleaseNotes;
 
   /// Overrides the app run's update check (tests).
   final AppUpdates? updates;
@@ -379,7 +385,30 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ],
             ),
-            const SizedBox(height: QuizmoSpace.sm),
+            // Patch notes of every version (#151), bundled with the app:
+            // offline, also for players and in the web player. They sit
+            // with the version number at the end of the page.
+            _SettingsSection(
+              title: context.tr('Neuigkeiten'),
+              padded: false,
+              children: [
+                _link(
+                  key: const ValueKey('settings-release-notes'),
+                  icon: Icons.new_releases_outlined,
+                  title: context.tr('Was ist neu?'),
+                  subtitle: context.tr(
+                    'Was sich in den Versionen von Quizmo geändert hat',
+                  ),
+                  onTap: () => _open(() async {
+                    await release_notes.loadLibrary();
+                    final load = widget.loadReleaseNotes;
+                    return load == null
+                        ? release_notes.ReleaseNotesPage()
+                        : release_notes.ReleaseNotesPage(load: load);
+                  }),
+                ),
+              ],
+            ),
             widget.loadVersion == null
                 ? const AppVersionLabel()
                 : AppVersionLabel(load: widget.loadVersion!),

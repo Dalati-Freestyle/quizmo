@@ -1,0 +1,4 @@
+# Sample tables of the table import (#105) stay byte for byte as Excel wrote
+# them: encoding and line ends are what the tests are about.
+test/fixtures/table/*.csv -text
+test/fixtures/table/*.xlsx binary

@@ -56,6 +56,9 @@ dependencies:
   # The bundled Flutter Web player is shipped as a single zip asset and unpacked
   # lazily in memory, so nested asset folders never have to be listed by hand.
   archive: ^4.7.1
+  # Reads the XML inside Excel workbooks for the table import (#105). Pure
+  # Dart, already in the dependency tree through flutter_svg and image.
+  xml: ^7.0.1
   shared_preferences: ^2.5.6
   file_picker: ^13.4.1
   share_plus: ^13.3.1
@@ -133,6 +136,10 @@ flutter:
     # the repository (docs/ai-meme-guide.md).
     - docs/ai-meme-guide.md
     - docs/ai-meme-guide.en.md
+    # Patch notes for users (#151): every file directly in the repository's
+    # release-notes/ folder ships unchanged (single source, no copy step);
+    # settings → "Neuigkeiten" lists what it finds. Keep the folder flat.
+    - release-notes/
 
   # Interface fonts (SIL OFL 1.1, licences next to the files). Latin subset,
   # bundled so that LAN guests without internet get them from the host.

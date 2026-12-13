@@ -1,115 +1,165 @@
 # Quizmo
 
-A local-first, multi-device quiz platform. One device hosts the quiz; phones,
-tablets, laptops and a TV browser join it. Quizmo runs in two modes:
+**English** · [Deutsch](README.de.md)
 
-* **LAN mode (native apps):** the host app runs an **embedded HTTP and
-  WebSocket server** in its own process. Guests on the same network open the
-  host's address or scan a QR code; no internet and no install are needed.
-* **Internet mode (your domain):** the host plays in a browser under an HTTPS
-  domain; players and TVs join an internet room through an invitation link,
-  relayed by the Quizmo server (see [Internet hosting](docs/internet-hosting.md#internet-hosting-under-your-domain)).
+Quizmo turns your living room into a quiz show. One device runs the quiz,
+everybody else plays along in the browser on their phone, and a TV shows
+what is happening. It works in your Wi-Fi without internet and without
+accounts, or over the internet under your own domain.
 
-Buzzer races are decided by **latency-compensated timestamps**, not by who sits
-closest to the access point.
+<p align="center">
+  <img src="docs/images/tv-stage.png" alt="TV stage: a multiple choice question with timer and team standings" width="70%">
+  <img src="docs/images/player-phone.png" alt="Player view on a phone: the same question with its answers" width="18%">
+</p>
 
-## Quick start
+[**Download the latest release**](https://github.com/Dalati-Freestyle/quizmo/releases/latest)
+· [Get started](#get-started) · [What Quizmo can do](#what-quizmo-can-do)
+· [What's new](#whats-new)
 
-**Host (LAN):** install the app (Windows, Android, macOS; see
-[Platforms](#platforms)), choose **Host a quiz**, pick a quiz from the library
-(three example quizzes are included) and start hosting. Start the server in
-the **Server** section; it shows the LAN address, alternative addresses and QR
-codes for players and the TV. Optionally run the [**Tech check**](docs/hosting-guide.md#tech-check-before-the-game)
-(dashboard app bar) before the first question, then **Start quiz**. After the
-last question, **Quiz abschließen** (Finish quiz) shows players and the TV the
-final page.
+## What it looks like
 
-**Host (internet):** open `https://your-domain`, choose **Host a quiz**, select
-a quiz and start hosting. Share the invitation link and its `/tv` link. Keep
-the host tab open and the device awake.
-
-**Player:** open the host's address (`http://<host>:8080`) or the invitation
-link in any browser, or scan the QR code; enter a name and pick or create a
-team. The native app finds LAN hosts automatically. Reloading the page keeps
-you in the same game while the session runs.
-
-**TV:** open `http://<host>:8080/tv` (or the invitation's `/tv` link) in a TV
-browser, streaming stick or casted tab. The TV only watches: it shows the
-lobby with join QR codes, questions, timers, standings and the final page.
-
-**Create quizzes:** in the quiz library and editor (all question types and
-formats, media, preview with bots), by importing a `*.quizmo.json` file, or
-with an AI assistant using the AI quiz guide ([English](docs/ai-quiz-guide.en.md),
-[German](docs/ai-quiz-guide.md)).
-
-## Features
-
-| Area | What exists today |
+| | |
 | --- | --- |
-| Formats | Standard (solutions after each question or at the end), Jeopardy (board, Daily Double, steals, optional minus points), Pokerchips (stakes per team). |
-| Question types | Multiple choice (single and multiple answers), buzzer, short answer (typo tolerance, optional manual grading), ordering, matching, estimation, true/false. Every type works in every format. See [question types and media](docs/question-types-and-media.md). |
-| Media | Images, audio (playback limit), MP4, YouTube, code, OpenStreetMap maps on questions and solutions; uploads travel inside the quiz file. |
-| Teams and scoring | Solo or teams, fixed points, speed bonus, buzzer ranking, manual grading, manual point changes for players or teams with a mandatory reason, undo via counter-corrections. |
-| Hosting | Session access (join code, host approval, lobby lock, kick/ban), player merge, team assignment, recovery after a crash, customisable admin view, edited in place ("Customise view": drag the tiles, change colour and visibility on the tile; order, colours, optional sections hidden, every section collapsible with the state remembered, a library of named layouts, layout export and import), tech check before the game. |
-| Players and TV | Timer on the player device, buzzer with clock sync, final page with standings, protocol view and PDF download; TV view with QR codes, guest Wi-Fi code, standings and end screen. |
-| Reports | Final report with CSV export for the host; the game protocol (standings, all questions, answers and corrections with reasons) for players and TV at the end. |
-| Editor | Quiz library (local), editor for every type and format, preview with simulated players, import/export as one `*.quizmo.json` file, example quizzes, AI quiz guide download in the settings. |
+| <img src="docs/images/tv-lobby.png" alt="TV lobby with the QR code and address to join"> | <img src="docs/images/host-dashboard.png" alt="Host dashboard: session access, the current round with incoming answers, the question list"> |
+| **TV lobby.** Players scan the code or type the address. | **Host dashboard.** Start questions, watch the answers come in, reveal the solution. |
+| <img src="docs/images/editor.png" alt="Quiz editor with quiz details, teams, questions, slides and look"> | <img src="docs/images/meme-party-tv.png" alt="Meme-Party on the TV: a captioned meme is being rated"> |
+| **Editor.** Build your own quiz: questions, teams, slides, look. | **Meme-Party.** Everybody captions a picture, the room rates the results. |
 
-## Platforms
+<p align="center">
+  <img src="docs/images/meme-party-player.png" alt="Meme-Party on a phone: captioning a template" width="22%">
+</p>
 
-| Platform | Host (LAN server) | Player | TV | Notes |
-| --- | --- | --- | --- | --- |
-| Windows | Yes | Yes | Browser | Release: unsigned installer. YouTube opens in the default browser. |
-| Android | Yes | Yes | Browser | Release: self-signed APK. Cannot read Wi-Fi passwords; import the QR screenshot of "Share Wi-Fi" instead. |
-| macOS / iOS | Yes (from source) | Yes | Browser | No release builds are published. |
-| Linux desktop | No (no Linux runner in this project) | Browser | Browser | Use the web player; the Linux server image is internet mode only. |
-| Web browser | Internet mode only (no listening sockets in a browser) | Yes | Yes | The web player is served by the LAN host or the internet server. |
-| Server (Docker, Linux amd64) | Internet relay | – | – | ARM64 images are not built. |
+The pictures are rendered from the app itself; the cat is a drawn stand-in
+for your own meme templates, which Quizmo does not ship.
 
-## LAN mode and internet mode
+## What Quizmo can do
 
-| Topic | LAN server (native host app) | Internet relay (your domain) |
+**Six ways to play**
+
+* **Standard:** question after question, solutions after each one or only at the end.
+* **Jeopardy:** a board of categories and points, with Daily Double and stealing.
+* **Pokerchips:** teams bet chips on every question before they answer.
+* **Biggest Snowflake:** there is no right answer; the rarest answer wins.
+* **Knock-out:** everybody starts with lives, a miss costs one.
+* **Meme-Party:** no questions at all; players caption meme templates and rate each other's memes.
+
+**Many kinds of questions**
+
+Multiple choice (one or several right answers), true/false, buzzer, free
+text, estimation, ordering, matching, finding a place on a map, marking a
+spot in a picture, and creative tasks (draw something or take a photo; the
+host or the players pick the best). Questions and solutions can carry
+pictures, audio, video files, YouTube videos, code and maps.
+
+**For the evening**
+
+* Play solo or in teams; team mates see each other's input and give one answer together.
+* Jokers (for example double points, fewer answers, extra time, asking the other teams), hints that cost points, and pictures that are uncovered step by step.
+* Slides between the questions for breaks, categories or announcements.
+* Chat and emoji reactions, which the host can switch off.
+* Ten looks, from the circus stage to arcade or comic, plus your own logo, colours and font per quiz.
+* A second phone can serve as a remote control for the host, and an autopilot can run a quiz by itself.
+* At the end: standings, a score chart, and the game protocol as a PDF.
+
+**Around the quiz**
+
+* An editor for every format and question kind, with undo, version history and a preview that plays the quiz with simulated players.
+* A question pool that collects every question you have written, with tags and difficulty; draw a random quiz from it.
+* Statistics per question after real games (how often it was answered right, how long it took).
+* Edit a quiz together with others in the browser.
+* Self-paced mode: publish a quiz with a deadline on your own server; everybody plays when they have time.
+* Let an AI assistant write a quiz: Quizmo ships a guide that teaches it the file format ([English](docs/ai-quiz-guide.en.md), [German](docs/ai-quiz-guide.md)).
+* Quizzes are single `*.quizmo.json` files with their media inside, easy to share and back up.
+
+**Fair buzzers.** Quizmo measures the network delay of every device, so the
+fastest finger wins and not whoever sits closest to the router.
+
+The app speaks English and German.
+
+## Get started
+
+### 1. Download
+
+Get the files from the [latest release](https://github.com/Dalati-Freestyle/quizmo/releases/latest):
+
+| You want to | Download | Notes |
 | --- | --- | --- |
-| Where the game runs | In the host app; guests connect directly to it. | In the host's browser tab; the server relays traffic between host, players and TVs. |
-| Reachability | Same network only. Pick the address shown first; alternatives stay visible (see [“The address times out”](docs/developer-guide.md#331-the-address-times-out--picking-the-right-local-ip)). | Anyone with the invitation link. |
-| Access control | Optional join code and host approval; anyone on the network can try to join. | Same session access, plus secret 192-bit room links; optional Basic Auth reverse proxy for private servers ([deploy/README.md](deploy/README.md)). |
-| Origins / CORS | Permissive CORS (`*`) so browser players from another origin can join; the bundled player is same-origin. | Only `PUBLIC_ORIGIN` is accepted for browsers, CORS is not opened. |
-| Transport security | Plain HTTP/WS in your network. | HTTPS/WSS via Caddy. |
-| Session lifetime | As long as the host app runs. Saved-game recovery restores a crash. | Until the host tab closes or loses the server for 60 s; at most 12 h. Server restarts end rooms. |
-| Reconnect | Players, TVs and the host recover automatically; the host can resume a saved game. | Players and TVs reconnect while the room lives; recovery creates a new room with a new link. |
-| Guest Wi-Fi on the TV | Yes (stored encrypted on the host device). | Never forwarded through the relay. |
+| Host or play on **Windows** | `quizmo-…-windows-x64-setup.exe` (installer) or `…-windows-x64-portable.zip` | The installer is not code-signed, so SmartScreen may warn. |
+| Host or play on **Android** | `quizmo-…-android.apk` | Self-signed; Android asks once whether to allow the installation. |
+| Run your own **server** (Docker) | `quizmo-…-docker-deploy.zip`, and the image from the registry or `…-docker-linux-amd64.tar.gz` | For games over the internet, see [Host it yourself](#host-it-yourself). |
 
-## Data, backups and known limits
+Players and the TV need **no download**: a browser is enough. Installed apps
+look for updates themselves. There are no release builds for macOS, iOS or
+Linux desktops; those devices join in the browser
+([all platforms](docs/platforms-and-modes.md#platforms)).
 
-* **Quiz library:** stored locally on the host device (native app storage, or
-  the browser's storage for the origin/profile in internet mode). There is no
-  account or cloud copy. **Back up by exporting** quizzes as `*.quizmo.json`
-  (with embedded media) and import them elsewhere.
-* **Running games:** the native host saves recovery checkpoints automatically
-  ([Interrupted games and recovery](docs/hosting-guide.md#interrupted-games-and-recovery)). Players
-  and TVs keep nothing permanently; the final protocol is gone after the host
-  closed the session and the page is reloaded, so download the PDF first.
-* **Media:** at most 20 MiB per upload, ten attachments per question, 90 MiB
-  embedded media and 100 MiB per quiz file. Players and TVs download media only
-  when a question or solution is published. YouTube and maps need internet.
-* **Fairness:** timestamps are validated, but a modified client can still
-  shift its timing within the allowed window; Quizmo is no anti-cheat system.
-* **Quiz files:** newer apps read all older files; older apps ask for an update
-  when a file needs a newer schema ([quiz file format](docs/quiz-file-format.md)).
+### 2. Host
 
-## Documentation
+1. Open Quizmo and choose **Host a quiz**.
+2. Pick a quiz from the library (three example quizzes are included) and start hosting.
+3. Start the server in the **Server** section. It shows the address and QR codes for players and the TV.
+4. When everybody is in, press **Start quiz** and start the first question. After the last one, **Finish quiz** shows the final page.
 
-* [Quiz file format and versions](docs/quiz-file-format.md)
-* [Question types and media](docs/question-types-and-media.md)
-* AI quiz guide: [English](docs/ai-quiz-guide.en.md), [German](docs/ai-quiz-guide.md)
-* [Deployment of the internet server](deploy/README.md)
-* [Hosting guide](docs/hosting-guide.md): tech check, session access and
-  moderation, final report and protocol, connection status, example quizzes,
-  AI quiz guide, editor preview, manual grading, reveal modes, recovery and
-  manual corrections.
-* [Internet hosting](docs/internet-hosting.md): your own domain, browser
-  storage, session lifetime, security and infrastructure.
-* [Developer guide](docs/developer-guide.md): architecture, folder structure,
-  running from source, releases, design decisions, network contract and
-  extending Quizmo; the binding rules are in [AGENTS.md](AGENTS.md).
+Before the first question the optional
+[tech check](docs/hosting-guide.md#tech-check-before-the-game) finds
+connection problems. Everything else a host can do is in the
+[hosting guide](docs/hosting-guide.md). Before you host, the
+[quality check](docs/quality-check.md) in the editor points out missing
+solutions, duplicate answers and other slips.
 
+### 3. Play
+
+Scan the QR code or open the host's address (for example
+`http://192.168.1.42:8080`) in any browser on the same Wi-Fi, enter a name
+and pick or create a team. The app finds games in the Wi-Fi by itself.
+Reloading the page keeps you in the game.
+
+### 4. TV
+
+Open the address with `/tv` at the end (`http://192.168.1.42:8080/tv`) in
+the browser of a smart TV, a streaming stick or a laptop on the big screen.
+The TV only watches: lobby with the join code, questions, timers, standings
+and the final page.
+
+### Your own quizzes
+
+Create them in the editor, import a `*.quizmo.json` file, bring your
+questions in from a CSV or Excel table ([table import](docs/table-import.md)),
+or have an AI assistant write one (settings → "Create a quiz with AI").
+
+## Host it yourself
+
+For games with people who are not in your Wi-Fi, run the Quizmo server under
+your own domain. The host then plays in the browser at `https://your-domain`
+and shares an invitation link; players and TVs join through it.
+
+* [Internet hosting](docs/internet-hosting.md): domain, Docker setup, session lifetime, security.
+* [Deployment of a release](deploy/README.md): the files of the deployment ZIP, private servers, server-side meme sets.
+* [Hosting guide](docs/hosting-guide.md): running a game, session access and moderation, reports, recovery after a crash, manual corrections.
+* [Platforms, LAN and internet mode, data and limits](docs/platforms-and-modes.md): what runs where, how the two modes differ, where your data lives.
+* [Home Assistant](docs/home-assistant.md): let lights and devices react to the game.
+
+## For developers
+
+Quizmo is a Flutter app (Dart 3); the host app carries its own HTTP and
+WebSocket server and serves the web player to its guests.
+
+```powershell
+flutter pub get
+dart run tool/bundle_web_client.dart   # packs the web player into the host
+flutter run -d windows
+flutter analyze
+flutter test
+```
+
+* [Developer guide](docs/developer-guide.md): architecture, folder structure, running from source, releases, network contract, extending Quizmo.
+* [AGENTS.md](AGENTS.md): the binding rules of the code base.
+* [Quiz file format](docs/quiz-file-format.md) and [question types and media](docs/question-types-and-media.md).
+* [Performance and load tests](docs/performance.md), [accessibility audit](docs/accessibility-audit.md).
+* AI guides: quiz files ([English](docs/ai-quiz-guide.en.md), [German](docs/ai-quiz-guide.md)), tagging meme templates ([English](docs/ai-meme-guide.en.md), [German](docs/ai-meme-guide.md)).
+
+## What's new
+
+Every version is published with its patch notes on the
+[Releases page](https://github.com/Dalati-Freestyle/quizmo/releases). The
+patch notes are also kept in the `release-notes/` folder of the repository.
