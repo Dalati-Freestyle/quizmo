@@ -24,6 +24,7 @@ import '../engine/co_host.dart';
 import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
+import 'retry_backoff.dart';
 import 'session_uri.dart';
 
 /// Lifecycle of a [QuizClient].
@@ -52,6 +53,19 @@ final class JoinRejectedException extends StateError {
   String toString() => message;
 }
 
+/// A connection attempt somebody ended on purpose (a new attempt, a
+/// disconnect, a disposed client); never retried.
+final class _Cancelled extends StateError {
+  _Cancelled() : super('The connection attempt was cancelled.');
+}
+
+/// An attempt of `QuizClient.connect` failed in a way a later one may not.
+final class _RetryJoin implements Exception {
+  _RetryJoin(this.cause, this.stackTrace);
+  final Object cause;
+  final StackTrace stackTrace;
+}
+
 /// Talks to an embedded quiz host.
 class QuizClient {
   /// Creates a client for the host reachable at [baseUri].
@@ -60,7 +74,9 @@ class QuizClient {
     http.Client? httpClient,
     NowMicros now = systemNowMicros,
     this.resyncInterval = const Duration(seconds: 10),
-  }) : _http = httpClient ?? http.Client(),
+    RetryBackoff? backoff,
+  }) : _backoff = backoff ?? RetryBackoff(),
+       _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
        _now = now,
        clock = ClockSyncEstimator(now: now);
@@ -291,13 +307,94 @@ class QuizClient {
     String? joinCode,
     int handshakeProbes = 5,
     Duration joinTimeout = const Duration(seconds: 10),
+    int joinAttempts = defaultJoinAttempts,
   }) async {
     if (_disposed) throw StateError('This client has been disposed.');
+    // A host that is busy letting many devices in (#152) answers late or
+    // not at all: try again after a growing, random pause instead of
+    // giving up. A refusal by the host is final.
+    for (var attempt = 1; ; attempt++) {
+      _joinAttempts = attempt;
+      try {
+        await _connectOnce(
+          name: name,
+          teamId: teamId,
+          newTeamName: newTeamName,
+          resumePlayerId: resumePlayerId,
+          resumeToken: resumeToken,
+          joinCode: joinCode,
+          handshakeProbes: handshakeProbes,
+          joinTimeout: joinTimeout,
+          firstAttempt: attempt == 1,
+          finalAttempt: attempt >= joinAttempts,
+        );
+        return;
+      } on _RetryJoin catch (retry) {
+        final generation = _connectionGeneration;
+        await Future<void>.delayed(_backoff.delayFor(attempt));
+        if (_disposed || generation != _connectionGeneration) {
+          // Somebody disconnected or connected anew during the pause.
+          Error.throwWithStackTrace(retry.cause, retry.stackTrace);
+        }
+      }
+    }
+  }
+
+  /// How often [connect] tries by default before it reports the failure.
+  static const defaultJoinAttempts = 3;
+
+  final RetryBackoff _backoff;
+  int _joinAttempts = 0;
+  JoinRejectedException? _earlyRejection;
+
+  /// Attempts the last [connect] needed (1 = the first one succeeded).
+  int get joinAttempts => _joinAttempts;
+
+  final _joinQueue = StreamController<JoinQueuedMessage?>.broadcast();
+  int _queuedAt = -1 << 62;
+
+  /// The place in the host's line while a join waits behind others (#152);
+  /// `null` when the wait is over.
+  Stream<JoinQueuedMessage?> get joinQueue => _joinQueue.stream;
+
+  /// Waits for the answer to a join request. The limit only counts silence:
+  /// a host that keeps reporting the place in its line is alive.
+  Future<void> _awaitJoin(Completer<void> joined, Duration joinTimeout) async {
+    while (true) {
+      try {
+        await joined.future.timeout(joinTimeout);
+        return;
+      } on TimeoutException {
+        if (_awaitingApproval) return joined.future;
+        if (_now() - _queuedAt < joinTimeout.inMicroseconds) continue;
+        throw TimeoutException('The host did not answer the join request.');
+      }
+    }
+  }
+
+  /// Whether another attempt can help: everything but an answer of the host
+  /// (a refusal stays a refusal) and a cancelled attempt.
+  static bool _isTransient(Object error) =>
+      error is! JoinRejectedException && error is! _Cancelled;
+
+  Future<void> _connectOnce({
+    required String name,
+    required String? teamId,
+    required String? newTeamName,
+    required String? resumePlayerId,
+    required String? resumeToken,
+    required String? joinCode,
+    required int handshakeProbes,
+    required Duration joinTimeout,
+    required bool firstAttempt,
+    required bool finalAttempt,
+  }) async {
     final joiningFromLobby = _inLobby && _channel != null;
-    if (!joiningFromLobby) await disconnect();
+    if (!joiningFromLobby) await _drop(announce: firstAttempt);
     final generation = _connectionGeneration;
     _emitStatus(QuizClientStatus.connecting);
     _lastError = null;
+    _earlyRejection = null;
     clock.reset();
 
     try {
@@ -317,6 +414,7 @@ class QuizClient {
         if (!joiningFromLobby) await _openSocket();
       }
       _checkAttempt(generation);
+      if (_earlyRejection case final rejection?) throw rejection;
       final joined = Completer<void>();
       _joinCompleter = joined;
 
@@ -333,18 +431,22 @@ class QuizClient {
         ),
       );
 
-      await joined.future.timeout(
-        joinTimeout,
-        onTimeout: () {
-          if (_awaitingApproval) return joined.future;
-          throw TimeoutException('The host did not answer the join request.');
-        },
-      );
+      await _awaitJoin(joined, joinTimeout);
       _checkAttempt(generation);
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
-    } on Object catch (error) {
+    } on Object catch (caught, stackTrace) {
       if (generation != _connectionGeneration || _disposed) rethrow;
+      // What the host said counts, not how the attempt broke afterwards
+      // (a closed socket, a probe without an answer).
+      final Object error = caught is JoinRejectedException
+          ? caught
+          : _earlyRejection ?? caught;
       _lastError = error;
+      if (!finalAttempt && !_inLobby && _isTransient(error)) {
+        // Stays "connecting": the device is still on its way in.
+        await _drop(announce: false);
+        throw _RetryJoin(error, stackTrace);
+      }
       if (!_inLobby) await disconnect();
       _emitStatus(
         error is JoinRejectedException && error.code == 'hostClosed'
@@ -353,7 +455,8 @@ class QuizClient {
             ? QuizClientStatus.connected
             : QuizClientStatus.failed,
       );
-      rethrow;
+      if (identical(error, caught)) rethrow;
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
@@ -555,7 +658,12 @@ class QuizClient {
   }
 
   /// Closes the socket and stops the re-sync timer.
-  Future<void> disconnect() async {
+  Future<void> disconnect() => _drop(announce: true);
+
+  /// Closes the socket; between two attempts of one [connect] the status
+  /// stays as it is ([announce] false), so nobody takes the pause for the
+  /// end of the session.
+  Future<void> _drop({required bool announce}) async {
     _connectionGeneration++;
     _resyncTimer?.cancel();
     _resyncTimer = null;
@@ -579,9 +687,15 @@ class QuizClient {
     _awaitingLobby = false;
     _awaitingApproval = false;
     if (!_admissions.isClosed) _admissions.add(false);
-    if (_status != QuizClientStatus.disconnected) {
+    _leaveQueue();
+    if (announce && _status != QuizClientStatus.disconnected) {
       _emitStatus(QuizClientStatus.disconnected);
     }
+  }
+
+  void _leaveQueue() {
+    _queuedAt = -1 << 62;
+    if (!_joinQueue.isClosed) _joinQueue.add(null);
   }
 
   /// Releases every resource owned by this client.
@@ -603,6 +717,7 @@ class QuizClient {
     await _deviceChecks.close();
     await _preloads.close();
     await _admissions.close();
+    await _joinQueue.close();
   }
 
   // --------------------------------------------------------------- internals ---
@@ -654,7 +769,7 @@ class QuizClient {
 
   void _checkAttempt(int generation) {
     if (_disposed || generation != _connectionGeneration) {
-      throw StateError('The connection attempt was cancelled.');
+      throw _Cancelled();
     }
   }
 
@@ -732,6 +847,7 @@ class QuizClient {
         _accessToken = accessToken;
         _awaitingApproval = false;
         _admissions.add(false);
+        _leaveQueue();
         _inLobby = false;
         _playerId = playerId;
         _resumeToken = resumeToken;
@@ -756,6 +872,11 @@ class QuizClient {
       case AdmissionPendingMessage():
         _awaitingApproval = true;
         _admissions.add(true);
+      case JoinQueuedMessage():
+        // Only an answer to the own join request counts.
+        if (_joinCompleter == null) break;
+        _queuedAt = _now();
+        if (!_joinQueue.isClosed) _joinQueue.add(message);
       case LobbySnapshotMessage():
         if (!_lobbies.isClosed) _lobbies.add(message);
         if (_awaitingLobby) {
@@ -803,8 +924,21 @@ class QuizClient {
       case ProtocolErrorMessage():
         _awaitingApproval = false;
         _admissions.add(false);
+        _leaveQueue();
         if (!_errors.isClosed) _errors.add(message);
-        _failJoin(JoinRejectedException(message.code, message.message));
+        final rejection = JoinRejectedException(message.code, message.message);
+        // A refusal can come before the join request is even sent (a full
+        // room refuses the socket itself): the attempt under way ends with
+        // it instead of a timeout that looks like an unreachable host.
+        if (_joinCompleter == null && _status == QuizClientStatus.connecting) {
+          _earlyRejection = rejection;
+          final probe = _syncProbe;
+          _syncProbe = null;
+          if (probe != null && !probe.isCompleted) {
+            probe.completeError(rejection);
+          }
+        }
+        _failJoin(rejection);
         if (message.code == 'hostClosed') {
           _resyncTimer?.cancel();
           _emitStatus(QuizClientStatus.closed);

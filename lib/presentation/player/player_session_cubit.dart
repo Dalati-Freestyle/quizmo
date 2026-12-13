@@ -16,6 +16,7 @@ import '../../core/engine/meme_action_events.dart';
 import '../../core/engine/quiz_engine_event.dart';
 import '../../core/sync/clock.dart';
 import '../../core/net/quiz_client.dart';
+import '../../core/net/retry_backoff.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/protocol/messages.dart';
 import 'player_session_store.dart';
@@ -42,7 +43,12 @@ final class PlayerSessionState extends Equatable {
     this.deviceCheckId,
     this.chat = const [],
     this.socialRefusal,
+    this.joinQueue,
   });
+
+  /// The place in the host's line while many devices join at once (#152);
+  /// `null` otherwise.
+  final JoinQueuedMessage? joinQueue;
 
   /// Connection lifecycle.
   final QuizClientStatus status;
@@ -174,7 +180,11 @@ final class PlayerSessionState extends Equatable {
     bool clearDeviceCheck = false,
     List<ChatEntry>? chat,
     Object? socialRefusal = _unset,
+    Object? joinQueue = _unset,
   }) => PlayerSessionState(
+    joinQueue: identical(joinQueue, _unset)
+        ? this.joinQueue
+        : joinQueue as JoinQueuedMessage?,
     chat: chat ?? this.chat,
     socialRefusal: identical(socialRefusal, _unset)
         ? this.socialRefusal
@@ -221,10 +231,16 @@ final class PlayerSessionState extends Equatable {
     deviceCheckId,
     chat,
     socialRefusal,
+    joinQueue,
   ];
 }
 
 const Object _unset = Object();
+
+RetryBackoff _defaultReconnectBackoff() => RetryBackoff(
+  base: const Duration(seconds: 2),
+  max: const Duration(seconds: 15),
+);
 
 /// Drives one player client: handshake, join, buzz and answer.
 class PlayerSessionCubit extends Cubit<PlayerSessionState> {
@@ -232,7 +248,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   PlayerSessionCubit({
     PlayerSessionStore? store,
     QuizClient Function(Uri)? createClient,
+    RetryBackoff? reconnectBackoff,
   }) : _store = store ?? PlayerSessionStore(),
+       _reconnectBackoff = reconnectBackoff ?? _defaultReconnectBackoff(),
        _createClient = createClient ?? ((host) => QuizClient(baseUri: host)),
        _localSend = null,
        _localNow = null,
@@ -269,6 +287,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     List<ChatEntry> initialChat = const [],
     Stream<List<Reaction>>? reactions,
   }) : _store = PlayerSessionStore(),
+       _reconnectBackoff = _defaultReconnectBackoff(),
        _createClient = ((host) => QuizClient(baseUri: host)),
        _localSend = send,
        _localNow = now,
@@ -318,6 +337,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   final QuizClient Function(Uri) _createClient;
   SavedPlayerSession? _saved;
   Timer? _retryTimer;
+
+  /// Pause before a reconnect: 1–2 s after the first loss (as before, at
+  /// most 2 s), doubling up to 15 s while the host stays away.
+  final RetryBackoff _reconnectBackoff;
+  int _reconnectAttempts = 0;
   bool _intentionalDisconnect = false;
   bool _connecting = false;
   Timer? _submissionTimer;
@@ -377,7 +401,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         _retryTimer != null) {
       return;
     }
-    _retryTimer = Timer(const Duration(seconds: 2), () {
+    // Every device of a room loses a hiccuping host at the same moment: the
+    // pause grows with every failed attempt and is spread at random, so
+    // they do not all come back at once (#152).
+    _retryTimer = Timer(_reconnectBackoff.delayFor(++_reconnectAttempts), () {
       _retryTimer = null;
       // A retry must never tear down a connection that came back meanwhile.
       if (_client?.status == QuizClientStatus.connected) return;
@@ -464,6 +491,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   StreamSubscription<ProtocolErrorMessage>? _errorSubscription;
   StreamSubscription<LobbySnapshotMessage>? _lobbySubscription;
   StreamSubscription<bool>? _admissionSubscription;
+  StreamSubscription<JoinQueuedMessage?>? _queueSubscription;
   StreamSubscription<String?>? _deviceCheckSubscription;
   String _joiningName = '';
   String? _lastQuestionId;
@@ -511,6 +539,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     });
     _admissionSubscription = client.admissions.listen((waiting) {
       if (!isClosed) emit(state.copyWith(waitingForApproval: waiting));
+    });
+    _queueSubscription = client.joinQueue.listen((queue) {
+      if (!isClosed && state.joinQueue != queue) {
+        emit(state.copyWith(joinQueue: queue));
+      }
     });
     _deviceCheckSubscription = client.deviceChecks.listen((checkId) {
       if (isClosed) return;
@@ -587,6 +620,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       if (status == QuizClientStatus.connected) {
         _retryTimer?.cancel();
         _retryTimer = null;
+        _reconnectAttempts = 0;
       }
       if (status == QuizClientStatus.connected && client.playerId != null) {
         unawaited(_remember());
@@ -682,6 +716,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         _baseUri != baseUri ||
         state.isConnected ||
         state.waitingForApproval ||
+        // In the host's line (#152): the host answers, only later.
+        state.joinQueue != null ||
         state.isChoosingTeam) {
       return;
     }
@@ -1277,6 +1313,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _errorSubscription?.cancel();
     await _lobbySubscription?.cancel();
     await _admissionSubscription?.cancel();
+    await _queueSubscription?.cancel();
+    _queueSubscription = null;
     await _deviceCheckSubscription?.cancel();
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();

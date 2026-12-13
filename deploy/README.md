@@ -63,6 +63,23 @@ from `Caddyfile`. Bind the backend's published port only on loopback or the
 private interface used by that proxy. Never expose an unprotected HTTP port
 directly to the internet. The backend health endpoint is `/api/health`.
 
+## Room size
+
+A room serves 128 devices (players, TVs and co-hosts together) unless
+`QUIZMO_MAX_ROOM_DEVICES` in `.env` says otherwise: a whole number from 2 to
+300. The relay refuses to start with any other value. The host's own setting
+(Settings → advanced → "Geräte pro Raum") applies up to this number, never
+beyond it; the smaller of the two wins.
+
+The default stays 128 because nothing above it has been measured on a relay
+in a container: the load test of `docs/performance.md` covers only a host on
+a desktop computer over loopback. Every snapshot of a room passes the relay
+once per device, so memory, CPU and outbound traffic grow with the room; raise
+`mem_limit` and `cpus` of `compose.yaml` with care and test with your own
+quiz before an event. The per-address quota for joining devices and the host
+frame guard grow with the limit (300 joins/minute and 4096 frames/second up to
+128 devices).
+
 ## Self-paced runs
 
 Quizzes published for self-paced play live on the server until 30 days after

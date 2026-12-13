@@ -347,6 +347,10 @@ sealed class ServerMessage extends Equatable {
       allowTeamCreation: json['allowTeamCreation'] != false,
     ),
     'admissionPending' => const AdmissionPendingMessage(),
+    JoinQueuedMessage.type => JoinQueuedMessage(
+      position: json.readInt('position'),
+      waitMillis: json.readIntOrNull('waitMillis'),
+    ),
     JoinAcceptedMessage._type => JoinAcceptedMessage.fromJson(json),
     WatchAcceptedMessage._type => WatchAcceptedMessage(
       accessToken: json.readStringOrNull('accessToken'),
@@ -757,6 +761,38 @@ final class AdmissionPendingMessage extends ServerMessage {
   JsonMap toJson() => const {'type': 'admissionPending'};
   @override
   List<Object?> get props => const [];
+}
+
+/// Tells a joining device that its request waits behind others (#152): many
+/// devices asked at the same moment and the host lets them in one after the
+/// other. Sent again whenever the place changes noticeably; the join is
+/// answered with [JoinAcceptedMessage] (or an error) as before.
+///
+/// Clients older than 1.9.0 do not know this message and ignore it (every
+/// unknown server message is dropped); they simply keep waiting.
+final class JoinQueuedMessage extends ServerMessage {
+  /// Creates the notice.
+  const JoinQueuedMessage({required this.position, this.waitMillis});
+
+  /// Wire tag.
+  static const type = 'joinQueued';
+
+  /// Place in the line, 1 = next.
+  final int position;
+
+  /// The host's estimate of the wait in milliseconds, from the joins it
+  /// just served; `null` while it has none.
+  final int? waitMillis;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'position': position,
+    'waitMillis': ?waitMillis,
+  };
+
+  @override
+  List<Object?> get props => [position, waitMillis];
 }
 
 final class PokerWagerMessage extends ClientMessage {
