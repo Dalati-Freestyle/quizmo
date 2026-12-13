@@ -346,6 +346,12 @@ the LAN address — no install, no second web server.
 4. **Never** list the nested Flutter Web output directories in `pubspec.yaml`.
    `pubspec.yaml` only bundles files directly inside a declared asset folder, so
    the single zip is what keeps that list from rotting.
+5. Release bundles are **WebAssembly with the JavaScript build as fallback** (`flutter build web --wasm`, #120;
+   `--no-wasm` and `--debug` build JavaScript only). Browsers without WasmGC load JavaScript by themselves. Keep
+   every package and every web interop Wasm-compatible (`dart:js_interop`/`package:web`, never `dart:html` or
+   `dart:js`), and keep the MIME types of `.wasm` and `.mjs` (`mimeTypeFor`). dart2wasm does not split deferred
+   imports: they still defer work, but their code is in the main module. Frame and load measurements:
+   `tool/bench/frames/`, `docs/performance.md` section 3.
 
 ### Preview and real game must behave the same
 The quiz preview (editor → "Preview quiz") and the hosted game must show the same views. Differences between
@@ -457,7 +463,8 @@ the release pipeline does this automatically.
 * **Accessibility:** See `docs/accessibility-audit.md` (#12). Every pointer-only control needs a keyboard and screen
   reader path (the buzzer: focus, Space/Enter, semantics tap), every drag-and-drop list buttons to move items, and no
   state (selection, verdict, connection) may be shown by colour alone. Update the audit when adding views.
-* **Bundle Size:** Keep web player assets lightweight. Defer-load host or admin tools so web players joining via QR/Discord load instantly.
+* **Bundle Size:** Keep web player assets lightweight. Defer-load host or admin tools so web players joining via QR/Discord load instantly
+  (in the JavaScript fallback they are separate files; the Wasm module contains them, see *Changing the Web Player*).
 
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 

@@ -221,8 +221,9 @@ Grenzen: Die Drosselung bremst nur die CPU des Browsers, nicht die GPU. Echte Ha
 thermische Grenzen. Die Bildwiederholrate des Messrechners (170 Hz) beeinflusst nur die Frames pro Sekunde der Liste.
 
 ### Entscheidung
-**Stand 1.8.1, nach den Android-Messungen: Umstellen wird empfohlen.** Wasm ist auf schwachen Handys deutlich
-flüssiger. Im LAN startet es sogar schneller, obwohl es 13 % mehr Programm lädt und keine deferred Teile kennt. Der
+**Umgestellt in 1.8.1.** `tool/bundle_web_client.dart` baut Release-Pakete mit `flutter build web --wasm`
+(`--no-wasm` baut nur JavaScript).
+Begründung: Wasm ist auf schwachen Handys deutlich flüssiger. Im LAN startet es sogar schneller, obwohl es 13 % mehr Programm lädt und keine deferred Teile kennt. Der
 einzige gemessene Nachteil ist ein um 5 % längerer Start über eine sehr langsame Internetleitung. Browser ohne WasmGC
 (Safari vor 18.2, viele Smart-TVs, Chrome vor 119) bekommen automatisch den JavaScript-Build. Für sie ändert sich nichts.
 
@@ -252,4 +253,4 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
 | 52 Quizze speichern | 151 s → 3,7 s |
 | Host mit 120 Spielern, langsamstes Gerät | 6,8 s → 57 ms |
 | Host-Speicher bei 120 Spielern | 2,7 GB → 472 MB |
-| Wasm auf langsamem Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |
+| Web-Player als Wasm (umgestellt), langsames Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |

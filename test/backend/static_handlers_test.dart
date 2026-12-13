@@ -128,6 +128,12 @@ void main() {
       expect(mimeTypeFor('index.html'), startsWith('text/html'));
       expect(mimeTypeFor('flutter.js'), startsWith('text/javascript'));
       expect(mimeTypeFor('canvaskit/canvaskit.wasm'), 'application/wasm');
+      // The WebAssembly build of the player (#120): the module is only
+      // compiled by browsers with the right types.
+      expect(mimeTypeFor('main.dart.wasm'), 'application/wasm');
+      expect(mimeTypeFor('main.dart.mjs'), startsWith('text/javascript'));
+      expect(mimeTypeFor('canvaskit/skwasm.wasm'), 'application/wasm');
+      expect(mimeTypeFor('canvaskit/skwasm.js'), startsWith('text/javascript'));
       expect(
         mimeTypeFor('assets/AssetManifest.bin'),
         'application/octet-stream',

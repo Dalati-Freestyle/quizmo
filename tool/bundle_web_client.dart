@@ -9,7 +9,14 @@
 /// $ dart run tool/bundle_web_client.dart            # build + pack
 /// $ dart run tool/bundle_web_client.dart --no-build # pack build/web as-is
 /// $ dart run tool/bundle_web_client.dart --debug    # unminified web build
+/// $ dart run tool/bundle_web_client.dart --no-wasm  # JavaScript only
 /// ```
+///
+/// Release builds are WebAssembly with the JavaScript build as fallback
+/// (`flutter build web --wasm`): on a slow Android phone Wasm needs about half
+/// the work per frame and starts faster in the LAN; browsers without WasmGC
+/// (older Safari, many smart TVs) load the JavaScript build. Measurements:
+/// `docs/performance.md`, section 3. Debug builds stay JavaScript.
 ///
 /// Run this before building the host app (`flutter build apk`, …); the result
 /// lands in `assets/web_client/bundle.zip` and is picked up automatically by
@@ -38,6 +45,7 @@ const String _selfReference = 'assets/$_assetKey';
 Future<int> main(List<String> args) async {
   final shouldBuild = !args.contains('--no-build');
   final isDebug = args.contains('--debug');
+  final wasm = !isDebug && !args.contains('--no-wasm');
 
   final projectRoot = _findProjectRoot();
   if (projectRoot == null) {
@@ -54,6 +62,7 @@ Future<int> main(List<String> args) async {
     final exitCode = await _runFlutterBuild(
       projectRoot: projectRoot,
       isDebug: isDebug,
+      wasm: wasm,
     );
     if (exitCode != 0) {
       stderr.writeln('flutter build web failed with exit code $exitCode.');
@@ -104,8 +113,10 @@ Future<int> main(List<String> args) async {
 
   stdout
     ..writeln('Packed $fileCount files (${_mib(byteCount)} raw) into')
-    ..writeln('  ${p.relative(outputFile.path, from: projectRoot)} '
-        '(${_mib(encoded.length)} compressed)')
+    ..writeln(
+      '  ${p.relative(outputFile.path, from: projectRoot)} '
+      '(${_mib(encoded.length)} compressed)',
+    )
     ..writeln('Rebuild the host app to embed the updated player.');
   return 0;
 }
@@ -113,12 +124,18 @@ Future<int> main(List<String> args) async {
 Future<int> _runFlutterBuild({
   required String projectRoot,
   required bool isDebug,
+  required bool wasm,
 }) async {
   final executable = Platform.isWindows ? 'flutter.bat' : 'flutter';
-  stdout.writeln('Running $executable build web…');
+  stdout.writeln('Running $executable build web${wasm ? ' --wasm' : ''}…');
   final process = await Process.start(
     executable,
-    ['build', 'web', if (isDebug) '--debug' else '--release'],
+    [
+      'build',
+      'web',
+      if (isDebug) '--debug' else '--release',
+      if (wasm) '--wasm',
+    ],
     workingDirectory: projectRoot,
     mode: ProcessStartMode.inheritStdio,
     runInShell: true,
@@ -141,4 +158,3 @@ String? _findProjectRoot() {
 }
 
 String _mib(int bytes) => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
-
