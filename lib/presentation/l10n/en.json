@@ -2445,5 +2445,11 @@
   "{0} von {1} Mitspielenden online": "{0} of {1} players online",
   "{0} (du)": "{0} (you)",
   "{0}, online": "{0}, online",
-  "{0}, nicht verbunden": "{0}, not connected"
+  "{0}, nicht verbunden": "{0}, not connected",
+  "Zirkus": "Circus",
+  "Stil": "Style",
+  "Wie die Spielleitung": "Like the host",
+  "So sehen Quiz und Meme-Party auf diesem Gerät aus. Standard ist der Stil, den die Spielleitung wählt; der TV folgt immer ihr.": "How quiz and Meme-Party look on this device. By default the style the host picks; the TV always follows the host.",
+  "Stil für Spieler und TV: {0}": "Style for players and TV: {0}",
+  "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.": "The TV follows it; every device can pick its own in its settings."
 }

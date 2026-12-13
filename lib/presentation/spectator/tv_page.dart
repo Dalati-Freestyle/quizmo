@@ -403,9 +403,8 @@ class TvScreen extends StatelessWidget {
   final Uri? joinUri;
 
   @override
-  Widget build(BuildContext context) => QuizDesignTheme(
-    design: state.game?.design ?? QuizDesign.none,
-    memeStyle: state.game?.meme?.style,
+  Widget build(BuildContext context) => QuizDesignTheme.of(
+    state.game,
     child: Builder(
       builder: (context) => HostClock(
         nowMicros: _hostNow,

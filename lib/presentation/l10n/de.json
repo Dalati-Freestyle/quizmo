@@ -2445,5 +2445,11 @@
   "{0} von {1} Mitspielenden online": "{0} von {1} Mitspielenden online",
   "{0} (du)": "{0} (du)",
   "{0}, online": "{0}, online",
-  "{0}, nicht verbunden": "{0}, nicht verbunden"
+  "{0}, nicht verbunden": "{0}, nicht verbunden",
+  "Zirkus": "Zirkus",
+  "Stil": "Stil",
+  "Wie die Spielleitung": "Wie die Spielleitung",
+  "So sehen Quiz und Meme-Party auf diesem Gerät aus. Standard ist der Stil, den die Spielleitung wählt; der TV folgt immer ihr.": "So sehen Quiz und Meme-Party auf diesem Gerät aus. Standard ist der Stil, den die Spielleitung wählt; der TV folgt immer ihr.",
+  "Stil für Spieler und TV: {0}": "Stil für Spieler und TV: {0}",
+  "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.": "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen."
 }

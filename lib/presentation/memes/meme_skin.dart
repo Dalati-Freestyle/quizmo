@@ -1,4 +1,4 @@
-/// What a Meme-Party style (`MemeStyle`) is made of: a palette, the frame
+/// What a Meme-Party style (`LookStyle`) is made of: a palette, the frame
 /// around a meme, the clock, the progress row, how things arrive and what
 /// flies when somebody votes or wins.
 ///
@@ -50,7 +50,7 @@ abstract base class MemeSkin {
   const MemeSkin();
 
   /// The style this skin draws.
-  MemeStyle get style;
+  LookStyle get style;
 
   /// Name for the host's picker (a message key, German).
   String get label;

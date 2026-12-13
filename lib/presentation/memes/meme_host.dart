@@ -666,8 +666,8 @@ class MemeHostSettings extends StatelessWidget {
             spacing: QuizmoSpace.sm,
             runSpacing: QuizmoSpace.sm,
             children: [
-              for (final style in MemeStyle.values)
-                MemeStylePreview(
+              for (final style in LookStyle.values)
+                LookStylePreview(
                   key: ValueKey('meme-style-${style.name}'),
                   style: style,
                   selected: meme.style == style,

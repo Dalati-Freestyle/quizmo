@@ -105,7 +105,7 @@ extension _MemeRules on QuizEngineBloc {
     // With the shuffle on, every round after the first looks different from
     // the one before; the first keeps the style the host picked.
     final others = [
-      for (final style in MemeStyle.values)
+      for (final style in LookStyle.values)
         if (style != meme.style) style,
     ];
     final style = meme.shuffleStyle && meme.round > 0

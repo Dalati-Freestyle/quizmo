@@ -10,6 +10,7 @@ import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
 import 'media_preload_settings.dart';
+import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
 import 'vibration_settings.dart';
@@ -207,6 +208,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ],
+            ),
+            _SettingsSection(
+              title: context.tr('Stil'),
+              children: const [LookStyleChoice()],
             ),
             if (!widget.hostSettings) ...[
               _SettingsSection(

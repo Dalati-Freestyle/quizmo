@@ -21,6 +21,7 @@ export 'json.dart';
 export 'manual_correction.dart';
 export 'markdown_text.dart';
 export 'meme.dart';
+export 'look_style.dart';
 export 'meme_game.dart';
 export 'player.dart';
 export 'picture_reveal.dart';

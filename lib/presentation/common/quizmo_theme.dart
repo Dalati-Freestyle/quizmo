@@ -227,6 +227,10 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
 /// The brand colour: signal yellow, the light of a game-show marquee.
 const Color kQuizmoSeed = Color(0xFFFFD23F);
 
+/// The circus palette for [brightness] (the Meme-Party's circus style uses
+/// it too, #149).
+ColorScheme quizmoScheme(Brightness brightness) => _scheme(brightness);
+
 ColorScheme _scheme(Brightness brightness) {
   final seeded = ColorScheme.fromSeed(
     seedColor: kQuizmoSeed,

@@ -6,6 +6,7 @@
 library;
 
 import 'game_state.dart';
+import 'look_style.dart';
 import 'meme_game.dart';
 import 'quizmo_events.dart';
 
@@ -129,7 +130,7 @@ class TvStingCues {
   }
 }
 
-/// A short sound of a Meme-Party on the TV; every style (`MemeStyle`) has
+/// A short sound of a Meme-Party on the TV; every style (`LookStyle`) has
 /// its own set.
 enum MemeSting {
   /// A meme appears on stage for the vote.
@@ -148,11 +149,11 @@ enum MemeSting {
 /// The same rules as [tvSting]: redacted snapshots only, silence without
 /// [before] and with the TV sounds off. A rating only says that somebody
 /// rated, never how.
-(MemeStyle, MemeSting)? memeSting(GameState? before, GameState after) {
+(LookStyle, MemeSting)? memeSting(GameState? before, GameState after) {
   final meme = after.meme;
   final old = before?.meme;
   if (meme == null || old == null || !after.tvSounds) return null;
-  (MemeStyle, MemeSting) play(MemeSting sting) => (meme.style, sting);
+  (LookStyle, MemeSting) play(MemeSting sting) => (meme.style, sting);
   if (meme.phase != old.phase) {
     return switch (meme.phase) {
       MemePhase.roundResult || MemePhase.finished => play(MemeSting.win),
@@ -168,5 +169,5 @@ enum MemeSting {
 }
 
 /// The asset of [sting] in [style].
-String memeStingAsset(MemeStyle style, MemeSting sting) =>
+String memeStingAsset(LookStyle style, MemeSting sting) =>
     'assets/sounds/meme/${style.name}_${sting.name}.wav';

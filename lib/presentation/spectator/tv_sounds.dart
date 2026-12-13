@@ -291,7 +291,7 @@ class _TvSoundsState extends State<TvSounds> {
     }
   }
 
-  void _playMeme((MemeStyle, MemeSting)? sound) {
+  void _playMeme((LookStyle, MemeSting)? sound) {
     final player = _memePlayer;
     if (sound == null || player == null || _still) return;
     final volume = _volume?.effective ?? 1.0;

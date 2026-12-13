@@ -127,9 +127,9 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.tr(state.error!)))),
       // The quiz design (#97) colours the whole page, app bar included.
-      builder: (context, state) => QuizDesignTheme(
-        design: state.game?.design ?? QuizDesign.none,
-        memeStyle: state.game?.meme?.style,
+      builder: (context, state) => QuizDesignTheme.of(
+        state.game,
+        followDevice: true,
         child: Builder(builder: (context) => _page(context, state)),
       ),
     );
@@ -902,13 +902,11 @@ class PlayerGameColumn extends StatelessWidget {
   Widget _column(BuildContext context) {
     // The quiz design (#97); the preview has no scaffold of its own, so the
     // column paints the background itself.
-    final design = state.game?.design ?? QuizDesign.none;
-    final memeStyle = state.game?.meme?.style;
-    return QuizDesignTheme(
-      design: design,
-      memeStyle: memeStyle,
+    return QuizDesignTheme.of(
+      state.game,
+      followDevice: true,
       child: Builder(
-        builder: (context) => design.isDefault && memeStyle == null
+        builder: (context) => !QuizDesignTheme.themedOf(context)
             ? _content(context)
             // A Material, so list tiles inside paint their ink on it.
             : Material(

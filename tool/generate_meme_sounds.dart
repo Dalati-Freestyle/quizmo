@@ -132,8 +132,18 @@ Clip chord(List<double> notes, double seconds, {Wave wave = sine}) {
 Clip click({int seed = 5}) =>
     noise(0.014, decay: 3, seed: seed).mix(tone(2100, 0.012, decay: 3));
 
-/// arrive, vote, win of every style. The names are those of `MemeStyle`.
+/// arrive, vote, win of every style. The names are those of `LookStyle`.
 final Map<String, List<Clip>> styles = {
+  'circus': [
+    // A drum roll that ends on a cymbal crash.
+    noise(0.28, decay: 1.5, soft: 0.6, seed: 21)
+        .gain(0.5)
+        .mix(noise(0.18, decay: 5, soft: 0.1, seed: 22), after: 0.26),
+    tone(784, 0.06, wave: triangle, decay: 4).then(tone(1047, 0.1, decay: 5)),
+    // Ta-daa: the fanfare of the ring master.
+    arpeggio([392, 523, 659], 0.08, wave: saw)
+        .then(chord([523, 659, 784, 1047], 0.6, wave: saw).gain(0.8)),
+  ],
   'stickers': [
     // A print slapped on the wall.
     noise(0.07, decay: 7, soft: 0.5).mix(tone(130, 0.11, to: 70, decay: 6)),

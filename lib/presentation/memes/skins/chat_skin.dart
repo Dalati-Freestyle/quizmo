@@ -23,7 +23,7 @@ final class ChatSkin extends MemeSkin {
   const ChatSkin();
 
   @override
-  MemeStyle get style => MemeStyle.chat;
+  LookStyle get style => LookStyle.chat;
   @override
   String get label => 'Gruppenchat';
   @override

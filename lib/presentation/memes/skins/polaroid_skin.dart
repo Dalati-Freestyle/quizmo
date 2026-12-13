@@ -36,7 +36,7 @@ final class PolaroidSkin extends MemeSkin {
   const PolaroidSkin();
 
   @override
-  MemeStyle get style => MemeStyle.polaroid;
+  LookStyle get style => LookStyle.polaroid;
   @override
   String get label => 'Sofortbild';
   @override

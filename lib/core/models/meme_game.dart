@@ -8,6 +8,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import 'json.dart';
+import 'look_style.dart';
 import 'meme.dart';
 import 'quiz_format.dart';
 
@@ -43,45 +44,6 @@ enum MemePhase {
     (phase) => phase.name == name,
     orElse: () => throw JsonContractException('Unbekannte Meme-Phase "$name".'),
   );
-}
-
-/// How a Meme-Party looks and moves on every device (host setting, not
-/// part of the quiz). Unknown names fall back to the default, so a saved
-/// game of another version still opens.
-enum MemeStyle {
-  /// Prints taped to a wall, votes as stickers, a stamp for the winner.
-  stickers,
-
-  /// A messenger: memes as chat bubbles, reactions floating up.
-  chat,
-
-  /// Neon and scanlines: an energy bar as clock, memes slam in.
-  arcade,
-
-  /// An old desktop: memes in windows, a loading bar as clock.
-  desktop,
-
-  /// Quiet greys and one accent, hardly any motion.
-  gallery,
-
-  /// A front page: ink on paper, memes spin in like a headline.
-  newspaper,
-
-  /// Comic panels: thick outlines, halftone dots, bursts.
-  comic,
-
-  /// Instant photos on a dark table that develop when they arrive.
-  polaroid,
-
-  /// A worn video tape: tracking lines, colour fringes, glitches.
-  vhs;
-
-  /// The style of a new party.
-  static const MemeStyle standard = MemeStyle.stickers;
-
-  /// The style called [name], [standard] when there is none.
-  static MemeStyle byName(Object? name) =>
-      values.firstWhere((style) => style.name == name, orElse: () => standard);
 }
 
 /// A rating of a meme.
@@ -459,7 +421,7 @@ final class MemeState extends Equatable {
     this.extraTexts = 3,
     this.scoring = const MemeScoring(),
     this.noTimeLimits = false,
-    this.style = MemeStyle.standard,
+    this.style = LookStyle.standard,
     this.shuffleStyle = false,
     this.phase = MemePhase.lobby,
     this.round = 0,
@@ -500,7 +462,7 @@ final class MemeState extends Equatable {
     extraTexts: json.readInt('extraTexts'),
     scoring: MemeScoring.fromJson(json.readObject('scoring')),
     noTimeLimits: json.readBool('noTimeLimits'),
-    style: MemeStyle.byName(json['style']),
+    style: LookStyle.byName(json['style']),
     shuffleStyle: json.readBool('shuffleStyle', orElse: false),
     phase: MemePhase._byName(json.readString('phase')),
     round: json.readInt('round'),
@@ -614,7 +576,7 @@ final class MemeState extends Equatable {
   final bool noTimeLimits;
 
   /// Host setting: the look of the party on every device.
-  final MemeStyle style;
+  final LookStyle style;
 
   /// Whether every round starts in another style, picked at random.
   final bool shuffleStyle;
@@ -749,7 +711,7 @@ final class MemeState extends Equatable {
     Map<String, MemeImage>? templates,
     MemeScoring? scoring,
     bool? noTimeLimits,
-    MemeStyle? style,
+    LookStyle? style,
     bool? shuffleStyle,
     MemePhase? phase,
     int? round,

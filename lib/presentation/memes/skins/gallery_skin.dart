@@ -13,7 +13,7 @@ final class GallerySkin extends MemeSkin {
   const GallerySkin();
 
   @override
-  MemeStyle get style => MemeStyle.gallery;
+  LookStyle get style => LookStyle.gallery;
   @override
   String get label => 'Galerie';
   @override

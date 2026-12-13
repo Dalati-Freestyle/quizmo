@@ -19,7 +19,7 @@ final class NewspaperSkin extends MemeSkin {
   const NewspaperSkin();
 
   @override
-  MemeStyle get style => MemeStyle.newspaper;
+  LookStyle get style => LookStyle.newspaper;
   @override
   String get label => 'Titelseite';
   @override

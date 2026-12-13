@@ -20,7 +20,7 @@ final class ArcadeSkin extends MemeSkin {
   const ArcadeSkin();
 
   @override
-  MemeStyle get style => MemeStyle.arcade;
+  LookStyle get style => LookStyle.arcade;
   @override
   String get label => 'Arcade';
   @override
