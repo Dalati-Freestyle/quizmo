@@ -588,12 +588,17 @@ class _PictureState extends State<_Picture> {
     }
   }
 
+  // An animated template (GIF, animated WebP) paints a new frame many times
+  // a second. Its own layer keeps that from repainting the outlined texts
+  // above it and the frame, page or TV stage around it with every frame.
   @override
-  Widget build(BuildContext context) => Image(
-    image: image,
-    fit: BoxFit.fill,
-    gaplessPlayback: true,
-    excludeFromSemantics: true,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: Image(
+      image: image,
+      fit: BoxFit.fill,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+    ),
   );
 }
 
