@@ -101,6 +101,7 @@ with an AI assistant using the AI quiz guide ([English](docs/ai-quiz-guide.en.md
 
 * [Quiz file format and versions](docs/quiz-file-format.md)
 * [Question types and media](docs/question-types-and-media.md)
+* [Quality check](docs/quality-check.md): the rules per question type and quiz format
 * AI quiz guide: [English](docs/ai-quiz-guide.en.md), [German](docs/ai-quiz-guide.md)
 * [Deployment of the internet server](deploy/README.md)
 * [Hosting guide](docs/hosting-guide.md): tech check, session access and
