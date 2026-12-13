@@ -123,3 +123,65 @@ enthalten, die Rechenarbeit des Hosts schon.
 * **Empfehlung:** Desktop-Host bis zur Raumgrenze von 128 Geräten. Die Werte für Android-Hosts, Relay (VPS) und echtes
   WLAN fehlen noch (siehe „Offen“).
 
+## 3. Web-Player als WebAssembly (#120)
+
+### Messaufbau
+Derselbe Commit zweimal gebaut: `flutter build web --release` (JavaScript) und `flutter build web --release --wasm`
+(WebAssembly mit JavaScript-Rückfall). Größen mit `python tool/bench/web_sizes.py`, Ladezeit im Chromium-Browser
+der Desktop-App über `dart run tool/bench/serve_web.dart` (die MIME-Typen des Hosts; der Server setzt einen
+Zeitstempel beim Flutter-Ereignis `flutter-first-frame`), je drei Ladevorgänge, Median. Loopback, schneller Desktop.
+
+### Ergebnisse
+
+| | JavaScript | WebAssembly |
+| --- | --- | --- |
+| Programm beim Start | `main.dart.js` 6,9 MB | `main.dart.wasm` 7,8 MB (+13 %) |
+| Renderer beim Start | CanvasKit 5,2 MB (vom gstatic-CDN) | skwasm 3,4 MB (lokal) |
+| Nachgeladene Teile (deferred) | 53 Teile, 2,1 MB | **keine**: alles im Hauptmodul |
+| Paket `bundle.zip` | 37,9 MB | 40,6 MB (+7 %) |
+| Erster Frame (3 Läufe) | 431 / 458 / 382 ms | 374 / 252 / 267 ms |
+
+![Größe](benchmarks/wasm-size.svg)
+![Erster Frame](benchmarks/wasm-first-frame.svg)
+
+### Prüfpunkte
+* Alle Pakete bauen ohne Wasm-Fehler. Die MIME-Typen des eingebetteten Hosts stimmen (`application/wasm`,
+  `text/javascript` für `.mjs`), die Caddy-CSP erlaubt `wasm-unsafe-eval`. COOP/COEP sind nicht nötig
+  (single-threaded skwasm) und wurden nicht eingeschaltet.
+* **dart2wasm teilt deferred Imports nicht auf.** Editor, Host-Werkzeuge und Meme-Ansichten, die im JavaScript-Build
+  erst bei Bedarf kommen, stecken im Wasm-Hauptmodul. Das verletzt die Regel „Web-Player laden sofort“ (AGENTS.md).
+* Wasm zeigt den ersten Frame auf dem Desktop rund 40 % früher. Der Hauptgrund ist der kleinere, lokale Renderer.
+
+### Entscheidung
+**Nicht umstellen (Stand 1.8.1).** Der Gewinn beim ersten Frame ist auf dem Desktop messbar, aber die Spieler laden
+13 % mehr Programm. Dazu gehört Code, den sie nie brauchen, weil Wasm keine deferred Teile kennt. Smart-TVs und ältere
+iPhones bekämen ohnehin JavaScript. Neu bewerten, wenn dart2wasm deferred Loading unterstützt oder Messungen auf einem
+Mittelklasse-Android einen klaren Vorteil zeigen. Die Messwerkzeuge bleiben dafür im Repository.
+
+### Nebenbefund: Ressourcen vom CDN
+Der Web-Build lädt **CanvasKit von `www.gstatic.com`** und eine **Roboto-Schrift von `fonts.gstatic.com`**, obwohl
+CanvasKit im Paket liegt (Flutter-Standard ohne `--no-web-resources-cdn`). In einem Gäste-WLAN ohne Internet laden
+Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-first“ und ist als eigene Aufgabe vorgeschlagen.
+
+## Offen
+* **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
+  Paketverlust, Framezeiten auf Mittelklasse-Android und iPhone. Dafür wurden keine Geräte freigegeben; die Werkzeuge
+  (`load_test.dart`, `serve_web.dart`) lassen sich darauf richten.
+* **Meme-Bibliothek lazy laden:** Vorschaubilder erst laden, wenn sie sichtbar sind (statt aller Bytes beim Start),
+  um bei 3.000 Bildern sicher unter 1 s zu bleiben.
+* **ZIP-Import streamen:** Einträge einzeln in den Medienspeicher schreiben, damit sehr große Sets (Public GIFs, 2,3 GB)
+  auf Android nicht den Speicher sprengen.
+* **Browser-Speicher:** Kontingent und belegten Platz in den Einstellungen anzeigen, einen Import, der nicht passt,
+  vorher ablehnen.
+* **Lasttest in CI:** eine feste kleine Stufe mit Schwellwert.
+
+## Zusammenfassung
+
+| Thema | Ergebnis |
+| --- | --- |
+| Bibliotheken laden (600 MB Memes) | 10,7 s → 1,1 s |
+| Kleine Änderung speichern | 5,8 s → 0,09 s |
+| 52 Quizze speichern | 151 s → 3,7 s |
+| Host mit 120 Spielern, langsamstes Gerät | 6,8 s → 57 ms |
+| Host-Speicher bei 120 Spielern | 2,7 GB → 472 MB |
+| Wasm | gemessen, nicht umgestellt (keine deferred Teile) |

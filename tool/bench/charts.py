@@ -112,11 +112,9 @@ def wasm_charts():
         ('zum Start geladen', BLUE, [r['startMb'] for r in rows]),
         ('gesamt (gepackt)', ORANGE, [r['bundleMb'] for r in rows]),
     ])
-    if all('loadMs' in r for r in rows):
-        bars('wasm-load.svg', 'Web-Player: bis Beitreten möglich', 'Millisekunden', groups, [
-            ('kalt', BLUE, [r['loadMs'] for r in rows]),
-            ('warm', ORANGE, [r.get('warmMs') for r in rows]),
-        ])
+    bars('wasm-first-frame.svg', 'Web-Player: erster Frame (Median aus 3)', 'Millisekunden', groups, [
+        ('erster Frame', BLUE, [r['loadMs'] for r in rows]),
+    ])
 
 
 if __name__ == '__main__':
