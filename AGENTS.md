@@ -442,6 +442,13 @@ the release pipeline does this automatically.
 
 ---
 
+### Broadcasts and room size (#121)
+* `SocketHub` encodes the shared guest snapshot once per broadcast (`GameSnapshotMessage.encodedGame`); only
+  personalized parts are built per connection. Broadcasts go out at most every `SocketHub.broadcastInterval` (40 ms:
+  the first change at once, later ones together at the end of the window). Never order anything by send time.
+* A room serves at most `SocketHub.maxConnections` (128) sockets; a device beyond gets `roomFull` and the log warns.
+* Load test: `tool/bench/load_test.dart`, results in `docs/performance.md`; rerun it when touching the hub.
+
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.
 * **Buzzer Reachability:** While a buzzer question is open, the player page pins the buzzer in `BuzzerDock` outside the

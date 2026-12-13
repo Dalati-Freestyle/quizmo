@@ -1,0 +1,125 @@
+# Performance und Lasttests
+
+Messprotokoll der Performance-Tickets aus Milestone 1.8.1 (#120, #121, #125). Alle Werte lassen sich mit den Werkzeugen
+in `tool/bench/` wiederholen; die Rohdaten liegen in `docs/benchmarks/*.json`, die Diagramme erzeugt
+`python tool/bench/charts.py`.
+
+**Messrechner:** Windows 11 Pro, AMD Ryzen 9 5900X (12 Kerne / 24 Threads), 32 GB RAM, Bibliotheksordner auf einer
+NVMe-SSD (WD SN850X-Klasse, Laufwerk C:), Dart 3.13 (VM, JIT über `dart run`). Werte auf Android, iOS und in
+Browsern stehen unten unter „Offen“: sie brauchen echte Geräte.
+
+## 1. Lokale Bibliotheken: ein JSON-Dokument → Index + Medienspeicher (#125)
+
+### Ausgangslage
+Quiz-Bibliothek, Fragenpool, Versionsverlauf und Meme-Bibliothek waren je **ein JSON-Dokument**, in dem jedes Bild,
+jeder Ton und jedes Video als Base64-Text steckte. Gemessen am Code:
+
+* Jedes Laden las das ganze Dokument, dekodierte jedes Medium und **prüfte es erneut per SHA-256**.
+* Im Speicher lag jedes Medium als Base64-Text *und* dekodiert, zusätzlich der JSON-Baum.
+* `PersistentQuizRepository.save(quiz)` **las und schrieb bei jeder Änderung die ganze Bibliothek**.
+* Browser: ein einzelner String ist in Chrome auf rund 512 MB begrenzt – große Meme-Bibliotheken passten nicht.
+
+### Umbau
+* Jede Bibliothek ist ein kleines **Index-Dokument** (erster Schlüssel `"mediaStore":1`), jedes Medium liegt **einmal,
+  unverändert, unter seiner SHA-256-ID** im gemeinsamen Medienspeicher (Apps: Ordner `media/<aa>/<id>`, Browser:
+  IndexedDB `quizmo-media`, ein Eintrag pro Medium).
+* Speichern schreibt nur unbekannte Medien und den Index; ein Quiz wird in den rohen Index eingesetzt, ohne die anderen
+  zu dekodieren. Quiz, Pool-Kopie und Versionen teilen sich dieselben Dateien; ein schwacher Cache teilt die Bytes im
+  Speicher.
+* Der Verlauf lädt Medien erst beim Wiederherstellen.
+* Alte Dokumente werden beim ersten Laden verlustfrei übertragen; die alte Datei bleibt als Sicherung
+  (`library.before-media.json`). Verwaiste Medien räumt `sweepSharedMedia` auf.
+
+### Messaufbau
+`dart run tool/bench/run_library_bench.dart <label>` erzeugt synthetische Bibliotheken (Bilder zu je 200 KB,
+nicht komprimierbar wie echte Fotos; Quizze mit 20 Bildern) und misst jede Größe **in einem eigenen Prozess**:
+alles speichern (wie ein Import), Laden in einem frischen Repository (wie ein App-Start), eine kleine Änderung
+speichern (Textfeld bzw. Quizname) und die Speicherspitze des Prozesses (`ProcessInfo.maxRss`, inklusive der vom
+Messwerkzeug erzeugten Daten). „Vorher“ ist der Stand vor dem Umbau (Commit vor `#125`).
+
+### Ergebnisse
+
+| Bibliothek | Größe | Laden | Kleine Änderung speichern | Alles speichern | Speicherspitze | Auf der Platte |
+| --- | --- | --- | --- | --- | --- | --- |
+| Memes | 50 MB | 0,96 s → **0,10 s** | 0,52 s → **0,03 s** | 0,52 s → 0,77 s | 738 → **445 MB** | 66 → 50 MB |
+| Memes | 150 MB | 2,88 s → **0,24 s** | 1,42 s → **0,04 s** | 1,54 s → 2,22 s | 1590 → **893 MB** | 200 → 150 MB |
+| Memes | 300 MB | 5,14 s → **0,47 s** | 3,03 s → **0,06 s** | 2,84 s → 4,09 s | 2964 → **1510 MB** | 400 → 300 MB |
+| Memes | 600 MB | 10,68 s → **1,10 s** | 5,75 s → **0,09 s** | 5,60 s → 8,92 s | 5676 → **2732 MB** | 800 → 600 MB |
+| Quizze | 50 MB | 0,79 s → **0,12 s** | 1,21 s → **0,04 s** | 8,73 s → 1,04 s | 775 → **447 MB** | 66 → 50 MB |
+| Quizze | 100 MB | 2,18 s → **0,20 s** | 3,33 s → **0,04 s** | 40,09 s → 1,74 s | 1295 → **629 MB** | 133 → 100 MB |
+| Quizze | 200 MB | 3,25 s → **0,43 s** | 5,13 s → **0,06 s** | 150,98 s → 3,69 s | 2290 → **1031 MB** | 267 → 200 MB |
+
+![Meme-Bibliothek laden](benchmarks/library-memes-loadMs.svg)
+![Meme-Bibliothek: kleine Änderung speichern](benchmarks/library-memes-saveSmallChangeMs.svg)
+![Meme-Bibliothek: Speicherspitze](benchmarks/library-memes-maxRssMb.svg)
+![Quiz-Bibliothek laden](benchmarks/library-quizzes-loadMs.svg)
+![Quiz-Bibliothek: kleine Änderung speichern](benchmarks/library-quizzes-saveSmallChangeMs.svg)
+![Quiz-Bibliothek: alles speichern](benchmarks/library-quizzes-saveAllMs.svg)
+
+### Bewertung
+* **Laden** wird etwa 10-mal schneller (600 MB Memes: 10,7 s → 1,1 s), **kleine Änderungen** 60- bis 85-mal
+  (5,8 s → 0,09 s): nur noch der Index wird geschrieben.
+* **Quizze nacheinander speichern** (z. B. ein Import vieler Quizze oder jede Bearbeitung) wächst nicht mehr
+  quadratisch: 52 Quizze mit 200 MB 151 s → 3,7 s.
+* **Speicher** etwa halbiert, **Platte** −25 % (kein Base64 mehr).
+* **Erstes vollständiges Speichern** großer Meme-Bibliotheken ist langsamer (600 MB: 5,6 s → 8,9 s), weil 3.000
+  einzelne Dateien statt einer geschrieben werden. Das passiert einmal (Migration, großer Import) und zeigt jetzt
+  einen Fortschrittsbalken.
+* Akzeptanzkriterium „3.000 Bilder öffnen in unter 1 s“: auf dem Messrechner 1,1 s inklusive aller Bildbytes. Ein
+  bedarfsweises Nachladen der Vorschaubilder (statt alle Bytes beim Start) würde das weiter senken; es ist nicht
+  umgesetzt (siehe „Offen“).
+
+### Import
+Quiz-, Pool- und Meme-Importe parsen im Hintergrund und zeigen einen Fortschrittsdialog (Schritt, gespeicherte Medien
+„n von m“). Der Meme-ZIP-Import liest das Archiv weiterhin vollständig in den Speicher; ein echtes Streaming (Eintrag
+für Eintrag in den Medienspeicher) steht unter „Offen“.
+
+## 2. Lasttest des Hosts (#121)
+
+### Messaufbau
+`dart run tool/bench/load_test.dart 10 25 50 100 120` startet einen echten `EmbeddedServer` mit echter Engine und
+simuliert die Spieler mit dem echten Client (`core/net`) in eigenen Prozessen zu je 25 Spielern
+(`tool/bench/load_clients.dart`), damit der Lastgenerator nicht selbst zum Engpass wird und die gemessene
+Speicherspitze die des Hosts ist. Ablauf je Stufe: Beitreten mit 10 Spielern pro Sekunde (wie ein Raum, der sich füllt),
+fünf Multiple-Choice-Fragen (Antwort nach 0,2–2 s, dazwischen alle 300 ms ein Entwurf), eine Buzzer-Frage, bei der
+jeder Spieler zu einem festen Host-Zeitpunkt drückt (10 ms Abstand). Gemessen: Zeit vom Start einer Frage bis der
+Snapshot auf jedem Gerät ist, Speicherspitze des Hosts, Größe eines Snapshots und ob die Buzzer-Reihenfolge den
+berechneten Host-Zeitstempeln folgt (Regel 3). Alles auf einem Rechner über Loopback: Netzwerklatenz ist nicht
+enthalten, die Rechenarbeit des Hosts schon.
+
+### Gefundene Engpässe und Änderungen
+1. **Jeder Zustandswechsel wurde für jede Verbindung einzeln als JSON kodiert** (der gesamte Spielstand pro Spieler).
+   Jetzt wird der gemeinsame Spielstand einmal pro Übertragung kodiert und in jede Nachricht eingesetzt; nur
+   persönliche Teile (eigene Antworten, Poker-Einsatz, eigenes Meme) werden pro Spieler erzeugt.
+2. **Jede einzelne Antwort löste eine Übertragung an alle aus** (100 Antworten × 100 Empfänger je Frage). Jetzt geht
+   die erste Änderung sofort hinaus, weitere innerhalb von 40 ms gesammelt am Ende dieses Fensters
+   (`SocketHub.broadcastInterval`). Fairness und Reihenfolge hängen an Zeitstempeln, nie am Versandzeitpunkt.
+3. **Harte Grenze von 128 Geräten pro Raum** (Spieler, TVs und Co-Hosts zusammen, Schutz gegen Fluten). Ein Gerät
+   darüber wurde bisher stumm getrennt; der Spieler sah nur „Verbindung getrennt“, das Server-Log nichts. Jetzt
+   bekommt es die Meldung „Der Raum ist voll“, und das Log warnt. Die Grenze selbst ist unverändert.
+4. **Ansturm:** Wenn über 100 Geräte gleichzeitig (nicht nacheinander) beitreten, kommen Beitrittsantworten so spät,
+   dass Clients nach ihren Zeitlimits aufgeben. Mit 10 Beitritten pro Sekunde tritt das nicht auf.
+
+### Ergebnisse (vorher → nachher)
+
+| Spieler | Snapshot Median | p95 | langsamstes Gerät | Speicher Host | Snapshot-Größe | Buzzer nach Zeitstempel |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 | 4 → **2** ms | 29 → **43** ms | 29 → **44** ms | 420 → **414** MB | 4 KB | ja → ja |
+| 25 | 7 → **7** ms | 46 → **46** ms | 47 → **47** ms | 429 → **425** MB | 8 KB | ja → ja |
+| 50 | 16 → **10** ms | 41 → **48** ms | 43 → **50** ms | 476 → **451** MB | 16 KB | ja → ja |
+| 100 | 2826 → **50** ms | 4009 → **55** ms | 6379 → **56** ms | 1425 → **469** MB | 31 KB | ja → ja |
+| 120 | 4243 → **47** ms | 6117 → **54** ms | 6791 → **57** ms | 2745 → **472** MB | 37 KB | **nein** → ja |
+
+![Snapshot Median](benchmarks/load-snapshotP50Ms.svg)
+![Snapshot langsamstes Gerät](benchmarks/load-snapshotMaxMs.svg)
+![Speicher Host](benchmarks/load-hostMaxRssMb.svg)
+
+### Bewertung
+* Bis 50 Spieler war der Host schon vorher schnell; ab 100 Spielern brach er ein (Median 2,8 s, langsamstes Gerät
+  6,8 s, 2,7 GB Speicher). Nach den Änderungen bleibt jede Stufe bis zur Raumgrenze bei rund 50 ms (darin bis zu
+  40 ms Bündelung) und unter 500 MB.
+* Bei Überlast kamen Buzzer-Drücke nach dem 350-ms-Fenster an und konnten nicht mehr nach Zeitstempel einsortiert
+  werden (120 Spieler, vorher). Nach den Änderungen stimmt die Reihenfolge in jeder Stufe.
+* **Empfehlung:** Desktop-Host bis zur Raumgrenze von 128 Geräten. Die Werte für Android-Hosts, Relay (VPS) und echtes
+  WLAN fehlen noch (siehe „Offen“).
+

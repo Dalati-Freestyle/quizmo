@@ -78,6 +78,17 @@ final class _Connection {
   }
 }
 
+/// What every connection of one broadcast shares: the guest game encoded
+/// once (lazily, on the first connection that sees it unchanged) and the
+/// media keys (#121).
+final class _SharedSnapshot {
+  _SharedSnapshot(this._game, this.mediaKeys);
+
+  final GameState _game;
+  final List<MediaPreloadKey> mediaKeys;
+  late final String encodedGame = jsonEncode(_game.toJson());
+}
+
 /// Bridges web socket traffic and the [QuizEngineBloc].
 class SocketHub {
   /// Creates a hub for [engine].
@@ -100,7 +111,7 @@ class SocketHub {
                 connection.isCoHost) &&
             _now() - connection.lastFrameAt >
                 const Duration(seconds: 35).inMicroseconds) {
-          _onDisconnected(connection);
+          _onDisconnected(connection, reason: 'no frame for 35 s');
           unawaited(connection.closeSocket());
         }
       }
@@ -182,11 +193,14 @@ class SocketHub {
       if (id == null && !connection.isSpectator) continue;
       connection.send(_snapshotFor(connection));
       // Players always get the chat, TVs only when the host shows it there.
-      if (id != null || _chatOnTv) connection.send(ChatMessage(next.social.chat));
+      if (id != null || _chatOnTv) {
+        connection.send(ChatMessage(next.social.chat));
+      }
       _sendPreload(connection);
     }
     _sendCoHostState(next.state);
   }
+
   final NowMicros _now;
   final void Function(ServerLogEntry entry)? _onLog;
 
@@ -205,6 +219,11 @@ class SocketHub {
   final List<Reaction> _pendingReactions = [];
   Timer? _reactionTimer;
   static const reactionInterval = Duration(milliseconds: 300);
+
+  /// Most sockets one room serves (players, TVs and co-hosts together): a
+  /// guard against floods. The load test (#121, `docs/performance.md`)
+  /// shows the host far from its limits below it.
+  static const maxConnections = 128;
   bool _chatOnTv = false;
 
   /// Players whose team still has to learn about a changed draft.
@@ -222,6 +241,32 @@ class SocketHub {
   final Set<String> _pendingPlayerIds = {};
   Set<String> _knownPlayerIds = {};
   int _broadcastRevision = 0;
+
+  /// Snapshots go out at most this often (#121): the first change at once,
+  /// changes during the interval together at its end. A round of answers
+  /// from a hundred players then costs a handful of broadcasts instead of a
+  /// hundred; order and fairness follow the host timestamps, never the
+  /// moment a snapshot leaves.
+  static const broadcastInterval = Duration(milliseconds: 40);
+  int _lastBroadcastAt = -1 << 62;
+  Timer? _broadcastTimer;
+
+  void _scheduleBroadcast() {
+    final revision = ++_broadcastRevision;
+    if (_broadcastTimer != null) return;
+    final wait = _lastBroadcastAt + broadcastInterval.inMicroseconds - _now();
+    if (wait <= 0) {
+      _lastBroadcastAt = _now();
+      unawaited(_broadcastCommitted(revision));
+      return;
+    }
+    _broadcastTimer = Timer(Duration(microseconds: wait), () {
+      _broadcastTimer = null;
+      _lastBroadcastAt = _now();
+      unawaited(_broadcastCommitted(_broadcastRevision));
+    });
+  }
+
   Timer? _heartbeatTimer;
 
   /// Number of open sockets.
@@ -309,6 +354,7 @@ class SocketHub {
   /// Closes every socket and stops listening to the engine.
   Future<void> close() async {
     _heartbeatTimer?.cancel();
+    _broadcastTimer?.cancel();
     await _guestWifiSubscription?.cancel();
     await _stopListeningToEngine();
     _draftTimer?.cancel();
@@ -345,7 +391,24 @@ class SocketHub {
     void Function(String) send,
     Future<void> Function() close,
   ) {
-    if (_connections.length >= 128) {
+    if (_connections.length >= maxConnections) {
+      // Said out loud: a guest otherwise only sees a dropped connection, the
+      // host nothing at all (#121).
+      _log(
+        ServerLogLevel.warning,
+        'Room full: refused a device beyond $maxConnections connections.',
+      );
+      try {
+        send(
+          const ProtocolErrorMessage(
+            code: 'roomFull',
+            message:
+                'Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.',
+          ).encode(),
+        );
+      } on Object {
+        // The socket may already be gone.
+      }
       close();
       return;
     }
@@ -368,13 +431,13 @@ class SocketHub {
 
     connection.subscription = stream.listen(
       (Object? frame) => _onFrame(connection, frame),
-      onDone: () => _onDisconnected(connection),
+      onDone: () => _onDisconnected(connection, reason: 'closed by the device'),
       onError: (Object error) {
         _log(
           ServerLogLevel.warning,
           'Socket ${connection.id}: transport error.',
         );
-        _onDisconnected(connection);
+        _onDisconnected(connection, reason: 'transport error');
       },
       cancelOnError: true,
     );
@@ -384,7 +447,7 @@ class SocketHub {
           !connection.isCoHost &&
           !connection.isLobby &&
           connection.pendingJoin == null) {
-        _onDisconnected(connection);
+        _onDisconnected(connection, reason: 'no join within 15 s');
         connection.closeSocket();
       }
     });
@@ -411,7 +474,7 @@ class SocketHub {
     if (frame is! String ||
         frame.length > 65536 ||
         utf8.encode(frame).length > 65536) {
-      _onDisconnected(connection);
+      _onDisconnected(connection, reason: 'frame too large');
       connection.closeSocket();
       return;
     }
@@ -422,7 +485,7 @@ class SocketHub {
       connection.frames = 0;
     }
     if (++connection.frames > 60) {
-      _onDisconnected(connection);
+      _onDisconnected(connection, reason: 'more than 60 frames per second');
       connection.closeSocket();
       return;
     }
@@ -662,7 +725,7 @@ class SocketHub {
               message: 'Joining could not be saved. Ask the host to retry recovery storage.',
             ),
           );
-          _onDisconnected(connection);
+          _onDisconnected(connection, reason: 'replaced');
           await connection.closeSocket();
           return;
         }
@@ -1025,12 +1088,12 @@ class SocketHub {
         );
 
       case LeaveNotice():
-        _onDisconnected(connection);
+        _onDisconnected(connection, reason: 'kicked');
         connection.closeSocket();
     }
   }
 
-  void _onDisconnected(_Connection connection) {
+  void _onDisconnected(_Connection connection, {String? reason}) {
     if (_connections.remove(connection.id) == null) return;
     _engine.access.revokeReadCredential(connection.id);
     _engine.mediaScreens.report(connection.id, blocked: false);
@@ -1045,7 +1108,10 @@ class SocketHub {
         !_connections.values.any((c) => c.playerId == playerId)) {
       _engine.add(PlayerLeftEvent(playerId));
     }
-    _log(ServerLogLevel.info, 'Socket ${connection.id} disconnected.');
+    _log(
+      ServerLogLevel.info,
+      'Socket ${connection.id} disconnected${reason == null ? '' : ' ($reason)'}.',
+    );
   }
 
   void _onReaction(Reaction reaction) {
@@ -1132,7 +1198,7 @@ class SocketHub {
       }
     }
     if (_connections.isEmpty) return;
-    unawaited(_broadcastCommitted(++_broadcastRevision));
+    _scheduleBroadcast();
   }
 
   Future<void> _broadcastCommitted(int revision) async {
@@ -1157,6 +1223,10 @@ class SocketHub {
     if (revision != _broadcastRevision || _connections.isEmpty) return;
     final game = _engine.publishedGame;
     final redacted = guestSnapshotOf(game, title: serverName);
+    final shared = _SharedSnapshot(
+      redacted,
+      _engine.mediaPreload.keysFor(game),
+    );
     for (final connection in _connections.values.toList(growable: false)) {
       if (connection.playerId != null &&
           !game.players.containsKey(connection.playerId)) {
@@ -1167,14 +1237,16 @@ class SocketHub {
           ),
         );
         connection.playerId = null;
-        _onDisconnected(connection);
+        _onDisconnected(connection, reason: 'removed');
         connection.closeSocket();
         continue;
       }
       if (connection.isLobby) {
         connection.send(_lobbySnapshot());
       } else if (connection.playerId != null || connection.isSpectator) {
-        connection.send(_snapshotFor(connection, redacted: redacted));
+        connection.send(
+          _snapshotFor(connection, redacted: redacted, shared: shared),
+        );
       }
     }
   }
@@ -1220,19 +1292,21 @@ class SocketHub {
   GameSnapshotMessage _snapshotFor(
     _Connection connection, {
     GameState? redacted,
+    _SharedSnapshot? shared,
   }) {
     final game = _engine.publishedGame;
     final id = connection.playerId;
+    final guest = redacted ?? guestSnapshotOf(game, title: serverName);
+    // The own team sees its stake, nobody else's (#81).
+    final personal = game.personalizedFor(guest, id);
     return GameSnapshotMessage(
-      // The own team sees its stake, nobody else's (#81).
-      game.personalizedFor(
-        redacted ?? guestSnapshotOf(game, title: serverName),
-        id,
-      ),
+      personal,
       ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
       answers: id == null ? null : _answersOf(game, id),
       // Only keys of media guests may see right now.
-      mediaKeys: _engine.mediaPreload.keysFor(game),
+      mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
+      // Most players see the very same game: encoded once per broadcast.
+      encodedGame: identical(personal, guest) ? shared?.encodedGame : null,
     );
   }
 
@@ -1348,7 +1422,7 @@ class SocketHub {
   }) {
     connection.send(ProtocolErrorMessage(code: code, message: message));
     if (close) {
-      _onDisconnected(connection);
+      _onDisconnected(connection, reason: 'refused');
       unawaited(connection.closeSocket());
     }
   }

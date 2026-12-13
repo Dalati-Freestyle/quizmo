@@ -570,7 +570,12 @@ final class GameSnapshotMessage extends ServerMessage {
     this.ownSubmissionAccepted,
     this.answers,
     this.mediaKeys = const [],
+    this.encodedGame,
   });
+
+  /// `jsonEncode(game.toJson())`, when the sender already has it: a host
+  /// sends the same game to many players and encodes it once (#121).
+  final String? encodedGame;
 
   /// Restores the frame from [json].
   factory GameSnapshotMessage.fromJson(JsonMap json) => GameSnapshotMessage(
@@ -611,6 +616,22 @@ final class GameSnapshotMessage extends ServerMessage {
     if (mediaKeys.isNotEmpty)
       'mediaKeys': [for (final key in mediaKeys) key.toJson()],
   };
+
+  @override
+  String encode() {
+    final encoded = encodedGame;
+    if (encoded == null) return super.encode();
+    // The same frame as `jsonEncode(toJson())`, with the game spliced in.
+    final rest = jsonEncode({
+      if (ownSubmissionAccepted != null)
+        'ownSubmissionAccepted': ownSubmissionAccepted,
+      if (answers != null) 'answers': answers!.toJson(),
+      if (mediaKeys.isNotEmpty)
+        'mediaKeys': [for (final key in mediaKeys) key.toJson()],
+    });
+    return '{"type":"$_type","game":$encoded'
+        '${rest == '{}' ? '}' : ',${rest.substring(1)}'}';
+  }
 
   @override
   List<Object?> get props => [game, ownSubmissionAccepted, answers, mediaKeys];
