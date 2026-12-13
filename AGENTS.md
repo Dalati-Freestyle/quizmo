@@ -276,8 +276,12 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
   order `memeVotingOrder` (random; the best of several orders balances the host-only `MemeState.votingLateness`, #139); points
   `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
-  minus the buddy deduction). Rating points, multiplier, buddy deduction and "no time limits" are host settings
-  (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`), not part of the quiz.
+  minus the buddy deduction). Rating points, multiplier, buddy deduction, "no time limits" and "Bewerten ohne Zeitlimit" are host settings
+  (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`, `SetMemeManualVotingEvent`), not part of the quiz.
+  A meme rated by everybody (or whose time ran out) stays for `memeVotePause` (`MemeState.votesCompleteAtMicros`);
+  ratings in that pause still count, players see their rating at once and are told when one came too late (#136,
+  #137). With `manualVoting` the vote has no clock and waits for the host; the autopilot closes writing and moves
+  the vote on when no clock does (`nextAutopilotStep`, #135).
 * Views: `MemeHostPanel` (live round) and `MemeHostSettings` (questions section) in `buildGameSections`,
   `MemePlayerView` (deferred) in `PlayerGameColumn`, `TvMemeStage` in `TvScreen`; the host-only export of the meme
   quiz with its sets sits in the session access section.

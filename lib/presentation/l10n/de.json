@@ -2413,5 +2413,14 @@
   "Chat größer": "Chat größer",
   "Link {0}": "Link {0}",
   "Link öffnen?": "Link öffnen?",
-  "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.": "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust."
+  "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.": "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.",
+  "Abgabe wird geschlossen": "Abgabe wird geschlossen",
+  "Meme {0} von {1}: Bewertung abgeschlossen.": "Meme {0} von {1}: Bewertung abgeschlossen.",
+  "Bewerten ohne Zeitlimit": "Bewerten ohne Zeitlimit",
+  "Kein Countdown beim Bewerten, und es geht nicht von selbst weiter: Haben alle bewertet, schaltest du (oder der Autopilot) zum nächsten Meme.": "Kein Countdown beim Bewerten, und es geht nicht von selbst weiter: Haben alle bewertet, schaltest du (oder der Autopilot) zum nächsten Meme.",
+  "Deine Bewertung kam zu spät und zählt nicht mehr.": "Deine Bewertung kam zu spät und zählt nicht mehr.",
+  "Bewertung wird gesendet …": "Bewertung wird gesendet …",
+  "Deine Bewertung ist angekommen.": "Deine Bewertung ist angekommen.",
+  "Bewertung abgeschlossen. Die Spielleitung zeigt gleich das nächste Meme.": "Bewertung abgeschlossen. Die Spielleitung zeigt gleich das nächste Meme.",
+  "Bewertung abgeschlossen. Gleich kommt das nächste Meme.": "Bewertung abgeschlossen. Gleich kommt das nächste Meme."
 }

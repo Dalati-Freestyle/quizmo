@@ -159,6 +159,22 @@ void main() {
       find.byKey(const ValueKey('meme-vote-like')),
       ownOnStage ? findsNothing : findsOneWidget,
     );
+    // The host moves on by hand, so the pause cannot end in a slow run.
+    session.send(const SetMemeManualVotingEvent(true));
+    if (ownOnStage) {
+      session.send(const NextMemeEvent(votingIndex: 0));
+    }
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    // The rating shows at once and is confirmed; Anna is the only voter,
+    // so the vote is done and the meme stays for its pause (#136, #137).
+    await tester.tap(find.byKey(const ValueKey('meme-vote-like')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('meme-vote-feedback')), findsOneWidget);
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    expect(find.text('Your rating has arrived.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('meme-votes-complete')), findsOneWidget);
 
     // The TV of the preview shows the meme on stage.
     await tester.pumpWidget(

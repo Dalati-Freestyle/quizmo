@@ -87,6 +87,12 @@ void main() {
           ),
         );
       }
+      // Everybody rated: the meme stays for its short pause (#136).
+      if (meme().phase == MemePhase.voting && meme().votingIndex == index) {
+        expect(meme().votesComplete, isTrue);
+        timers.advance(memeVotePause);
+        await pumpEventQueue();
+      }
     }
   }
 
@@ -118,6 +124,113 @@ void main() {
       }
     },
   );
+
+  group('the vote waits a moment (#135, #136, #137)', () {
+    Future<String> rateAllButOne() async {
+      final author = meme().currentAuthorId!;
+      final voters = [
+        for (final id in meme().assignments.keys)
+          if (id != author) id,
+      ];
+      for (final voter in voters.skip(1)) {
+        await send(
+          RateMemeEvent(
+            playerId: voter,
+            votingIndex: meme().votingIndex,
+            vote: MemeVote.like,
+          ),
+        );
+      }
+      return voters.first;
+    }
+
+    test('after the last rating the meme stays for the pause', () async {
+      await start();
+      await send(const StartMemeRoundEvent());
+      await submitAll();
+      final last = await rateAllButOne();
+      expect(meme().votesComplete, isFalse);
+      timers.advance(const Duration(seconds: 5));
+      await send(
+        RateMemeEvent(playerId: last, votingIndex: 0, vote: MemeVote.dislike),
+      );
+      expect(meme().votingIndex, 0);
+      expect(meme().votesComplete, isTrue);
+      expect(
+        meme().deadlineMicros,
+        timers.nowMicros + memeVotePause.inMicroseconds,
+      );
+      // Everybody sees that the vote is done, and the own rating.
+      expect(meme().forGuests().votesComplete, isTrue);
+      expect(meme().personalizedFor(last).votes['0']?[last], MemeVote.dislike);
+      // A change of mind in the pause still counts and keeps the pause.
+      final deadline = meme().deadlineMicros;
+      await send(
+        RateMemeEvent(playerId: last, votingIndex: 0, vote: MemeVote.like),
+      );
+      expect(meme().votes[meme().currentAuthorId]![last], MemeVote.like);
+      expect(meme().deadlineMicros, deadline);
+      timers.advance(memeVotePause);
+      await pumpEventQueue();
+      expect(meme().votingIndex, 1);
+      expect(meme().votesComplete, isFalse);
+    });
+
+    test('a rating in the pause after the time ran out counts', () async {
+      await start();
+      await send(const StartMemeRoundEvent());
+      await submitAll();
+      timers.advance(const Duration(seconds: 21));
+      await pumpEventQueue();
+      expect(meme().votingIndex, 0);
+      expect(meme().votesComplete, isTrue);
+      final author = meme().currentAuthorId!;
+      final late = meme().assignments.keys.firstWhere((id) => id != author);
+      await send(
+        RateMemeEvent(playerId: late, votingIndex: 0, vote: MemeVote.like),
+      );
+      expect(meme().votes[author]![late], MemeVote.like);
+      timers.advance(memeVotePause);
+      await pumpEventQueue();
+      expect(meme().votingIndex, 1);
+    });
+
+    test('"Bewerten ohne Zeitlimit" waits for the host', () async {
+      await start();
+      await send(const SetMemeManualVotingEvent(true));
+      expect(meme().manualVoting, isTrue);
+      await send(const StartMemeRoundEvent());
+      expect(
+        meme().deadlineMicros,
+        isNotNull,
+        reason: 'writing keeps its clock',
+      );
+      await submitAll();
+      expect(meme().phase, MemePhase.voting);
+      expect(meme().deadlineMicros, isNull);
+      expect(meme().phaseSeconds, 0);
+      await rateAllButOne().then(
+        (last) => send(
+          RateMemeEvent(playerId: last, votingIndex: 0, vote: MemeVote.like),
+        ),
+      );
+      expect(meme().votesComplete, isTrue);
+      expect(meme().deadlineMicros, isNull);
+      timers.advance(const Duration(hours: 1));
+      await pumpEventQueue();
+      expect(meme().votingIndex, 0);
+      await send(const NextMemeEvent(votingIndex: 0));
+      expect(meme().votingIndex, 1);
+      // Switched off again: the clock is back for the meme on stage.
+      await send(const SetMemeManualVotingEvent(false));
+      expect(meme().deadlineMicros, isNotNull);
+      // The setting survives a reset of the party.
+      await send(const SetMemeManualVotingEvent(true));
+      expect(meme().reset().manualVoting, isTrue);
+      final saved = meme().copyWith(templates: const {});
+      expect(MemeState.fromJson(saved.toJson()), saved);
+    });
+  });
 
   test(
     'nobody rates the own meme; the buddy is given once per round',
@@ -188,9 +301,14 @@ void main() {
     expect(meme().phase, MemePhase.voting);
     expect(meme().entries['p1']!.texts, ['draft']);
     expect(meme().entries['p2']!.texts, isEmpty);
-    // The vote times out meme by meme.
+    // The vote times out meme by meme; each keeps a short pause in which
+    // late ratings still count (#137).
     for (var i = 0; i < 3; i++) {
       timers.advance(const Duration(seconds: 21));
+      await pumpEventQueue();
+      expect(meme().votesComplete, isTrue);
+      expect(meme().phaseSeconds, memeVotePause.inSeconds);
+      timers.advance(memeVotePause);
       await pumpEventQueue();
     }
     expect(meme().phase, MemePhase.roundResult);
@@ -577,6 +695,9 @@ void main() {
         vote: MemeVote.dislike,
       ),
     );
+    expect(step(), (MemeStyle.vhs, MemeSting.vote));
+    timers.advance(memeVotePause);
+    await pumpEventQueue();
     expect(meme().votingIndex, 1);
     expect(step(), (MemeStyle.vhs, MemeSting.arrive));
     await rateAll((voter, author) => MemeVote.neutral);

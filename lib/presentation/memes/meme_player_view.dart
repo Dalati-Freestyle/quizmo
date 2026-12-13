@@ -836,12 +836,54 @@ class _Deadline extends StatelessWidget {
   }
 }
 
-class _Voting extends StatelessWidget {
+class _Voting extends StatefulWidget {
   const _Voting({required this.state});
   final PlayerSessionState state;
 
   @override
+  State<_Voting> createState() => _VotingState();
+}
+
+/// Every rating shows at once (#137): the tapped choice is marked before the
+/// host confirms it, and a rating that came too late says so instead of
+/// vanishing with the meme.
+class _VotingState extends State<_Voting> {
+  /// The rating sent for the meme at [_pendingIndex], until confirmed.
+  MemeVote? _pending;
+  int? _pendingIndex;
+
+  @override
+  void didUpdateWidget(_Voting old) {
+    super.didUpdateWidget(old);
+    final meme = widget.state.game?.meme;
+    final index = _pendingIndex;
+    if (index == null) return;
+    final playerId = widget.state.playerId;
+    final confirmed = old.state.game?.meme?.votes['$index']?[playerId] != null;
+    final moved =
+        meme == null ||
+        meme.phase != MemePhase.voting ||
+        meme.votingIndex != index;
+    if (!moved) {
+      if (meme.votes['$index']?[playerId] != null) _pending = null;
+      return;
+    }
+    if (!confirmed && _pending != null) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final text = context.tr(
+        'Deine Bewertung kam zu spät und zählt nicht mehr.',
+      );
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => messenger?.showSnackBar(SnackBar(content: Text(text))),
+      );
+    }
+    _pending = null;
+    _pendingIndex = null;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final meme = state.game!.meme!;
     final entry = meme.currentEntry;
     final playerId = state.playerId;
@@ -850,18 +892,26 @@ class _Voting extends StatelessWidget {
     final scheme = theme.colorScheme;
     final colors = QuizmoColors.of(context);
     final slot = '${meme.votingIndex}';
-    final mine = meme.votes[slot]?[playerId];
+    final confirmed = meme.votes[slot]?[playerId];
+    final waiting = _pendingIndex == meme.votingIndex ? _pending : null;
+    final mine = confirmed ?? waiting;
     final buddy = meme.buddies[playerId];
     final buddyHere = buddy == slot;
     final buddyElsewhere = buddy != null && !buddyHere;
-    void rate(MemeVote vote, {bool? giveBuddy}) =>
-        context.read<PlayerSessionCubit>().meme(
-          MemeRateAction(
-            votingIndex: meme.votingIndex,
-            vote: vote,
-            buddy: giveBuddy ?? buddyHere,
-          ),
-        );
+    void rate(MemeVote vote, {bool? giveBuddy}) {
+      setState(() {
+        _pending = vote;
+        _pendingIndex = meme.votingIndex;
+      });
+      context.read<PlayerSessionCubit>().meme(
+        MemeRateAction(
+          votingIndex: meme.votingIndex,
+          vote: vote,
+          buddy: giveBuddy ?? buddyHere,
+        ),
+      );
+    }
+
     // Every meme of the vote arrives anew.
     final picture = MemeEntrance(
       trigger: meme.votingIndex,
@@ -963,6 +1013,36 @@ class _Voting extends StatelessWidget {
                     label: buddyLabel,
                   ),
           ),
+          if (mine != null)
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: Text(
+                key: const ValueKey('meme-vote-feedback'),
+                confirmed == null
+                    ? context.tr('Bewertung wird gesendet …')
+                    : context.tr('Deine Bewertung ist angekommen.'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (meme.votesComplete)
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+              child: _Notice(
+                icon: Icons.done_all,
+                tone: _NoticeTone.quiet,
+                text: meme.deadlineMicros == null
+                    ? context.tr(
+                        'Bewertung abgeschlossen. Die Spielleitung zeigt gleich das nächste Meme.',
+                      )
+                    : context.tr(
+                        'Bewertung abgeschlossen. Gleich kommt das nächste Meme.',
+                      ),
+                textKey: const ValueKey('meme-votes-complete'),
+              ),
+            ),
           if (buddy == null)
             Padding(
               padding: const EdgeInsets.only(top: QuizmoSpace.sm),

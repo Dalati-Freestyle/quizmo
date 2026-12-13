@@ -66,8 +66,7 @@ List<String> memeVotingOrder(
   double cost(List<String> order) {
     var sum = 0.0;
     for (final (index, author) in order.indexed) {
-      sum +=
-          (lateness[author] ?? 0) * memeVotingLateness(index, order.length);
+      sum += (lateness[author] ?? 0) * memeVotingLateness(index, order.length);
     }
     return sum;
   }

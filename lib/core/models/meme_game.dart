@@ -396,6 +396,10 @@ final class MemeResult extends Equatable {
   ];
 }
 
+/// How long a meme stays on stage after everybody rated it or its time ran
+/// out (#136, #137): the last ratings show, late ones still count.
+const Duration memeVotePause = Duration(seconds: 4);
+
 /// The state of a Meme-Party.
 ///
 /// Public to guests through [forGuests] / [personalizedFor]: a player sees
@@ -435,6 +439,9 @@ final class MemeState extends Equatable {
     this.boxSuggestions = const [],
     this.serverSetIds = const {},
     this.votingLateness = const {},
+    this.manualVoting = false,
+    this.votesCompleteAtMicros,
+    this.phaseStartedAtMicros,
   });
 
   /// Restores the state from [json].
@@ -499,6 +506,9 @@ final class MemeState extends Equatable {
       (value) => [for (final id in value as List<Object?>) id as String],
     ),
     ownMemeOnStage: json.readBool('ownMemeOnStage'),
+    manualVoting: json.readBool('manualVoting', orElse: false),
+    votesCompleteAtMicros: json.readIntOrNull('votesCompleteAtMicros'),
+    phaseStartedAtMicros: json.readIntOrNull('phaseStartedAtMicros'),
     votingLateness: json['votingLateness'] == null
         ? const {}
         : _readMap(
@@ -584,6 +594,23 @@ final class MemeState extends Equatable {
   /// Authors in the order their memes are shown.
   final List<String> votingOrder;
 
+  /// Host setting "Bewerten ohne Zeitlimit" (#135): the vote has no clock
+  /// and does not move on by itself when everybody rated; the host (or the
+  /// autopilot) moves on.
+  final bool manualVoting;
+
+  /// When the meme on stage was rated by everybody, or its time ran out
+  /// (#136, #137): the vote then stays open for [memeVotePause] so the last
+  /// ratings show, and late ratings still count. `null` while the vote
+  /// waits for ratings.
+  final int? votesCompleteAtMicros;
+
+  /// Whether the meme on stage waits only for its short pause.
+  bool get votesComplete => votesCompleteAtMicros != null;
+
+  /// When the phase (or the meme on stage) started, for the autopilot.
+  final int? phaseStartedAtMicros;
+
   /// Host-only: how late every author stood in the votes of this game so
   /// far (sum of `memeVotingLateness`), so the next order balances it out
   /// (#139). Never sent to guests.
@@ -644,12 +671,15 @@ final class MemeState extends Equatable {
       if (suggestion.imageId == imageId) suggestion,
   ];
 
-  /// Time limit of the current phase in seconds; 0 = none.
-  int get phaseSeconds => noTimeLimits
+  /// Time limit of the current phase in seconds; 0 = none. While a rated
+  /// meme waits for its pause, the length of the pause.
+  int get phaseSeconds => phase == MemePhase.voting && votesComplete
+      ? (manualVoting ? 0 : memeVotePause.inSeconds)
+      : noTimeLimits
       ? 0
       : switch (phase) {
           MemePhase.writing => writeSeconds,
-          MemePhase.voting => voteSeconds,
+          MemePhase.voting => manualVoting ? 0 : voteSeconds,
           _ => 0,
         };
 
@@ -699,8 +729,18 @@ final class MemeState extends Equatable {
     List<MemeBoxSuggestion>? boxSuggestions,
     Set<String>? serverSetIds,
     Map<String, double>? votingLateness,
+    bool? manualVoting,
+    Object? votesCompleteAtMicros = _unset,
+    Object? phaseStartedAtMicros = _unset,
   }) => MemeState(
     votingLateness: votingLateness ?? this.votingLateness,
+    manualVoting: manualVoting ?? this.manualVoting,
+    votesCompleteAtMicros: identical(votesCompleteAtMicros, _unset)
+        ? this.votesCompleteAtMicros
+        : votesCompleteAtMicros as int?,
+    phaseStartedAtMicros: identical(phaseStartedAtMicros, _unset)
+        ? this.phaseStartedAtMicros
+        : phaseStartedAtMicros as int?,
     serverSetIds: serverSetIds ?? this.serverSetIds,
     sets: sets ?? this.sets,
     templates: templates ?? this.templates,
@@ -750,6 +790,7 @@ final class MemeState extends Equatable {
     extraTexts: extraTexts,
     scoring: scoring,
     noTimeLimits: noTimeLimits,
+    manualVoting: manualVoting,
     style: style,
     shuffleStyle: shuffleStyle,
     missingSets: missingSets,
@@ -846,6 +887,9 @@ final class MemeState extends Equatable {
           },
       },
       deadlineMicros: deadlineMicros,
+      manualVoting: manualVoting,
+      votesCompleteAtMicros: votesCompleteAtMicros,
+      phaseStartedAtMicros: phaseStartedAtMicros,
       results: results,
       history: history,
     );
@@ -942,6 +986,9 @@ final class MemeState extends Equatable {
       'boxSuggestions': [for (final s in boxSuggestions) s.toJson()],
     if (serverSetIds.isNotEmpty) 'serverSets': serverSetIds.toList(),
     if (votingLateness.isNotEmpty) 'votingLateness': votingLateness,
+    if (manualVoting) 'manualVoting': true,
+    'votesCompleteAtMicros': ?votesCompleteAtMicros,
+    'phaseStartedAtMicros': ?phaseStartedAtMicros,
   };
 
   @override
@@ -975,6 +1022,9 @@ final class MemeState extends Equatable {
     ownMemeOnStage,
     templateVerdicts,
     votingLateness,
+    manualVoting,
+    votesCompleteAtMicros,
+    phaseStartedAtMicros,
     boxSuggestions,
     serverSetIds,
   ];

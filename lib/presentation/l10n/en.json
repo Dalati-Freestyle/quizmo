@@ -2413,5 +2413,14 @@
   "Chat größer": "Larger chat",
   "Link {0}": "Link {0}",
   "Link öffnen?": "Open link?",
-  "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.": "The link comes from the chat. Only open it if you trust the address."
+  "Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.": "The link comes from the chat. Only open it if you trust the address.",
+  "Abgabe wird geschlossen": "Closing the hand-in",
+  "Meme {0} von {1}: Bewertung abgeschlossen.": "Meme {0} of {1}: rating finished.",
+  "Bewerten ohne Zeitlimit": "Rate without a time limit",
+  "Kein Countdown beim Bewerten, und es geht nicht von selbst weiter: Haben alle bewertet, schaltest du (oder der Autopilot) zum nächsten Meme.": "No countdown while rating, and it does not move on by itself: once everybody rated, you (or the autopilot) switch to the next meme.",
+  "Deine Bewertung kam zu spät und zählt nicht mehr.": "Your rating came too late and no longer counts.",
+  "Bewertung wird gesendet …": "Sending rating …",
+  "Deine Bewertung ist angekommen.": "Your rating has arrived.",
+  "Bewertung abgeschlossen. Die Spielleitung zeigt gleich das nächste Meme.": "Rating finished. The host will show the next meme shortly.",
+  "Bewertung abgeschlossen. Gleich kommt das nächste Meme.": "Rating finished. The next meme is coming up."
 }

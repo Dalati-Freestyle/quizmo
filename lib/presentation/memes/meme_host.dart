@@ -263,7 +263,10 @@ class MemeHostPanel extends StatelessWidget {
   Widget build(BuildContext context) => MemeLook(
     style: game.meme!.style,
     // Pictures of server sets are loaded by id when the game shows them.
-    child: MemeServerPictures.forParty(game.meme, child: Builder(builder: _panel)),
+    child: MemeServerPictures.forParty(
+      game.meme,
+      child: Builder(builder: _panel),
+    ),
   );
 
   Widget _panel(BuildContext context) {
@@ -381,13 +384,24 @@ class MemeHostPanel extends StatelessWidget {
                   ),
                 ),
               if (meme.phase == MemePhase.voting)
-                OutlinedButton.icon(
-                  key: const ValueKey('meme-next'),
-                  onPressed: () =>
-                      engine.add(NextMemeEvent(votingIndex: meme.votingIndex)),
-                  icon: const Icon(Icons.skip_next),
-                  label: Text(context.tr('Nächstes Meme')),
-                ),
+                // Rated by everybody without a clock: the host's turn.
+                meme.votesComplete && meme.deadlineMicros == null
+                    ? FilledButton.icon(
+                        key: const ValueKey('meme-next'),
+                        onPressed: () => engine.add(
+                          NextMemeEvent(votingIndex: meme.votingIndex),
+                        ),
+                        icon: const Icon(Icons.skip_next),
+                        label: Text(context.tr('Nächstes Meme')),
+                      )
+                    : OutlinedButton.icon(
+                        key: const ValueKey('meme-next'),
+                        onPressed: () => engine.add(
+                          NextMemeEvent(votingIndex: meme.votingIndex),
+                        ),
+                        icon: const Icon(Icons.skip_next),
+                        label: Text(context.tr('Nächstes Meme')),
+                      ),
             ],
           ),
           // Starts the next round on its own (#103).
@@ -420,12 +434,8 @@ class _Countdown extends StatelessWidget {
 }
 
 /// The seconds a phase of [meme] lasts, 0 without a limit: the full length
-/// of its clock line.
-int memePhaseSeconds(MemeState meme) => switch (meme.phase) {
-  MemePhase.writing => meme.writeSeconds,
-  MemePhase.voting => meme.voteSeconds,
-  _ => 0,
-};
+/// of its clock line (the pause once a meme is rated, #136).
+int memePhaseSeconds(MemeState meme) => meme.phaseSeconds;
 
 /// Counts down to [deadlineMicros] on the host clock [now] and builds with
 /// the whole seconds left (never below 0). Rebuilds only when the second
@@ -490,6 +500,10 @@ String memePhaseText(
       meme.entries.length,
       meme.assignments.isEmpty ? meme.entries.length : meme.assignments.length,
     ],
+  ),
+  MemePhase.voting when meme.votesComplete => context.tr(
+    'Meme {0} von {1}: Bewertung abgeschlossen.',
+    [meme.votingIndex + 1, meme.votingOrder.length],
   ),
   MemePhase.voting => context.tr('Bewertet Meme {0} von {1}.', [
     meme.votingIndex + 1,
@@ -621,6 +635,18 @@ class MemeHostSettings extends StatelessWidget {
             subtitle: Text(
               context.tr(
                 'Es geht erst weiter, wenn alle abgegeben bzw. alle bewertet haben (oder du weiterschaltest).',
+              ),
+            ),
+          ),
+          SwitchListTile(
+            key: const ValueKey('meme-manual-voting'),
+            contentPadding: EdgeInsets.zero,
+            value: meme.manualVoting,
+            onChanged: (value) => engine.add(SetMemeManualVotingEvent(value)),
+            title: Text(context.tr('Bewerten ohne Zeitlimit')),
+            subtitle: Text(
+              context.tr(
+                'Kein Countdown beim Bewerten, und es geht nicht von selbst weiter: Haben alle bewertet, schaltest du (oder der Autopilot) zum nächsten Meme.',
               ),
             ),
           ),

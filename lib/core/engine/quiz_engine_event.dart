@@ -1033,6 +1033,14 @@ final class SetMemeNoTimeLimitsEvent extends QuizEngineEvent {
   List<Object?> get props => [value];
 }
 
+/// The host rates without a clock and moves on by hand (#135).
+final class SetMemeManualVotingEvent extends QuizEngineEvent {
+  const SetMemeManualVotingEvent(this.value);
+  final bool value;
+  @override
+  List<Object?> get props => [value];
+}
+
 /// The host chooses the look of the party.
 final class SetMemeStyleEvent extends QuizEngineEvent {
   const SetMemeStyleEvent(this.style);
