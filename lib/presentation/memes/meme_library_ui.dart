@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/data/background.dart';
+import '../../core/data/export_names.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
 import '../../core/data/meme_import.dart';
@@ -458,11 +459,10 @@ Future<void> exportMemeSets(
       return;
     }
     final bytes = encodeMemeArchive(library, current, quiz: quiz);
-    final stem = (quiz?.name ?? current.map((s) => s.name).join('-')).trim();
-    final safe = stem.replaceAll(RegExp(r'[^a-zA-Z0-9äöüÄÖÜß_-]+'), '-');
+    final stem = quiz?.name ?? current.map((s) => s.name).join('-');
     if (!context.mounted) return;
     final saved = await saveMemeZip(
-      '${safe.isEmpty ? 'memes' : safe}$memeArchiveExtension',
+      timestampedFileName(stem, memeArchiveExtension, fallback: 'memes'),
       bytes,
       dialogTitle: context.tr('Meme-Sets als ZIP exportieren'),
     );

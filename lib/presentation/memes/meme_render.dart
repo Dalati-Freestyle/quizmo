@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/data/export_names.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_file_transfer.dart';
@@ -269,7 +270,7 @@ Future<void> exportMemeParty(BuildContext context, GameState game) async {
     return;
   }
   final saved = await saveMemeFile(
-    'meme-party.zip',
+    timestampedFileName('meme-party', '.zip'),
     export.zip,
     mimeType: 'application/zip',
     dialogTitle: context.tr('Alle Memes exportieren'),
