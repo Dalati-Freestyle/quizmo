@@ -267,7 +267,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   PNG, JPEG, WebP and, since schema 28, GIF (`image/gif`, plays through `Image.memory`) and silent MP4 loops
   (`MemeImage.isVideo`, played muted and looping by `MemeView` on every device, not governed by `MediaPlayback`).
   A video may carry a still `poster` (PNG/JPEG/WebP; `name.poster.jpg` next to `name.mp4` in folders and ZIPs):
-  lists draw `MemeStill` (never a player; its `MemeStillImage` decodes the first frame at the drawn size, so a GIF does not play in a list), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
+  lists draw `MemeStill` (never a player; its `MemeStillImage` decodes the first frame at the drawn size, so a GIF does not play in a list; a GIF is marked „GIF“ and plays while held down). `MemeSetPage` searches template names (`memeNameMatches`: every word, case and accents ignored), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
   first frame, a video's poster); the duplicate merge keeps the video or animated GIF. GIF is not offered for
   question media; an older-schema file with a GIF asset is rejected (`Quiz._fromJsonV27`).
   `MemeSet.versionId` changes with every picture added or removed (renaming and box edits keep it). Local quizzes

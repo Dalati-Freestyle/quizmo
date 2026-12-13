@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -128,5 +129,118 @@ void main() {
       ),
     );
     expect(completer, isA<OneFrameImageStreamCompleter>());
+  });
+
+  test('the search matches every word, ignoring case, accents and marks', () {
+    expect(memeNameMatches('Ariel singt', 'ariel'), isTrue);
+    expect(memeNameMatches('ariel-unter-wasser', 'Ariel Wasser'), isTrue);
+    expect(memeNameMatches('Ariel', 'ariel wasser'), isFalse);
+    expect(memeNameMatches('Müller Café', 'muller cafe'), isTrue);
+    expect(memeNameMatches('Drake', ''), isTrue);
+    expect(memeNameMatches('Drake', 'ariel'), isFalse);
+  });
+
+  testWidgets('searching a set shows only the templates that match', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final access = MemeLibraryAccess(MemeLibraryRepository.memory());
+    MemeLibraryAccess.use(access);
+    final ariel = _template(1).copyWith(name: 'Ariel unter Wasser');
+    final arielToo = _template(2).copyWith(name: 'ariel-singt');
+    final drake = _template(3).copyWith(name: 'Drake');
+    late String setId;
+    await tester.runAsync(
+      () => access.update((library) {
+        final (lib, set) = library.createSet('Disney');
+        setId = set.id;
+        return lib.addToSet(set.id, [ariel, arielToo, drake]);
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MemeSetPage(
+          setId: setId,
+          quizzes: const [],
+          saveQuizzes: (_) async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('meme-set-search')),
+      'Ariel',
+    );
+    await tester.pump();
+    expect(find.text('2 von 3 Vorlagen'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('meme-template-tile-${ariel.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey('meme-template-tile-${arielToo.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey('meme-template-tile-${drake.id}')),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('meme-set-search')),
+      'Nemo',
+    );
+    await tester.pump();
+    expect(find.text('Keine Vorlage passt zu „Nemo“.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Suche löschen'));
+    await tester.pump();
+    expect(find.text('3 Vorlagen'), findsOneWidget);
+  });
+
+  testWidgets('a GIF is marked and plays only while it is held down', (
+    tester,
+  ) async {
+    final animation = img.Image(width: 40, height: 20, numChannels: 4)
+      ..clear(img.ColorRgb8(255, 0, 0));
+    animation.addFrame(
+      img.Image(width: 40, height: 20, numChannels: 4)
+        ..clear(img.ColorRgb8(0, 0, 255)),
+    );
+    final gif = MemeImage(
+      asset: MediaAsset.upload(
+        Uint8List.fromList(img.encodeGif(animation)),
+        'gif',
+      ),
+      name: 'Tanzen',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(width: 160, height: 80, child: MemeStill(image: gif)),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('meme-gif-badge')), findsOneWidget);
+    expect(find.byKey(const ValueKey('meme-still')), findsOneWidget);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(MemeStill)),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('meme-gif-playing')), findsOneWidget);
+    await gesture.up();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('meme-still')), findsOneWidget);
+    // A picture that is no GIF carries no mark.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox(
+          width: 160,
+          height: 80,
+          child: MemeStill(image: _template(5)),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('meme-gif-badge')), findsNothing);
   });
 }

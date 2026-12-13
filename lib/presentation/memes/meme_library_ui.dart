@@ -1132,6 +1132,16 @@ class _MemeSetPageState extends State<MemeSetPage> {
   bool onlyUntagged = false;
   final selected = <String>{};
 
+  /// Search in the names of the templates ("Ariel" shows the Ariel memes).
+  final search = TextEditingController();
+  String query = '';
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
   MemeLibraryAccess get access => MemeLibraryAccess.instance;
 
   Future<MemeLibrary> _update(MemeLibrary Function(MemeLibrary) change) =>
@@ -1286,7 +1296,9 @@ class _MemeSetPageState extends State<MemeSetPage> {
       final all = library.imagesOf(set);
       final images = [
         for (final image in all)
-          if (!onlyUntagged || !image.isTagged) image,
+          if ((!onlyUntagged || !image.isTagged) &&
+              memeNameMatches(image.name, query))
+            image,
       ];
       // On a phone the bar has room for the name and icons only.
       final compact = !formFactorOf(context).isWide;
@@ -1375,6 +1387,27 @@ class _MemeSetPageState extends State<MemeSetPage> {
                       if (all.isEmpty)
                         _EmptySet(onAdd: _addPictures)
                       else ...[
+                        TextField(
+                          key: const ValueKey('meme-set-search'),
+                          controller: search,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            hintText: context.tr('Vorlagen durchsuchen'),
+                            suffixIcon: query.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: context.tr('Suche löschen'),
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () {
+                                      search.clear();
+                                      setState(() => query = '');
+                                    },
+                                  ),
+                          ),
+                          onChanged: (value) => setState(() => query = value),
+                        ),
+                        const SizedBox(height: QuizmoSpace.md),
                         Row(
                           children: [
                             FilterChip(
@@ -1387,7 +1420,14 @@ class _MemeSetPageState extends State<MemeSetPage> {
                             const SizedBox(width: QuizmoSpace.md),
                             Expanded(
                               child: Text(
-                                context.tr('{0} Vorlagen', [images.length]),
+                                images.length == all.length
+                                    ? context.tr('{0} Vorlagen', [
+                                        images.length,
+                                      ])
+                                    : context.tr('{0} von {1} Vorlagen', [
+                                        images.length,
+                                        all.length,
+                                      ]),
                                 textAlign: TextAlign.end,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
@@ -1401,10 +1441,17 @@ class _MemeSetPageState extends State<MemeSetPage> {
                         ),
                         const SizedBox(height: QuizmoSpace.lg),
                         if (images.isEmpty)
-                          EmptyHint(
-                            context.tr('Alle Vorlagen haben Textfelder.'),
-                            icon: Icons.label_outline,
-                          ),
+                          query.trim().isNotEmpty
+                              ? EmptyHint(
+                                  context.tr('Keine Vorlage passt zu „{0}“.', [
+                                    query.trim(),
+                                  ]),
+                                  icon: Icons.search_off,
+                                )
+                              : EmptyHint(
+                                  context.tr('Alle Vorlagen haben Textfelder.'),
+                                  icon: Icons.label_outline,
+                                ),
                       ],
                     ],
                   ),

@@ -705,11 +705,11 @@ class _VideoPictureState extends State<_VideoPicture> {
 }
 
 /// A still of [image] for lists and grids: the picture (a GIF shows its
-/// first frame), or the poster of a video template with a small video mark;
+/// first frame, marked "GIF", and plays while it is held down), or the poster of a video template with a small video mark;
 /// a video without poster shows a placeholder. Nothing moves and every
 /// picture is decoded only as large as it is drawn ([MemeStillImage]), so
 /// sets of thousands of templates stay light on a phone.
-class MemeStill extends StatelessWidget {
+class MemeStill extends StatefulWidget {
   /// Draws the still.
   const MemeStill({
     required this.image,
@@ -725,8 +725,20 @@ class MemeStill extends StatelessWidget {
   /// Decoding height in pixels (thumbnails), or `null` for full size.
   final int? cacheHeight;
 
-  /// Marks video templates (lists); off under a running video.
+  /// Marks video and GIF templates (lists); off under a running video.
   final bool showVideoBadge;
+
+  @override
+  State<MemeStill> createState() => _MemeStillState();
+}
+
+class _MemeStillState extends State<MemeStill> {
+  /// A GIF plays while it is held down (and only then).
+  bool playing = false;
+
+  MemeImage get image => widget.image;
+
+  bool get _isGif => image.asset.mimeType == 'image/gif';
 
   @override
   Widget build(BuildContext context) {
@@ -746,48 +758,98 @@ class MemeStill extends StatelessWidget {
               int? pixels(double extent) => extent.isFinite && extent > 0
                   ? (extent * ratio).ceil()
                   : null;
+              final width = pixels(constraints.maxWidth);
+              final height =
+                  widget.cacheHeight ?? pixels(constraints.maxHeight);
               return Image(
-                image: MemeStillImage(
-                  bytes,
-                  id: (image.isVideo ? image.poster?.id : null) ?? image.id,
-                  width: pixels(constraints.maxWidth),
-                  height: cacheHeight ?? pixels(constraints.maxHeight),
-                ),
-                fit: fit,
+                key: ValueKey(playing ? 'meme-gif-playing' : 'meme-still'),
+                image: playing
+                    // Every frame, but still only at the drawn size.
+                    ? ResizeImage.resizeIfNeeded(
+                        width,
+                        null,
+                        MemoryImage(bytes),
+                      )
+                    : MemeStillImage(
+                        bytes,
+                        id:
+                            (image.isVideo ? image.poster?.id : null) ??
+                            image.id,
+                        width: width,
+                        height: height,
+                      ),
+                fit: widget.fit,
                 gaplessPlayback: true,
                 semanticLabel: image.name.isEmpty ? null : image.name,
               );
             },
           );
-    if (!image.isVideo || !showVideoBadge) return picture;
-    return Stack(
+    final badge = !widget.showVideoBadge
+        ? null
+        : image.isVideo
+        ? _StillBadge(
+            child: Icon(
+              Icons.play_arrow_rounded,
+              size: 14,
+              color: scheme.onSurface,
+              semanticLabel: context.tr('Video'),
+            ),
+          )
+        : _isGif
+        ? _StillBadge(
+            key: const ValueKey('meme-gif-badge'),
+            child: Text(
+              'GIF',
+              semanticsLabel: context.tr('Animiertes GIF'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w800,
+                height: 1,
+              ),
+            ),
+          )
+        : null;
+    if (badge == null) return picture;
+    final stack = Stack(
       fit: StackFit.expand,
       children: [
         picture,
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.surface.withValues(alpha: 0.8),
-                shape: BoxShape.circle,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2),
-                child: Icon(
-                  Icons.play_arrow_rounded,
-                  size: 14,
-                  color: scheme.onSurface,
-                  semanticLabel: context.tr('Video'),
-                ),
-              ),
-            ),
-          ),
-        ),
+        Align(alignment: Alignment.bottomRight, child: badge),
       ],
     );
+    if (!_isGif || bytes == null) return stack;
+    // Held down, the GIF plays; a short tap stays with the tile (editing).
+    return GestureDetector(
+      key: ValueKey('meme-gif-hold-${image.id}'),
+      onLongPressStart: (_) => setState(() => playing = true),
+      onLongPressEnd: (_) => setState(() => playing = false),
+      onLongPressCancel: () => setState(() => playing = false),
+      child: stack,
+    );
   }
+}
+
+/// The small mark in the corner of a still (video, GIF): readable on any
+/// picture.
+class _StillBadge extends StatelessWidget {
+  const _StillBadge({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(2),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(QuizmoRadius.sm),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: child,
+      ),
+    ),
+  );
 }
 
 class _BoxText extends StatelessWidget {
