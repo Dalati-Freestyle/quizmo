@@ -1068,6 +1068,16 @@ final class SetMemeRoundSettingsEvent extends QuizEngineEvent {
   ];
 }
 
+/// The host tells where players get the ZIP of the sets (#161): for all sets,
+/// or for the one with [setId]; an empty [link] removes it.
+final class SetMemeDownloadLinkEvent extends QuizEngineEvent {
+  const SetMemeDownloadLinkEvent(this.link, {this.setId});
+  final String link;
+  final String? setId;
+  @override
+  List<Object?> get props => [link, setId];
+}
+
 /// The host rates without a clock and moves on by hand (#135).
 final class SetMemeManualVotingEvent extends QuizEngineEvent {
   const SetMemeManualVotingEvent(this.value);

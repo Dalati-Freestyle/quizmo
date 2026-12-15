@@ -539,6 +539,32 @@ extension _MemeRules on QuizEngineBloc {
     );
   }
 
+  /// Where players get the sets (#161). Guests open the address, so only a
+  /// whole `http(s)` one is taken, and only for sets a device can lack.
+  void _onSetMemeDownloadLink(
+    SetMemeDownloadLinkEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null) return;
+    final setId = event.setId;
+    if (setId != null && !meme.localSets.any((ref) => ref.id == setId)) return;
+    final key = setId ?? MemeState.allSetsLink;
+    final link = downloadLinkOf(event.link);
+    if (link == null && event.link.trim().isNotEmpty) {
+      emit(
+        state.copyWith(
+          notice: 'Bitte eine Adresse mit http:// oder https:// eingeben.',
+        ),
+      );
+      return;
+    }
+    final links = {...meme.downloadLinks}..remove(key);
+    if (link != null) links[key] = link.toString();
+    if (links[key] == meme.downloadLinks[key]) return;
+    emit(_publish(_withMeme(state.game, meme.copyWith(downloadLinks: links))));
+  }
+
   /// Rounds, times, rerolls and extra texts for the running party (#160):
   /// host settings that override the quiz's values for this session. They
   /// apply at once: a changed time counts from the start of the phase on

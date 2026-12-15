@@ -2735,5 +2735,17 @@
   "Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.": "Your progress could not be saved. If you leave now, your decisions are lost. Use \"Done\" to apply them.",
   "Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.": "All decisions you have not applied yet are lost. The clean-up then starts over.",
   "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.": "Your progress is saved. Next time you continue from here.",
-  "Von vorn beginnen": "Start over"
+  "Von vorn beginnen": "Start over",
+  "Download-Link für alle Sets": "Download link for all sets",
+  "Download-Link für „{0}“": "Download link for \"{0}\"",
+  "Bitte eine Adresse mit http:// oder https:// eingeben.": "Please enter an address with http:// or https://.",
+  "Link entfernen": "Remove link",
+  "Der Link kommt von der Spielleitung. Öffne ihn nur, wenn du der Adresse vertraust. Importiere danach die heruntergeladene ZIP-Datei.": "The link comes from the host. Only open it if you trust the address. Then import the downloaded ZIP file.",
+  "Auf einem anderen Gerät laden": "Load on another device",
+  "Alle Sets der Party": "All sets of the party",
+  "ZIP herunterladen": "Download ZIP",
+  "QR-Code vergrößern": "Enlarge QR code",
+  "QR-Code für {0}": "QR code for {0}",
+  "Download-Links für Spieler": "Download links for players",
+  "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Players who lack a set see these addresses with a QR code and can download the ZIP there. Only for this session."
 }

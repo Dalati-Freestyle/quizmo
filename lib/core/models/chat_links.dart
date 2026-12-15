@@ -80,3 +80,14 @@ Uri? _linkUri(String raw) {
   }
   return uri;
 }
+
+/// The address somebody typed for a download (#161), `null` unless it is
+/// one whole `http(s)://` (or bare `www.`) address without a login in it.
+Uri? downloadLinkOf(String text) {
+  final trimmed = text.trim();
+  if (trimmed.length > 2000 || trimmed.contains(RegExp(r'[\s<>"]'))) {
+    return null;
+  }
+  final uri = _linkUri(trimmed);
+  return uri == null || uri.userInfo.isNotEmpty ? null : uri;
+}

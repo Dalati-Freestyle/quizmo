@@ -15,6 +15,7 @@ import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
+import 'meme_download_links.dart';
 import 'meme_host.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
@@ -114,7 +115,10 @@ class _MemePlayerViewState extends State<MemePlayerView> {
               ),
               const SizedBox(height: QuizmoSpace.lg),
               if (missing.isNotEmpty)
-                _MissingSets(missing: missing)
+                _MissingSets(
+                  missing: missing,
+                  links: memeLinksFor(meme, missing),
+                )
               else
                 switch (meme.phase) {
                   MemePhase.lobby => _Notice(
@@ -222,8 +226,11 @@ class _Notice extends StatelessWidget {
 }
 
 class _MissingSets extends StatelessWidget {
-  const _MissingSets({required this.missing});
+  const _MissingSets({required this.missing, required this.links});
   final List<MemeSetRef> missing;
+
+  /// Where the host says the sets can be downloaded (#161).
+  final List<({String? setName, Uri uri})> links;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -265,6 +272,10 @@ class _MissingSets extends StatelessWidget {
                 height: 1.4,
               ),
             ),
+            for (final (:setName, :uri) in links) ...[
+              const SizedBox(height: QuizmoSpace.lg),
+              MemeDownloadLinkRow(uri: uri, setName: setName),
+            ],
             const SizedBox(height: QuizmoSpace.lg),
             FilledButton.icon(
               key: const ValueKey('meme-player-import'),

@@ -14,6 +14,7 @@ import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../quizmaster/autopilot_panel.dart';
+import 'meme_download_links.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
@@ -774,6 +775,25 @@ class MemeHostSettings extends StatelessWidget {
           ),
           const SizedBox(height: QuizmoSpace.sm),
           MemeTemplateReviewButton(meme: meme, engine: engine),
+          if (meme.localSets.isNotEmpty) ...[
+            const Divider(height: QuizmoSpace.xl),
+            Text(
+              context.tr('Download-Links für Spieler'),
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: QuizmoSpace.xs),
+            Text(
+              context.tr(
+                'Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.',
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.sm),
+            MemeDownloadLinkFields(meme: meme, engine: engine),
+          ],
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Geräte'), style: theme.textTheme.titleSmall),
           if (players.isEmpty)

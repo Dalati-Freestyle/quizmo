@@ -433,39 +433,39 @@ class _ChatLineState extends State<_ChatLine> {
   }
 }
 
-/// Asks before a link from the chat opens and shows its full address.
-Future<bool?> confirmChatLink(BuildContext context, Uri uri) =>
-    showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('Link öffnen?')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr(
-                'Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.',
-              ),
-            ),
-            const SizedBox(height: 8),
-            SelectableText(
-              uri.toString(),
-              key: const ValueKey('chat-link-address'),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ],
+/// Asks before a link from the chat (or another one, see [explanation])
+/// opens and shows its full address.
+Future<bool?> confirmChatLink(
+  BuildContext context,
+  Uri uri, {
+  String explanation = 'Der Link stammt aus dem Chat. Öffne ihn nur, wenn du der Adresse vertraust.',
+}) => showDialog<bool>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(context.tr('Link öffnen?')),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.tr(explanation)),
+        const SizedBox(height: 8),
+        SelectableText(
+          uri.toString(),
+          key: const ValueKey('chat-link-address'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.tr('Abbrechen')),
-          ),
-          FilledButton(
-            key: const ValueKey('chat-link-open'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.tr('Öffnen')),
-          ),
-        ],
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: Text(context.tr('Abbrechen')),
       ),
-    );
+      FilledButton(
+        key: const ValueKey('chat-link-open'),
+        onPressed: () => Navigator.pop(context, true),
+        child: Text(context.tr('Öffnen')),
+      ),
+    ],
+  ),
+);

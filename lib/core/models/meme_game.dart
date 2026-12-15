@@ -447,6 +447,7 @@ final class MemeState extends Equatable {
     this.votesCompleteAtMicros,
     this.phaseStartedAtMicros,
     this.extraTextsThisRound,
+    this.downloadLinks = const {},
   });
 
   /// Restores the state from [json].
@@ -515,6 +516,9 @@ final class MemeState extends Equatable {
     votesCompleteAtMicros: json.readIntOrNull('votesCompleteAtMicros'),
     phaseStartedAtMicros: json.readIntOrNull('phaseStartedAtMicros'),
     extraTextsThisRound: json.readIntOrNull('extraTextsThisRound'),
+    downloadLinks: json['downloadLinks'] == null
+        ? const {}
+        : _readMap(json, 'downloadLinks', (value) => value as String),
     votingLateness: json['votingLateness'] == null
         ? const {}
         : _readMap(
@@ -551,6 +555,14 @@ final class MemeState extends Equatable {
   /// that nobody has to hold these sets and that their pictures are loaded
   /// one by one, by id, when the state shows them.
   final Set<String> serverSetIds;
+
+  /// Host setting of this session (#161): where players get the ZIP of a
+  /// set, by set id; [allSetsLink] is the link for all sets together. Public,
+  /// never part of the quiz.
+  final Map<String, String> downloadLinks;
+
+  /// The key of the link for all sets in [downloadLinks].
+  static const allSetsLink = '';
 
   /// Whether any set of the party lives on the server.
   bool get usesServerSets => serverSetIds.isNotEmpty;
@@ -754,7 +766,9 @@ final class MemeState extends Equatable {
     bool? manualVoting,
     Object? votesCompleteAtMicros = _unset,
     Object? phaseStartedAtMicros = _unset,
+    Map<String, String>? downloadLinks,
   }) => MemeState(
+    downloadLinks: downloadLinks ?? this.downloadLinks,
     votingLateness: votingLateness ?? this.votingLateness,
     manualVoting: manualVoting ?? this.manualVoting,
     votesCompleteAtMicros: identical(votesCompleteAtMicros, _unset)
@@ -822,6 +836,7 @@ final class MemeState extends Equatable {
     templateVerdicts: templateVerdicts,
     boxSuggestions: boxSuggestions,
     serverSetIds: serverSetIds,
+    downloadLinks: downloadLinks,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
@@ -863,6 +878,7 @@ final class MemeState extends Equatable {
       // Guests must know which sets they need not hold and that the
       // pictures of the templates below are fetched by id.
       serverSetIds: serverSetIds,
+      downloadLinks: downloadLinks,
       templates: {
         for (final id in [
           for (final author in shown) ?entries[author]?.imageId,
@@ -969,6 +985,7 @@ final class MemeState extends Equatable {
     'rerolls': rerolls,
     'extraTexts': extraTexts,
     'extraTextsThisRound': ?extraTextsThisRound,
+    if (downloadLinks.isNotEmpty) 'downloadLinks': downloadLinks,
     'scoring': scoring.toJson(),
     'noTimeLimits': noTimeLimits,
     'style': style.name,
@@ -1051,6 +1068,7 @@ final class MemeState extends Equatable {
     manualVoting,
     votesCompleteAtMicros,
     phaseStartedAtMicros,
+    downloadLinks,
     extraTextsThisRound,
     boxSuggestions,
     serverSetIds,

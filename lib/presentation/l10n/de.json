@@ -2735,5 +2735,17 @@
   "Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.": "Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.",
   "Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.": "Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.",
   "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.": "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.",
-  "Von vorn beginnen": "Von vorn beginnen"
+  "Von vorn beginnen": "Von vorn beginnen",
+  "Download-Link für alle Sets": "Download-Link für alle Sets",
+  "Download-Link für „{0}“": "Download-Link für „{0}“",
+  "Bitte eine Adresse mit http:// oder https:// eingeben.": "Bitte eine Adresse mit http:// oder https:// eingeben.",
+  "Link entfernen": "Link entfernen",
+  "Der Link kommt von der Spielleitung. Öffne ihn nur, wenn du der Adresse vertraust. Importiere danach die heruntergeladene ZIP-Datei.": "Der Link kommt von der Spielleitung. Öffne ihn nur, wenn du der Adresse vertraust. Importiere danach die heruntergeladene ZIP-Datei.",
+  "Auf einem anderen Gerät laden": "Auf einem anderen Gerät laden",
+  "Alle Sets der Party": "Alle Sets der Party",
+  "ZIP herunterladen": "ZIP herunterladen",
+  "QR-Code vergrößern": "QR-Code vergrößern",
+  "QR-Code für {0}": "QR-Code für {0}",
+  "Download-Links für Spieler": "Download-Links für Spieler",
+  "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung."
 }
