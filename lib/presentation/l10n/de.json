@@ -2692,5 +2692,12 @@
   "Suche löschen": "Suche löschen",
   "{0} von {1} Vorlagen": "{0} von {1} Vorlagen",
   "Keine Vorlage passt zu „{0}“.": "Keine Vorlage passt zu „{0}“.",
-  "Animiertes GIF": "Animiertes GIF"
+  "Animiertes GIF": "Animiertes GIF",
+  "Runden und Zeiten": "Runden und Zeiten",
+  "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.": "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.",
+  "Einstellungen der Meme-Party geändert.": "Einstellungen der Meme-Party geändert.",
+  "Runden: {0} bis 50 (gespielte Runden bleiben).": "Runden: {0} bis 50 (gespielte Runden bleiben).",
+  "Zeit zum Beschriften: 0 bis 3600 Sekunden.": "Zeit zum Beschriften: 0 bis 3600 Sekunden.",
+  "Zeit pro Bewertung: 0 bis 600 Sekunden.": "Zeit pro Bewertung: 0 bis 600 Sekunden.",
+  "Eigene Zusatztexte: 0 bis 5.": "Eigene Zusatztexte: 0 bis 5."
 }

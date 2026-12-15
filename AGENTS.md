@@ -347,6 +347,11 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
   minus the buddy deduction). Rating points, multiplier, buddy deduction, "no time limits" and "Bewerten ohne Zeitlimit" are host settings
   (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`, `SetMemeManualVotingEvent`), not part of the quiz.
+  Rounds, times, rerolls and extra texts are the quiz's defaults (`MemeFormat`) that the host may override for the
+  session in `MemeHostSettings` (`SetMemeRoundSettingsEvent`, #160, kept in `MemeState`, so recovery restores them):
+  they apply at once, a changed time counts from `MemeState.phaseStartedAtMicros` (a time already over closes the
+  phase like any expiry, 0 lifts the clock), rounds never fall below the rounds played, and rerolls and extra texts
+  already used stay (`MemeState.extraTextsThisRound` / `allowedExtraTexts` keep the higher limit for the round).
   A meme rated by everybody (or whose time ran out) stays for `memeVotePause` (`MemeState.votesCompleteAtMicros`);
   ratings in that pause still count, players see their rating at once and are told when one came too late (#136,
   #137). With `manualVoting` the vote has no clock and waits for the host; the autopilot closes writing and moves

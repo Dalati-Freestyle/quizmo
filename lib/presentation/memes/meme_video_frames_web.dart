@@ -23,10 +23,7 @@ Future<MemeVideoFrames?> captureMemeVideoFrames(
   required String mimeType,
   required int maxSide,
 }) async {
-  final blob = web.Blob(
-    [video.toJS].toJS,
-    web.BlobPropertyBag(type: mimeType),
-  );
+  final blob = web.Blob([video.toJS].toJS, web.BlobPropertyBag(type: mimeType));
   final url = web.URL.createObjectURL(blob);
   final element = web.HTMLVideoElement()
     ..muted = true

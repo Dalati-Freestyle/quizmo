@@ -182,7 +182,11 @@ List<ReleaseNotesEntry> releaseNotesFor(
         ? pair.german ?? pair.english!
         : pair.english ?? pair.german!;
     result.add(
-      ReleaseNotesEntry(version: note.version, body: note.body, draft: !approved),
+      ReleaseNotesEntry(
+        version: note.version,
+        body: note.body,
+        draft: !approved,
+      ),
     );
   }
   return result..sort((a, b) => b.version.compareTo(a.version));
