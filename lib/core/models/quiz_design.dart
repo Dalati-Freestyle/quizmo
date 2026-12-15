@@ -220,7 +220,7 @@ final class QuizDesign extends Equatable {
     if (logo case final logo?)
       'logo': {
         ...logo.toJson(includeData: includeData),
-        if (logo.data == null && logo.sentAspectRatio != null)
+        if (!logo.hasData && logo.sentAspectRatio != null)
           'aspectRatio': logo.sentAspectRatio,
       },
     if (accentColor case final color?) 'accentColor': colorToHex(color),

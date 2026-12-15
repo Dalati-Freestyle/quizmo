@@ -9,7 +9,8 @@ import 'quiz_repository.dart';
 /// The first save writes the complete library to the new store and only then
 /// clears the legacy copy, so a library is never lost when the storage
 /// changes: an interrupted migration simply reads the legacy copy again.
-final class MigratingQuizLibraryStore implements QuizLibraryStore {
+final class MigratingQuizLibraryStore
+    implements QuizLibraryStore, LegacyDocumentBackup {
   /// Creates a store that migrates [legacy] into [store] on first save.
   ///
   /// [onRead] and [onWrite] observe the document, e.g. for backup reminders.
@@ -34,6 +35,9 @@ final class MigratingQuizLibraryStore implements QuizLibraryStore {
     _onRead?.call(contents);
     return contents;
   }
+
+  @override
+  Future<void> backupLegacy() => backupLegacyDocument(_store);
 
   @override
   Future<void> write(String contents) async {

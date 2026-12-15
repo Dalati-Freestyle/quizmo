@@ -11,6 +11,7 @@ import '../../../core/data/quiz_repository.dart';
 const String _defaultDatabaseName = 'quizmo';
 const String _objectStoreName = 'quiz-library';
 const String _documentKey = 'library';
+const String _backupKey = 'library-before-media';
 
 /// Persists the library document in the browser's IndexedDB.
 ///
@@ -19,7 +20,8 @@ const String _documentKey = 'library';
 /// document is replaced in a single transaction: an interrupted write keeps
 /// the previous library. After the first save the browser is asked to keep
 /// the data when it frees up storage.
-final class IndexedDbQuizLibraryStore implements QuizLibraryStore {
+final class IndexedDbQuizLibraryStore
+    implements QuizLibraryStore, LegacyDocumentBackup {
   /// Creates a store in the database [databaseName].
   IndexedDbQuizLibraryStore({String databaseName = _defaultDatabaseName})
     : _databaseName = databaseName;
@@ -71,6 +73,34 @@ final class IndexedDbQuizLibraryStore implements QuizLibraryStore {
       throw _failure('saved', error);
     }
     unawaited(_requestPersistence());
+  }
+
+  /// Keeps the document with embedded media under a key of its own when
+  /// the library moves to the media store (#125); never overwritten.
+  @override
+  Future<void> backupLegacy() async {
+    try {
+      final database = await _open();
+      final transaction = database.transaction(
+        _objectStoreName.toJS,
+        'readwrite',
+      );
+      final store = transaction.objectStore(_objectStoreName);
+      final existing = await _completeRequest(
+        store.get(_backupKey.toJS),
+        'read',
+      );
+      if (existing == null) {
+        final current = await _completeRequest(
+          store.get(_documentKey.toJS),
+          'read',
+        );
+        if (current != null) store.put(current, _backupKey.toJS);
+      }
+      await _completeTransaction(transaction);
+    } on Object {
+      // Without a backup the migration still keeps the media and the index.
+    }
   }
 
   /// Closes the connection; the next access opens it again.

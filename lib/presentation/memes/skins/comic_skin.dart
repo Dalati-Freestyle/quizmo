@@ -38,7 +38,7 @@ final class ComicSkin extends MemeSkin {
   const ComicSkin();
 
   @override
-  MemeStyle get style => MemeStyle.comic;
+  LookStyle get style => LookStyle.comic;
   @override
   String get label => 'Comic';
   @override

@@ -50,6 +50,25 @@ void main() {
     expect(bootstrap.statusCode, 200);
     expect(bootstrap.headers['content-type'], startsWith('text/javascript'));
 
+    // Release bundles are WebAssembly with the JavaScript build as fallback
+    // (#120); both must be served with types the browser accepts.
+    if (bootstrap.body.contains('main.dart.wasm')) {
+      final module = await http.get(
+        endpoint.loopbackUri.resolve('/main.dart.wasm'),
+      );
+      expect(module.statusCode, 200);
+      expect(module.headers['content-type'], 'application/wasm');
+      final loader = await http.get(
+        endpoint.loopbackUri.resolve('/main.dart.mjs'),
+      );
+      expect(loader.statusCode, 200);
+      expect(loader.headers['content-type'], startsWith('text/javascript'));
+      final fallback = await http.head(
+        endpoint.loopbackUri.resolve('/main.dart.js'),
+      );
+      expect(fallback.statusCode, 200);
+    }
+
     // The API must still win over the static catch-all.
     final health = await http.get(endpoint.loopbackUri.resolve('/api/health'));
     expect(health.statusCode, 200);

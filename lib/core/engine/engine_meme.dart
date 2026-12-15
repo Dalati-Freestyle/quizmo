@@ -27,10 +27,23 @@ extension _MemeRules on QuizEngineBloc {
         ? 0
         : switch (phase) {
             MemePhase.writing => meme.writeSeconds,
-            MemePhase.voting => meme.voteSeconds,
+            MemePhase.voting => meme.manualVoting ? 0 : meme.voteSeconds,
             _ => 0,
           };
     return seconds == 0 ? null : _now() + seconds * 1000000;
+  }
+
+  /// The meme on stage was rated by everybody, or its time ran out: it
+  /// stays for [memeVotePause] (with "Bewerten ohne Zeitlimit" until the
+  /// host moves on), so the last ratings show and late ones still count.
+  MemeState _memeVotesComplete(MemeState meme) {
+    final now = _now();
+    return meme.copyWith(
+      votesCompleteAtMicros: now,
+      deadlineMicros: meme.manualVoting
+          ? null
+          : now + memeVotePause.inMicroseconds,
+    );
   }
 
   void _onStartMemeRound(
@@ -92,7 +105,7 @@ extension _MemeRules on QuizEngineBloc {
     // With the shuffle on, every round after the first looks different from
     // the one before; the first keeps the style the host picked.
     final others = [
-      for (final style in MemeStyle.values)
+      for (final style in LookStyle.values)
         if (style != meme.style) style,
     ];
     final style = meme.shuffleStyle && meme.round > 0
@@ -116,6 +129,8 @@ extension _MemeRules on QuizEngineBloc {
             results: const [],
             shownCounts: shown,
             deadlineMicros: _memeDeadline(meme, MemePhase.writing),
+            votesCompleteAtMicros: null,
+            phaseStartedAtMicros: _now(),
           ),
         ),
         notice: 'Meme-Runde ${meme.round + 1} gestartet.',
@@ -205,7 +220,11 @@ extension _MemeRules on QuizEngineBloc {
     }
     _memeDrafts.remove(event.playerId);
     final suggested = event.suggestBoxes
-        ? MemeBoxSuggestion.boxesOf(template, entry.extras)
+        ? MemeBoxSuggestion.boxesOf(
+            template,
+            entry.extras,
+            removed: entry.removedBoxes,
+          )
         : null;
     final next = meme.copyWith(
       entries: {...meme.entries, event.playerId: entry},
@@ -263,14 +282,27 @@ extension _MemeRules on QuizEngineBloc {
     for (final entry in entries.values) {
       used[entry.imageId] = (used[entry.imageId] ?? 0) + 1;
     }
-    final order = entries.keys.toList()..shuffle(_memeRandom);
+    final order = memeVotingOrder(
+      entries.keys,
+      _memeRandom,
+      lateness: meme.votingLateness,
+    );
     final voting = meme.copyWith(
       entries: entries,
       usedCounts: used,
       votingOrder: order,
+      votingLateness: {
+        ...meme.votingLateness,
+        for (final (index, author) in order.indexed)
+          author:
+              (meme.votingLateness[author] ?? 0) +
+              memeVotingLateness(index, order.length),
+      },
       votingIndex: 0,
       phase: MemePhase.voting,
       deadlineMicros: _memeDeadline(meme, MemePhase.voting),
+      votesCompleteAtMicros: null,
+      phaseStartedAtMicros: _now(),
     );
     // Alone nobody can rate: straight to the result.
     if (order.length < 2) return _finishMemeRound(game, voting);
@@ -315,7 +347,16 @@ extension _MemeRules on QuizEngineBloc {
       game,
       next,
     ).where((id) => id != author).every(next.votes[author]!.containsKey);
-    emit(_publish(everyone ? _nextMeme(game, next) : _withMeme(game, next)));
+    // Everybody rated: a short pause instead of the next meme right away,
+    // so the last rating shows on its phone (#136, #137).
+    emit(
+      _publish(
+        _withMeme(
+          game,
+          everyone && !next.votesComplete ? _memeVotesComplete(next) : next,
+        ),
+      ),
+    );
   }
 
   void _onNextMeme(NextMemeEvent event, Emitter<QuizEngineState> emit) {
@@ -335,6 +376,8 @@ extension _MemeRules on QuizEngineBloc {
         meme.copyWith(
           votingIndex: meme.votingIndex + 1,
           deadlineMicros: _memeDeadline(meme, MemePhase.voting),
+          votesCompleteAtMicros: null,
+          phaseStartedAtMicros: _now(),
         ),
       );
     }
@@ -421,7 +464,15 @@ extension _MemeRules on QuizEngineBloc {
       case MemePhase.writing:
         emit(_publish(_closeMemeWriting(game, meme)));
       case MemePhase.voting:
-        emit(_publish(_nextMeme(game, meme)));
+        // The time ran out: the same short pause as after the last rating,
+        // in which late ratings still count; then the next meme.
+        emit(
+          _publish(
+            meme.votesComplete
+                ? _nextMeme(game, meme)
+                : _withMeme(game, _memeVotesComplete(meme)),
+          ),
+        );
       case MemePhase.lobby || MemePhase.roundResult || MemePhase.finished:
         break;
     }
@@ -468,14 +519,32 @@ extension _MemeRules on QuizEngineBloc {
     final meme = state.game.meme;
     if (meme == null || meme.noTimeLimits == event.value) return;
     final changed = meme.copyWith(noTimeLimits: event.value);
+    emit(_publish(_withMeme(state.game, _withMemeClock(changed))));
+  }
+
+  void _onSetMemeManualVoting(
+    SetMemeManualVotingEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null || meme.manualVoting == event.value) return;
     emit(
       _publish(
         _withMeme(
           state.game,
-          changed.copyWith(deadlineMicros: _memeDeadline(changed, meme.phase)),
+          _withMemeClock(meme.copyWith(manualVoting: event.value)),
         ),
       ),
     );
+  }
+
+  /// [meme] with the clock its settings give the phase on stage now; a
+  /// rated meme keeps (or gets) its pause.
+  MemeState _withMemeClock(MemeState meme) {
+    if (meme.phase == MemePhase.voting && meme.votesComplete) {
+      return _memeVotesComplete(meme);
+    }
+    return meme.copyWith(deadlineMicros: _memeDeadline(meme, meme.phase));
   }
 
   void _onReportMemeSets(

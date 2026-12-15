@@ -645,7 +645,7 @@ final class Quiz extends Equatable {
       errors.add('Jede Kategorie kann nur eine Kategorie-Folie haben.');
     }
     errors.addAll(design.validationErrors);
-    if (design.logo case final logo? when logo.data == null) {
+    if (design.logo case final logo? when !logo.hasData) {
       errors.add('Die Logo-Datei fehlt im Quiz.');
     }
     return List.unmodifiable(errors);
@@ -814,7 +814,7 @@ List<String> _questionValidationErrors(
     ].nonNulls,
   for (final media in [...question.media, ...question.solutionMedia]) ...[
     ...media.validationErrors,
-    if (media.asset != null && media.asset!.data == null)
+    if (media.asset != null && !media.asset!.hasData)
       'Medien-Datei fehlt im Quiz.',
   ],
   if (question.hints.length > QuestionHint.maxPerQuestion)
@@ -822,7 +822,7 @@ List<String> _questionValidationErrors(
   for (final hint in question.hints) ...[
     ...hint.validationErrors,
     for (final media in hint.media)
-      if (media.asset != null && media.asset!.data == null)
+      if (media.asset != null && !media.asset!.hasData)
         'Medien-Datei fehlt im Quiz.',
   ],
   ...switch (question) {

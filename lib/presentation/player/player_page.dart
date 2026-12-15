@@ -26,6 +26,8 @@ import '../common/reveal_media.dart';
 import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import 'poker_category_view.dart';
+import 'player_reactions.dart';
+import 'player_roster.dart';
 import 'social_bar.dart';
 import 'questions/creative_question_view.dart';
 import '../common/creative_gallery.dart';
@@ -40,6 +42,7 @@ import '../common/quizmo_theme.dart';
 import '../common/jeopardy_board_view.dart';
 import '../common/scoreboard_view.dart';
 import '../common/session_notifications.dart';
+import '../common/slow_connection_hint.dart';
 import '../common/connection_status_view.dart';
 import 'submission_status_view.dart';
 import '../spectator/tv_page.dart';
@@ -124,9 +127,9 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.tr(state.error!)))),
       // The quiz design (#97) colours the whole page, app bar included.
-      builder: (context, state) => QuizDesignTheme(
-        design: state.game?.design ?? QuizDesign.none,
-        memeStyle: state.game?.meme?.style,
+      builder: (context, state) => QuizDesignTheme.of(
+        state.game,
+        followDevice: true,
         child: Builder(builder: (context) => _page(context, state)),
       ),
     );
@@ -150,29 +153,41 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             ? Colors.transparent
             : null,
         foregroundColor: yourTurn ? marquee.onMarquee : null,
-        title: Row(
-          children: [
+        // On a narrow phone with many actions only the logo stays.
+        title: LayoutBuilder(
+          builder: (context, constraints) {
+            final logoSize = constraints.maxWidth.clamp(0.0, 32.0);
             // The quiz's own logo (#97) replaces the Quizmo logo.
-            if (state.game?.design case final design? when design.logo != null)
-              DesignLogo(
-                design: design,
-                height: 32,
-                baseUri: state.playerId == null
-                    ? null
-                    : context.read<PlayerSessionCubit>().mediaBaseUri,
-              )
-            else
-              const QuizmoLogo(size: 32),
-            const SizedBox(width: QuizmoSpace.md),
-            Flexible(
-              child: Text(
-                state.serverName ?? context.tr("Join a quiz"),
-                overflow: TextOverflow.ellipsis,
-                // The title style of the theme carries its own colour.
-                style: yourTurn ? TextStyle(color: marquee.onMarquee) : null,
-              ),
-            ),
-          ],
+            final design = state.game?.design;
+            final logo = design != null && design.logo != null
+                ? DesignLogo(
+                    design: design,
+                    height: logoSize,
+                    baseUri: state.playerId == null
+                        ? null
+                        : context.read<PlayerSessionCubit>().mediaBaseUri,
+                  )
+                : QuizmoLogo(size: logoSize);
+            if (constraints.maxWidth < 96) {
+              return Align(alignment: Alignment.centerLeft, child: logo);
+            }
+            return Row(
+              children: [
+                logo,
+                const SizedBox(width: QuizmoSpace.md),
+                Flexible(
+                  child: Text(
+                    state.serverName ?? context.tr("Join a quiz"),
+                    overflow: TextOverflow.ellipsis,
+                    // The title style of the theme carries its own colour.
+                    style: yourTurn
+                        ? TextStyle(color: marquee.onMarquee)
+                        : null,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         actions: [
           const SettingsButton(hostSettings: false),
@@ -205,6 +220,9 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                 ),
               ),
             ),
+          // Who plays along (#142), at the top and away from the answers.
+          if (state.playerId != null && state.game != null)
+            PlayerRosterButton(game: state.game!),
           if (state.playerId != null ||
               state.isChoosingTeam ||
               state.status == QuizClientStatus.connecting ||
@@ -227,8 +245,17 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
           child: SafeArea(
             child: PlayerGameColumn(
               state: state,
+              inlineRosterToggle: false,
               header: [
                 ConnectionStatusView(status: state.status),
+                SlowConnectionHint(
+                  trying:
+                      (state.status == QuizClientStatus.connecting ||
+                          state.status == QuizClientStatus.reconnecting) &&
+                      !state.isChoosingTeam &&
+                      !state.waitingForApproval,
+                  address: context.read<PlayerSessionCubit>().hostUri,
+                ),
                 // The join form and the team choice show their error
                 // next to the action it belongs to.
                 if (!state.isConnected &&
@@ -849,8 +876,13 @@ class PlayerGameColumn extends StatelessWidget {
     required this.state,
     this.header = const [],
     this.notJoined = const SizedBox.shrink(),
+    this.inlineRosterToggle = true,
     super.key,
   });
+
+  /// Whether the column shows the toggle of the player list (#142) itself;
+  /// the player page puts it into its app bar instead.
+  final bool inlineRosterToggle;
 
   /// The player session.
   final PlayerSessionState state;
@@ -870,13 +902,11 @@ class PlayerGameColumn extends StatelessWidget {
   Widget _column(BuildContext context) {
     // The quiz design (#97); the preview has no scaffold of its own, so the
     // column paints the background itself.
-    final design = state.game?.design ?? QuizDesign.none;
-    final memeStyle = state.game?.meme?.style;
-    return QuizDesignTheme(
-      design: design,
-      memeStyle: memeStyle,
+    return QuizDesignTheme.of(
+      state.game,
+      followDevice: true,
       child: Builder(
-        builder: (context) => design.isDefault && memeStyle == null
+        builder: (context) => !QuizDesignTheme.themedOf(context)
             ? _content(context)
             // A Material, so list tiles inside paint their ink on it.
             : Material(
@@ -889,30 +919,41 @@ class PlayerGameColumn extends StatelessWidget {
 
   Widget _content(BuildContext context) => YourTurnSignal(
     state: state,
-    child: Column(
-      children: [
-        ...header,
-        SubmissionStatusView(state: state),
-        if (state.deviceCheckId != null && state.isConnected)
-          const DeviceCheckBanner(),
-        Expanded(
-          child:
-              state.playerId != null &&
-                  state.game?.isFinished == true &&
-                  state.game?.protocol != null
-              // Stays usable after the host closed the room.
-              ? PlayerFinalPage(game: state.game!, playerId: state.playerId)
-              : state.playerId != null && state.game != null
-              ? AbsorbPointer(
-                  absorbing: !state.isConnected,
-                  child: _GameBoard(state: state),
-                )
-              : notJoined,
-        ),
-        // Also on the final page: the chat is open there.
-        if (state.playerId != null && state.game != null)
-          SocialBar(state: state),
-      ],
+    child: PlayerReactionLayer(
+      reactions: context.read<PlayerSessionCubit>().reactions,
+      child: Column(
+        children: [
+          ...header,
+          // Who plays along (#142): hidden until asked for, at the top and
+          // away from the answer buttons.
+          if (state.playerId != null && state.game != null)
+            PlayerRoster(
+              game: state.game!,
+              playerId: state.playerId,
+              inlineToggle: inlineRosterToggle,
+            ),
+          SubmissionStatusView(state: state),
+          if (state.deviceCheckId != null && state.isConnected)
+            const DeviceCheckBanner(),
+          Expanded(
+            child:
+                state.playerId != null &&
+                    state.game?.isFinished == true &&
+                    state.game?.protocol != null
+                // Stays usable after the host closed the room.
+                ? PlayerFinalPage(game: state.game!, playerId: state.playerId)
+                : state.playerId != null && state.game != null
+                ? AbsorbPointer(
+                    absorbing: !state.isConnected,
+                    child: _GameBoard(state: state),
+                  )
+                : notJoined,
+          ),
+          // Also on the final page: the chat is open there.
+          if (state.playerId != null && state.game != null)
+            SocialBar(state: state),
+        ],
+      ),
     ),
   );
 }

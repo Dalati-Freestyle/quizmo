@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="Segoe UI, Arial, sans-serif">
+<rect width="760" height="360" fill="white"/>
+<text x="70" y="28" font-size="18" font-weight="700" fill="#131417">Frames unter 16,7 ms (60 Hz), mehr ist besser</text>
+<line x1="70" x2="740" y1="300.0" y2="300.0" stroke="#e2e4e8"/>
+<text x="62" y="304.0" font-size="12" text-anchor="end" fill="#555b66">0.0</text>
+<line x1="70" x2="740" y1="237.5" y2="237.5" stroke="#e2e4e8"/>
+<text x="62" y="241.5" font-size="12" text-anchor="end" fill="#555b66">29</text>
+<line x1="70" x2="740" y1="175.0" y2="175.0" stroke="#e2e4e8"/>
+<text x="62" y="179.0" font-size="12" text-anchor="end" fill="#555b66">57</text>
+<line x1="70" x2="740" y1="112.5" y2="112.5" stroke="#e2e4e8"/>
+<text x="62" y="116.5" font-size="12" text-anchor="end" fill="#555b66">86</text>
+<line x1="70" x2="740" y1="50.0" y2="50.0" stroke="#e2e4e8"/>
+<text x="62" y="54.0" font-size="12" text-anchor="end" fill="#555b66">115</text>
+<text x="16" y="175.0" font-size="12" fill="#555b66" transform="rotate(-90 16 175.0)" text-anchor="middle">Prozent</text>
+<rect x="81.2" y="82.8" width="24.1" height="217.2" fill="#e8833a"/>
+<text x="93.2" y="78.8" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<rect x="107.2" y="82.6" width="24.1" height="217.4" fill="#3f6fd8"/>
+<text x="119.2" y="78.6" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<text x="107.2" y="320" font-size="13" text-anchor="middle" fill="#131417">Spieler / Desktop</text>
+<rect x="155.6" y="121.5" width="24.1" height="178.5" fill="#e8833a"/>
+<text x="167.6" y="117.5" font-size="11" text-anchor="middle" fill="#131417">82</text>
+<rect x="181.7" y="84.1" width="24.1" height="215.9" fill="#3f6fd8"/>
+<text x="193.7" y="80.1" font-size="11" text-anchor="middle" fill="#131417">99</text>
+<text x="181.7" y="320" font-size="13" text-anchor="middle" fill="#131417">Spieler / Mittelklasse</text>
+<rect x="230.1" y="147.0" width="24.1" height="153.0" fill="#e8833a"/>
+<text x="242.1" y="143.0" font-size="11" text-anchor="middle" fill="#131417">70</text>
+<rect x="256.1" y="106.7" width="24.1" height="193.3" fill="#3f6fd8"/>
+<text x="268.1" y="102.7" font-size="11" text-anchor="middle" fill="#131417">89</text>
+<text x="256.1" y="320" font-size="13" text-anchor="middle" fill="#131417">Spieler / langsam</text>
+<rect x="304.5" y="82.8" width="24.1" height="217.2" fill="#e8833a"/>
+<text x="316.5" y="78.8" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<rect x="330.6" y="82.6" width="24.1" height="217.4" fill="#3f6fd8"/>
+<text x="342.6" y="78.6" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<text x="330.6" y="320" font-size="13" text-anchor="middle" fill="#131417">TV / Desktop</text>
+<rect x="378.9" y="233.3" width="24.1" height="66.7" fill="#e8833a"/>
+<text x="391.0" y="229.3" font-size="11" text-anchor="middle" fill="#131417">31</text>
+<rect x="405.0" y="141.7" width="24.1" height="158.3" fill="#3f6fd8"/>
+<text x="417.0" y="137.7" font-size="11" text-anchor="middle" fill="#131417">73</text>
+<text x="405.0" y="320" font-size="13" text-anchor="middle" fill="#131417">TV / Mittelklasse</text>
+<rect x="453.4" y="300.0" width="24.1" height="0.0" fill="#e8833a"/>
+<text x="465.4" y="296.0" font-size="11" text-anchor="middle" fill="#131417">0.00</text>
+<rect x="479.4" y="212.6" width="24.1" height="87.4" fill="#3f6fd8"/>
+<text x="491.5" y="208.6" font-size="11" text-anchor="middle" fill="#131417">40</text>
+<text x="479.4" y="320" font-size="13" text-anchor="middle" fill="#131417">TV / langsam</text>
+<rect x="527.8" y="82.6" width="24.1" height="217.4" fill="#e8833a"/>
+<text x="539.9" y="78.6" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<rect x="553.9" y="82.6" width="24.1" height="217.4" fill="#3f6fd8"/>
+<text x="565.9" y="78.6" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<text x="553.9" y="320" font-size="13" text-anchor="middle" fill="#131417">Liste / Desktop</text>
+<rect x="602.3" y="83.3" width="24.1" height="216.7" fill="#e8833a"/>
+<text x="614.3" y="79.3" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<rect x="628.3" y="82.6" width="24.1" height="217.4" fill="#3f6fd8"/>
+<text x="640.4" y="78.6" font-size="11" text-anchor="middle" fill="#131417">100</text>
+<text x="628.3" y="320" font-size="13" text-anchor="middle" fill="#131417">Liste / Mittelklasse</text>
+<rect x="676.7" y="159.6" width="24.1" height="140.4" fill="#e8833a"/>
+<text x="688.8" y="155.6" font-size="11" text-anchor="middle" fill="#131417">65</text>
+<rect x="702.8" y="85.4" width="24.1" height="214.6" fill="#3f6fd8"/>
+<text x="714.8" y="81.4" font-size="11" text-anchor="middle" fill="#131417">99</text>
+<text x="702.8" y="320" font-size="13" text-anchor="middle" fill="#131417">Liste / langsam</text>
+<rect x="70" y="338" width="14" height="14" fill="#e8833a"/>
+<text x="90" y="350" font-size="13" fill="#131417">JavaScript</text>
+<rect x="180" y="338" width="14" height="14" fill="#3f6fd8"/>
+<text x="200" y="350" font-size="13" fill="#131417">WebAssembly</text>
+</svg>

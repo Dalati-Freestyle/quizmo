@@ -8,6 +8,7 @@ library;
 
 import 'package:equatable/equatable.dart';
 
+import '../core/engine/quiz_engine_bloc.dart';
 import 'lan_addresses.dart';
 
 /// Severity of a [ServerLogEntry].
@@ -231,6 +232,10 @@ abstract interface class EmbeddedQuizServer {
 
   /// Diagnostic feed rendered on the host dashboard.
   Stream<ServerLogEntry> get logs;
+
+  /// Serves [engine] (the next quiz of the same lobby, #141) from now on:
+  /// the address, the open connections and the players stay.
+  Future<void> replaceEngine(QuizEngineBloc engine, {String? serverName});
 
   /// Releases the resources owned by this instance.
   Future<void> dispose();

@@ -15,6 +15,7 @@ import 'package:equatable/equatable.dart';
 
 import 'json.dart';
 import 'media_attachment.dart';
+import 'meme_feedback.dart';
 
 /// How the text of a box is drawn.
 enum MemeTextStyle {
@@ -200,6 +201,28 @@ final class MemeTextBox extends Equatable {
     return copyWith(left: x, top: y, right: x + width, bottom: y + height);
   }
 
+  /// Smallest width and height of a box a player sizes, as shares of the
+  /// picture.
+  static const double minWidth = 0.08;
+  static const double minHeight = 0.05;
+
+  /// The box with its right and bottom edge moved by [dx] / [dy]: width and
+  /// height change on their own, so the box takes any format (#140). It
+  /// stays on the picture and never gets smaller than [minWidth] ×
+  /// [minHeight]; at the right or lower edge it grows to the other side.
+  MemeTextBox resizedBy(double dx, double dy) {
+    final newWidth = (width + dx).clamp(minWidth, 1.0);
+    final newHeight = (height + dy).clamp(minHeight, 1.0);
+    final x = left.clamp(0.0, 1 - newWidth);
+    final y = top.clamp(0.0, 1 - newHeight);
+    return copyWith(
+      left: x,
+      top: y,
+      right: x + newWidth,
+      bottom: y + newHeight,
+    );
+  }
+
   /// Serializes the box.
   JsonMap toJson() => {
     'left': _round(left),
@@ -370,7 +393,7 @@ final class MemeImage extends Equatable {
   };
 
   @override
-  List<Object?> get props => [asset.id, asset.data, name, boxes, poster];
+  List<Object?> get props => [asset.id, asset.hasData, name, boxes, poster];
 }
 
 /// A set as a meme quiz refers to it.
@@ -495,6 +518,7 @@ final class MemeLibrary extends Equatable {
     this.images = const {},
     this.sets = const {},
     this.trashedSets = const [],
+    this.feedback = const {},
   });
 
   /// Restores a library from [json].
@@ -509,6 +533,11 @@ final class MemeLibrary extends Equatable {
     trashedSets: json['trashedSets'] == null
         ? const []
         : json.readList('trashedSets', MemeSet.fromJson),
+    feedback: {
+      for (final entry
+          in (json['feedback'] as Map<String, Object?>? ?? const {}).entries)
+        entry.key: MemeTemplateFeedback.fromJson(entry.value! as JsonMap),
+    },
   );
 
   /// Decodes a stored library.
@@ -524,6 +553,65 @@ final class MemeLibrary extends Equatable {
   /// Deleted sets that can be restored; their pictures stay until the
   /// trash is emptied.
   final List<MemeSet> trashedSets;
+
+  /// What players said about templates, by template id, over every party
+  /// (#140); never part of an archive.
+  final Map<String, MemeTemplateFeedback> feedback;
+
+  /// [added] (feedback of one party) on top of the stored feedback.
+  MemeLibrary withFeedback(Map<String, MemeTemplateFeedback> added) {
+    if (added.isEmpty) return this;
+    final next = {...feedback};
+    for (final MapEntry(key: id, value: party) in added.entries) {
+      var merged = (next[id] ?? const MemeTemplateFeedback()).withVerdicts(
+        party.good,
+        party.bad,
+        party.lastAt ?? DateTime.now().toUtc(),
+      );
+      for (final proposal in party.proposals) {
+        for (var i = 0; i < proposal.count; i++) {
+          merged = merged.withProposal(proposal.boxes, proposal.lastAt);
+        }
+      }
+      next[id] = merged;
+    }
+    return _copy(feedback: next);
+  }
+
+  /// The feedback on [imageId] replaced by [value] (`null` discards it).
+  MemeLibrary withTemplateFeedback(
+    String imageId,
+    MemeTemplateFeedback? value,
+  ) => _copy(
+    feedback: {
+      for (final entry in feedback.entries)
+        if (entry.key != imageId) entry.key: entry.value,
+      if (value != null && !value.isEmpty) imageId: value,
+    },
+  );
+
+  /// Takes the boxes of [proposal] for the template [imageId] and drops the
+  /// proposal; the sets keep their version (a box change, #116).
+  MemeLibrary applyProposal(String imageId, MemeBoxProposal proposal) {
+    final image = images[imageId];
+    if (image == null) return this;
+    final rest = feedback[imageId]?.withoutProposal(proposal);
+    return withImage(image.copyWith(boxes: proposal.boxes))
+        .withTemplateFeedback(imageId, rest);
+  }
+
+  /// Removes the templates [imageIds] from every set (each set gets a new
+  /// version) and discards their feedback.
+  MemeLibrary removeTemplates(Set<String> imageIds) {
+    var library = this;
+    for (final set in sets.values) {
+      library = library.removeFromSet(set.id, imageIds);
+    }
+    for (final id in imageIds) {
+      library = library.withTemplateFeedback(id, null);
+    }
+    return library;
+  }
 
   /// The sets sorted by name.
   List<MemeSet> get sortedSets =>
@@ -674,6 +762,10 @@ final class MemeLibrary extends Equatable {
           if (used.contains(entry.key)) entry.key: entry.value,
       },
       sets: sets,
+      feedback: {
+        for (final entry in feedback.entries)
+          if (used.contains(entry.key)) entry.key: entry.value,
+      },
     );
   }
 
@@ -681,10 +773,12 @@ final class MemeLibrary extends Equatable {
     Map<String, MemeImage>? images,
     Map<String, MemeSet>? sets,
     List<MemeSet>? trashedSets,
+    Map<String, MemeTemplateFeedback>? feedback,
   }) => MemeLibrary(
     images: images ?? this.images,
     sets: sets ?? this.sets,
     trashedSets: trashedSets ?? this.trashedSets,
+    feedback: feedback ?? this.feedback,
   );
 
   /// Serializes the library with all picture bytes.
@@ -693,11 +787,15 @@ final class MemeLibrary extends Equatable {
     'sets': [for (final set in sets.values) set.toJson()],
     if (trashedSets.isNotEmpty)
       'trashedSets': [for (final set in trashedSets) set.toJson()],
+    if (feedback.isNotEmpty)
+      'feedback': {
+        for (final entry in feedback.entries) entry.key: entry.value.toJson(),
+      },
   };
 
   /// Encodes the library for storage.
   String encode() => jsonEncode(toJson());
 
   @override
-  List<Object?> get props => [images, sets, trashedSets];
+  List<Object?> get props => [images, sets, trashedSets, feedback];
 }

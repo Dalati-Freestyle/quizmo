@@ -152,12 +152,27 @@ class HostServerCubit extends Cubit<HostServerState> {
   }
 
   /// Friendly name announced to clients.
-  final String serverName;
+  String serverName;
 
   /// Maximum number of log lines retained for the dashboard.
   static const int maxLogLines = 100;
 
-  final QuizEngineBloc _engine;
+  QuizEngineBloc _engine;
+
+  /// Serves [engine], the next quiz of the same lobby (#141, #143): the
+  /// address, the QR codes and every open connection stay.
+  Future<void> replaceEngine(QuizEngineBloc engine, {String? serverName}) {
+    return _lifecycle = _lifecycle.then((_) async {
+      _engine = engine;
+      if (serverName != null) this.serverName = serverName;
+      await _server?.replaceEngine(engine, serverName: serverName);
+      final endpoint = state.endpoint;
+      if (serverName != null && endpoint != null) {
+        // The LAN discovery announces the name of the quiz on stage.
+        await _discovery.publish(name: serverName, port: endpoint.port);
+      }
+    });
+  }
   final GuestWifiCubit? _guestWifi;
   final WebClientBundle? _webClient;
   final HostVersionLoader? _appVersion;

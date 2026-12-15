@@ -78,6 +78,8 @@ void main() {
           buddy: true,
         ),
       );
+      // Rated by everybody: the host skips the short pause.
+      await send(NextMemeEvent(votingIndex: meme.votingIndex));
     }
     final game = engine.state.game;
     expect(game.meme!.phase, MemePhase.roundResult);

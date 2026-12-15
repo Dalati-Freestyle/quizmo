@@ -56,7 +56,7 @@ final class SessionMediaCache {
 
   Future<MediaAsset> load(MediaAsset asset) {
     if (_closed) return Future.error(StateError('Media session closed.'));
-    if (asset.data != null) return Future.value(asset);
+    if (asset.hasData) return Future.value(asset);
     final cached = _assets.remove(asset.id);
     if (cached != null) {
       _assets[asset.id] = cached;

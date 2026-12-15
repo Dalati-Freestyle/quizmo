@@ -13,7 +13,9 @@ import '../../../core/data/quiz_repository.dart';
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
+import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
+import '../../memes/meme_feedback_page.dart';
 import '../../memes/meme_library_access.dart';
 import '../../memes/meme_file_transfer.dart' show canPickMemeFolder;
 import '../../memes/meme_library_ui.dart';
@@ -237,6 +239,7 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                   state.quizzes,
                   context.read<QuizLibraryCubit>().saveVersions,
                 ),
+                'feedback' => _openMemeFeedback(context, state.quizzes),
                 _ => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => MemeLook(
@@ -266,6 +269,10 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                 ),
                 // Tidying up stands apart from bringing sets in.
                 const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'feedback',
+                  child: Text(context.tr('Vorlagen-Feedback ansehen')),
+                ),
                 PopupMenuItem(
                   value: 'duplicates',
                   child: Text(
@@ -336,6 +343,34 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                         const SizedBox(height: QuizmoSpace.lg),
                         if (filter != _LibraryFilter.quizzes &&
                             memes != null) ...[
+                          // What players said about templates waits here
+                          // until the host reacts (#140).
+                          if (memeFeedbackCounts(memes)
+                              case (:final bad, :final proposals)
+                              when bad + proposals > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: QuizmoSpace.md,
+                              ),
+                              child: Card(
+                                child: ListTile(
+                                  key: const ValueKey('meme-feedback-notice'),
+                                  leading: const Icon(
+                                    Icons.rate_review_outlined,
+                                  ),
+                                  title: Text(context.tr('Vorlagen-Feedback')),
+                                  subtitle: Text(
+                                    context.tr(
+                                      '{0} schlecht bewertet · {1} Feldvorschläge',
+                                      [bad, proposals],
+                                    ),
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () =>
+                                      _openMemeFeedback(context, state.quizzes),
+                                ),
+                              ),
+                            ),
                           for (final set in memes.sortedSets) ...[
                             MemeSetCard(
                               set: set,
@@ -507,14 +542,34 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
     await context.read<QuizLibraryCubit>().load();
   }
 
+  Future<void> _openMemeFeedback(BuildContext context, List<Quiz> quizzes) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MemeLook(
+            child: MemeFeedbackPage(
+              quizzes: quizzes,
+              saveQuizzes: context.read<QuizLibraryCubit>().saveVersions,
+            ),
+          ),
+        ),
+      );
+
   Future<void> _importQuiz(BuildContext context) async {
     try {
-      final contents = await pickQuizJson(
+      final file = await pickQuizFile(
         dialogTitle: context.tr('Import Quizmo quiz (including media)'),
       );
-      if (!context.mounted || contents == null) return;
-      final imported = await context.read<QuizLibraryCubit>().importContents(
-        contents,
+      if (!context.mounted || file == null) return;
+      final cubit = context.read<QuizLibraryCubit>();
+      // A bar shows that a large import is still running (#125).
+      final imported = await runWithProgress(
+        context,
+        title: context.tr('Quiz wird importiert'),
+        work: (step) async {
+          step('Datei wird gelesen');
+          final contents = await file.read();
+          return cubit.importContents(contents);
+        },
       );
       if (!context.mounted || imported == null) return;
       ScaffoldMessenger.of(context).showSnackBar(

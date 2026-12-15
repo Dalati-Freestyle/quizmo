@@ -32,11 +32,8 @@ class TvCanvas extends StatelessWidget {
   final GuestWifi? guestWifi;
 
   @override
-  Widget build(BuildContext context) => QuizDesignTheme(
-    design: game.design,
-    memeStyle: game.meme?.style,
-    child: Builder(builder: _canvas),
-  );
+  Widget build(BuildContext context) =>
+      QuizDesignTheme.of(game, child: Builder(builder: _canvas));
 
   Widget _canvas(BuildContext context) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),

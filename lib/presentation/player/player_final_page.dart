@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../common/browser_exit_guard.dart';
 import '../common/circus.dart';
+import '../common/lobby_totals_view.dart';
 import '../common/protocol_view.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_theme.dart';
@@ -216,6 +217,16 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
       Text(context.tr('Platzierung'), style: theme.textTheme.titleLarge),
       const SizedBox(height: QuizmoSpace.sm),
       FinalStandingsList(protocol: protocol, highlightId: own?.id),
+      // In a lobby with several quizzes: the overall standing with this
+      // quiz counted (#141, #143).
+      if (!widget.game.lobbyTotals.isEmpty) ...[
+        const SizedBox(height: QuizmoSpace.xl),
+        LobbyTotalsView(
+          game: widget.game,
+          totals: widget.game.lobbyTotals.plus(widget.game, protocol.title),
+          highlightId: own?.id,
+        ),
+      ],
     ];
     // Protocol buttons and the note that it is not kept.
     final actions = <Widget>[

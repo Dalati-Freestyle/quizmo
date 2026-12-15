@@ -198,8 +198,8 @@ String recommendedMemeToKeep(
         infos[a.id]?.pixels ?? 0,
       );
       if (pixels != 0) return pixels;
-      final size = (b.asset.data?.length ?? 0).compareTo(
-        a.asset.data?.length ?? 0,
+      final size = (b.asset.bytes?.length ?? 0).compareTo(
+        a.asset.bytes?.length ?? 0,
       );
       if (size != 0) return size;
       return format(b).compareTo(format(a));

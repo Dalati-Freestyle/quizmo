@@ -177,7 +177,9 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
     );
     if (version == null || !context.mounted) return;
     try {
-      final restored = history.restoreVersion(version);
+      // The media of a version come from the media store (#125).
+      final restored = await cubit.history.restoreVersion(history, version);
+      if (!context.mounted) return;
       cubit.replaceDraft(restored.copyWith(id: cubit.state.draft.id));
       _syncFields(cubit.state.draft);
       // Restoring saves a new version; the history stays as it was.

@@ -93,6 +93,18 @@ final class CoHostRegistry {
     return difference == 0;
   }
 
+  /// Takes over the link and the connected devices of [other] (the next
+  /// game of a lobby, #141): co-hosts stay connected.
+  void adopt(CoHostRegistry other) {
+    _token = other._token;
+    _rights = other._rights;
+    _devices
+      ..clear()
+      ..addAll(other._devices);
+    _count = other._count;
+    _changes.add(null);
+  }
+
   void connected(String connectionId, DateTime now) {
     _devices[connectionId] = CoHostDevice(
       id: connectionId,

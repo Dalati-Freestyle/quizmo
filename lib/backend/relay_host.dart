@@ -25,8 +25,8 @@ final class RelayHost implements EmbeddedQuizServer {
   final WebSocketChannel Function(Uri) _connect;
 
   final Uri origin;
-  final String serverName;
-  final QuizEngineBloc _engine;
+  String serverName;
+  QuizEngineBloc _engine;
   final _logs = StreamController<ServerLogEntry>.broadcast();
   final _guests = <String, StreamController<String>>{};
   WebSocketChannel? _socket;
@@ -226,6 +226,16 @@ final class RelayHost implements EmbeddedQuizServer {
         );
       }
     }
+  }
+
+  @override
+  Future<void> replaceEngine(
+    QuizEngineBloc engine, {
+    String? serverName,
+  }) async {
+    _engine = engine;
+    if (serverName != null) this.serverName = serverName;
+    await _hub?.replaceEngine(engine, serverName: serverName);
   }
 
   @override

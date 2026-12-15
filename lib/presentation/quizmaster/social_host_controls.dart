@@ -8,6 +8,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../memes/meme_look.dart';
 
 class SocialHostControls extends StatelessWidget {
   const SocialHostControls({
@@ -105,6 +106,33 @@ class SocialHostControls extends StatelessWidget {
               value: game.tvSounds,
               onChanged: (value) => engine.add(SetTvSoundsEvent(value)),
             ),
+            // The style of the session (#149); a Meme-Party picks it in its
+            // own settings, the same event either way.
+            if (game.meme == null)
+              ExpansionTile(
+                key: const ValueKey('session-style'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  context.tr('Stil für Spieler und TV: {0}', [
+                    context.tr(memeSkinFor(game.lookStyle).label),
+                  ]),
+                ),
+                subtitle: Text(
+                  context.tr(
+                    'Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.',
+                  ),
+                ),
+                childrenPadding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+                children: [
+                  LookStylePicker(
+                    keyPrefix: 'session-style',
+                    selected: game.lookStyle,
+                    onChanged: (style) => engine.add(
+                      SetLookStyleEvent(style ?? LookStyle.quizStandard),
+                    ),
+                  ),
+                ],
+              ),
             StreamBuilder<List<ChatEntry>>(
               stream: engine.social.chatChanges,
               initialData: engine.social.chat,

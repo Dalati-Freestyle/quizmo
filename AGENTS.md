@@ -110,6 +110,30 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 3. Validate an imported file fully before calling the repository. A malformed file, an unknown tag or an invalid multiple-choice solution must leave the persisted library untouched; regenerate IDs on collision instead of overwriting an existing quiz.
 4. Keep persistent storage and file transfer behind conditional exports. Nothing reachable from `main.dart` may import `dart:io` unconditionally; browser persistence must work or fail loudly with an actionable explanation.
 5. The host must receive the selected `Quiz` before it creates its `QuizEngineBloc`. Never swap a question bank into an already running engine: keep the existing engine, clock-sync and buzzer guarantees intact.
+6. One lobby, several quizzes (#141, #143): the next quiz of a lobby gets a **new** engine
+   (`hostEngineFor(quiz, lobby: LobbyCarry.after(...))` in `host_dashboard_page.dart`), never a swapped bank. Players
+   (same ids, connection state, clock offsets, resume tokens), teams (a solo quiz drops them), the host's session
+   settings and the recovery id go over; `EmbeddedQuizServer.replaceEngine` / `SocketHub.replaceEngine` hand every
+   open connection to it (read credentials and co-hosts adopted, new snapshot, chat and media offer to every device).
+   The recovery of the old quiz closes before the next one starts (`SessionRecovery(continuesLobby:)`).
+   `GameState.lobbyTotals` (`LobbyTotals`, `core/models/lobby.dart`, public) is the overall standing in place points
+   (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
+   `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
+
+### Local storage and imports (#125)
+* Quiz library, question pool, version history and meme library are small **index documents** (`MediaDocuments`,
+  first key `"mediaStore":1`) in their stores; every medium lives once, unchanged, in the shared `MediaStore`
+  (`core/data/media_store.dart`: `FileMediaStore` folder `media/<aa>/<id>` in the apps, `IndexedDbMediaStore`
+  database `quizmo-media` in browsers, `sharedMediaStore`). Assets are written as references through
+  `MediaAsset.collectInto` and read back through `MediaAsset.provideFrom` (raw bytes, `MediaAsset.raw`, no Base64,
+  no re-hash of trusted store media). Saves run in `MediaStore.exclusive`, write only unknown ids, then the index;
+  `PersistentQuizRepository.save` splices one quiz into the raw index. The history reads media only for a restore
+  (`QuizHistoryRepository.restoreVersion` / `restoreTrashed`). `sweepSharedMedia` removes unreferenced media (from the
+  main screen, half a minute after the start). An old document with embedded media moves over on first load; the
+  old document stays as `library.before-media.json` (IndexedDB key `library-before-media`).
+* Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
+  `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
+  runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`.
 
 ### Undo, versions and trash (#108)
 * `QuizEditorCubit` keeps an undo/redo stack of drafts (every `_replaceDraft`; typing in one field within 1.2 s is
@@ -273,22 +297,41 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   lazily (`MemeTemplateReviewPage`). Box changes of a server template apply to the running game only.
 * Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
   authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
-  `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); points
+  `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
+  order `memeVotingOrder` (random; the best of several orders balances the host-only `MemeState.votingLateness`, #139); points
   `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
-  minus the buddy deduction). Rating points, multiplier, buddy deduction and "no time limits" are host settings
-  (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`), not part of the quiz.
+  minus the buddy deduction). Rating points, multiplier, buddy deduction, "no time limits" and "Bewerten ohne Zeitlimit" are host settings
+  (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`, `SetMemeManualVotingEvent`), not part of the quiz.
+  A meme rated by everybody (or whose time ran out) stays for `memeVotePause` (`MemeState.votesCompleteAtMicros`);
+  ratings in that pause still count, players see their rating at once and are told when one came too late (#136,
+  #137). With `manualVoting` the vote has no clock and waits for the host; the autopilot closes writing and moves
+  the vote on when no clock does (`nextAutopilotStep`, #135).
 * Views: `MemeHostPanel` (live round) and `MemeHostSettings` (questions section) in `buildGameSections`,
   `MemePlayerView` (deferred) in `PlayerGameColumn`, `TvMemeStage` in `TvScreen`; the host-only export of the meme
   quiz with its sets sits in the session access section.
+* Captions (#140): a player may remove boxes of the template from the own meme (`MemeEntry.removedBoxes`, not even
+  the default text shows) and size own boxes freely (`MemeTextBox.resizedBy`, handle and buttons). What a finished
+  meme shows comes from `memeShownTexts` only (`MemeView` outside the editor, `renderMemePng`): removed boxes and
+  boxes without any text are left out. A box suggestion leaves removed boxes out too.
 * Template feedback: while captioning a player rates the own template (`MemeTemplateVerdictAction` →
   `MemeState.templateVerdicts`) and may hand in the own extra boxes as a box suggestion (`suggestBoxes` →
   `MemeBoxSuggestion`: the template's boxes plus the extras, no texts). Both are host-only (a player sees the own
   verdict) and survive a reset. The host reviews them in `MemeTemplateReviewPage` (button in `MemeHostSettings`,
   filters all / rated bad / suggestions); applying (`ApplyMemeBoxesEvent`, between rounds only) changes the library
   and the running game. `MemeResult.boxes` keeps the boxes a meme was rated with, so later changes never move texts.
+  Since 1.8.1 the feedback of every party also goes into the meme library (`MemeLibrary.feedback`,
+  `MemeTemplateFeedback`: good/bad counts and box proposals, equal proposals add up, no player names; never in an
+  archive): the host dashboard saves it once per engine when the party ends, the lobby moves on or the dashboard
+  closes (`memeFeedbackOf`). `MemeFeedbackPage` (library menu "Vorlagen-Feedback ansehen" and the notice above the
+  sets) is the one place to react across all sets: filters bad / proposals / all, apply or drop a proposal
+  (`applyProposal`), discard feedback, remove templates from every set (`removeTemplates`, several at once).
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.
+  Since 1.8.1 a save keeps the format of its template (#147, `renderMemeFile`): an animated GIF template becomes an
+  animated GIF with the texts on every frame (`core/data/meme_gif.dart`, octree palette, at most `memeGifMaxSide` px
+  and `memeGifMaxFrames`, composed in `runInBackground`), a video template too where the device can read its frames
+  (browsers, `captureMemeVideoFrames`); apps save the poster as PNG. The texts come from the same painter as the PNG.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs
@@ -303,6 +346,12 @@ the LAN address — no install, no second web server.
 4. **Never** list the nested Flutter Web output directories in `pubspec.yaml`.
    `pubspec.yaml` only bundles files directly inside a declared asset folder, so
    the single zip is what keeps that list from rotting.
+5. Release bundles are **WebAssembly with the JavaScript build as fallback** (`flutter build web --wasm`, #120;
+   `--no-wasm` and `--debug` build JavaScript only). Browsers without WasmGC load JavaScript by themselves. Keep
+   every package and every web interop Wasm-compatible (`dart:js_interop`/`package:web`, never `dart:html` or
+   `dart:js`), and keep the MIME types of `.wasm` and `.mjs` (`mimeTypeFor`). dart2wasm does not split deferred
+   imports: they still defer work, but their code is in the main module. Frame and load measurements:
+   `tool/bench/frames/`, `docs/performance.md` section 3.
 
 ### Preview and real game must behave the same
 The quiz preview (editor → "Preview quiz") and the hosted game must show the same views. Differences between
@@ -313,7 +362,8 @@ views MUST be checked in both, and the views are shared structurally:
    plus `JeopardyPickConfirmation` and `GameModeMenu`. `HostDashboardPage` adds only host-only sections (server,
    session access, guest Wi-Fi, recovery, server log); the preview adds only its simulation controls. Never build
    game panels (`LiveRoundPanel`, `QuestionBankPanel`, …) directly in either screen.
-2. **Player:** joined players see `PlayerGameColumn` (status, device test, game, final page with protocol) inside
+2. **Player:** joined players see `PlayerGameColumn` (status, player list `PlayerRoster` #142, device test, game, final
+   page with protocol; the player page moves the list's toggle into its app bar, `inlineRosterToggle: false`) inside
    `SessionNotifications`, both in `PlayerPage` and in the preview's `LocalPlayerBoard`.
 3. **TV:** both render `TvScreen` from the redacted guest snapshot (`guestSnapshotOf`).
    The optional admin section "TV-Vorschau" (`TvPreviewPanel`, also in the preview) renders the same `TvScreen` through
@@ -361,7 +411,8 @@ views MUST be checked in both, and the views are shared structurally:
   snapshot only, never mentions the solution (or how many answers are right) and replaces the former "team answers" /
   "verbal" pills; the TV keeps its slot even when it is empty. Ordering items and matching terms are mixed on every device
   (`OrderingQuestion.displayItems`, `MatchingQuestion.displayLeftItems` / `displayRightItems` from
-  `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order),
+  `core/models/display_order.dart`: a seed per question, a platform independent generator, never the entered order;
+  a forbidden order is mixed again, never rotated, so no other order is favoured, #138),
   so players, TV, host and preview show the same order and it never looks like the solution.
 
 ### Co-host remote control (#98)
@@ -397,6 +448,13 @@ the release pipeline does this automatically.
 
 ---
 
+### Broadcasts and room size (#121)
+* `SocketHub` encodes the shared guest snapshot once per broadcast (`GameSnapshotMessage.encodedGame`); only
+  personalized parts are built per connection. Broadcasts go out at most every `SocketHub.broadcastInterval` (40 ms:
+  the first change at once, later ones together at the end of the window). Never order anything by send time.
+* A room serves at most `SocketHub.maxConnections` (128) sockets; a device beyond gets `roomFull` and the log warns.
+* Load test: `tool/bench/load_test.dart`, results in `docs/performance.md`; rerun it when touching the hub.
+
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.
 * **Buzzer Reachability:** While a buzzer question is open, the player page pins the buzzer in `BuzzerDock` outside the
@@ -405,7 +463,8 @@ the release pipeline does this automatically.
 * **Accessibility:** See `docs/accessibility-audit.md` (#12). Every pointer-only control needs a keyboard and screen
   reader path (the buzzer: focus, Space/Enter, semantics tap), every drag-and-drop list buttons to move items, and no
   state (selection, verdict, connection) may be shown by colour alone. Update the audit when adding views.
-* **Bundle Size:** Keep web player assets lightweight. Defer-load host or admin tools so web players joining via QR/Discord load instantly.
+* **Bundle Size:** Keep web player assets lightweight. Defer-load host or admin tools so web players joining via QR/Discord load instantly
+  (in the JavaScript fallback they are separate files; the Wasm module contains them, see *Changing the Web Player*).
 
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 
@@ -423,24 +482,31 @@ the release pipeline does this automatically.
 * Nothing animates without end (tests use `pumpAndSettle`, the TV runs unattended) and everything respects
   `QuizmoMotion.reduced`. Decoration is hidden from screen readers; colour is never the only signal.
 * Fonts are bundled (`assets/fonts/ui/`, Latin subset, OFL) so LAN guests get them from the host.
-* The Meme-Party is not the circus: the host picks a party style (`MemeStyle` in `MemeState.style`, set with
-  `SetMemeStyleEvent`; a host setting, not part of the quiz) from small previews (`MemeStylePreview`): sticker
-  wall (standard), group chat, arcade, retro desktop, gallery, front page, comic, instant photo or video tape.
-  `MemeState.shuffleStyle` (`SetMemeStyleShuffleEvent`) lets the engine pick another style for every round after
-  the first. A style is a theme plus a `MemeSkin` (`presentation/memes/meme_skin.dart`, one file per style in
-  `memes/skins/`, mapped in `memeSkinFor`): palette, backdrop, the frame of a meme, clock, progress marks, how a
-  meme arrives and the effects for a vote and a winner. `memeLookTheme` builds the theme from the same component
-  themes (`buildQuizmoTheme(scheme:, colors:, plain:)`) and sets `QuizmoColors.decorated` to false, which keeps
-  every painted circus block plain. `QuizDesignTheme(memeStyle:)` applies it to the player page and the TV, the
-  host dashboard and the meme views wrap themselves in `MemeLook(style:)`, pushed library pages in the gallery; a
-  quiz design still sets accent, background and font. Meme views never ask for the style: they build from
+* Styles for every mode (#149): `LookStyle` (`core/models/look_style.dart`) is the circus plus the party styles:
+  sticker wall (party standard), group chat, arcade, retro desktop, gallery, front page, comic, instant photo or
+  video tape. Every style works in the quiz and in the Meme-Party. The host sets the session's style
+  (`GameState.lookStyle` for a quiz, default circus, picked in `SocialHostControls`; `MemeState.style` for a party,
+  picked in `MemeHostSettings`; both through `SetLookStyleEvent`, `SetMemeStyleEvent` stays for the party; host
+  settings, not part of the quiz); `GameState.sessionStyle` is the one to read. The TV always follows it; every
+  device may keep it ("Wie die Spielleitung", default) or pick its own in the settings (`LookStyleSettings`,
+  `LookStyleChoice`). `QuizDesignTheme.of(game, followDevice:)` applies it (players follow the device, the TV and
+  the still TV preview do not): the circus of a quiz is the app's own theme, every other style (and every style of a
+  party, the circus included, `CircusSkin`) is a `MemeLook`. `MemeState.shuffleStyle` (`SetMemeStyleShuffleEvent`)
+  lets the engine pick another style for every round after the first. A style is a theme plus a `MemeSkin`
+  (`presentation/memes/meme_skin.dart`, one file per style in `memes/skins/`, mapped in `memeSkinFor`): palette,
+  backdrop, the frame of a meme, clock, progress marks, how a meme arrives and the effects for a vote and a winner.
+  `memeLookTheme` builds the theme from the same component themes (`buildQuizmoTheme(scheme:, colors:, plain:)`)
+  and sets `QuizmoColors.decorated` to false, which keeps every painted circus block plain; quiz views in a style
+  therefore only take its palette and type. The host dashboard and the meme views wrap themselves in
+  `MemeLook(style:)`, pushed library pages in the gallery; a quiz design still sets accent, background and font.
+  Pickers show `LookStylePreview` cards (`LookStylePicker`). Meme views never ask for the style: they build from
   `MemeFrame`, `MemeClock`, `MemeHighlight`, `MemeProgressDots`, `MemeBackdrop`, `MemeEntrance`, `MemeFx` and
   `MemeCountUp` (`meme_look.dart`). All motion is one-shot (a controller that ends, started by a changed
   `trigger`, optionally after a `delay`: the TV reveals a result from the last place up) and is skipped with
   reduced motion. On the TV a party sounds like its style: `memeSting` (`core/models/tv_sounds.dart`, guest
   snapshots only, silent with the TV sounds off) picks arrive, vote or win, `TvSounds` plays
   `assets/sounds/meme/<style>_<sting>.wav`. The sounds are synthesized: change or add them in
-  `tool/generate_meme_sounds.dart` and run it. A new style: a value in `MemeStyle`, a skin, a case in
+  `tool/generate_meme_sounds.dart` and run it. A new style: a value in `LookStyle`, a skin, a case in
   `memeSkinFor`, its name in both catalogs, its three sounds in the generator; only bundled fonts.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
@@ -535,15 +601,18 @@ the release pipeline does this automatically.
 ### Reactions and chat (#106, #112)
 * Both live outside `GameState` in `SocialFeed` (`core/engine/social_feed.dart`, owned by the engine): reactions are
   anonymous (`Reaction`, fixed emojis), the chat keeps the last 100 messages in memory (`ChatEntry`, plain text through
-  `cleanChatText`, at most 200 characters). Every limit is enforced there (per-player throttles, global reaction rate);
+  `cleanChatText`, at most 200 characters). Only `http(s)`/`www.` addresses become links (`chatRuns`,
+  `core/models/chat_links.dart`); they open after `confirmChatLink` shows the full address, never on the TV. Every limit is enforced there (per-player throttles, global reaction rate);
   the hub answers refusals with `SocialRefusal` codes, which the client keeps apart from session errors.
 * Host settings are in `GameState` (`reactionPolicy`, `chatEnabled`, `chatOnTv`, host-only `mutedPlayerIds`).
   `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
   busy (`playersBusy`: answers or buzzer open, poker betting, pending Jeopardy pick or Daily Double wager). Nothing is
   queued while closed. The host controls both in the shared players section (`SocialHostControls`).
-* Hub: `ReactionsMessage` (bundled every 300 ms) only to TVs, `ChatMessage` (whole history) to players and, with
+* Hub: `ReactionsMessage` (bundled every 300 ms) to TVs and players (#131; players show them through
+  `PlayerReactionLayer` in `PlayerGameColumn`: a narrow strip at the right edge, `IgnorePointer`, a counter with reduced
+  motion, off per device in `ReactionSettings`), `ChatMessage` (whole history) to players and, with
   `chatOnTv`, to TVs; the relay uses the same hub. Players show `SocialBar` in `PlayerGameColumn` (chat off by default
-  per device, `ChatSettings`); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
+  per device, `ChatSettings`, which also stores the list height, #134); TVs show `ReactionOverlay` and `TvChatCorner`. The preview feeds the same widgets from
   the engine's streams.
 
 ### Join requests

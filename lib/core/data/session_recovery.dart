@@ -31,7 +31,12 @@ final class SessionRecovery {
     this.previousJoinUri,
     this.interval = const Duration(seconds: 1),
     this.restored,
+    this.continuesLobby = false,
   });
+
+  /// Whether [engine] continues the lobby of the game saved before (#141):
+  /// its checkpoint is replaced instead of being taken for a foreign one.
+  final bool continuesLobby;
 
   final QuizEngineBloc engine;
   final Quiz quiz;
@@ -64,14 +69,14 @@ final class SessionRecovery {
     try {
       if (_closed) throw const RecoveryException('Recovery is closed.');
       final contents = await store.read();
-      if (contents != null) {
+      if (contents != null && !continuesLobby) {
         final current = contents.decode();
         if (restored == null || current.encode() != restored!.encode()) {
           throw const RecoveryException(
             'A saved game already exists or changed. Reopen recovery before hosting.',
           );
         }
-      } else if (restored != null) {
+      } else if (contents == null && restored != null) {
         throw const RecoveryException(
           'The saved game was removed. Reopen recovery.',
         );
@@ -96,6 +101,13 @@ final class SessionRecovery {
         unawaited(_saveAutomatically());
       }
     });
+    // Like the automatic saves: only once every player can resume (a lobby
+    // that moved on may carry a player still joining, #141).
+    if (!engine.state.game.players.keys.every(
+      engine.resumeTokenHashes.containsKey,
+    )) {
+      return;
+    }
     try {
       await checkpoint();
     } on Object {

@@ -21,6 +21,7 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/lobby_totals_view.dart';
 import '../common/media_preload_view.dart';
 import '../common/scoreboard_view.dart' show stakeLabel;
 import '../common/media_timeline.dart';
@@ -403,9 +404,8 @@ class TvScreen extends StatelessWidget {
   final Uri? joinUri;
 
   @override
-  Widget build(BuildContext context) => QuizDesignTheme(
-    design: state.game?.design ?? QuizDesign.none,
-    memeStyle: state.game?.meme?.style,
+  Widget build(BuildContext context) => QuizDesignTheme.of(
+    state.game,
     child: Builder(
       builder: (context) => HostClock(
         nowMicros: _hostNow,
@@ -1389,6 +1389,20 @@ class _LobbyStage extends StatelessWidget {
                     ),
                   ],
                 ),
+              // The next quiz of the same lobby: the overall standing so far
+              // (#141, #143).
+              if (isPregame(game) && !game.lobbyTotals.isEmpty) ...[
+                const SizedBox(height: QuizmoSpace.xxxl),
+                SizedBox(
+                  width: 900,
+                  child: LobbyTotalsView(
+                    game: game,
+                    totals: game.lobbyTotals,
+                    maxRows: 5,
+                    scale: 1.6,
+                  ),
+                ),
+              ],
               const SizedBox(height: QuizmoSpace.xxxl),
               Text(
                 online.isEmpty

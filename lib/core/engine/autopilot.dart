@@ -93,10 +93,24 @@ AutopilotStep? nextAutopilotStep(
     return Duration(microseconds: rest < 0 ? 0 : rest);
   }
 
-  // A Meme-Party moves through writing and rating by itself (deadlines or
-  // everybody done); the autopilot only starts the next round (#116).
+  // A Meme-Party moves through writing and rating by itself while it has
+  // clocks (deadlines, everybody done, the pause after a rated meme). Without
+  // them the autopilot closes the writing and moves the vote on, so it plays
+  // a whole party (#116, #135).
   if (game.meme case final meme?) {
     return switch (meme.phase) {
+      MemePhase.writing when meme.deadlineMicros == null => AutopilotStep(
+        const CloseMemeWritingEvent(),
+        left(settings.openAnswerTime, meme.phaseStartedAtMicros),
+        'Abgabe wird geschlossen',
+      ),
+      MemePhase.voting when meme.deadlineMicros == null => AutopilotStep(
+        NextMemeEvent(votingIndex: meme.votingIndex),
+        meme.votesComplete
+            ? left(memeVotePause, meme.votesCompleteAtMicros)
+            : left(settings.openAnswerTime, meme.phaseStartedAtMicros),
+        'Nächstes Meme',
+      ),
       MemePhase.lobby => AutopilotStep(
         const StartMemeRoundEvent(),
         settings.pauseBeforeQuestion,

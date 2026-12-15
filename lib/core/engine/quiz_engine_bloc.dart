@@ -71,7 +71,57 @@ part 'engine_meme.dart';
 /// * restricts who may answer: the picking team first, and — if the board
 ///   allows stealing — the other teams after a miss.
 class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
-  /// Creates an engine seeded with [questionBank], [teams] and [mode].
+  /// The teams a game starts with: the lobby's when it goes on (#141).
+  static Map<String, Team> _teamsOf(
+    LobbyCarry? lobby,
+    Map<String, Team> teams,
+    GameMode mode,
+    int? pokerStartingChips,
+  ) =>
+      lobby?.teamsFor(
+        teams,
+        teamQuiz:
+            teams.isNotEmpty || mode is TeamMode || pokerStartingChips != null,
+      ) ??
+      teams;
+
+  /// [game] with the people and the settings of the [lobby] it continues.
+  static GameState _withLobby(GameState game, LobbyCarry? lobby) {
+    if (lobby == null) return game;
+    final players = lobby.playersFor(game.teams);
+    var scores = game.scores;
+    for (final id in players.keys) {
+      scores = scores.withParticipant(id);
+    }
+    final withPeople = game.copyWith(players: players);
+    final jeopardy = game.jeopardy;
+    return withPeople.copyWith(
+      players: players,
+      playerOrder: players.keys.toList(),
+      // Like joining: everybody has a score, a board knows who picks first.
+      scores: scores,
+      jeopardy: jeopardy != null && jeopardy.currentTeamId == null
+          ? jeopardy.copyWith(
+              currentTeamId: withPeople
+                  .copyWith(playerOrder: players.keys.toList())
+                  .selectionOrder
+                  .firstOrNull,
+            )
+          : jeopardy,
+      lobbyTotals: lobby.totals,
+      chatEnabled: lobby.chatEnabled,
+      chatOnTv: lobby.chatOnTv,
+      reactionPolicy: lobby.reactionPolicy,
+      tvSounds: lobby.tvSounds,
+      lookStyle: lobby.lookStyle,
+      allowTeamRename: lobby.allowTeamRename,
+      allowTeamCreation: lobby.allowTeamCreation,
+      mutedPlayerIds: lobby.mutedPlayerIds,
+    );
+  }
+
+  /// Creates an engine seeded with [questionBank], [teams] and [mode]; with
+  /// [lobby] it continues the lobby of an earlier game (#141, #143).
   QuizEngineBloc({
     List<Question> questionBank = const [],
     Map<String, Team> teams = const {},
@@ -98,10 +148,11 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     this.recoverySessionId,
     Map<String, String> resumeTokenHashes = const {},
     SessionAccessState accessState = const SessionAccessState(),
+    LobbyCarry? lobby,
   }) : _now = now,
        access = SessionAccess(accessState),
        _createTimer = createTimer,
-       resumeTokenHashes = Map.of(resumeTokenHashes),
+       resumeTokenHashes = {...resumeTokenHashes, ...?lobby?.resumeTokenHashes},
        recoveryPlayerIds = Set.of(
          restoredGame?.players.keys ?? const <String>[],
        ),
@@ -112,32 +163,48 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
          QuizEngineState(
            game:
                restoredGame ??
-               GameState(
-                 questionBank: questionBank,
-                 totalQuestionCount: questionBank.length,
-                 teams: teams,
-                 mode: pokerStartingChips == null ? mode : const TeamMode(),
-                 jeopardy: jeopardyBoard == null
-                     ? null
-                     : JeopardyState.start(jeopardyBoard, teams.keys),
-                 poker: pokerStartingChips == null
-                     ? null
-                     : PokerState.start(
-                         pokerStartingChips,
-                         teams.keys,
-                         minStake: pokerMinStake,
-                         maxStake: pokerMaxStake,
-                       ),
-                 snowflake: snowflakeScoring,
-                 knockout: knockoutLives == null
-                     ? null
-                     : KnockoutState(startingLives: knockoutLives),
-                 jokers: jokers.isEmpty ? null : JokerState(jokers: jokers),
-                 slides: slides,
-                 design: design,
-                 meme: meme,
-                 hostTimeMicros: now(),
-                 revealMode: revealMode,
+               _withLobby(
+                 GameState(
+                   questionBank: questionBank,
+                   totalQuestionCount: questionBank.length,
+                   teams: _teamsOf(lobby, teams, mode, pokerStartingChips),
+                   mode: pokerStartingChips == null ? mode : const TeamMode(),
+                   jeopardy: jeopardyBoard == null
+                       ? null
+                       : JeopardyState.start(
+                           jeopardyBoard,
+                           _teamsOf(
+                             lobby,
+                             teams,
+                             mode,
+                             pokerStartingChips,
+                           ).keys,
+                         ),
+                   poker: pokerStartingChips == null
+                       ? null
+                       : PokerState.start(
+                           pokerStartingChips,
+                           _teamsOf(
+                             lobby,
+                             teams,
+                             mode,
+                             pokerStartingChips,
+                           ).keys,
+                           minStake: pokerMinStake,
+                           maxStake: pokerMaxStake,
+                         ),
+                   snowflake: snowflakeScoring,
+                   knockout: knockoutLives == null
+                       ? null
+                       : KnockoutState(startingLives: knockoutLives),
+                   jokers: jokers.isEmpty ? null : JokerState(jokers: jokers),
+                   slides: slides,
+                   design: design,
+                   meme: meme,
+                   hostTimeMicros: now(),
+                   revealMode: revealMode,
+                 ),
+                 lobby,
                ),
          ),
        ) {
@@ -212,6 +279,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<MemeDeadlineEvent>(_onMemeDeadline);
     on<SetMemeScoringEvent>(_onSetMemeScoring);
     on<SetMemeNoTimeLimitsEvent>(_onSetMemeNoTimeLimits);
+    on<SetMemeManualVotingEvent>(_onSetMemeManualVoting);
     on<SetMemeStyleEvent>(_onSetMemeStyle);
     on<SetMemeStyleShuffleEvent>(_onSetMemeStyleShuffle);
     on<RateMemeTemplateEvent>(_onRateMemeTemplate);

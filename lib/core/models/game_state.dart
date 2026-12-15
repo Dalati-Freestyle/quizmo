@@ -13,6 +13,8 @@ import 'player.dart';
 import 'info_slide.dart';
 import 'joker.dart';
 import 'knockout.dart';
+import 'lobby.dart';
+import 'look_style.dart';
 import 'meme_game.dart';
 import 'media_attachment.dart';
 import 'poker.dart';
@@ -125,6 +127,8 @@ final class GameState extends Equatable {
     this.chatEnabled = true,
     this.chatOnTv = false,
     this.tvSounds = true,
+    this.lookStyle = LookStyle.quizStandard,
+    this.lobbyTotals = const LobbyTotals(),
     this.mutedPlayerIds = const {},
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
@@ -228,6 +232,13 @@ final class GameState extends Equatable {
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
     tvSounds: json.readBool('tvSounds', orElse: true),
+    lookStyle: LookStyle.byName(
+      json['lookStyle'],
+      orElse: LookStyle.quizStandard,
+    ),
+    lobbyTotals: json['lobbyTotals'] is JsonMap
+        ? LobbyTotals.fromJson(json['lobbyTotals'] as JsonMap)
+        : const LobbyTotals(),
     mutedPlayerIds: json['mutedPlayerIds'] == null
         ? const {}
         : json.readStringList('mutedPlayerIds').toSet(),
@@ -375,6 +386,19 @@ final class GameState extends Equatable {
   /// Whether the TV plays its short sounds (question start, countdown,
   /// reveal, first buzz, winner); host setting, public in guest snapshots.
   final bool tvSounds;
+
+  /// The style of a quiz on the guests' devices (#149): host setting, not
+  /// part of the quiz, public in guest snapshots. A Meme-Party has its own
+  /// ([MemeState.style]); see [sessionStyle].
+  final LookStyle lookStyle;
+
+  /// The style the host set for this session: the party's in a Meme-Party,
+  /// [lookStyle] otherwise. TVs follow it; devices may pick their own.
+  LookStyle get sessionStyle => meme?.style ?? lookStyle;
+
+  /// The overall standing of the lobby's earlier games (#141, #143); empty
+  /// in the first game. Public.
+  final LobbyTotals lobbyTotals;
 
   /// Players the host muted in the chat (host only).
   final Set<String> mutedPlayerIds;
@@ -967,6 +991,8 @@ final class GameState extends Equatable {
     bool? chatEnabled,
     bool? chatOnTv,
     bool? tvSounds,
+    LookStyle? lookStyle,
+    LobbyTotals? lobbyTotals,
     Set<String>? mutedPlayerIds,
     bool? allowTeamRename,
     bool? allowTeamCreation,
@@ -979,6 +1005,8 @@ final class GameState extends Equatable {
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
     tvSounds: tvSounds ?? this.tvSounds,
+    lookStyle: lookStyle ?? this.lookStyle,
+    lobbyTotals: lobbyTotals ?? this.lobbyTotals,
     mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
     allowTeamRename: allowTeamRename ?? this.allowTeamRename,
     allowTeamCreation: allowTeamCreation ?? this.allowTeamCreation,
@@ -1062,6 +1090,8 @@ final class GameState extends Equatable {
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
     if (!tvSounds) 'tvSounds': false,
+    if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
+    if (!lobbyTotals.isEmpty) 'lobbyTotals': lobbyTotals.toJson(),
     if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
     if (!allowTeamRename) 'allowTeamRename': false,
     if (!allowTeamCreation) 'allowTeamCreation': false,
@@ -1110,6 +1140,8 @@ final class GameState extends Equatable {
     chatEnabled,
     chatOnTv,
     tvSounds,
+    lookStyle,
+    lobbyTotals,
     mutedPlayerIds,
     allowTeamRename,
     allowTeamCreation,

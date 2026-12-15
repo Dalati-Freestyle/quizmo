@@ -103,7 +103,7 @@ Uint8List encodeMemeArchive(
       final stem = _unique(_safeName(image.name, 'meme'), files);
       final file = '$stem.${_extension(image.asset.mimeType)}';
       add('$folder/$file', image.asset.bytes!);
-      if (image.poster case final poster? when poster.data != null) {
+      if (image.poster case final poster? when poster.hasData) {
         add(
           '$folder/$stem$_posterSuffix.${_extension(poster.mimeType)}',
           poster.bytes!,

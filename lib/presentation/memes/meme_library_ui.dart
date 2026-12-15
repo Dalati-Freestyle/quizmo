@@ -6,12 +6,14 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/data/background.dart';
+import '../../core/data/export_names.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/engine/meme_duplicates.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
+import '../common/progress_dialog.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
@@ -323,7 +325,7 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (image.asset.data == null) {
+    if (!image.asset.hasData) {
       return SizedBox(width: height, height: height);
     }
     return ClipRRect(
@@ -458,11 +460,10 @@ Future<void> exportMemeSets(
       return;
     }
     final bytes = encodeMemeArchive(library, current, quiz: quiz);
-    final stem = (quiz?.name ?? current.map((s) => s.name).join('-')).trim();
-    final safe = stem.replaceAll(RegExp(r'[^a-zA-Z0-9äöüÄÖÜß_-]+'), '-');
+    final stem = quiz?.name ?? current.map((s) => s.name).join('-');
     if (!context.mounted) return;
     final saved = await saveMemeZip(
-      '${safe.isEmpty ? 'memes' : safe}$memeArchiveExtension',
+      timestampedFileName(stem, memeArchiveExtension, fallback: 'memes'),
       bytes,
       dialogTitle: context.tr('Meme-Sets als ZIP exportieren'),
     );
@@ -491,19 +492,38 @@ Future<void> importMemeFiles(
       final picked = await pickMemeFolder(
         dialogTitle: context.tr('Ordner mit Meme-Sets wählen'),
       );
-      if (picked == null) return;
-      archive = memeSetsFromFiles(picked.files, fallbackName: picked.name);
+      if (picked == null || !context.mounted) return;
+      archive = await runWithProgress(
+        context,
+        title: context.tr('Meme-Sets werden importiert'),
+        work: (step) async {
+          step('Bilder werden gelesen');
+          return runInBackground(
+            () => memeSetsFromFiles(picked.files, fallbackName: picked.name),
+          );
+        },
+      );
     } else {
       final picked = await pickMemeZip(
         dialogTitle: context.tr('Meme-Sets importieren (ZIP)'),
       );
-      if (picked == null) return;
-      archive = decodeMemeArchive(
-        picked.bytes,
-        fallbackName: picked.name.replaceAll(
-          RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
-          '',
-        ),
+      if (picked == null || !context.mounted) return;
+      final fallback = picked.name.replaceAll(
+        RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
+        '',
+      );
+      // Unpacking a large archive takes a while: away from the UI, with a
+      // bar that shows it runs (#125).
+      archive = await runWithProgress(
+        context,
+        title: context.tr('Meme-Sets werden importiert'),
+        work: (step) async {
+          step('Archiv wird gelesen');
+          final bytes = picked.bytes;
+          return runInBackground(
+            () => decodeMemeArchive(bytes, fallbackName: fallback),
+          );
+        },
       );
     }
     if (!context.mounted) return;
@@ -575,15 +595,22 @@ Future<void> importMemeArchive(
       },
     );
   }
-  final next = await access.update(
-    (library) => applyMemeImport(
-      library,
-      plans,
-      decisions: decisions,
-      boxChoices: decision.boxes,
-    ),
-    quizzes: quizzes,
-    followQuizzes: saveQuizzes,
+  final next = await runWithProgress(
+    context,
+    title: context.tr('Meme-Sets werden importiert'),
+    work: (step) {
+      step('Bilder werden übernommen');
+      return access.update(
+        (library) => applyMemeImport(
+          library,
+          plans,
+          decisions: decisions,
+          boxChoices: decision.boxes,
+        ),
+        quizzes: quizzes,
+        followQuizzes: saveQuizzes,
+      );
+    },
   );
   if (archive.quiz case final quiz? when saveQuizzes != null) {
     await saveQuizzes([withCurrentSetVersions(quiz, next)]);

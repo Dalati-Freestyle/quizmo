@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-13T09:05:02.102639",
+  "machine": "Windows 11 Pro, Ryzen 9 5900X; built-in Chromium browser of the Claude desktop app; loopback",
+  "flutter": "flutter build web --release (JS) vs --release --wasm, same commit",
+  "results": [
+    {
+      "label": "JavaScript",
+      "startMb": 12.08,
+      "bundleMb": 37.91,
+      "totalMb": 70.59,
+      "deferredParts": 53,
+      "firstFrameMs": [
+        431,
+        458,
+        382
+      ],
+      "loadMs": 431,
+      "note": "main.dart.js 6.9 MB + CanvasKit (chromium) 5.18 MB from www.gstatic.com"
+    },
+    {
+      "label": "WebAssembly",
+      "startMb": 11.21,
+      "bundleMb": 40.61,
+      "totalMb": 78.41,
+      "deferredParts": 0,
+      "firstFrameMs": [
+        374,
+        252,
+        267
+      ],
+      "loadMs": 267,
+      "note": "main.dart.wasm 7.78 MB (one module, no deferred parts) + skwasm 3.43 MB local; JS fallback included"
+    }
+  ]
+}

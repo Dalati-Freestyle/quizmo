@@ -68,7 +68,7 @@ final class InfoSlide extends Equatable {
     if (media.length > 10) 'Maximal zehn Medien pro Zwischenfolie.',
     for (final attachment in media) ...[
       ...attachment.validationErrors,
-      if (attachment.asset != null && attachment.asset!.data == null)
+      if (attachment.asset != null && !attachment.asset!.hasData)
         'Medien-Datei fehlt im Quiz.',
     ],
   ];
