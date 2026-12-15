@@ -3,6 +3,8 @@
 /// pictures), the duplicate check and the ZIP export.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../core/data/background.dart';
@@ -10,6 +12,7 @@ import '../../core/data/export_names.dart';
 import '../../core/data/meme_archive_file.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
+import '../../core/data/meme_duplicate_scan.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/engine/meme_duplicates.dart';
 import '../../core/models/models.dart';
@@ -478,6 +481,19 @@ Future<void> exportMemeSets(
   }
 }
 
+// Top level jobs for the background: they take nothing along but their
+// arguments (#159).
+MemeArchive _setsFromFolder(
+  ({Map<String, Uint8List> files, String name}) job,
+) => memeSetsFromFiles(job.files, fallbackName: job.name);
+
+MemeArchive _archiveFromZip(
+  ({String? path, Uint8List? bytes, String name}) job,
+) => switch (job.path) {
+  final path? => decodeMemeArchiveFile(path, fallbackName: job.name),
+  null => decodeMemeArchive(job.bytes!, fallbackName: job.name),
+};
+
 /// Imports a ZIP or (apps) a folder of meme sets; the Meme-Party of an
 /// archive is saved through [saveQuizzes] (`null`: only the sets, e.g. on a
 /// player's device).
@@ -499,9 +515,10 @@ Future<void> importMemeFiles(
         title: context.tr('Meme-Sets werden importiert'),
         work: (step) async {
           step('Bilder werden gelesen');
-          return runInBackground(
-            () => memeSetsFromFiles(picked.files, fallbackName: picked.name),
-          );
+          return computeInBackground(_setsFromFolder, (
+            files: picked.files,
+            name: picked.name,
+          ));
         },
       );
     } else {
@@ -520,16 +537,14 @@ Future<void> importMemeFiles(
         title: context.tr('Meme-Sets werden importiert'),
         work: (step) async {
           step('Archiv wird gelesen');
-          final path = picked.path;
-          final bytes = picked.bytes;
           // In the apps the archive is read inside the background isolate,
           // entry by entry from the disk: it is never held as a whole and
           // never copied between isolates (#125).
-          return runInBackground(
-            () => path != null
-                ? decodeMemeArchiveFile(path, fallbackName: fallback)
-                : decodeMemeArchive(bytes!, fallbackName: fallback),
-          );
+          return computeInBackground(_archiveFromZip, (
+            path: picked.path,
+            bytes: picked.bytes,
+            name: fallback,
+          ));
         },
       );
     }
@@ -651,16 +666,17 @@ Future<List<(MemeImage, MemeImage)>> _similarNewPictures(
       if (plan.newImageIds.contains(image.id)) image,
   ];
   if (incoming.isEmpty || local.isEmpty) return const [];
-  return runInBackground(
-    () => _closestLocalPictures(local, incoming, maxDistance),
-  );
+  return computeInBackground(_closestLocalPictures, (
+    local: local,
+    incoming: incoming,
+    maxDistance: maxDistance,
+  ));
 }
 
 List<(MemeImage, MemeImage)> _closestLocalPictures(
-  List<MemeImage> local,
-  List<MemeImage> incoming,
-  int maxDistance,
+  ({List<MemeImage> local, List<MemeImage> incoming, int maxDistance}) job,
 ) {
+  final (:local, :incoming, :maxDistance) = job;
   final infos = memePictureInfos(local);
   final result = <(MemeImage, MemeImage)>[];
   for (final image in incoming) {
@@ -1735,6 +1751,9 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
   /// Merging is under way (the button waits).
   bool merging = false;
 
+  /// The check broke off; the page says so and offers to try again.
+  bool failed = false;
+
   List<List<String>> get groups {
     final cached = _groups;
     if (cached != null && cached.sensitivity == sensitivity) {
@@ -1755,10 +1774,33 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
   }
 
   Future<void> _scan({Map<String, MemePictureInfo> known = const {}}) async {
+    try {
+      await _read(known);
+    } on Object catch (error, stack) {
+      // Never an endless "0 of N" (#159): say it, and leave it in the log.
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'meme duplicate check',
+        ),
+      );
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> _read(Map<String, MemePictureInfo> known) async {
     final library = await MemeLibraryAccess.instance.load();
     final set = widget.setId == null ? null : library.sets[widget.setId];
     final list = set == null && widget.setId == null
-        ? library.images.values.toList()
+        // Only pictures of a set: one merged before stays stored until the
+        // trash is emptied and would come up again.
+        ? [
+            for (final id in {
+              for (final set in library.sets.values) ...set.imageIds,
+            })
+              ?library.images[id],
+          ]
         : set == null
         ? <MemeImage>[]
         : library.imagesOf(set);
@@ -1779,19 +1821,19 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
         scanTotal = missing.length;
       });
     }
-    const batch = 100;
-    for (var start = 0; start < missing.length; start += batch) {
-      final part = missing.sublist(
-        start,
-        (start + batch).clamp(0, missing.length),
-      );
-      found.addAll(await runInBackground(() => memePictureInfos(part)));
-      if (!mounted) return;
-      setState(() => scanned = start + part.length);
-    }
+    found.addAll(
+      await scanMemePictures(
+        missing,
+        cancelled: () => !mounted,
+        onProgress: (done) {
+          if (mounted) setState(() => scanned = done);
+        },
+      ),
+    );
+    if (!mounted) return;
     // Keep the order of the list (groups follow it).
     final ordered = {for (final image in list) image.id: ?found[image.id]};
-    final pairs = await runInBackground(() => similarMemePairs(ordered));
+    final pairs = await findSimilarMemePairs(ordered);
     if (mounted) {
       setState(() {
         images = list;
@@ -1825,7 +1867,34 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
           const SizedBox(width: QuizmoSpace.sm),
         ],
       ),
-      body: infos == null || merging
+      body: failed
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(QuizmoSpace.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline, size: 40, color: scheme.error),
+                    const SizedBox(height: QuizmoSpace.md),
+                    Text(
+                      context.tr('Die Bilder konnten nicht verglichen werden.'),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: QuizmoSpace.md),
+                    FilledButton.icon(
+                      key: const ValueKey('meme-duplicates-retry'),
+                      onPressed: () {
+                        setState(() => failed = false);
+                        _scan(known: infos ?? const {});
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.tr('Erneut versuchen')),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : infos == null || merging
           ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

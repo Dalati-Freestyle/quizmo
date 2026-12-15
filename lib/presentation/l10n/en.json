@@ -2699,5 +2699,6 @@
   "Runden: {0} bis 50 (gespielte Runden bleiben).": "Rounds: {0} to 50 (rounds played stay).",
   "Zeit zum Beschriften: 0 bis 3600 Sekunden.": "Time to caption: 0 to 3600 seconds.",
   "Zeit pro Bewertung: 0 bis 600 Sekunden.": "Time per rating: 0 to 600 seconds.",
-  "Eigene Zusatztexte: 0 bis 5.": "Own extra texts: 0 to 5."
+  "Eigene Zusatztexte: 0 bis 5.": "Own extra texts: 0 to 5.",
+  "Die Bilder konnten nicht verglichen werden.": "The pictures could not be compared."
 }

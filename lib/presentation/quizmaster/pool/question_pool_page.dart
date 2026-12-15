@@ -400,8 +400,10 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
           final contents = await file.read();
           step('Fragen werden geprüft');
           // Validated completely before anything is stored.
-          final imported = await runInBackground(
-            () => QuestionPool.decode(contents),
+          // A tear-off: a closure would take this page along (#159).
+          final imported = await computeInBackground(
+            QuestionPool.decode,
+            contents,
           );
           await _change(_pool.merge(imported, createId: () => newId('pool')));
           return imported;

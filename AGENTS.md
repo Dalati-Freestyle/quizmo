@@ -150,7 +150,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   old document stays as `library.before-media.json` (IndexedDB key `library-before-media`).
 * Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
   `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
-  runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`.
+  runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`. Views call
+  `computeInBackground(topLevelFunction, message)` instead: a closure inside a `State` takes the widget tree along and
+  the isolate refuses it (#159). Tests run background work inline; cover a new job once with
+  `runBackgroundWorkInline = false` (`test/presentation/meme_duplicate_check_test.dart`).
 * Media from files are raw (`MediaAsset.upload` hashes once and keeps the bytes; Base64 only when a file or the wire
   asks). In the apps meme ZIPs are read entry by entry inside the background isolate (`decodeMemeArchiveFile`), never
   held in the UI isolate. Never catch `Object`/`Error` around media checks: running out of memory is no damaged file.
