@@ -535,6 +535,21 @@ the release pipeline does this automatically.
   sign of life, not from the request, and repeats a failed attempt with `RetryBackoff` (exponential, with jitter; a
   refusal by the host is final and never retried). Reconnects of the player page use the same backoff. Clients before
   1.9.0 ignore `joinQueued` like every unknown server message and keep their fixed 10 s timeout.
+* Snapshot size (#152): guests get the score history of the question on stage only (`ScoreState.forGuests`, in
+  `GameState.redactedForPlayers`; the whole history once the game is finished or in the final review), so a snapshot
+  no longer grows with every question. Never put a list that grows with players × questions into the guest snapshot.
+  Clients that send `snapshotDeltas` with `JoinRequest` / `WatchRequest` (every `QuizClient` since 1.9.0) get only
+  the top-level fields of the guest game that changed since their revision (`GameDelta`: revision, base, removed;
+  the frame's `game` holds just those fields, `players` stays empty) plus a `RosterDelta` (revision, base, upsert,
+  remove). The hub keeps the last `_rosterLogLength` changes of both; a client further behind (new socket, resync)
+  gets everything, a personalized game (poker stakes) is always sent whole. `QuizClient` merges fields and roster
+  before anybody sees the snapshot and sends `SnapshotResyncRequest` when a delta does not fit or does not read.
+  Older clients get the whole game as before; never stop sending it to clients that did not ask.
+  `test/backend/snapshot_delta_test.dart` checks after every step that the merged game equals the guest snapshot.
+* Relay fan-out (#152): a `RelayHost` groups the snapshots of one broadcast by their shared part (`SplicedFrame`:
+  head + shared game + tail) and sends `{"type":"spliced","shared":…,"frames":[[id,head,tail],…]}` once; the relay
+  joins the frame per guest. Only when the relay announced `fanout` in its `room` message; otherwise whole frames.
+  Any other frame to the relay flushes the group first, so every guest keeps the order of its frames.
 * A snapshot waits for the save of the game (`persistRecovery`). Never drop it only because a newer change came
   meanwhile (`_broadcastCommitted` skips it only when it would repeat the last one): large rooms have large save files,
   and a room that changed faster than the host saved heard nothing while it stayed busy (#152,

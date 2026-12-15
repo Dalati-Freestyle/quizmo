@@ -35,7 +35,9 @@ sealed class ClientMessage extends Equatable {
     DraftMessage._type => DraftMessage.fromJson(json),
     WatchRequest._type => WatchRequest(
       joinCode: json.readStringOrNull('joinCode'),
+      snapshotDeltas: json.readBool('snapshotDeltas', orElse: false),
     ),
+    SnapshotResyncRequest.type => const SnapshotResyncRequest(),
     'jeopardyPick' => JeopardyPickMessage(json.readString('questionId')),
     'dailyDoubleWager' => DailyDoubleWagerMessage(
       questionId: json.readString('questionId'),
@@ -99,6 +101,7 @@ final class JoinRequest extends ClientMessage {
     this.joinCode,
     this.clockOffsetMicros = 0,
     this.roundTripMicros = 0,
+    this.snapshotDeltas = false,
   });
 
   /// Restores the request from [json].
@@ -111,6 +114,7 @@ final class JoinRequest extends ClientMessage {
     joinCode: json.readStringOrNull('joinCode'),
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
+    snapshotDeltas: json.readBool('snapshotDeltas', orElse: false),
   );
 
   static const String _type = 'join';
@@ -134,6 +138,10 @@ final class JoinRequest extends ClientMessage {
   /// Round trip time of the best handshake probe.
   final int roundTripMicros;
 
+  /// Whether the client applies [RosterDelta]s (#152). Hosts that do not know
+  /// the key send the whole roster in every snapshot, as before.
+  final bool snapshotDeltas;
+
   @override
   JsonMap toJson() => {
     'type': _type,
@@ -145,10 +153,12 @@ final class JoinRequest extends ClientMessage {
     'joinCode': joinCode,
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
+    if (snapshotDeltas) 'snapshotDeltas': true,
   };
 
   @override
   List<Object?> get props => [
+    snapshotDeltas,
     name,
     teamId,
     newTeamName,
@@ -263,8 +273,11 @@ final class DraftMessage extends ClientMessage {
 /// handshake, cannot submit answers and only receives the redacted snapshots.
 final class WatchRequest extends ClientMessage {
   /// Creates a watch request.
-  const WatchRequest({this.joinCode});
+  const WatchRequest({this.joinCode, this.snapshotDeltas = false});
   final String? joinCode;
+
+  /// See [JoinRequest.snapshotDeltas].
+  final bool snapshotDeltas;
 
   static const String _type = 'watch';
 
@@ -272,10 +285,26 @@ final class WatchRequest extends ClientMessage {
   JsonMap toJson() => {
     'type': _type,
     if (joinCode != null) 'joinCode': joinCode,
+    if (snapshotDeltas) 'snapshotDeltas': true,
   };
 
   @override
-  List<Object?> get props => [joinCode];
+  List<Object?> get props => [joinCode, snapshotDeltas];
+}
+
+/// A client whose game or roster no longer fits a delta asks for the whole
+/// game and roster with the next snapshot (#152). Only sent to hosts that sent
+/// deltas.
+final class SnapshotResyncRequest extends ClientMessage {
+  const SnapshotResyncRequest();
+
+  static const String type = 'snapshotResync';
+
+  @override
+  JsonMap toJson() => {'type': type};
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// A TV tells whether its browser refuses to start media with sound.
@@ -575,6 +604,9 @@ final class GameSnapshotMessage extends ServerMessage {
     this.answers,
     this.mediaKeys = const [],
     this.encodedGame,
+    this.roster,
+    this.gameDelta,
+    this.rawGame,
   });
 
   /// `jsonEncode(game.toJson())`, when the sender already has it: a host
@@ -582,19 +614,35 @@ final class GameSnapshotMessage extends ServerMessage {
   final String? encodedGame;
 
   /// Restores the frame from [json].
-  factory GameSnapshotMessage.fromJson(JsonMap json) => GameSnapshotMessage(
-    GameState.fromJson(json.readObject('game')),
-    ownSubmissionAccepted: json['ownSubmissionAccepted'] == null
-        ? null
-        : json.readBool('ownSubmissionAccepted'),
-    answers: switch (json.readObjectOrNull('answers')) {
-      final value? => PlayerAnswers.fromJson(value),
+  factory GameSnapshotMessage.fromJson(JsonMap json) {
+    final delta = switch (json.readObjectOrNull('gameDelta')) {
+      final value? => GameDelta.fromJson(value),
       null => null,
-    },
-    mediaKeys: json['mediaKeys'] == null
-        ? const []
-        : json.readList('mediaKeys', MediaPreloadKey.fromJson),
-  );
+    };
+    return GameSnapshotMessage(
+      // A delta carries only the changed fields; the client merges them
+      // with the game it holds before reading it (see [rawGame]).
+      delta == null
+          ? GameState.fromJson(json.readObject('game'))
+          : const GameState(),
+      rawGame: delta == null ? null : json.readObject('game'),
+      gameDelta: delta,
+      ownSubmissionAccepted: json['ownSubmissionAccepted'] == null
+          ? null
+          : json.readBool('ownSubmissionAccepted'),
+      answers: switch (json.readObjectOrNull('answers')) {
+        final value? => PlayerAnswers.fromJson(value),
+        null => null,
+      },
+      mediaKeys: json['mediaKeys'] == null
+          ? const []
+          : json.readList('mediaKeys', MediaPreloadKey.fromJson),
+      roster: switch (json.readObjectOrNull('roster')) {
+        final value? => RosterDelta.fromJson(value),
+        null => null,
+      },
+    );
+  }
 
   static const String _type = 'snapshot';
 
@@ -610,21 +658,42 @@ final class GameSnapshotMessage extends ServerMessage {
   /// [MediaPreloadMessage]); never one of a hidden medium.
   final List<MediaPreloadKey> mediaKeys;
 
+  /// Set when the game travels without its players (#152): the client keeps
+  /// the roster and applies this change to it. Only for clients that asked
+  /// for it ([JoinRequest.snapshotDeltas]).
+  final RosterDelta? roster;
+
+  /// Set when [encodedGame] holds only the fields of the guest game that
+  /// changed since [GameDelta.base] (#152); the host always encodes such a
+  /// frame itself. Received, the fields are in [rawGame] and [game] is empty
+  /// until the client merged them.
+  final GameDelta? gameDelta;
+
+  /// The `game` object of a received delta frame, unread.
+  final JsonMap? rawGame;
+
   @override
   JsonMap toJson() => {
     'type': _type,
-    'game': game.toJson(),
+    'game': rawGame ?? game.toJson(),
+    if (gameDelta != null) 'gameDelta': gameDelta!.toJson(),
     if (ownSubmissionAccepted != null)
       'ownSubmissionAccepted': ownSubmissionAccepted,
     if (answers != null) 'answers': answers!.toJson(),
     if (mediaKeys.isNotEmpty)
       'mediaKeys': [for (final key in mediaKeys) key.toJson()],
+    if (roster != null) 'roster': roster!.toJson(),
   };
 
   @override
-  String encode() {
+  String encode() => encodeSpliced()?.joined ?? super.encode();
+
+  /// The frame in three parts around the shared [encodedGame], or `null`
+  /// without one. A relay host sends the shared part once for many guests
+  /// (#152).
+  SplicedFrame? encodeSpliced() {
     final encoded = encodedGame;
-    if (encoded == null) return super.encode();
+    if (encoded == null) return null;
     // The same frame as `jsonEncode(toJson())`, with the game spliced in.
     final rest = jsonEncode({
       if (ownSubmissionAccepted != null)
@@ -632,13 +701,135 @@ final class GameSnapshotMessage extends ServerMessage {
       if (answers != null) 'answers': answers!.toJson(),
       if (mediaKeys.isNotEmpty)
         'mediaKeys': [for (final key in mediaKeys) key.toJson()],
+      if (roster != null) 'roster': roster!.toJson(),
+      if (gameDelta != null) 'gameDelta': gameDelta!.toJson(),
     });
-    return '{"type":"$_type","game":$encoded'
-        '${rest == '{}' ? '}' : ',${rest.substring(1)}'}';
+    return SplicedFrame(
+      head: '{"type":"$_type","game":',
+      shared: encoded,
+      tail: rest == '{}' ? '}' : ',${rest.substring(1)}',
+    );
   }
 
   @override
-  List<Object?> get props => [game, ownSubmissionAccepted, answers, mediaKeys];
+  List<Object?> get props => [
+    game,
+    ownSubmissionAccepted,
+    answers,
+    mediaKeys,
+    roster,
+    gameDelta,
+    rawGame,
+  ];
+}
+
+/// Which fields of the guest game a snapshot carries (#152): with [base] the
+/// top-level fields that changed since the client's revision [base] (the
+/// others are as the client has them, [removed] ones are gone), without it
+/// the whole game.
+final class GameDelta extends Equatable {
+  const GameDelta({required this.revision, this.base, this.removed = const []});
+
+  factory GameDelta.fromJson(JsonMap json) => GameDelta(
+    revision: json.readInt('revision'),
+    base: json.readIntOrNull('base'),
+    removed: json['removed'] == null
+        ? const []
+        : json.readStringList('removed'),
+  );
+
+  final int revision;
+  final int? base;
+  final List<String> removed;
+
+  /// [held] (the game JSON at [base]) with [fields] of this delta applied.
+  JsonMap applyTo(JsonMap held, JsonMap fields) => base == null
+      ? {...fields}
+      : ({...held, ...fields}..removeWhere((key, _) => removed.contains(key)));
+
+  JsonMap toJson() => {
+    'revision': revision,
+    if (base != null) 'base': base,
+    if (removed.isNotEmpty) 'removed': removed,
+  };
+
+  @override
+  List<Object?> get props => [revision, base, removed];
+}
+
+/// A web socket frame as `head + shared + tail`: many connections get the
+/// same [shared] part (the guest game of one broadcast), so a relay host
+/// sends it once and the relay joins the parts per guest (#152).
+final class SplicedFrame {
+  const SplicedFrame({
+    required this.head,
+    required this.shared,
+    required this.tail,
+  });
+
+  final String head;
+  final String shared;
+  final String tail;
+
+  /// The whole frame.
+  String get joined => '$head$shared$tail';
+}
+
+/// The change of the roster since the revision a client holds (#152).
+///
+/// A snapshot carrying one has an empty `players` map; the client applies the
+/// change to its own copy. Each join used to send every player to every
+/// device, so a filling room cost players² per join.
+final class RosterDelta extends Equatable {
+  const RosterDelta({
+    required this.revision,
+    this.base,
+    this.upsert = const [],
+    this.remove = const [],
+  });
+
+  factory RosterDelta.fromJson(JsonMap json) => RosterDelta(
+    revision: json.readInt('revision'),
+    base: json.readIntOrNull('base'),
+    upsert: json['upsert'] == null
+        ? const []
+        : json.readList('upsert', Player.fromJson),
+    remove: json['remove'] == null ? const [] : json.readStringList('remove'),
+  );
+
+  /// The roster revision after applying the change.
+  final int revision;
+
+  /// The revision the change starts from; `null` replaces the whole roster
+  /// with [upsert].
+  final int? base;
+
+  /// New and changed players.
+  final List<Player> upsert;
+
+  /// Ids of players who left the roster.
+  final List<String> remove;
+
+  /// Whether [upsert] is the whole roster.
+  bool get isFull => base == null;
+
+  /// [current] (the roster at [base]) with this change applied.
+  Map<String, Player> applyTo(Map<String, Player> current) => {
+    if (!isFull)
+      for (final entry in current.entries)
+        if (!remove.contains(entry.key)) entry.key: entry.value,
+    for (final player in upsert) player.id: player,
+  };
+
+  JsonMap toJson() => {
+    'revision': revision,
+    if (base != null) 'base': base,
+    if (upsert.isNotEmpty) 'upsert': [for (final p in upsert) p.toJson()],
+    if (remove.isNotEmpty) 'remove': remove,
+  };
+
+  @override
+  List<Object?> get props => [revision, base, upsert, remove];
 }
 
 /// What the members of the own team enter right now. Sent only to them, never
