@@ -378,6 +378,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   closes (`memeFeedbackOf`). `MemeFeedbackPage` (library menu "Vorlagen-Feedback ansehen" and the notice above the
   sets) is the one place to react across all sets: filters bad / proposals / all, apply or drop a proposal
   (`applyProposal`), discard feedback, remove templates from every set (`removeTemplates`, several at once).
+* Merging sets (#198): `MemeLibrary.mergeSets` makes a new set (new id, every template once) and moves the old ones to
+  the trash; quizzes follow through `withMergedSets` (`MemeLibraryAccess.update(follow:)`), the dialog is
+  `mergeMemeSets` (`meme_merge_dialog.dart`), opened from the library menu and from a set's menu.
 * Clean up (#196): `MemeCleanupPage` (library menu "Meme-Vorlagen aufräumen") shows one template after the other;
   rules are pure Dart in `core/engine/meme_cleanup.dart`: `memeCleanupQueue` (bad verdicts, proposals, unrated, good),
   `MemeCleanup` (decisions, edits, undo) and `applyMemeCleanup`, the only write (one step, at most one new version per

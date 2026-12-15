@@ -2721,5 +2721,15 @@
   "Übernehmen und {0} endgültig löschen": "Übernehmen und {0} endgültig löschen",
   "Diese Vorlagen verschwinden aus allen Sets und aus der Bibliothek. Das lässt sich nicht rückgängig machen.": "Diese Vorlagen verschwinden aus allen Sets und aus der Bibliothek. Das lässt sich nicht rückgängig machen.",
   "Doch behalten": "Doch behalten",
-  "Meme-Vorlagen aufräumen": "Meme-Vorlagen aufräumen"
+  "Meme-Vorlagen aufräumen": "Meme-Vorlagen aufräumen",
+  "Meme-Sets zusammengefasst: „{0}“": "Meme-Sets zusammengefasst: „{0}“",
+  "Meme-Sets zusammenfassen": "Meme-Sets zusammenfassen",
+  "Alle Vorlagen der gewählten Sets kommen in ein neues Set. Die bisherigen Sets landen unter „Gelöschte Meme-Sets“ und lassen sich wiederherstellen.": "Alle Vorlagen der gewählten Sets kommen in ein neues Set. Die bisherigen Sets landen unter „Gelöschte Meme-Sets“ und lassen sich wiederherstellen.",
+  "Name des neuen Sets": "Name des neuen Sets",
+  "Wähle mindestens zwei Sets.": "Wähle mindestens zwei Sets.",
+  "Das neue Set hat {0} Vorlagen.": "Das neue Set hat {0} Vorlagen.",
+  "Das neue Set hat {0} Vorlagen. {1} kamen mehrfach vor und sind nur einmal dabei.": "Das neue Set hat {0} Vorlagen. {1} kamen mehrfach vor und sind nur einmal dabei.",
+  "Diese Quizze spielen danach das neue Set mit allen Vorlagen: {0}": "Diese Quizze spielen danach das neue Set mit allen Vorlagen: {0}",
+  "Zusammenfassen": "Zusammenfassen",
+  "Mit anderen Sets zusammenfassen": "Mit anderen Sets zusammenfassen"
 }

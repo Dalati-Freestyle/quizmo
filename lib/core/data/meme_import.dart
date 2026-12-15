@@ -229,3 +229,22 @@ Quiz withCurrentSetVersions(Quiz quiz, MemeLibrary library) {
   }
   return quiz;
 }
+
+/// [quiz] (a Meme-Party) playing [merged] in place of the sets [oldIds] that
+/// were merged into it (#198), once and where the first of them stood; the
+/// quiz itself when it uses none of them.
+Quiz withMergedSets(Quiz quiz, Set<String> oldIds, MemeSetRef merged) {
+  if (quiz.format case final MemeFormat format) {
+    final first = format.sets.indexWhere((ref) => oldIds.contains(ref.id));
+    if (first < 0) return quiz;
+    return quiz.copyWith(
+      format: format.copyWith(
+        sets: [
+          for (final (index, ref) in format.sets.indexed)
+            if (index == first) merged else if (!oldIds.contains(ref.id)) ref,
+        ],
+      ),
+    );
+  }
+  return quiz;
+}

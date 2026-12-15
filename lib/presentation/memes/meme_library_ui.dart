@@ -23,6 +23,7 @@ import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
+import 'meme_merge_dialog.dart';
 import 'meme_view.dart' show MemeStill;
 import 'meme_look.dart';
 
@@ -177,6 +178,13 @@ class MemeSetCard extends StatelessWidget {
                   ),
                 ),
               );
+            case 'merge':
+              await mergeMemeSets(
+                context,
+                quizzes: quizzes,
+                saveQuizzes: saveQuizzes,
+                preselected: set.id,
+              );
             case 'trash':
               await _trash(context, users);
           }
@@ -192,6 +200,11 @@ class MemeSetCard extends StatelessWidget {
             value: 'check',
             child: Text(context.tr('Nach Duplikaten durchsuchen')),
           ),
+          if (library.sets.length > 1)
+            PopupMenuItem(
+              value: 'merge',
+              child: Text(context.tr('Mit anderen Sets zusammenfassen')),
+            ),
           // Deleting stands apart from the everyday entries.
           const PopupMenuDivider(),
           PopupMenuItem(

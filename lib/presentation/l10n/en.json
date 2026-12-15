@@ -2721,5 +2721,15 @@
   "Übernehmen und {0} endgültig löschen": "Apply and delete {0} for good",
   "Diese Vorlagen verschwinden aus allen Sets und aus der Bibliothek. Das lässt sich nicht rückgängig machen.": "These templates leave every set and the library. This cannot be undone.",
   "Doch behalten": "Keep after all",
-  "Meme-Vorlagen aufräumen": "Tidy up meme templates"
+  "Meme-Vorlagen aufräumen": "Tidy up meme templates",
+  "Meme-Sets zusammengefasst: „{0}“": "Meme sets merged: \"{0}\"",
+  "Meme-Sets zusammenfassen": "Merge meme sets",
+  "Alle Vorlagen der gewählten Sets kommen in ein neues Set. Die bisherigen Sets landen unter „Gelöschte Meme-Sets“ und lassen sich wiederherstellen.": "All templates of the chosen sets go into a new set. The old sets move to \"Deleted meme sets\" and can be restored.",
+  "Name des neuen Sets": "Name of the new set",
+  "Wähle mindestens zwei Sets.": "Choose at least two sets.",
+  "Das neue Set hat {0} Vorlagen.": "The new set has {0} templates.",
+  "Das neue Set hat {0} Vorlagen. {1} kamen mehrfach vor und sind nur einmal dabei.": "The new set has {0} templates. {1} were duplicates and are included only once.",
+  "Diese Quizze spielen danach das neue Set mit allen Vorlagen: {0}": "These quizzes will then play the new set with all templates: {0}",
+  "Zusammenfassen": "Merge",
+  "Mit anderen Sets zusammenfassen": "Merge with other sets"
 }

@@ -670,6 +670,35 @@ final class MemeLibrary extends Equatable {
     return (withSet(set), set);
   }
 
+  /// Merges the sets [setIds] into a new one called [name] (#198): every
+  /// template once, in the order of the sorted sets. The old sets move to the
+  /// trash. Throws an [ArgumentError] for fewer than two sets or no name.
+  (MemeLibrary, MemeSet) mergeSets(
+    Set<String> setIds,
+    String name, {
+    math.Random? random,
+  }) {
+    final merged = [
+      for (final set in sortedSets)
+        if (setIds.contains(set.id)) set,
+    ];
+    if (merged.length < 2) {
+      throw ArgumentError.value(setIds, 'setIds', 'needs two sets');
+    }
+    if (name.trim().isEmpty) throw ArgumentError.value(name, 'name', 'empty');
+    final set = MemeSet(
+      id: newMemeUuid(random),
+      versionId: newMemeUuid(random),
+      name: name.trim(),
+      imageIds: {for (final old in merged) ...old.imageIds}.toList(),
+    );
+    var library = this;
+    for (final old in merged) {
+      library = library.trashSet(old.id);
+    }
+    return (library.withSet(set), set);
+  }
+
   /// Adds [added] to the set [setId] (new version); templates already in the
   /// set are skipped, templates already in the library keep their boxes.
   MemeLibrary addToSet(

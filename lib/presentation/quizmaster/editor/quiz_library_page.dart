@@ -29,6 +29,7 @@ import 'quiz_file_transfer.dart';
 import 'quiz_library_cubit.dart';
 import 'quiz_library_repository.dart';
 import '../../memes/meme_look.dart';
+import '../../memes/meme_merge_dialog.dart';
 
 /// Lets the host choose, edit, import, and export a locally stored quiz.
 class QuizLibraryPage extends StatelessWidget {
@@ -243,6 +244,11 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                 ),
                 'feedback' => _openMemeFeedback(context, state.quizzes),
                 'cleanup' => _openMemeCleanup(context, state.quizzes),
+                'merge' => mergeMemeSets(
+                  context,
+                  quizzes: state.quizzes,
+                  saveQuizzes: context.read<QuizLibraryCubit>().saveVersions,
+                ),
                 _ => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => MemeLook(
@@ -275,6 +281,14 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                 PopupMenuItem(
                   value: 'cleanup',
                   child: Text(context.tr('Meme-Vorlagen aufräumen')),
+                ),
+                PopupMenuItem(
+                  value: 'merge',
+                  enabled:
+                      (MemeLibraryAccess.instance.library.value?.sets.length ??
+                          0) >
+                      1,
+                  child: Text(context.tr('Meme-Sets zusammenfassen')),
                 ),
                 PopupMenuItem(
                   value: 'feedback',
