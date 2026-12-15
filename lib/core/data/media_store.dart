@@ -98,7 +98,9 @@ abstract base class MediaStore {
       await writeRaw(entry.key, entry.value);
       known.add(entry.key);
       _cache[entry.key] = WeakReference(entry.value);
-      onProgress?.call(++done, fresh.length);
+      // Not inside the call: without a listener `?.` skips its arguments too.
+      done++;
+      onProgress?.call(done, fresh.length);
       Progress.report(
         ProgressStep(
           'Medien werden gespeichert',
