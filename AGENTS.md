@@ -631,7 +631,14 @@ the release pipeline does this automatically.
   playback failures are swallowed because the sounds only add to what the screen shows.
 
 ## 6. Required Feature Delivery
-* Run the relevant tests and static analysis. Do NOT automatically build APKs, Windows executables, or web bundles, install apps, or deploy to a device at the end of an agent session. Only perform local builds/deployments when explicitly requested.
+* **Which tests run (#197):** while developing only the affected ones, `dart run tool/affected_tests.dart --run` (changes
+  against `origin/develop`, also uncommitted ones; without `--run` it lists them), plus `flutter analyze`. Do not run the
+  whole suite locally unless asked or the tool says so. Betas run the tests affected since the last beta whose `verify`
+  job passed (`tool/ci_tests.cjs`), a production release always runs everything, and `daily-tests.yml` runs everything
+  on `develop` at 7:00 German time and opens (or comments on) one `maintenance` ticket when it fails. The tool follows
+  imports and files named in strings; whatever it cannot place runs the whole suite. A test that reads a file must name
+  its path or folder in a string; never widen the list of files that count as harmless without that.
+* Run the affected tests and static analysis. Do NOT automatically build APKs, Windows executables, or web bundles, install apps, or deploy to a device at the end of an agent session. Only perform local builds/deployments when explicitly requested.
 * Check the current Git branch before changing the app version in `pubspec.yaml`. On `main` and `develop`, new features normally receive a **minor** bump (`1.2.3+7` -> `1.3.0+8`) using `powershell -NoProfile -File tool/bump_version.ps1`. On these two branches, use `-Part patch` for bug-fix-only deliveries and `-Part major` for breaking app changes or an explicit user request.
 * On every branch other than `main` or `develop`, take `MAJOR.MINOR.PATCH` from the branch name instead of applying an automatic semantic-version bump. For example, branch `release-1.2.0` requires `version: 1.2.0+BUILD`. This branch-derived version takes precedence over the normal minor/patch/major bump rules; do not run the default bump script on these branches. If the branch name contains no unambiguous version, ask the user instead of guessing.
 * Increase the build number once per delivered feature or bug fix; never reset or reuse it. Preserve an already incremented build number when correcting the semantic version or making follow-up fixes within the same feature. Do not bump once per file.

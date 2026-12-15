@@ -1,0 +1,103 @@
+name: Daily tests
+
+# The whole suite on develop every morning at 7:00 German time (#197): betas
+# only run the tests a change affects. GitHub reads schedules from the default
+# branch only and may start them some minutes late.
+on:
+  schedule:
+    - cron: '0 5 * * *' # 7:00 in summer (UTC+2)
+    - cron: '0 6 * * *' # 7:00 in winter (UTC+1)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.47.5'
+
+jobs:
+  # Of the two schedules only the one that fits today's offset goes on. It is
+  # compared by its cron line, not by the clock, so a late start still counts.
+  time:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.time.outputs.go }}
+    steps:
+      - id: time
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          case "$(TZ=Europe/Berlin date +%z)" in
+            +0200) due='0 5 * * *' ;;
+            *) due='0 6 * * *' ;;
+          esac
+          if [ -z "$SCHEDULE" ] || [ "$SCHEDULE" = "$due" ]; then
+            echo 'go=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: time
+    if: needs.time.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Test the pipeline scripts
+        run: node --test tool/release_policy.test.cjs tool/release_notes.test.cjs tool/ci_tests.test.cjs
+      # Tests and analysis both run, whatever the other one says.
+      - name: Run every test
+        shell: bash
+        timeout-minutes: 45
+        run: flutter test 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - name: Analyze
+        if: success() || failure()
+        run: flutter analyze
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-log
+          path: ${{ runner.temp }}/tests.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ticket:
+    needs: test
+    if: failure() && needs.test.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+      - uses: actions/download-artifact@v4
+        continue-on-error: true # failed before the tests ran
+        with:
+          name: test-log
+          path: log
+      - name: Open or update the maintenance ticket
+        uses: actions/github-script@v7
+        env:
+          SHA: ${{ needs.test.outputs.sha }}
+        with:
+          script: |
+            const { existsSync, readFileSync } = require('node:fs');
+            const { reportFailure } = require('./tool/ci_tests.cjs');
+            const log = existsSync('log/tests.log')
+              ? readFileSync('log/tests.log', 'utf8') : '';
+            const number = await reportFailure({
+              github, context, sha: process.env.SHA, log,
+            });
+            core.notice(`Maintenance ticket #${number}`);
