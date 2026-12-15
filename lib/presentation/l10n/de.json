@@ -2793,5 +2793,15 @@
   "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.": "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.",
   "Team-Chat: {0}: {1}": "Team-Chat: {0}: {1}",
   "Nur mein Team": "Nur mein Team",
-  "Nachricht an dein Team": "Nachricht an dein Team"
+  "Nachricht an dein Team": "Nachricht an dein Team",
+  "Wie fandest du die Fragen?": "Wie fandest du die Fragen?",
+  "Anonym mit Daumen hoch oder runter.": "Anonym mit Daumen hoch oder runter.",
+  "{0} von {1} bewertet, anonym.": "{0} von {1} bewertet, anonym.",
+  "Gute Frage": "Gute Frage",
+  "Schlechte Frage": "Schlechte Frage",
+  "Bewertung der Fragen": "Bewertung der Fragen",
+  "{0}: {1} Daumen hoch, {2} runter": "{0}: {1} Daumen hoch, {2} runter",
+  "{0} Daumen hoch, {1} runter": "{0} Daumen hoch, {1} runter",
+  "Beliebt": "Beliebt",
+  "Unbeliebt": "Unbeliebt"
 }

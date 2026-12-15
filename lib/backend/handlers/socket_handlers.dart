@@ -1139,6 +1139,12 @@ class SocketHub {
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
         _engine.add(CastVoteEvent(playerId: playerId, entryId: entryId));
+      case RateQuestionMessage(:final questionId, :final up):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(
+          RateQuestionEvent(playerId: playerId, questionId: questionId, up: up),
+        );
       case UploadChunkMessage(
         :final uploadId,
         :final index,

@@ -1,6 +1,7 @@
 part of 'quiz_engine_bloc.dart';
 
-/// Host settings of reactions and chat (#106, #112) and the local path of
+/// Thumbs for questions (#173), host settings of reactions and chat (#106,
+/// #112) and the local path of
 /// the preview; reactions and messages themselves never enter `GameState`.
 extension _SocialRules on QuizEngineBloc {
   void _registerSocial() {
@@ -48,6 +49,32 @@ extension _SocialRules on QuizEngineBloc {
       }
       if (event.muted) social.deleteFrom(event.playerId);
       emit(_publish(game.copyWith(mutedPlayerIds: muted)));
+    });
+    on<RateQuestionEvent>((event, emit) {
+      final game = state.game;
+      final RateQuestionEvent(:playerId, :questionId, :up) = event;
+      if (!game.isFinished ||
+          game.meme != null ||
+          !game.players.containsKey(playerId) ||
+          !game.completedQuestionIds.contains(questionId) ||
+          game.questionRatings[questionId]?[playerId] == up) {
+        return;
+      }
+      emit(
+        _publish(
+          game.copyWith(
+            questionRatings: {
+              ...game.questionRatings,
+              questionId: {
+                for (final entry
+                    in (game.questionRatings[questionId] ?? const {}).entries)
+                  if (entry.key != playerId) entry.key: entry.value,
+                playerId: ?up,
+              },
+            },
+          ),
+        ),
+      );
     });
     on<DeleteChatEvent>((event, _) => social.delete(event.entryId));
     on<ReactEvent>((event, emit) {

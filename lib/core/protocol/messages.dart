@@ -67,6 +67,10 @@ sealed class ClientMessage extends Equatable {
     TeamChatPostMessage.type => TeamChatPostMessage(json.readString('text')),
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
+    RateQuestionMessage.type => RateQuestionMessage(
+      questionId: json.readString('questionId'),
+      up: json['up'] == null ? null : json.readBool('up'),
+    ),
     MemeMessage.type => MemeMessage(
       MemeAction.fromJson(json.readObject('action')),
     ),
@@ -1346,6 +1350,23 @@ final class VoteMessage extends ClientMessage {
 
   @override
   List<Object?> get props => [entryId];
+}
+
+/// A thumb for a played question after the quiz (#173), `null` to take it
+/// back.
+final class RateQuestionMessage extends ClientMessage {
+  const RateQuestionMessage({required this.questionId, required this.up});
+
+  static const String type = 'rateQuestion';
+
+  final String questionId;
+  final bool? up;
+
+  @override
+  JsonMap toJson() => {'type': type, 'questionId': questionId, 'up': up};
+
+  @override
+  List<Object?> get props => [questionId, up];
 }
 
 /// A Meme-Party action of a player (#116).

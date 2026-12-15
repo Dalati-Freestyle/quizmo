@@ -929,6 +929,21 @@ final class PostChatEvent extends QuizEngineEvent {
   List<Object?> get props => [playerId, text, toTeam];
 }
 
+/// A player gives a played question a thumb up or down after the quiz
+/// (#173); `null` takes it back.
+final class RateQuestionEvent extends QuizEngineEvent {
+  const RateQuestionEvent({
+    required this.playerId,
+    required this.questionId,
+    required this.up,
+  });
+  final String playerId;
+  final String questionId;
+  final bool? up;
+  @override
+  List<Object?> get props => [playerId, questionId, up];
+}
+
 /// A player votes for a submission of the gallery (#101); a later vote
 /// replaces the earlier one until the host ends the vote.
 final class CastVoteEvent extends QuizEngineEvent {

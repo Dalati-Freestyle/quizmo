@@ -11,16 +11,38 @@ import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
 import 'question_pool_store.dart';
 
+/// Writes to the pool one after the other: the thumbs may follow while the
+/// answers of the same game are still being saved.
+Future<void> _queue = Future.value();
+
 /// Adds what happened to the questions of [quiz] in [game] to the pool.
 Future<void> recordQuestionStats(
   Quiz quiz,
   GameState game, {
   QuestionPoolRepository? repository,
-}) async {
+}) => _queue = _queue.then(
+  (_) => _record(quiz, () => questionStatsOfGame(game), repository),
+);
+
+/// Adds the thumbs the players of [game] gave (#173); call it once, when the
+/// lobby moves on.
+Future<void> recordQuestionRatings(
+  Quiz quiz,
+  GameState game, {
+  QuestionPoolRepository? repository,
+}) => _queue = _queue.then(
+  (_) => _record(quiz, () => questionRatingStatsOfGame(game), repository),
+);
+
+Future<void> _record(
+  Quiz quiz,
+  Map<String, QuestionStats> Function() read,
+  QuestionPoolRepository? repository,
+) async {
   try {
-    final store = repository ?? createQuestionPoolRepository();
-    final stats = questionStatsOfGame(game);
+    final stats = read();
     if (stats.isEmpty) return;
+    final store = repository ?? createQuestionPoolRepository();
     final pool = await store.load();
     await store.save(
       pool.withGameStats(

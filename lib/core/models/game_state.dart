@@ -127,6 +127,7 @@ final class GameState extends Equatable {
     this.chatEnabled = true,
     this.chatOnTv = false,
     this.teamChat = true,
+    this.questionRatings = const {},
     this.tvSounds = true,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
@@ -233,6 +234,16 @@ final class GameState extends Equatable {
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
     teamChat: json.readBool('teamChat', orElse: true),
+    questionRatings: switch (json.readObjectOrNull('questionRatings')) {
+      null => const {},
+      final ratings => {
+        for (final id in ratings.keys)
+          id: {
+            for (final entry in ratings.readObject(id).entries)
+              entry.key: entry.value == true,
+          },
+      },
+    },
     tvSounds: json.readBool('tvSounds', orElse: true),
     lookStyle: LookStyle.byName(
       json['lookStyle'],
@@ -388,6 +399,18 @@ final class GameState extends Equatable {
   /// Whether every team has a chat of its own that stays open while
   /// questions run (#189); host setting.
   final bool teamChat;
+
+  /// Thumbs for the played questions after the quiz (#173): question →
+  /// player → up. Host only; a player learns the own ones (`PlayerAnswers`),
+  /// reports and statistics only the counts.
+  final Map<String, Map<String, bool>> questionRatings;
+
+  /// Thumbs up and down for [questionId].
+  ({int up, int down}) ratingsOf(String questionId) {
+    final thumbs = questionRatings[questionId]?.values ?? const <bool>[];
+    final up = thumbs.where((up) => up).length;
+    return (up: up, down: thumbs.length - up);
+  }
 
   /// The team whose chat [playerId] reads and writes, `null` without one:
   /// only in team games, and never in a Meme-Party. Server and players use
@@ -798,6 +821,7 @@ final class GameState extends Equatable {
       corrections: const [],
       rosterLog: const [],
       mutedPlayerIds: const {},
+      questionRatings: const {},
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
@@ -1016,6 +1040,7 @@ final class GameState extends Equatable {
     bool? chatEnabled,
     bool? chatOnTv,
     bool? teamChat,
+    Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
     LookStyle? lookStyle,
     LobbyTotals? lobbyTotals,
@@ -1031,6 +1056,7 @@ final class GameState extends Equatable {
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
     teamChat: teamChat ?? this.teamChat,
+    questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
     lookStyle: lookStyle ?? this.lookStyle,
     lobbyTotals: lobbyTotals ?? this.lobbyTotals,
@@ -1117,6 +1143,7 @@ final class GameState extends Equatable {
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
     if (!teamChat) 'teamChat': false,
+    if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
     if (!lobbyTotals.isEmpty) 'lobbyTotals': lobbyTotals.toJson(),
@@ -1168,6 +1195,7 @@ final class GameState extends Equatable {
     chatEnabled,
     chatOnTv,
     teamChat,
+    questionRatings,
     tvSounds,
     lookStyle,
     lobbyTotals,

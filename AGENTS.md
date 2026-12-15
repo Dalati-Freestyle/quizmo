@@ -244,6 +244,11 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   which builds the game's statistics from the session report (`questionStatsOfGame`) and merges them through
   `QuestionPool.withGameStats` (sync first, then match by origin or content). Snowflake and ungraded answers count as
   `unscored`; a team without answer is one miss; buzzer questions only count attempts.
+* Thumbs (#173): after the end players rate played questions (`RateQuestionEvent`, one per player and question, `null`
+  withdraws). `GameState.questionRatings` is host-only, a player gets the own ones in `PlayerAnswers.ratings`; report and
+  pool only hold counts (`QuestionStats.thumbsUp` / `thumbsDown`). They change until the lobby moves on, so
+  `recordQuestionRatings` runs then (next quiz, played again, dashboard closed), apart from the answers; never for the
+  preview or a Meme-Party.
 * `suggestedDifficulty` is only offered ("Vorgeschlagene Schwierigkeit übernehmen"), never applied. Pool exports ask
   whether to include the statistics (`QuestionPool.withoutStats`); older pools simply have none. The host report names
   the hardest and easiest question (`extremeQuestions`).

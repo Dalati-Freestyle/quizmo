@@ -2793,5 +2793,15 @@
   "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.": "Every team can talk things over, even during a question. Only the team can read it, not even you.",
   "Team-Chat: {0}: {1}": "Team chat: {0}: {1}",
   "Nur mein Team": "My team only",
-  "Nachricht an dein Team": "Message to your team"
+  "Nachricht an dein Team": "Message to your team",
+  "Wie fandest du die Fragen?": "How did you like the questions?",
+  "Anonym mit Daumen hoch oder runter.": "Anonymous, with thumbs up or down.",
+  "{0} von {1} bewertet, anonym.": "{0} of {1} rated, anonymous.",
+  "Gute Frage": "Good question",
+  "Schlechte Frage": "Bad question",
+  "Bewertung der Fragen": "Rating of the questions",
+  "{0}: {1} Daumen hoch, {2} runter": "{0}: {1} thumbs up, {2} down",
+  "{0} Daumen hoch, {1} runter": "{0} thumbs up, {1} down",
+  "Beliebt": "Popular",
+  "Unbeliebt": "Unpopular"
 }

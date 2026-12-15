@@ -954,7 +954,14 @@ class PlayerGameColumn extends StatelessWidget {
                     state.game?.isFinished == true &&
                     state.game?.protocol != null
                 // Stays usable after the host closed the room.
-                ? PlayerFinalPage(game: state.game!, playerId: state.playerId)
+                ? PlayerFinalPage(
+                    game: state.game!,
+                    playerId: state.playerId,
+                    ratings: state.answers?.ratings ?? const {},
+                    onRate: state.isConnected
+                        ? context.read<PlayerSessionCubit>().rateQuestion
+                        : null,
+                  )
                 : state.playerId != null && state.game != null
                 ? AbsorbPointer(
                     absorbing: !state.isConnected,

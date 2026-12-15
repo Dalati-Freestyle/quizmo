@@ -13,6 +13,7 @@ import '../common/quizmo_theme.dart';
 import '../common/score_progress_chart.dart';
 import '../l10n/app_localizations.dart';
 import 'protocol_pdf.dart' deferred as protocol_pdf;
+import 'question_ratings_view.dart';
 
 /// Final standings with the own placement highlighted, plus the protocol to
 /// view and download.
@@ -26,6 +27,8 @@ class PlayerFinalPage extends StatefulWidget {
   const PlayerFinalPage({
     required this.game,
     required this.playerId,
+    this.ratings = const {},
+    this.onRate,
     super.key,
   });
 
@@ -34,6 +37,12 @@ class PlayerFinalPage extends StatefulWidget {
 
   /// The viewing player.
   final String? playerId;
+
+  /// The player's own thumbs for the questions (#173).
+  final Map<String, bool> ratings;
+
+  /// Sends a thumb; `null` once the host is gone.
+  final void Function(String questionId, bool? up)? onRate;
 
   @override
   State<PlayerFinalPage> createState() => _PlayerFinalPageState();
@@ -278,6 +287,14 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
       ),
     ];
     final chart = <Widget>[
+      if (protocol.questions.isNotEmpty && widget.game.meme == null) ...[
+        const SizedBox(height: QuizmoSpace.lg),
+        QuestionRatingsView(
+          questions: protocol.questions,
+          ratings: widget.ratings,
+          onRate: widget.onRate,
+        ),
+      ],
       // The course of the game closes the page; the protocol
       // buttons stay within reach right below the standings.
       const SizedBox(height: QuizmoSpace.xl),

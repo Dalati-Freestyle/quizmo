@@ -153,7 +153,12 @@ final class PoolFilter extends Equatable {
     this.difficulties = const {},
     this.kinds = const {},
     this.missing = const {},
+    this.liked,
   });
+
+  /// Only questions with more thumbs up than down (`true`) or the other way
+  /// round (`false`, #173).
+  final bool? liked;
 
   /// The entry must lack all of these (e.g. no tags yet).
   final Set<PoolGap> missing;
@@ -176,12 +181,17 @@ final class PoolFilter extends Equatable {
       tags.isEmpty &&
       difficulties.isEmpty &&
       kinds.isEmpty &&
+      liked == null &&
       missing.isEmpty;
 
   bool matches(PoolEntry entry) {
     final question = entry.question;
     if (kinds.isNotEmpty && !kinds.contains(question.kindLabel)) return false;
     if (!missing.every((gap) => gap.isMissingIn(entry))) return false;
+    if (liked case final liked?
+        when !(liked ? entry.stats.isLiked : entry.stats.isDisliked)) {
+      return false;
+    }
     if (difficulties.isNotEmpty && !difficulties.contains(entry.difficulty)) {
       return false;
     }
@@ -206,7 +216,9 @@ final class PoolFilter extends Equatable {
     Set<PoolDifficulty>? difficulties,
     Set<String>? kinds,
     Set<PoolGap>? missing,
+    Object? liked = _unset,
   }) => PoolFilter(
+    liked: identical(liked, _unset) ? this.liked : liked as bool?,
     text: text ?? this.text,
     tags: tags ?? this.tags,
     difficulties: difficulties ?? this.difficulties,
@@ -215,7 +227,7 @@ final class PoolFilter extends Equatable {
   );
 
   @override
-  List<Object?> get props => [text, tags, difficulties, kinds, missing];
+  List<Object?> get props => [text, tags, difficulties, kinds, missing, liked];
 }
 
 /// Thrown for a pool document that cannot be read.

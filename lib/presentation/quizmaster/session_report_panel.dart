@@ -126,6 +126,28 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
             ]),
           ),
       ],
+      if (widget.game.questionRatings.values.any((t) => t.isNotEmpty)) ...[
+        const SizedBox(height: QuizmoSpace.lg),
+        Text(
+          context.tr('Bewertung der Fragen'),
+          key: const ValueKey('report-ratings'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        for (final MapEntry(key: id, value: thumbs)
+            in widget.game.questionRatings.entries)
+          if (thumbs.isNotEmpty)
+            Text(
+              context.tr('{0}: {1} Daumen hoch, {2} runter', [
+                report.answers
+                        .where((answer) => answer.questionId == id)
+                        .firstOrNull
+                        ?.question ??
+                    id,
+                widget.game.ratingsOf(id).up,
+                widget.game.ratingsOf(id).down,
+              ]),
+            ),
+      ],
       const SizedBox(height: QuizmoSpace.xl),
       Text(
         context.tr('Final standings'),

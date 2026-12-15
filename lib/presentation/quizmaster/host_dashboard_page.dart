@@ -203,6 +203,18 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     );
   }
 
+  /// The finished game whose thumbs (#173) are not in the question pool yet.
+  GameState? _rated;
+
+  /// Counts the thumbs of the finished game; players may change them until
+  /// the host moves on, so this waits until then.
+  void _saveQuestionRatings() {
+    final game = _rated;
+    _rated = null;
+    if (game == null || game.questionRatings.isEmpty) return;
+    unawaited(recordQuestionRatings(_quiz, game));
+  }
+
   /// Completes when the recovery of the quiz before has let go of the store;
   /// the recovery of the next quiz waits for it.
   Future<void> _previousRecovery = Future.value();
@@ -219,6 +231,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   /// settings and the overall standing of the old one.
   Future<void> _startNextQuiz(Quiz quiz) async {
     _saveMemeFeedback();
+    _saveQuestionRatings();
     final old = _engine;
     final next = hostEngineFor(
       quiz,
@@ -249,6 +262,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   @override
   void dispose() {
     _saveMemeFeedback();
+    _saveQuestionRatings();
     // Like nested providers: the server first, the engine last, all at once.
     unawaited(_server.close());
     unawaited(_guestWifi.close());
@@ -264,7 +278,19 @@ class HostDashboardPageState extends State<HostDashboardPage> {
             previous.game.meme?.phase != MemePhase.finished &&
             current.game.meme?.phase == MemePhase.finished,
         listener: (context, state) => _saveMemeFeedback(),
-        child: _providers(),
+        child: BlocListener<QuizEngineBloc, QuizEngineState>(
+          bloc: _engine,
+          listenWhen: (previous, current) =>
+              previous.game.isFinished || current.game.isFinished,
+          listener: (context, state) {
+            if (state.game.isFinished) {
+              _rated = state.game;
+            } else {
+              _saveQuestionRatings(); // played again in the same lobby
+            }
+          },
+          child: _providers(),
+        ),
       );
 
   Widget _providers() => MultiBlocProvider(

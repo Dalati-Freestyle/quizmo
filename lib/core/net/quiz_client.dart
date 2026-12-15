@@ -260,6 +260,12 @@ class QuizClient {
     _send(VoteMessage(entryId));
   }
 
+  /// Rates a played question after the quiz (#173).
+  void rateQuestion(String questionId, {required bool? up}) {
+    if (_playerId == null) return;
+    _send(RateQuestionMessage(questionId: questionId, up: up));
+  }
+
   /// Sends a Meme-Party action (#116).
   void sendMeme(MemeAction action) {
     if (_playerId == null) return;

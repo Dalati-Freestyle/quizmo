@@ -1062,6 +1062,20 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
   }
 
+  /// Gives a played question a thumb after the quiz (#173), `null` takes it
+  /// back.
+  void rateQuestion(String questionId, bool? up) {
+    final id = state.playerId;
+    if (!state.isConnected || id == null || state.game?.isFinished != true) {
+      return;
+    }
+    if (_localSend case final send?) {
+      send(RateQuestionEvent(playerId: id, questionId: questionId, up: up));
+    } else {
+      _client?.rateQuestion(questionId, up: up);
+    }
+  }
+
   /// Plays [jokerId] for the own team (aimed at [targetTeamId]).
   /// The entry this device voted for in the current gallery (#101).
   String? votedEntryId;
