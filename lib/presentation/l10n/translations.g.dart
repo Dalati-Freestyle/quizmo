@@ -218,6 +218,7 @@ const englishMessages = <String, String>{
   "Antwortphase": "Answer phase",
   "Antwortzeit ohne Zeitlimit: {0} s": "Answer time without time limit: {0} s",
   "Anzahl Fragen": "Number of questions",
+  "Anzahl Teams": "Number of teams",
   "Anzeigen": "Show",
   "App": "App",
   "Approve": "Approve",
@@ -259,6 +260,7 @@ const englishMessages = <String, String>{
   "Aus der Liste entfernen": "Remove from the list",
   "Aus: Du steuerst das Quiz.": "Off: you run the quiz.",
   "Ausblenden": "Hide",
+  "Ausgeglichen": "Balanced",
   "Ausgeklappt": "Expanded",
   "Ausgeschieden": "Eliminated",
   "Ausgeschieden bei Frage {0}": "Eliminated at question {0}",
@@ -322,6 +324,7 @@ const englishMessages = <String, String>{
   "Beschädigtes Medien-Asset.": "Corrupted media asset.",
   "Beste Qualität": "Best quality",
   "Bestehende Kategorie wählen": "Choose an existing category",
+  "Bestehende Teams behalten": "Keep existing teams",
   "Bestätigen": "Confirm",
   "Bestätigen (noch {0})": "Confirm ({0} left)",
   "Bestätigung zurücknehmen": "Withdraw confirmation",
@@ -505,6 +508,8 @@ const englishMessages = <String, String>{
   "Creme": "Cream",
   "Cyan": "Cyan",
   "DAILY DOUBLE": "DAILY DOUBLE",
+  "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.":
+      "Too few players for this: at least two teams with one person each.",
   "Dafür stimmen": "Vote for this",
   "Daily Double": "Daily Double",
   "Daily Double! Place the wager on the board panel.":
@@ -873,6 +878,8 @@ const englishMessages = <String, String>{
   "Die besten Memes jeder Runde": "The best memes of every round",
   "Die betroffenen Teilnehmer oder Teams wurden verändert.":
       "The affected participants or teams have changed.",
+  "Die bisherigen Teams werden gelöscht, samt Punkten bzw. Chips.":
+      "The current teams are deleted, with their points or chips.",
   "Die erste Zeile enthält die Spaltennamen":
       "The first row holds the column names",
   "Die laufende Runde wird abgebrochen und nicht gewertet.":
@@ -963,6 +970,7 @@ const englishMessages = <String, String>{
   "Du bist dran!": "Your turn!",
   "Du bist dran! Wähle die nächste Frage.":
       "Your turn! Choose the next question.",
+  "Du bist jetzt in Team „{0}“.": "You are now in team \"{0}\".",
   "Du erreichst": "You finish in",
   "Du spielst diese Runde nicht mit.": "You are not playing this round.",
   "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.":
@@ -1712,6 +1720,7 @@ const englishMessages = <String, String>{
   "Medium im Quiz-Editor erneut hochladen und das Quiz speichern.":
       "Upload the media again in the quiz editor and save the quiz.",
   "Medium konnte nicht geladen werden.": "Media could not be loaded. Check the connection and room admission, then retry.",
+  "Mehr": "More",
   "Mehr als {0} Geräte sind bisher nur mit der Desktop-App als Host gemessen. Auf diesem Gerät und über einen Internet-Server ist es ungetestet; dort gilt außerdem höchstens die Grenze des Servers.": "More than {0} devices have only been measured with the desktop app as host so far. On this device and through an internet server it is untested; there the server's own limit applies as well.",
   "Mehr erfahren": "Learn more",
   "Mehrere Antworten wählbar": "Several answers can be selected",
@@ -1829,10 +1838,13 @@ const englishMessages = <String, String>{
   "Name des Orts (optional, Teil der Lösung)":
       "Name of the place (optional, part of the solution)",
   "Name des neuen Sets": "Name of the new set",
+  "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.":
+      "Names, colours and points stay. Missing teams are added.",
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Names must contain 1 to 60 characters. Choose an existing team or create one.",
   "Netzwerk: {0}": "Network: {0}",
   "Neu ({0})": "New ({0})",
   "Neu in Quizmo {0}": "New in Quizmo {0}",
+  "Neu mischen": "Shuffle again",
   "Neu starten": "Restart",
   "Neu ziehen ({0})": "Reroll ({0})",
   "Neu ziehen ist gerade nicht möglich.":
@@ -2427,6 +2439,7 @@ const englishMessages = <String, String>{
   "Spieler kicken": "Kick player",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.":
       "Players can join. Question selection opens only after the quiz starts.",
+  "Spieler pro Team": "Players per team",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Players say their answer out loud; you judge every participant, even without a typed answer. Buzzer questions are unchanged.",
   "Spieler umbenennen": "Rename player",
   "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.": "Players and the TV then see the final page. Only resetting the game undoes this.",
@@ -2455,6 +2468,7 @@ const englishMessages = <String, String>{
   "Standardtext, wenn leer": "Default text when empty",
   "Standings": "Standings",
   "Stark": "Strong",
+  "Starke und schwache Spieler werden verteilt, nach der Gesamtwertung dieser Lobby.": "Strong and weak players are spread, by the overall standing of this lobby.",
   "Start": "Start",
   "Start bei {0}": "Starts at {0}",
   "Start next pending question": "Start next pending question",
@@ -2544,6 +2558,7 @@ const englishMessages = <String, String>{
   "Team umbenennen: {0}": "Rename team: {0}",
   "Team verwalten": "Manage team",
   "Team wählen": "Choose a team",
+  "Team {0}": "Team {0}",
   "Team „{0}“ angelegt.": "Team “{0}” created.",
   "Team „{0}“ gelöscht.": "Team “{0}” deleted.",
   "Team „{0}“ hat eine neue Farbe.": "Team “{0}” has a new colour.",
@@ -2561,10 +2576,13 @@ const englishMessages = <String, String>{
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
   "Teams ({0})": "Teams ({0})",
+  "Teams auslosen": "Draw teams",
   "Teams dürfen ihren Namen nicht mehr ändern.":
       "Teams may no longer change their name.",
   "Teams dürfen ihren Namen ändern": "Teams may change their name",
   "Teams dürfen ihren Namen ändern.": "Teams may change their name.",
+  "Teams lassen sich nur zwischen den Fragen auslosen.":
+      "Teams can only be drawn between questions.",
   "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.":
       "Teams can only be deleted or merged between questions.",
   "Teams und Namen": "Teams and names",
@@ -2916,9 +2934,11 @@ const englishMessages = <String, String>{
   "Weltkarte": "World map",
   "Weltkarte (verrät nichts)": "World map (tells nothing)",
   "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Players who lack a set see these addresses with a QR code and can download the ZIP there. Only for this session.",
+  "Weniger": "Fewer",
   "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.": "Whoever has this link controls the game too. It is valid until revoked; afterwards every device needs a new link.",
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Whoever opens this link edits the quiz with you (all rights except ending the session) and sees the solutions. An open question is locked for the others. The link is valid until you end the editing or leave the editor.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Whoever answers correctly after this hint earns this many points less (at least 0). Wrong answers stay unchanged.",
+  "Wer wird ausgelost? ({0} von {1})": "Who is drawn? ({0} of {1})",
   "Wertung": "Scoring",
   "Wertung durch die Spielleitung": "Judged by the host",
   "Wertung „Nur Toleranz“": "Scoring “tolerance only”",
@@ -3191,6 +3211,7 @@ const englishMessages = <String, String>{
   "{0} TV-Ansicht(en) verbunden.": "{0} TV view(s) connected.",
   "{0} Teamfarben sind auf dem gewählten Hintergrund schwer zu erkennen.":
       "{0} team colours are hard to see on the chosen background.",
+  "{0} Teams ausgelost.": "{0} teams drawn.",
   "{0} Textfelder": "{0} text boxes",
   "{0} Textfelder vorgeschlagen. Prüfen und speichern.":
       "{0} text boxes suggested. Check and save.",
@@ -3560,6 +3581,7 @@ const germanMessages = <String, String>{
   "Antwortphase": "Antwortphase",
   "Antwortzeit ohne Zeitlimit: {0} s": "Antwortzeit ohne Zeitlimit: {0} s",
   "Anzahl Fragen": "Anzahl Fragen",
+  "Anzahl Teams": "Anzahl Teams",
   "Anzeigen": "Anzeigen",
   "App": "App",
   "Approve": "Freigeben",
@@ -3602,6 +3624,7 @@ const germanMessages = <String, String>{
   "Aus der Liste entfernen": "Aus der Liste entfernen",
   "Aus: Du steuerst das Quiz.": "Aus: Du steuerst das Quiz.",
   "Ausblenden": "Ausblenden",
+  "Ausgeglichen": "Ausgeglichen",
   "Ausgeklappt": "Ausgeklappt",
   "Ausgeschieden": "Ausgeschieden",
   "Ausgeschieden bei Frage {0}": "Ausgeschieden bei Frage {0}",
@@ -3662,6 +3685,7 @@ const germanMessages = <String, String>{
   "Beschädigtes Medien-Asset.": "Beschädigtes Medien-Asset.",
   "Beste Qualität": "Beste Qualität",
   "Bestehende Kategorie wählen": "Bestehende Kategorie wählen",
+  "Bestehende Teams behalten": "Bestehende Teams behalten",
   "Bestätigen": "Bestätigen",
   "Bestätigen (noch {0})": "Bestätigen (noch {0})",
   "Bestätigung zurücknehmen": "Bestätigung zurücknehmen",
@@ -3844,6 +3868,7 @@ const germanMessages = <String, String>{
   "Creme": "Creme",
   "Cyan": "Cyan",
   "DAILY DOUBLE": "DAILY DOUBLE",
+  "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.": "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.",
   "Dafür stimmen": "Dafür stimmen",
   "Daily Double": "Daily Double",
   "Daily Double! Place the wager on the board panel.":
@@ -4202,6 +4227,8 @@ const germanMessages = <String, String>{
   "Die besten Memes jeder Runde": "Die besten Memes jeder Runde",
   "Die betroffenen Teilnehmer oder Teams wurden verändert.":
       "Die betroffenen Teilnehmer oder Teams wurden verändert.",
+  "Die bisherigen Teams werden gelöscht, samt Punkten bzw. Chips.":
+      "Die bisherigen Teams werden gelöscht, samt Punkten bzw. Chips.",
   "Die erste Zeile enthält die Spaltennamen":
       "Die erste Zeile enthält die Spaltennamen",
   "Die laufende Runde wird abgebrochen und nicht gewertet.":
@@ -4295,6 +4322,7 @@ const germanMessages = <String, String>{
   "Du bist dran!": "Du bist dran!",
   "Du bist dran! Wähle die nächste Frage.":
       "Du bist dran! Wähle die nächste Frage.",
+  "Du bist jetzt in Team „{0}“.": "Du bist jetzt in Team „{0}“.",
   "Du erreichst": "Du erreichst",
   "Du spielst diese Runde nicht mit.": "Du spielst diese Runde nicht mit.",
   "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.": "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.",
@@ -5048,6 +5076,7 @@ const germanMessages = <String, String>{
   "Medium im Quiz-Editor erneut hochladen und das Quiz speichern.":
       "Medium im Quiz-Editor erneut hochladen und das Quiz speichern.",
   "Medium konnte nicht geladen werden.": "Medium konnte nicht geladen werden. Verbindung und Raumzugang prüfen und erneut versuchen.",
+  "Mehr": "Mehr",
   "Mehr als {0} Geräte sind bisher nur mit der Desktop-App als Host gemessen. Auf diesem Gerät und über einen Internet-Server ist es ungetestet; dort gilt außerdem höchstens die Grenze des Servers.": "Mehr als {0} Geräte sind bisher nur mit der Desktop-App als Host gemessen. Auf diesem Gerät und über einen Internet-Server ist es ungetestet; dort gilt außerdem höchstens die Grenze des Servers.",
   "Mehr erfahren": "Mehr erfahren",
   "Mehrere Antworten wählbar": "Mehrere Antworten wählbar",
@@ -5165,10 +5194,13 @@ const germanMessages = <String, String>{
   "Name des Orts (optional, Teil der Lösung)":
       "Name des Orts (optional, Teil der Lösung)",
   "Name des neuen Sets": "Name des neuen Sets",
+  "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.":
+      "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.",
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Namen müssen 1 bis 60 Zeichen lang sein. Wähle ein bestehendes Team oder erstelle eines.",
   "Netzwerk: {0}": "Netzwerk: {0}",
   "Neu ({0})": "Neu ({0})",
   "Neu in Quizmo {0}": "Neu in Quizmo {0}",
+  "Neu mischen": "Neu mischen",
   "Neu starten": "Neu starten",
   "Neu ziehen ({0})": "Neu ziehen ({0})",
   "Neu ziehen ist gerade nicht möglich.":
@@ -5766,6 +5798,7 @@ const germanMessages = <String, String>{
       "Spieler dürfen neue Teams erstellen.",
   "Spieler kicken": "Spieler entfernen",
   "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.": "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.",
+  "Spieler pro Team": "Spieler pro Team",
   "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.": "Spieler sagen ihre Antwort laut, du bewertest jeden Teilnehmer, auch ohne getippte Antwort. Buzzerfragen bleiben unverändert.",
   "Spieler umbenennen": "Spieler umbenennen",
   "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.": "Spieler und TV sehen danach die Abschlussseite. Rückgängig geht das nur durch Zurücksetzen des Spiels.",
@@ -5794,6 +5827,7 @@ const germanMessages = <String, String>{
   "Standardtext, wenn leer": "Standardtext, wenn leer",
   "Standings": "Rangliste",
   "Stark": "Stark",
+  "Starke und schwache Spieler werden verteilt, nach der Gesamtwertung dieser Lobby.": "Starke und schwache Spieler werden verteilt, nach der Gesamtwertung dieser Lobby.",
   "Start": "Starten",
   "Start bei {0}": "Start bei {0}",
   "Start next pending question": "Nächste offene Frage starten",
@@ -5883,6 +5917,7 @@ const germanMessages = <String, String>{
   "Team umbenennen: {0}": "Team umbenennen: {0}",
   "Team verwalten": "Team verwalten",
   "Team wählen": "Team wählen",
+  "Team {0}": "Team {0}",
   "Team „{0}“ angelegt.": "Team „{0}“ angelegt.",
   "Team „{0}“ gelöscht.": "Team „{0}“ gelöscht.",
   "Team „{0}“ hat eine neue Farbe.": "Team „{0}“ hat eine neue Farbe.",
@@ -5900,10 +5935,13 @@ const germanMessages = <String, String>{
   "Teams": "Teams",
   "Teams (optional)": "Teams (optional)",
   "Teams ({0})": "Teams ({0})",
+  "Teams auslosen": "Teams auslosen",
   "Teams dürfen ihren Namen nicht mehr ändern.":
       "Teams dürfen ihren Namen nicht mehr ändern.",
   "Teams dürfen ihren Namen ändern": "Teams dürfen ihren Namen ändern",
   "Teams dürfen ihren Namen ändern.": "Teams dürfen ihren Namen ändern.",
+  "Teams lassen sich nur zwischen den Fragen auslosen.":
+      "Teams lassen sich nur zwischen den Fragen auslosen.",
   "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.":
       "Teams lassen sich nur zwischen den Fragen löschen oder zusammenlegen.",
   "Teams und Namen": "Teams und Namen",
@@ -6254,9 +6292,11 @@ const germanMessages = <String, String>{
   "Weltkarte": "Weltkarte",
   "Weltkarte (verrät nichts)": "Weltkarte (verrät nichts)",
   "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.",
+  "Weniger": "Weniger",
   "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.": "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.",
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.",
+  "Wer wird ausgelost? ({0} von {1})": "Wer wird ausgelost? ({0} von {1})",
   "Wertung": "Wertung",
   "Wertung durch die Spielleitung": "Wertung durch die Spielleitung",
   "Wertung „Nur Toleranz“": "Wertung „Nur Toleranz“",
@@ -6529,6 +6569,7 @@ const germanMessages = <String, String>{
   "{0} TV-Ansicht(en) verbunden.": "{0} TV-Ansicht(en) verbunden.",
   "{0} Teamfarben sind auf dem gewählten Hintergrund schwer zu erkennen.":
       "{0} Teamfarben sind auf dem gewählten Hintergrund schwer zu erkennen.",
+  "{0} Teams ausgelost.": "{0} Teams ausgelost.",
   "{0} Textfelder": "{0} Textfelder",
   "{0} Textfelder vorgeschlagen. Prüfen und speichern.":
       "{0} Textfelder vorgeschlagen. Prüfen und speichern.",

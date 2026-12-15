@@ -627,6 +627,102 @@ extension _RosterRules on QuizEngineBloc {
     );
   }
 
+  /// The drawn teams (#166). Points and chips stay with the teams they were
+  /// earned for, like when a player changes the team by hand; new teams start
+  /// with the starting chips.
+  void _onDrawTeams(DrawTeamsEvent event, Emitter<QuizEngineState> emit) {
+    var game = state.game;
+    final drawn = [for (final team in event.teams) ...team.playerIds];
+    if (event.teams.length < 2 ||
+        drawn.toSet().length != drawn.length ||
+        event.teams.any(
+          (team) => team.teamId == null
+              ? displayNameProblem(team.name) != null
+              : !game.teams.containsKey(team.teamId),
+        )) {
+      return;
+    }
+    if (!_mayRestructureTeams) {
+      emit(
+        state.copyWith(
+          notice: 'Teams lassen sich nur zwischen den Fragen auslosen.',
+        ),
+      );
+      return;
+    }
+    final teams = {...game.teams};
+    final chips = {...?game.poker?.chips};
+    final moves = <String, String>{};
+    for (final team in event.teams) {
+      final id = team.teamId ?? newId('team');
+      if (team.teamId == null) {
+        teams[id] = Team(id: id, name: team.name, colorValue: team.colorValue);
+        if (game.poker case final poker?) chips[id] = poker.startingChips;
+      }
+      for (final playerId in team.playerIds) {
+        // Somebody who left since the preview is simply no longer there.
+        if (game.players.containsKey(playerId)) moves[playerId] = id;
+      }
+    }
+    for (final MapEntry(key: playerId, value: teamId) in moves.entries) {
+      if (game.players[playerId]!.teamId != teamId) {
+        game = _handOverPoints(game, playerId);
+      }
+    }
+    game = game.copyWith(
+      teams: teams,
+      poker: game.poker?.copyWith(chips: chips),
+      players: {
+        for (final player in game.players.values)
+          player.id: moves.containsKey(player.id)
+              ? player.copyWith(teamId: moves[player.id])
+              : player,
+      },
+    );
+    final drawnIds = moves.values.toSet();
+    final removed = [
+      if (!event.keepTeams)
+        for (final team in state.game.teams.values)
+          if (!drawnIds.contains(team.id) &&
+              !game.players.values.any((player) => player.teamId == team.id))
+            team,
+    ];
+    for (final team in removed) {
+      game = _withoutTeam(game, team.id, merge: false);
+    }
+    emit(
+      _publish(
+        _logRoster(
+          game.copyWith(
+            jeopardy: game.jeopardy?.currentTeamId == null
+                ? game.jeopardy?.copyWith(currentTeamId: drawnIds.firstOrNull)
+                : game.jeopardy,
+            rosterLog: [
+              ...game.rosterLog,
+              // The names of removed teams stay known to the protocol.
+              for (final team in removed)
+                RosterChange(
+                  kind: RosterChangeKind.teamRemoved,
+                  atHostMicros: _now(),
+                  subjectId: team.id,
+                  before: team.name,
+                  byHost: true,
+                ),
+            ],
+          ),
+          RosterChange(
+            kind: RosterChangeKind.teamsDrawn,
+            atHostMicros: _now(),
+            subjectId: '',
+            after: '${event.teams.length}',
+            byHost: true,
+          ),
+        ),
+        notice: '${event.teams.length} Teams ausgelost.',
+      ),
+    );
+  }
+
   void _onRenamePlayer(RenamePlayerEvent event, Emitter<QuizEngineState> emit) {
     final game = state.game;
     final player = game.players[event.playerId];

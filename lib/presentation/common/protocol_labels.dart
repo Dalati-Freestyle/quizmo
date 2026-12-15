@@ -48,6 +48,7 @@ String rosterChangeLine(
     change.before,
     change.after,
   ]),
+  RosterChangeKind.teamsDrawn => tr('{0} Teams ausgelost.', [change.after]),
   RosterChangeKind.teamRecolored => tr('Team „{0}“ hat eine neue Farbe.', [
     change.after,
   ]),

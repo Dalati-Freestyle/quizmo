@@ -69,6 +69,13 @@ class _SessionNotificationsState extends State<SessionNotifications> {
       }
       // A renamed team is announced to its members and the host (#78).
       final myTeam = game.players[widget.playerId]?.teamId;
+      // Another team, e.g. after a draw (#166).
+      if (previous.players[widget.playerId] case final before?
+          when myTeam != null && before.teamId != myTeam) {
+        if (game.teams[myTeam] case final team?) {
+          messages.add(context.tr('Du bist jetzt in Team „{0}“.', [team.name]));
+        }
+      }
       for (final team in game.teams.values) {
         final before = previous.teams[team.id]?.name;
         if (before == null || before == team.name) continue;

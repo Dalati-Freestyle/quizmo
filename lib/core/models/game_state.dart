@@ -449,6 +449,7 @@ final class GameState extends Equatable {
         RosterChangeKind.teamRenamed ||
         RosterChangeKind.teamCreated => change.after,
         RosterChangeKind.playerRenamed ||
+        RosterChangeKind.teamsDrawn ||
         RosterChangeKind.teamRecolored => null,
       };
     }

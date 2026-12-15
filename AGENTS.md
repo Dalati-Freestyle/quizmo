@@ -727,6 +727,9 @@ the release pipeline does this automatically.
   `MergeTeamsEvent` only between questions (no pick or poker betting waiting). `QuizEngineBloc._withoutTeam` is the one
   place that drops a team: members move, points/chips go with the team (merged or dropped, `ScoreState.withoutTeam`),
   poker eliminations, Jeopardy turn and joker uses (a merge keeps the higher use) stay consistent and recoverable.
+* "Teams auslosen" (#166): `drawTeams` (`core/engine/team_draw.dart`, sizes differ by one at most, snake draft by
+  `lobbyTotals` when balanced), previewed in `TeamDrawDialog`, taken with one `DrawTeamsEvent` (one undo step; removed
+  teams are logged one by one so the protocol keeps their names).
 * "Rückgängig" (`UndoRosterChangeEvent`) takes back the host's last roster change, kept in memory by `_logRoster`, as
   long as `QuizEngineBloc.undoableRosterChange` allows it (no later roster change, question start, scoring or
   correction). It restores teams, memberships, names, scores, poker, Jeopardy and joker state, keeps connections and

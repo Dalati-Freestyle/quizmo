@@ -517,6 +517,7 @@ Map<DashboardSection, Widget> _gameSections(
                 addScores: add,
               ),
             ),
+            onDrawTeams: engine.add,
             onRenamePlayer: (playerId, name) =>
                 engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
           ),

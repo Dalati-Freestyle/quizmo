@@ -354,6 +354,37 @@ final class MergeTeamsEvent extends QuizEngineEvent {
   List<Object?> get props => [sourceTeamId, targetTeamId, addScores];
 }
 
+/// One team of a draw (#166): an existing one with [teamId], or a new one.
+final class DrawnTeam extends Equatable {
+  const DrawnTeam({
+    required this.name,
+    required this.colorValue,
+    required this.playerIds,
+    this.teamId,
+  });
+
+  final String? teamId;
+  final String name;
+  final int colorValue;
+  final List<String> playerIds;
+
+  @override
+  List<Object?> get props => [teamId, name, colorValue, playerIds];
+}
+
+/// The host takes a random draw of the teams (#166) between questions, as one
+/// change that can be undone. Without [keepTeams] the teams that are not
+/// drawn disappear, unless a player who was left out of the draw is in them.
+final class DrawTeamsEvent extends QuizEngineEvent {
+  const DrawTeamsEvent(this.teams, {this.keepTeams = true});
+
+  final List<DrawnTeam> teams;
+  final bool keepTeams;
+
+  @override
+  List<Object?> get props => [teams, keepTeams];
+}
+
 /// Takes back the last change of teams or players the host made (#79), as
 /// long as the game did not move on since (see
 /// `QuizEngineBloc.undoableRosterChange`).

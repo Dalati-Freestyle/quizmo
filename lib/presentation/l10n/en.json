@@ -2771,5 +2771,22 @@
   "Ungültige Startzeit.": "Invalid start time.",
   "Startzeit (Min:Sek, optional)": "Start time (min:sec, optional)",
   "Eine Zeit wie 1:23 angeben, kürzer als das Medium.": "Enter a time like 1:23, shorter than the medium.",
-  "Aktuelle Stelle übernehmen": "Use current position"
+  "Aktuelle Stelle übernehmen": "Use current position",
+  "{0} Teams ausgelost.": "{0} teams drawn.",
+  "Teams lassen sich nur zwischen den Fragen auslosen.": "Teams can only be drawn between questions.",
+  "Teams auslosen": "Draw teams",
+  "Anzahl Teams": "Number of teams",
+  "Spieler pro Team": "Players per team",
+  "Weniger": "Fewer",
+  "Mehr": "More",
+  "Bestehende Teams behalten": "Keep existing teams",
+  "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.": "Names, colours and points stay. Missing teams are added.",
+  "Die bisherigen Teams werden gelöscht, samt Punkten bzw. Chips.": "The current teams are deleted, with their points or chips.",
+  "Ausgeglichen": "Balanced",
+  "Starke und schwache Spieler werden verteilt, nach der Gesamtwertung dieser Lobby.": "Strong and weak players are spread, by the overall standing of this lobby.",
+  "Wer wird ausgelost? ({0} von {1})": "Who is drawn? ({0} of {1})",
+  "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.": "Too few players for this: at least two teams with one person each.",
+  "Neu mischen": "Shuffle again",
+  "Team {0}": "Team {0}",
+  "Du bist jetzt in Team „{0}“.": "You are now in team \"{0}\"."
 }

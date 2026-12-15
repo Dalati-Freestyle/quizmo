@@ -2771,5 +2771,22 @@
   "Ungültige Startzeit.": "Ungültige Startzeit.",
   "Startzeit (Min:Sek, optional)": "Startzeit (Min:Sek, optional)",
   "Eine Zeit wie 1:23 angeben, kürzer als das Medium.": "Eine Zeit wie 1:23 angeben, kürzer als das Medium.",
-  "Aktuelle Stelle übernehmen": "Aktuelle Stelle übernehmen"
+  "Aktuelle Stelle übernehmen": "Aktuelle Stelle übernehmen",
+  "{0} Teams ausgelost.": "{0} Teams ausgelost.",
+  "Teams lassen sich nur zwischen den Fragen auslosen.": "Teams lassen sich nur zwischen den Fragen auslosen.",
+  "Teams auslosen": "Teams auslosen",
+  "Anzahl Teams": "Anzahl Teams",
+  "Spieler pro Team": "Spieler pro Team",
+  "Weniger": "Weniger",
+  "Mehr": "Mehr",
+  "Bestehende Teams behalten": "Bestehende Teams behalten",
+  "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.": "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.",
+  "Die bisherigen Teams werden gelöscht, samt Punkten bzw. Chips.": "Die bisherigen Teams werden gelöscht, samt Punkten bzw. Chips.",
+  "Ausgeglichen": "Ausgeglichen",
+  "Starke und schwache Spieler werden verteilt, nach der Gesamtwertung dieser Lobby.": "Starke und schwache Spieler werden verteilt, nach der Gesamtwertung dieser Lobby.",
+  "Wer wird ausgelost? ({0} von {1})": "Wer wird ausgelost? ({0} von {1})",
+  "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.": "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.",
+  "Neu mischen": "Neu mischen",
+  "Team {0}": "Team {0}",
+  "Du bist jetzt in Team „{0}“.": "Du bist jetzt in Team „{0}“."
 }

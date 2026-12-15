@@ -390,6 +390,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<CreateTeamEvent>(_onCreateTeam);
     on<RemoveTeamEvent>(_onRemoveTeam);
     on<MergeTeamsEvent>(_onMergeTeams);
+    on<DrawTeamsEvent>(_onDrawTeams);
     on<RenamePlayerEvent>(_onRenamePlayer);
     on<UndoRosterChangeEvent>(_onUndoRosterChange);
     on<CorrectScoreEvent>(_onCorrectScore);
