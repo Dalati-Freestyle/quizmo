@@ -12,8 +12,17 @@ extension _SocialRules on QuizEngineBloc {
       final game = state.game;
       final enabled = event.enabled ?? game.chatEnabled;
       final onTv = event.onTv ?? game.chatOnTv;
-      if (enabled == game.chatEnabled && onTv == game.chatOnTv) return;
-      emit(_publish(game.copyWith(chatEnabled: enabled, chatOnTv: onTv)));
+      final teams = event.teams ?? game.teamChat;
+      if (enabled == game.chatEnabled &&
+          onTv == game.chatOnTv &&
+          teams == game.teamChat) {
+        return;
+      }
+      emit(
+        _publish(
+          game.copyWith(chatEnabled: enabled, chatOnTv: onTv, teamChat: teams),
+        ),
+      );
     });
     on<SetLookStyleEvent>((event, emit) {
       final game = state.game;
@@ -47,7 +56,8 @@ extension _SocialRules on QuizEngineBloc {
       }
     });
     on<PostChatEvent>((event, emit) {
-      if (postChat(event.playerId, event.text) case final refusal?) {
+      if (postChat(event.playerId, event.text, toTeam: event.toTeam)
+          case final refusal?) {
         emit(state.copyWith(notice: refusal.name));
       }
     });

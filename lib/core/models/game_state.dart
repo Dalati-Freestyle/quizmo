@@ -126,6 +126,7 @@ final class GameState extends Equatable {
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.chatEnabled = true,
     this.chatOnTv = false,
+    this.teamChat = true,
     this.tvSounds = true,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
@@ -231,6 +232,7 @@ final class GameState extends Equatable {
     ),
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
+    teamChat: json.readBool('teamChat', orElse: true),
     tvSounds: json.readBool('tvSounds', orElse: true),
     lookStyle: LookStyle.byName(
       json['lookStyle'],
@@ -382,6 +384,23 @@ final class GameState extends Equatable {
 
   /// Whether the TV shows the latest chat messages; host setting.
   final bool chatOnTv;
+
+  /// Whether every team has a chat of its own that stays open while
+  /// questions run (#189); host setting.
+  final bool teamChat;
+
+  /// The team whose chat [playerId] reads and writes, `null` without one:
+  /// only in team games, and never in a Meme-Party. Server and players use
+  /// this one rule.
+  String? teamChatOf(String? playerId) {
+    final teamId = players[playerId]?.teamId;
+    return teamChat &&
+            mode is TeamMode &&
+            meme == null &&
+            teams.containsKey(teamId)
+        ? teamId
+        : null;
+  }
 
   /// Whether the TV plays its short sounds (question start, countdown,
   /// reveal, first buzz, winner); host setting, public in guest snapshots.
@@ -996,6 +1015,7 @@ final class GameState extends Equatable {
     ReactionPolicy? reactionPolicy,
     bool? chatEnabled,
     bool? chatOnTv,
+    bool? teamChat,
     bool? tvSounds,
     LookStyle? lookStyle,
     LobbyTotals? lobbyTotals,
@@ -1010,6 +1030,7 @@ final class GameState extends Equatable {
     reactionPolicy: reactionPolicy ?? this.reactionPolicy,
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
+    teamChat: teamChat ?? this.teamChat,
     tvSounds: tvSounds ?? this.tvSounds,
     lookStyle: lookStyle ?? this.lookStyle,
     lobbyTotals: lobbyTotals ?? this.lobbyTotals,
@@ -1095,6 +1116,7 @@ final class GameState extends Equatable {
       'reactionPolicy': reactionPolicy.name,
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
+    if (!teamChat) 'teamChat': false,
     if (!tvSounds) 'tvSounds': false,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
     if (!lobbyTotals.isEmpty) 'lobbyTotals': lobbyTotals.toJson(),
@@ -1145,6 +1167,7 @@ final class GameState extends Equatable {
     reactionPolicy,
     chatEnabled,
     chatOnTv,
+    teamChat,
     tvSounds,
     lookStyle,
     lobbyTotals,

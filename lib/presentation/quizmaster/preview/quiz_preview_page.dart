@@ -405,6 +405,10 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
         draftChanges: _session.engine.draftChanges,
         chat: _session.engine.social.chatChanges,
         initialChat: _session.engine.social.chat,
+        teamChat: () => _session.engine.social.teamChat(
+          _session.engine.state.game.teamChatOf(id),
+        ),
+        teamChatChanges: _session.engine.social.teamChatChanges,
         reactions: _reactions,
       );
     }

@@ -111,6 +111,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       lobbyTotals: lobby.totals,
       chatEnabled: lobby.chatEnabled,
       chatOnTv: lobby.chatOnTv,
+      teamChat: lobby.teamChat,
       reactionPolicy: lobby.reactionPolicy,
       tvSounds: lobby.tvSounds,
       lookStyle: lobby.lookStyle,
@@ -713,8 +714,12 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       social.react(state.game, playerId, reaction, _now());
 
   /// Posts a chat message of [playerId] or says why not (server side).
-  SocialRefusal? postChat(String playerId, String text) =>
-      social.post(state.game, playerId, text, _now());
+  /// [toTeam] only reaches the own team (#189).
+  SocialRefusal? postChat(
+    String playerId,
+    String text, {
+    bool toTeam = false,
+  }) => social.post(state.game, playerId, text, _now(), toTeam: toTeam);
 
   /// Handles and keys of the uploads guests preload in the lobby; created
   /// with the first guest, the question bank never changes afterwards.

@@ -42,6 +42,7 @@ final class PlayerSessionState extends Equatable {
     this.answers,
     this.deviceCheckId,
     this.chat = const [],
+    this.teamChat = const [],
     this.socialRefusal,
     this.joinQueue,
   });
@@ -102,6 +103,9 @@ final class PlayerSessionState extends Equatable {
 
   /// The chat of the session (#112), oldest first.
   final List<ChatEntry> chat;
+
+  /// The chat of the own team (#189), oldest first.
+  final List<ChatEntry> teamChat;
 
   /// Code of the last refused reaction or chat message, if any.
   final String? socialRefusal;
@@ -179,6 +183,7 @@ final class PlayerSessionState extends Equatable {
     String? deviceCheckId,
     bool clearDeviceCheck = false,
     List<ChatEntry>? chat,
+    List<ChatEntry>? teamChat,
     Object? socialRefusal = _unset,
     Object? joinQueue = _unset,
   }) => PlayerSessionState(
@@ -186,6 +191,7 @@ final class PlayerSessionState extends Equatable {
         ? this.joinQueue
         : joinQueue as JoinQueuedMessage?,
     chat: chat ?? this.chat,
+    teamChat: teamChat ?? this.teamChat,
     socialRefusal: identical(socialRefusal, _unset)
         ? this.socialRefusal
         : socialRefusal as String?,
@@ -230,6 +236,7 @@ final class PlayerSessionState extends Equatable {
     answers,
     deviceCheckId,
     chat,
+    teamChat,
     socialRefusal,
     joinQueue,
   ];
@@ -285,6 +292,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     Stream<void>? draftChanges,
     Stream<List<ChatEntry>>? chat,
     List<ChatEntry> initialChat = const [],
+    List<ChatEntry> Function()? teamChat,
+    Stream<void>? teamChatChanges,
     Stream<List<Reaction>>? reactions,
   }) : _store = PlayerSessionStore(),
        _reconnectBackoff = _defaultReconnectBackoff(),
@@ -294,6 +303,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
        _localAnswers = answers,
        super(
          PlayerSessionState(
+           teamChat: teamChat?.call() ?? const [],
            status: QuizClientStatus.connected,
            playerId: playerId,
            game: initialGame,
@@ -303,11 +313,20 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _chatSubscription = chat?.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
+    void readTeamChat() {
+      if (teamChat != null && !isClosed) {
+        emit(state.copyWith(teamChat: teamChat()));
+      }
+    }
+
+    _teamChatSubscription = teamChatChanges?.listen((_) => readTeamChat());
     _reactionSubscription = reactions?.listen(_forwardReactions);
     _onSnapshot(initialGame, answers: _localAnswers?.call());
-    _gameSubscription = snapshots.listen(
-      (game) => _onSnapshot(game, answers: _localAnswers?.call()),
-    );
+    _gameSubscription = snapshots.listen((game) {
+      _onSnapshot(game, answers: _localAnswers?.call());
+      // Another team has another chat.
+      readTeamChat();
+    });
     _localDraftSubscription = draftChanges?.listen((_) {
       final answers = _localAnswers?.call();
       if (!isClosed && answers != null) emit(state.copyWith(answers: answers));
@@ -320,6 +339,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   StreamSubscription<void>? _localDraftSubscription;
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
   StreamSubscription<List<ChatEntry>>? _chatSubscription;
+  StreamSubscription<void>? _teamChatSubscription;
   StreamSubscription<String>? _socialSubscription;
   StreamSubscription<List<Reaction>>? _reactionSubscription;
   final _reactions = StreamController<List<Reaction>>.broadcast();
@@ -556,6 +576,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
     _chatSubscription = client.chat.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
+    });
+    _teamChatSubscription = client.teamChat.listen((entries) {
+      if (!isClosed) emit(state.copyWith(teamChat: entries));
     });
     _reactionSubscription = client.reactions.listen(_forwardReactions);
     _socialSubscription = client.socialRefusals.listen((code) {
@@ -1128,18 +1151,24 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
   }
 
-  /// Writes in the chat (#112); only while it is open.
-  void postChat(String text) {
+  /// Writes in the chat (#112) while it is open, or [toTeam] only to the
+  /// own team (#189).
+  void postChat(String text, {bool toTeam = false}) {
     final id = state.playerId;
+    final open = toTeam
+        ? state.game?.teamChatOf(id) != null
+        : state.game?.chatOpen ?? false;
     if (!state.isConnected ||
         id == null ||
-        !(state.game?.chatOpen ?? false) ||
+        !open ||
         cleanChatText(text).isEmpty) {
       return;
     }
     emit(state.copyWith(socialRefusal: null));
     if (_localSend case final send?) {
-      send(PostChatEvent(playerId: id, text: text));
+      send(PostChatEvent(playerId: id, text: text, toTeam: toTeam));
+    } else if (toTeam) {
+      _client?.postTeamChat(text);
     } else {
       _client?.postChat(text);
     }
@@ -1318,6 +1347,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _deviceCheckSubscription?.cancel();
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();
+    await _teamChatSubscription?.cancel();
     await _socialSubscription?.cancel();
     await _reactionSubscription?.cancel();
     await _localDraftSubscription?.cancel();
@@ -1330,6 +1360,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _deviceCheckSubscription = null;
     _teamDraftsSubscription = null;
     _chatSubscription = null;
+    _teamChatSubscription = null;
     _socialSubscription = null;
     _reactionSubscription = null;
     _localDraftSubscription = null;

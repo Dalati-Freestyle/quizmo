@@ -42,6 +42,10 @@ final class SocialFeed {
   int _secondCount = 0;
   final Map<String, List<int>> _chatTimes = {};
   final List<ChatEntry> _entries = [];
+
+  /// The chats of the teams by team id (#189).
+  final Map<String, List<ChatEntry>> _teamEntries = {};
+  final _teamChat = StreamController<String>.broadcast(sync: true);
   var _nextId = 0;
 
   /// Accepted reactions, anonymous.
@@ -52,6 +56,14 @@ final class SocialFeed {
 
   /// The last [chatHistory] messages, oldest first.
   List<ChatEntry> get chat => List.unmodifiable(_entries);
+
+  /// The team whose chat changed. What a team writes goes to its members
+  /// only: not to the host, TVs, other teams, the log or the report.
+  Stream<String> get teamChatChanges => _teamChat.stream;
+
+  /// The last [chatHistory] messages of the team [teamId], oldest first.
+  List<ChatEntry> teamChat(String? teamId) =>
+      List.unmodifiable(_teamEntries[teamId] ?? const <ChatEntry>[]);
 
   /// Accepts [reaction] of [playerId] at host time [now], or says why not.
   SocialRefusal? react(
@@ -80,10 +92,23 @@ final class SocialFeed {
     return null;
   }
 
-  /// Posts [raw] of [playerId] at host time [now], or says why not.
-  SocialRefusal? post(GameState game, String playerId, String raw, int now) {
+  /// Posts [raw] of [playerId] at host time [now], or says why not. With
+  /// [toTeam] it goes to the chat of the player's team, which is open while
+  /// questions run as well; both share the limits.
+  SocialRefusal? post(
+    GameState game,
+    String playerId,
+    String raw,
+    int now, {
+    bool toTeam = false,
+  }) {
     final player = game.players[playerId];
-    if (player == null || !game.chatOpen) return SocialRefusal.chatClosed;
+    final team = toTeam && !game.recoveryPaused
+        ? game.teamChatOf(playerId)
+        : null;
+    if (player == null || (toTeam ? team == null : !game.chatOpen)) {
+      return SocialRefusal.chatClosed;
+    }
     if (game.mutedPlayerIds.contains(playerId)) return SocialRefusal.chatMuted;
     final text = cleanChatText(raw);
     if (text.isEmpty) return SocialRefusal.chatInvalid;
@@ -94,7 +119,10 @@ final class SocialFeed {
       return SocialRefusal.chatThrottled;
     }
     times.add(now);
-    _entries.add(
+    final entries = team == null
+        ? _entries
+        : _teamEntries.putIfAbsent(team, () => []);
+    entries.add(
       ChatEntry(
         id: 'c${_nextId++}',
         playerId: playerId,
@@ -104,10 +132,14 @@ final class SocialFeed {
         atMicros: now,
       ),
     );
-    if (_entries.length > chatHistory) {
-      _entries.removeRange(0, _entries.length - chatHistory);
+    if (entries.length > chatHistory) {
+      entries.removeRange(0, entries.length - chatHistory);
     }
-    _chat.add(chat);
+    if (team == null) {
+      _chat.add(chat);
+    } else {
+      _teamChat.add(team);
+    }
     return null;
   }
 
@@ -123,10 +155,16 @@ final class SocialFeed {
     final before = _entries.length;
     _entries.removeWhere((entry) => entry.playerId == playerId);
     if (_entries.length != before) _chat.add(chat);
+    for (final MapEntry(key: team, value: entries) in _teamEntries.entries) {
+      final before = entries.length;
+      entries.removeWhere((entry) => entry.playerId == playerId);
+      if (entries.length != before) _teamChat.add(team);
+    }
   }
 
   Future<void> close() async {
     await _reactions.close();
     await _chat.close();
+    await _teamChat.close();
   }
 }

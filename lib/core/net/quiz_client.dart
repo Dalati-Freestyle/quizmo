@@ -164,6 +164,7 @@ class QuizClient {
 
   final _reactions = StreamController<List<Reaction>>.broadcast();
   final _chat = StreamController<List<ChatEntry>>.broadcast();
+  final _teamChat = StreamController<List<ChatEntry>>.broadcast();
   final _socialRefusals = StreamController<String>.broadcast();
 
   /// Anonymous reactions for the TV (#106).
@@ -171,6 +172,9 @@ class QuizClient {
 
   /// The chat whenever it changes (#112).
   Stream<List<ChatEntry>> get chat => _chat.stream;
+
+  /// The chat of the own team whenever it changes (#189).
+  Stream<List<ChatEntry>> get teamChat => _teamChat.stream;
 
   /// Codes of refused reactions and chat messages (`SocialRefusal` names).
   Stream<String> get socialRefusals => _socialRefusals.stream;
@@ -272,6 +276,12 @@ class QuizClient {
   void postChat(String text) {
     if (_playerId == null) return;
     _send(ChatPostMessage(text));
+  }
+
+  /// Writes to the own team only (#189).
+  void postTeamChat(String text) {
+    if (_playerId == null) return;
+    _send(TeamChatPostMessage(text));
   }
 
   /// Current lifecycle position.
@@ -712,6 +722,7 @@ class QuizClient {
     await _teamDrafts.close();
     await _reactions.close();
     await _chat.close();
+    await _teamChat.close();
     await _socialRefusals.close();
     await _coHostSnapshots.close();
     await _guestWifi.close();
@@ -982,6 +993,8 @@ class QuizClient {
         if (!_reactions.isClosed) _reactions.add(reactions);
       case ChatMessage(:final entries):
         if (!_chat.isClosed) _chat.add(entries);
+      case TeamChatMessage(:final entries):
+        if (!_teamChat.isClosed) _teamChat.add(entries);
       // A refused reaction or chat message is no join or session error.
       case ProtocolErrorMessage(:final code)
           when SocialRefusal.values.any((refusal) => refusal.name == code):

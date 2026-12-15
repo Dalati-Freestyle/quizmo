@@ -857,13 +857,15 @@ final class SetReactionPolicyEvent extends QuizEngineEvent {
   List<Object?> get props => [policy];
 }
 
-/// The host switches the chat (#112) or its display on the TV.
+/// The host switches the chat (#112), its display on the TV or the chats of
+/// the teams (#189).
 final class SetChatSettingsEvent extends QuizEngineEvent {
-  const SetChatSettingsEvent({this.enabled, this.onTv});
+  const SetChatSettingsEvent({this.enabled, this.onTv, this.teams});
   final bool? enabled;
   final bool? onTv;
+  final bool? teams;
   @override
-  List<Object?> get props => [enabled, onTv];
+  List<Object?> get props => [enabled, onTv, teams];
 }
 
 /// The host switches the short sounds of the TV (`GameState.tvSounds`).
@@ -913,11 +915,18 @@ final class ReactEvent extends QuizEngineEvent {
 
 /// A player writes in the chat (local path of the preview).
 final class PostChatEvent extends QuizEngineEvent {
-  const PostChatEvent({required this.playerId, required this.text});
+  const PostChatEvent({
+    required this.playerId,
+    required this.text,
+    this.toTeam = false,
+  });
   final String playerId;
   final String text;
+
+  /// Only for the own team (#189).
+  final bool toTeam;
   @override
-  List<Object?> get props => [playerId, text];
+  List<Object?> get props => [playerId, text, toTeam];
 }
 
 /// A player votes for a submission of the gallery (#101); a later vote

@@ -2788,5 +2788,10 @@
   "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.": "Too few players for this: at least two teams with one person each.",
   "Neu mischen": "Shuffle again",
   "Team {0}": "Team {0}",
-  "Du bist jetzt in Team „{0}“.": "You are now in team \"{0}\"."
+  "Du bist jetzt in Team „{0}“.": "You are now in team \"{0}\".",
+  "Team-Chat": "Team chat",
+  "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.": "Every team can talk things over, even during a question. Only the team can read it, not even you.",
+  "Team-Chat: {0}: {1}": "Team chat: {0}: {1}",
+  "Nur mein Team": "My team only",
+  "Nachricht an dein Team": "Message to your team"
 }

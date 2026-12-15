@@ -94,6 +94,20 @@ class SocialHostControls extends StatelessWidget {
                   ? (value) => engine.add(SetChatSettingsEvent(onTv: value))
                   : null,
             ),
+            if (game.mode is TeamMode && game.meme == null)
+              SwitchListTile(
+                key: const ValueKey('team-chat-enabled'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.tr('Team-Chat')),
+                subtitle: Text(
+                  context.tr(
+                    'Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.',
+                  ),
+                ),
+                value: game.teamChat,
+                onChanged: (value) =>
+                    engine.add(SetChatSettingsEvent(teams: value)),
+              ),
             SwitchListTile(
               key: const ValueKey('tv-sounds'),
               contentPadding: EdgeInsets.zero,

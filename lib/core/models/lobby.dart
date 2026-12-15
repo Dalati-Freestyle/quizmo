@@ -129,6 +129,7 @@ final class LobbyCarry {
     this.resumeTokenHashes = const {},
     this.chatEnabled = true,
     this.chatOnTv = false,
+    this.teamChat = true,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.tvSounds = true,
     this.lookStyle = LookStyle.quizStandard,
@@ -162,6 +163,7 @@ final class LobbyCarry {
     resumeTokenHashes: resumeTokenHashes,
     chatEnabled: game.chatEnabled,
     chatOnTv: game.chatOnTv,
+    teamChat: game.teamChat,
     reactionPolicy: game.reactionPolicy,
     tvSounds: game.tvSounds,
     lookStyle: game.lookStyle,
@@ -178,6 +180,7 @@ final class LobbyCarry {
   final Map<String, String> resumeTokenHashes;
   final bool chatEnabled;
   final bool chatOnTv;
+  final bool teamChat;
   final ReactionPolicy reactionPolicy;
   final bool tvSounds;
   final LookStyle lookStyle;

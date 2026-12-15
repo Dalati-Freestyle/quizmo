@@ -64,6 +64,7 @@ sealed class ClientMessage extends Equatable {
           (throw const JsonContractException('Unknown reaction.')),
     ),
     ChatPostMessage.type => ChatPostMessage(json.readString('text')),
+    TeamChatPostMessage.type => TeamChatPostMessage(json.readString('text')),
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
     MemeMessage.type => MemeMessage(
@@ -401,6 +402,9 @@ sealed class ServerMessage extends Equatable {
         ?Reaction.fromName(name),
     ]),
     ChatMessage.type => ChatMessage(
+      json.readList('entries', ChatEntry.fromJson),
+    ),
+    TeamChatMessage.type => TeamChatMessage(
       json.readList('entries', ChatEntry.fromJson),
     ),
     UploadDoneMessage.type => UploadDoneMessage(
@@ -1130,6 +1134,22 @@ final class ChatPostMessage extends ClientMessage {
   List<Object?> get props => [text];
 }
 
+/// A message for the own team only (#189). A type of its own, so a host
+/// that does not know it refuses it instead of showing it to everybody.
+final class TeamChatPostMessage extends ClientMessage {
+  const TeamChatPostMessage(this.text);
+
+  static const String type = 'teamChatPost';
+
+  final String text;
+
+  @override
+  JsonMap toJson() => {'type': type, 'text': text};
+
+  @override
+  List<Object?> get props => [text];
+}
+
 /// Reactions of the last moment, anonymous, for the TV (#106).
 final class ReactionsMessage extends ServerMessage {
   const ReactionsMessage(this.reactions);
@@ -1153,6 +1173,25 @@ final class ChatMessage extends ServerMessage {
   const ChatMessage(this.entries);
 
   static const String type = 'chat';
+
+  final List<ChatEntry> entries;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'entries': [for (final entry in entries) entry.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [entries];
+}
+
+/// The chat of the player's team as it is now (#189); only to its members,
+/// empty for a player without one.
+final class TeamChatMessage extends ServerMessage {
+  const TeamChatMessage(this.entries);
+
+  static const String type = 'teamChat';
 
   final List<ChatEntry> entries;
 

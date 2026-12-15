@@ -2788,5 +2788,10 @@
   "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.": "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.",
   "Neu mischen": "Neu mischen",
   "Team {0}": "Team {0}",
-  "Du bist jetzt in Team „{0}“.": "Du bist jetzt in Team „{0}“."
+  "Du bist jetzt in Team „{0}“.": "Du bist jetzt in Team „{0}“.",
+  "Team-Chat": "Team-Chat",
+  "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.": "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.",
+  "Team-Chat: {0}: {1}": "Team-Chat: {0}: {1}",
+  "Nur mein Team": "Nur mein Team",
+  "Nachricht an dein Team": "Nachricht an dein Team"
 }

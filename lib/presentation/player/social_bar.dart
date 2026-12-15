@@ -1,4 +1,5 @@
-/// Live reactions (#106) and the chat (#112) on the player device, below the
+/// Live reactions (#106), the chat (#112) and the chat of the own team (#189)
+/// on the player device, below the
 /// game in `PlayerGameColumn` (so also in the preview).
 library;
 
@@ -25,47 +26,64 @@ class SocialBar extends StatefulWidget {
 
 class _SocialBarState extends State<SocialBar> {
   final _settings = ChatSettings.instance;
+  // One text per channel: what is written for the team never ends up in the
+  // chat for everybody because the channel changed.
   final _text = TextEditingController();
+  final _teamText = TextEditingController();
   final _focus = FocusNode(debugLabel: 'chat-input');
+
+  /// The channel the player picked. It never changes by itself.
+  bool _team = false;
+
+  /// Messages (of both channels) already seen while the chat was open.
   int _seen = 0;
+
+  static int _count(PlayerSessionState state) =>
+      state.chat.length + state.teamChat.length;
 
   @override
   void initState() {
     super.initState();
     _settings.load();
-    _seen = widget.state.chat.length;
+    _seen = _count(widget.state);
   }
 
   @override
   void didUpdateWidget(SocialBar old) {
     super.didUpdateWidget(old);
-    final chat = widget.state.chat;
-    if (_settings.visible.value &&
-        chat.isNotEmpty &&
-        chat.last != (old.state.chat.isEmpty ? null : old.state.chat.last) &&
-        chat.last.playerId != widget.state.playerId) {
-      // Screen readers learn about new messages without moving the focus.
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        context.tr('Chat: {0}: {1}', [chat.last.name, chat.last.text]),
-        Directionality.of(context),
-      );
+    _announce(widget.state.chat, old.state.chat, 'Chat: {0}: {1}');
+    _announce(widget.state.teamChat, old.state.teamChat, 'Team-Chat: {0}: {1}');
+    if (_settings.visible.value) _seen = _count(widget.state);
+  }
+
+  /// Screen readers learn about new messages without moving the focus.
+  void _announce(List<ChatEntry> chat, List<ChatEntry> before, String text) {
+    if (!_settings.visible.value ||
+        chat.isEmpty ||
+        chat.last == before.lastOrNull ||
+        chat.last.playerId == widget.state.playerId) {
+      return;
     }
-    _seen = chat.length;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      context.tr(text, [chat.last.name, chat.last.text]),
+      Directionality.of(context),
+    );
   }
 
   @override
   void dispose() {
     _text.dispose();
+    _teamText.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  void _send(PlayerSessionCubit cubit) {
-    final text = _text.text;
-    if (cleanChatText(text).isEmpty) return;
-    cubit.postChat(text);
-    _text.clear();
+  void _send(PlayerSessionCubit cubit, {required bool toTeam}) {
+    final field = toTeam ? _teamText : _text;
+    if (cleanChatText(field.text).isEmpty) return;
+    cubit.postChat(field.text, toTeam: toTeam);
+    field.clear();
     // Keep typing without clicking into the field again (#130, #133).
     _focus.requestFocus();
   }
@@ -89,10 +107,16 @@ class _SocialBarState extends State<SocialBar> {
     final theme = Theme.of(context);
     // While players have to answer, closed reactions take no room.
     final reactions = game.reactionsOpen;
+    final hasTeam = game.teamChatOf(state.playerId) != null;
+    // Without the chat for everybody only the team is left, and vice versa.
+    final toTeam = hasTeam && (_team || !game.chatEnabled);
+    final hasChat = game.chatEnabled || hasTeam;
     return ValueListenableBuilder<bool>(
       valueListenable: _settings.visible,
       builder: (context, showChat, _) =>
-          !reactions && !(game.chatEnabled && (showChat || !game.playersBusy))
+          !reactions &&
+              !hasTeam &&
+              !(game.chatEnabled && (showChat || !game.playersBusy))
           ? const SizedBox.shrink()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,17 +152,19 @@ class _SocialBarState extends State<SocialBar> {
                         )
                       else
                         const Spacer(),
-                      if (game.chatEnabled)
+                      if (hasChat)
                         IconButton(
                           key: const ValueKey('chat-toggle'),
                           tooltip: context.tr(
                             showChat ? 'Chat ausblenden' : 'Chat anzeigen',
                           ),
                           isSelected: showChat,
-                          onPressed: () => _settings.save(!showChat),
+                          onPressed: () {
+                            _seen = _count(state);
+                            _settings.save(!showChat);
+                          },
                           icon: Badge(
-                            isLabelVisible:
-                                !showChat && state.chat.length > _seen,
+                            isLabelVisible: !showChat && _count(state) > _seen,
                             child: const Icon(Icons.chat_bubble_outline),
                           ),
                           selectedIcon: const Icon(Icons.chat_bubble),
@@ -156,13 +182,36 @@ class _SocialBarState extends State<SocialBar> {
                       ),
                     ),
                   ),
-                if (game.chatEnabled && showChat)
+                if (hasTeam && game.chatEnabled && showChat)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: SegmentedButton<bool>(
+                      key: const ValueKey('chat-channel'),
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          icon: const Icon(Icons.public),
+                          label: Text(context.tr('Alle')),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: const Icon(Icons.lock_outline),
+                          label: Text(context.tr('Nur mein Team')),
+                        ),
+                      ],
+                      selected: {toTeam},
+                      onSelectionChanged: (value) =>
+                          setState(() => _team = value.single),
+                    ),
+                  ),
+                if (hasChat && showChat)
                   _ChatPanel(
                     state: state,
-                    controller: _text,
+                    toTeam: toTeam,
+                    controller: toTeam ? _teamText : _text,
                     focusNode: _focus,
                     settings: _settings,
-                    onSend: () => _send(cubit),
+                    onSend: () => _send(cubit, toTeam: toTeam),
                   ),
               ],
             ),
@@ -173,6 +222,7 @@ class _SocialBarState extends State<SocialBar> {
 class _ChatPanel extends StatelessWidget {
   const _ChatPanel({
     required this.state,
+    required this.toTeam,
     required this.controller,
     required this.focusNode,
     required this.settings,
@@ -180,6 +230,9 @@ class _ChatPanel extends StatelessWidget {
   });
 
   final PlayerSessionState state;
+
+  /// Shows and writes the chat of the own team (#189).
+  final bool toTeam;
   final TextEditingController controller;
   final FocusNode focusNode;
   final ChatSettings settings;
@@ -189,8 +242,10 @@ class _ChatPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = state.game!;
     final theme = Theme.of(context);
-    final open = game.chatOpen;
-    final entries = state.chat.reversed.take(30).toList();
+    final open = toTeam ? !game.recoveryPaused : game.chatOpen;
+    final entries = (toTeam ? state.teamChat : state.chat).reversed
+        .take(30)
+        .toList();
     // The list never takes more than 60 % of the screen, whatever was stored.
     final screenLimit = MediaQuery.sizeOf(context).height * 0.6;
     return Padding(
@@ -256,7 +311,9 @@ class _ChatPanel extends StatelessWidget {
                   decoration: InputDecoration(
                     isDense: true,
                     counterText: '',
-                    hintText: open
+                    hintText: open && toTeam
+                        ? context.tr('Nachricht an dein Team')
+                        : open
                         ? context.tr('Nachricht an alle')
                         : context.tr('Chat ist während der Frage pausiert.'),
                   ),

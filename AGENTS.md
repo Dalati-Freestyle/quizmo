@@ -755,6 +755,11 @@ the release pipeline does this automatically.
   `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
   busy (`playersBusy`: answers or buzzer open, poker betting, pending Jeopardy pick or Daily Double wager). Nothing is
   queued while closed. The host controls both in the shared players section (`SocialHostControls`).
+* Team chat (#189): one channel per team in `SocialFeed` (`teamChat`, same limits), open while questions run, in team
+  games only (`GameState.teamChatOf` is the one rule; host switch `GameState.teamChat`). It travels as `TeamChatMessage`
+  to connected members of that team only, never to TVs, other teams, the host's panel, log or report; players post with
+  the separate `TeamChatPostMessage` so an older host refuses it instead of showing it to everybody. The player's
+  channel and text never switch by themselves.
 * Hub: `ReactionsMessage` (bundled every 300 ms) to TVs and players (#131; players show them through
   `PlayerReactionLayer` in `PlayerGameColumn`: a narrow strip at the right edge, `IgnorePointer`, a counter with reduced
   motion, off per device in `ReactionSettings`), `ChatMessage` (whole history) to players and, with
