@@ -8,6 +8,7 @@ import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/media_attachment.dart';
 import '../core/models/room_limits.dart';
 import '../core/net/session_uri.dart';
+import '../core/protocol/messages.dart' show SplicedFrame;
 import 'handlers/socket_handlers.dart';
 import 'handlers/media_handlers.dart';
 import 'server_contract.dart';
@@ -82,8 +83,55 @@ final class RelayHost implements EmbeddedQuizServer {
   @override
   Stream<ServerLogEntry> get logs => _logs.stream;
 
-  void _send(Map<String, Object?> message) =>
-      _socket?.sink.add(jsonEncode(message));
+  void _send(Map<String, Object?> message) {
+    _flushSpliced();
+    _socket?.sink.add(jsonEncode(message));
+  }
+
+  /// Whether the relay joins spliced frames itself (#152); relays before
+  /// 1.9.0 only forward whole frames.
+  bool _relayFansOut = false;
+
+  /// Snapshots of the current turn of the event loop, grouped by their
+  /// shared part: one broadcast sends the guest game once instead of once
+  /// per guest through the host's single connection (#152).
+  final _spliced = <String, List<List<String>>>{};
+  bool _flushScheduled = false;
+
+  void _sendSpliced(String id, SplicedFrame frame) {
+    if (!_relayFansOut) {
+      _send({'type': 'frame', 'id': id, 'data': frame.joined});
+      return;
+    }
+    (_spliced[frame.shared] ??= []).add([id, frame.head, frame.tail]);
+    if (_flushScheduled) return;
+    _flushScheduled = true;
+    scheduleMicrotask(_flushSpliced);
+  }
+
+  /// Sends the grouped snapshots; called before any other frame so that
+  /// every guest keeps the order of its frames.
+  void _flushSpliced() {
+    _flushScheduled = false;
+    if (_spliced.isEmpty) return;
+    final batches = [..._spliced.entries];
+    _spliced.clear();
+    for (final MapEntry(key: shared, value: frames) in batches) {
+      _socket?.sink.add(
+        frames.length == 1
+            ? jsonEncode({
+                'type': 'frame',
+                'id': frames.single[0],
+                'data': '${frames.single[1]}$shared${frames.single[2]}',
+              })
+            : jsonEncode({
+                'type': 'spliced',
+                'shared': shared,
+                'frames': frames,
+              }),
+      );
+    }
+  }
 
   @override
   Future<ServerEndpoint> start({int port = 8080}) async {
@@ -121,6 +169,7 @@ final class RelayHost implements EmbeddedQuizServer {
             switch (json) {
               case {'type': 'room', 'room': final String room}:
                 if (json['accessKey'] case final String key) accessKey = key;
+                _relayFansOut = json['fanout'] == true;
                 // The relay's own limit (#152): never promise more places
                 // than it serves, so a device beyond hears "room full" from
                 // the hub instead of a refused connection.
@@ -137,6 +186,7 @@ final class RelayHost implements EmbeddedQuizServer {
                   stream: guest.stream,
                   send: (data) =>
                       _send({'type': 'frame', 'id': id, 'data': data}),
+                  sendSpliced: (frame) => _sendSpliced(id, frame),
                   close: () async {
                     _send({'type': 'close', 'id': id});
                   },

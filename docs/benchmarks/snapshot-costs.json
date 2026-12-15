@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-15T03:19:14.754849",
+  "machine": "\"Windows 11 Pro\" 10.0 (Build 26300), 24 threads",
+  "dart": "3.13.4 (stable) (Tue Sep 15 01:01:15 2026 -0700) on \"windows_x64\"",
+  "questions": 20,
+  "results": [
+    {
+      "players": 100,
+      "hostHistoryEntries": 1000,
+      "guestHistoryEntries": 50,
+      "frameBytesBefore": 154439,
+      "frameBytes": 47836,
+      "frameWithoutRosterBytes": 32424,
+      "answeringFrameBytes": 19007,
+      "answeringDeltaBytes": 912,
+      "answeringChangedFields": [
+        "round",
+        "hostTimeMicros"
+      ],
+      "partsBytes": {
+        "players": 15447,
+        "scores": 7741,
+        "round": 24061
+      },
+      "encodeOnceUs": 397,
+      "decodeOnDeviceUs": 527,
+      "relayHostBytesBefore": 17528790,
+      "relayHostBytesAfter": 47501,
+      "relayHostEncodeBeforeUs": 258379,
+      "relayHostEncodeAfterUs": 690,
+      "deflate1Bytes": 5672,
+      "deflate1Us": 116,
+      "deflate6Bytes": 5253,
+      "deflate6Us": 382
+    },
+    {
+      "players": 200,
+      "hostHistoryEntries": 2000,
+      "guestHistoryEntries": 100,
+      "frameBytesBefore": 310701,
+      "frameBytes": 95671,
+      "frameWithoutRosterBytes": 64325,
+      "answeringFrameBytes": 37208,
+      "answeringDeltaBytes": 912,
+      "answeringChangedFields": [
+        "round",
+        "hostTimeMicros"
+      ],
+      "partsBytes": {
+        "players": 31381,
+        "scores": 15741,
+        "round": 47962
+      },
+      "encodeOnceUs": 615,
+      "decodeOnDeviceUs": 494,
+      "relayHostBytesBefore": 70430090,
+      "relayHostBytesAfter": 94402,
+      "relayHostEncodeBeforeUs": 1012437,
+      "relayHostEncodeAfterUs": 1322,
+      "deflate1Bytes": 10913,
+      "deflate1Us": 201,
+      "deflate6Bytes": 10142,
+      "deflate6Us": 760
+    },
+    {
+      "players": 300,
+      "hostHistoryEntries": 3000,
+      "guestHistoryEntries": 150,
+      "frameBytesBefore": 467501,
+      "frameBytes": 143721,
+      "frameWithoutRosterBytes": 96375,
+      "answeringFrameBytes": 55508,
+      "answeringDeltaBytes": 912,
+      "answeringChangedFields": [
+        "round",
+        "hostTimeMicros"
+      ],
+      "partsBytes": {
+        "players": 47381,
+        "scores": 23791,
+        "round": 71962
+      },
+      "encodeOnceUs": 905,
+      "decodeOnDeviceUs": 714,
+      "relayHostBytesBefore": 158865190,
+      "relayHostBytesAfter": 141452,
+      "relayHostEncodeBeforeUs": 2251624,
+      "relayHostEncodeAfterUs": 1939,
+      "deflate1Bytes": 16390,
+      "deflate1Us": 283,
+      "deflate6Bytes": 15625,
+      "deflate6Us": 1100
+    },
+    {
+      "players": 500,
+      "hostHistoryEntries": 5000,
+      "guestHistoryEntries": 250,
+      "frameBytesBefore": 781101,
+      "frameBytes": 239821,
+      "frameWithoutRosterBytes": 160475,
+      "answeringFrameBytes": 92108,
+      "answeringDeltaBytes": 912,
+      "answeringChangedFields": [
+        "round",
+        "hostTimeMicros"
+      ],
+      "partsBytes": {
+        "players": 79381,
+        "scores": 39891,
+        "round": 119962
+      },
+      "encodeOnceUs": 1446,
+      "decodeOnDeviceUs": 1117,
+      "relayHostBytesBefore": 442175390,
+      "relayHostBytesAfter": 235552,
+      "relayHostEncodeBeforeUs": 6185105,
+      "relayHostEncodeAfterUs": 3255,
+      "deflate1Bytes": 27164,
+      "deflate1Us": 437,
+      "deflate6Bytes": 26241,
+      "deflate6Us": 1822
+    }
+  ]
+}

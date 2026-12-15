@@ -308,6 +308,8 @@ final class InternetServer {
       'type': 'room',
       'room': id,
       'maxDevices': maxGuests,
+      // The relay joins spliced snapshots (#152).
+      'fanout': true,
       if (accessKey != null) 'accessKey': accessKey,
     });
     int frames = 0;
@@ -337,6 +339,22 @@ final class InternetServer {
                 'data': final String data,
               }:
                 room.guests[guest]?.sink.add(data);
+              // One snapshot for many guests: the shared guest game once,
+              // the personal head and tail per guest (#152).
+              case {
+                'type': 'spliced',
+                'shared': final String shared,
+                'frames': final List<dynamic> frames,
+              }:
+                for (final frame in frames) {
+                  if (frame case [
+                    final String guest,
+                    final String head,
+                    final String tail,
+                  ]) {
+                    room.guests[guest]?.sink.add('$head$shared$tail');
+                  }
+                }
               case {'type': 'close', 'id': final String guest}:
                 room.guests[guest]?.sink.close(1000);
               case {

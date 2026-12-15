@@ -16,6 +16,11 @@
 ///     --save-delay-ms=N  adds N ms to every save: a simulated slow storage
 ///                      (to see what a slow host does to a stampede; not a
 ///                      measurement of any real device)
+///     --questions=N    multiple-choice questions per step (default 5); the
+///                      score history guests receive grew with every one
+///                      before 1.9.0
+///     --per-process=N  simulated players per process (default 25); fewer
+///                      spread the generator over more cores
 ///     --repeat=N       run every step N times (default 1)
 ///     --out=NAME       writes docs/benchmarks/NAME.json (default load)
 /// ```
@@ -37,8 +42,11 @@ import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/models/room_limits.dart';
 import 'package:quizmo/core/protocol/messages.dart';
 
-const _questions = 5;
-const _perProcess = 25;
+/// Multiple-choice questions per step (`--questions`).
+var _questions = 5;
+
+/// Simulated players per process (`--per-process`).
+var _perProcess = 25;
 
 /// The test looks beyond the largest room the app accepts
 /// (`RoomLimits.maxDevices`) to find out where that limit belongs.
@@ -155,13 +163,15 @@ Future<Map<String, Object?>> stage(
         updatedAt: now,
         questions: bank,
       ),
-      store: _TimedStore(FileSessionRecoveryStore(recoveryDirectory), saveDelay, (
-        micros,
-      ) {
-        saves++;
-        saveMicros += micros;
-        if (micros > slowestSaveMicros) slowestSaveMicros = micros;
-      }),
+      store: _TimedStore(
+        FileSessionRecoveryStore(recoveryDirectory),
+        saveDelay,
+        (micros) {
+          saves++;
+          saveMicros += micros;
+          if (micros > slowestSaveMicros) slowestSaveMicros = micros;
+        },
+      ),
     );
     await saving.start();
   }
@@ -360,8 +370,9 @@ Future<Map<String, Object?>> stage(
       'queued',
       'dropped',
       'arrivals',
+      'seenOnlyClosed',
     ])
-      key: [for (final part in parts) ...(part[key]! as List)],
+      key: [for (final part in parts) ...((part[key] ?? const []) as List)],
   };
   sampler.cancel();
   lagTimer.cancel();
@@ -382,11 +393,14 @@ Future<Map<String, Object?>> stage(
 
   final latencies = <int>[];
   final buzzLatencies = <int>[];
+  // The last question carries the longest history: where growth shows.
+  final lastLatencies = <int>[];
   for (final arrival in result['arrivals']!.cast<Map>()) {
     final emitted = emits[arrival['question']];
     if (emitted == null) continue;
     final ms = ((arrival['atMicros']! as int) - emitted) ~/ 1000;
     (arrival['question'] == 'buzz' ? buzzLatencies : latencies).add(ms);
+    if (arrival['question'] == 'q${_questions - 1}') lastLatencies.add(ms);
   }
 
   final joins = result['joinMs']!.cast<int>();
@@ -426,11 +440,18 @@ Future<Map<String, Object?>> stage(
     'hostLoopLagGameMaxMs': _percentile(gameLags, 1) ~/ 1000,
     'droppedDuringGame': result['dropped']!.length,
     'droppedExamples': result['dropped']!.take(3).toList(),
+    'questionsSeenOnlyClosed': {
+      for (final id in result['seenOnlyClosed']!.toSet())
+        id: result['seenOnlyClosed']!.where((other) => other == id).length,
+    },
     'arrivalsPerQuestion': perQuestion,
     'snapshotP50Ms': _percentile(latencies, .5),
     'snapshotP95Ms': _percentile(latencies, .95),
     'snapshotP99Ms': _percentile(latencies, .99),
     'snapshotMaxMs': _percentile(latencies, 1),
+    'questions': _questions,
+    'lastQuestionP50Ms': _percentile(lastLatencies, .5),
+    'lastQuestionMaxMs': _percentile(lastLatencies, 1),
     'snapshotsMissing': present * _questions - latencies.length,
     'snapshotBytes': snapshotBytes,
     'engineStates': messages,
@@ -461,6 +482,8 @@ Future<void> main(List<String> args) async {
     milliseconds: int.tryParse(option('save-delay-ms') ?? '') ?? 0,
   );
   final out = option('out') ?? 'load';
+  _questions = int.tryParse(option('questions') ?? '') ?? _questions;
+  _perProcess = int.tryParse(option('per-process') ?? '') ?? _perProcess;
   final numbers = args.where((a) => !a.startsWith('--')).map(int.parse);
   final sizes = numbers.isEmpty
       ? [10, 25, 50, 100, 150, 200, 300, 500]

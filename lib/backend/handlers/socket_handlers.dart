@@ -31,10 +31,16 @@ final class _Connection {
     required this.id,
     required this.sendFrame,
     required this.closeSocket,
+    this.sendSpliced,
   });
 
   final String id;
   final void Function(String) sendFrame;
+
+  /// Sends a frame that is `head + shared + tail`, where `shared` is the
+  /// same string for many connections (a relay fans it out, #152); `null`
+  /// sends the joined frame.
+  final void Function(SplicedFrame frame)? sendSpliced;
   final Future<void> Function() closeSocket;
   StreamSubscription<dynamic>? subscription;
   int windowStart = 0;
@@ -65,6 +71,12 @@ final class _Connection {
 
   /// Whether this socket only watches (TV screen); it never owns a player.
   bool isSpectator = false;
+
+  /// Whether the client applies roster deltas, and the roster revision it
+  /// holds (`null`: none yet, the next snapshot carries the whole roster).
+  bool snapshotDeltas = false;
+  int? rosterRevision;
+  int? gameRevision;
   bool isLobby = false;
   JoinRequest? pendingJoin;
 
@@ -75,6 +87,12 @@ final class _Connection {
 
   void send(ServerMessage message) {
     try {
+      if (sendSpliced != null && message is GameSnapshotMessage) {
+        if (message.encodeSpliced() case final frame?) {
+          sendSpliced!(frame);
+          return;
+        }
+      }
       sendFrame(message.encode());
     } on Object {
       // Losing a frame on a dying socket is not worth tearing the hub down.
@@ -91,6 +109,40 @@ final class _SharedSnapshot {
   final GameState _game;
   final List<MediaPreloadKey> mediaKeys;
   late final String encodedGame = jsonEncode(_game.toJson());
+
+  /// The top-level fields of the game without its players, each encoded
+  /// once, for clients that take deltas (#152).
+  late final Map<String, String> fields = _encodedFields(
+    _game.copyWith(players: const {}),
+  );
+
+  /// The game fields sent for each base revision in this broadcast: most
+  /// connections share one, so its frame is built (and relayed) once.
+  final Map<int?, ({String encoded, GameDelta delta})> deltas = {};
+}
+
+/// The top-level fields of [game] as JSON, each encoded once.
+Map<String, String> _encodedFields(GameState game) => {
+  for (final MapEntry(:key, :value) in game.toJson().entries)
+    key: jsonEncode(value),
+};
+
+/// A JSON object of [keys] out of [fields].
+String _joinFields(Map<String, String> fields, Iterable<String> keys) {
+  final buffer = StringBuffer('{');
+  var first = true;
+  for (final key in keys) {
+    final value = fields[key];
+    if (value == null) continue;
+    if (!first) buffer.write(',');
+    first = false;
+    buffer
+      ..write(jsonEncode(key))
+      ..write(':')
+      ..write(value);
+  }
+  buffer.write('}');
+  return buffer.toString();
 }
 
 /// Bridges web socket traffic and the [QuizEngineBloc].
@@ -281,7 +333,11 @@ class SocketHub {
 
   Timer? _joinHeartbeat;
 
-  void _queueJoin(_Connection connection, String frame, {required bool approved}) {
+  void _queueJoin(
+    _Connection connection,
+    String frame, {
+    required bool approved,
+  }) {
     if (_joining.contains(connection)) {
       // Asked again while being let in: the answer is on its way.
       _sendJoinPlace(connection, 0);
@@ -458,6 +514,7 @@ class SocketHub {
     );
     _reject(connection, 'roomFull', _roomFullMessage, close: true);
   }
+
   bool _chatOnTv = false;
 
   /// Players whose team still has to learn about a changed draft.
@@ -579,11 +636,14 @@ class SocketHub {
   );
 
   /// Attaches an isolated transport, including a virtual relay connection.
+  /// With [sendSpliced] snapshots whose game is shared by many connections
+  /// arrive in parts (see [SplicedFrame]).
   void attach({
     required Stream<dynamic> stream,
     required void Function(String) send,
     required Future<void> Function() close,
-  }) => _attach(stream, send, close);
+    void Function(SplicedFrame frame)? sendSpliced,
+  }) => _attach(stream, send, close, sendSpliced: sendSpliced);
 
   /// Closes every socket and stops listening to the engine.
   Future<void> close() async {
@@ -627,8 +687,9 @@ class SocketHub {
   void _attach(
     Stream<dynamic> stream,
     void Function(String) send,
-    Future<void> Function() close,
-  ) {
+    Future<void> Function() close, {
+    void Function(SplicedFrame frame)? sendSpliced,
+  }) {
     if (_connections.length >= limits.devices) {
       // Said out loud: a guest otherwise only sees a dropped connection, the
       // host nothing at all (#121).
@@ -653,6 +714,7 @@ class SocketHub {
       id: 'conn-${_nextConnectionId++}',
       sendFrame: send,
       closeSocket: close,
+      sendSpliced: sendSpliced,
     );
     connection.lastFrameAt = _now();
     _connections[connection.id] = connection;
@@ -765,6 +827,7 @@ class SocketHub {
           connection.send(const AdmissionPendingMessage());
           return;
         }
+        connection.snapshotDeltas = message.snapshotDeltas;
         // One after the other (#152): a join that is not its turn yet waits
         // in the line and is replayed by `_admitJoins`.
         if (!admitted && joinLine) {
@@ -1147,6 +1210,7 @@ class SocketHub {
             connection.pendingJoin != null) {
           return;
         }
+        connection.snapshotDeltas = message.snapshotDeltas;
         if (!_engine.access.state.allowSpectators) {
           _reject(
             connection,
@@ -1348,6 +1412,18 @@ class SocketHub {
       case LeaveNotice():
         _onDisconnected(connection, reason: 'kicked');
         connection.closeSocket();
+
+      case SnapshotResyncRequest():
+        if (!connection.snapshotDeltas) return;
+        connection.rosterRevision = null;
+        connection.gameRevision = null;
+        _log(
+          ServerLogLevel.warning,
+          'Socket ${connection.id} asked for the whole game again.',
+        );
+        if (connection.playerId != null || connection.isSpectator) {
+          connection.send(_snapshotFor(connection));
+        }
     }
   }
 
@@ -1503,8 +1579,7 @@ class SocketHub {
     // is only skipped when it would repeat the last one: a room that changes
     // faster than the host saves (large rooms have large save files) would
     // otherwise hear nothing as long as it stays busy (#152).
-    if (revision != _broadcastRevision &&
-        identical(game, _lastBroadcastGame)) {
+    if (revision != _broadcastRevision && identical(game, _lastBroadcastGame)) {
       return;
     }
     _lastBroadcastGame = game;
@@ -1585,6 +1660,35 @@ class SocketHub {
     final guest = redacted ?? guestSnapshotOf(game, title: serverName);
     // The own team sees its stake, nobody else's (#81).
     final personal = game.personalizedFor(guest, id);
+    if (connection.snapshotDeltas) {
+      _syncRoster(guest.players);
+      final common = shared ?? _SharedSnapshot(guest, const []);
+      _syncGameFields(common.fields);
+      final ({String encoded, GameDelta delta}) fields;
+      if (identical(personal, guest)) {
+        final base = connection.gameRevision;
+        fields = common.deltas[base] ??= _gameDeltaFrom(base, common.fields);
+        connection.gameRevision = _gameRevision;
+      } else {
+        // A game of its own (a poker team's stake): whole, and the next one
+        // is whole again.
+        final own = _encodedFields(personal.copyWith(players: const {}));
+        fields = (
+          encoded: _joinFields(own, own.keys),
+          delta: GameDelta(revision: _gameRevision),
+        );
+        connection.gameRevision = null;
+      }
+      return GameSnapshotMessage(
+        personal.copyWith(players: const {}),
+        ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
+        answers: id == null ? null : _answersOf(game, id),
+        mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
+        encodedGame: fields.encoded,
+        gameDelta: fields.delta,
+        roster: _rosterDeltaFor(connection),
+      );
+    }
     return GameSnapshotMessage(
       personal,
       ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
@@ -1593,6 +1697,119 @@ class SocketHub {
       mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
       // Most players see the very same game: encoded once per broadcast.
       encodedGame: identical(personal, guest) ? shared?.encodedGame : null,
+    );
+  }
+
+  /// The guest game (without players) as clients with deltas know it
+  /// (#152), field by field, with the fields of the last
+  /// [_rosterLogLength] changes.
+  Map<String, String> _gameFields = const {};
+  int _gameRevision = 0;
+  final List<({int revision, Set<String> keys})> _gameChanges = [];
+
+  void _syncGameFields(Map<String, String> fields) {
+    if (identical(fields, _gameFields)) return;
+    final changed = {
+      for (final entry in fields.entries)
+        if (_gameFields[entry.key] != entry.value) entry.key,
+      for (final key in _gameFields.keys)
+        if (!fields.containsKey(key)) key,
+    };
+    _gameFields = fields;
+    if (changed.isEmpty) return;
+    _gameRevision++;
+    _gameChanges.add((revision: _gameRevision, keys: changed));
+    if (_gameChanges.length > _rosterLogLength) _gameChanges.removeAt(0);
+  }
+
+  /// The fields a client at [base] lacks, encoded.
+  ({String encoded, GameDelta delta}) _gameDeltaFrom(
+    int? base,
+    Map<String, String> fields,
+  ) {
+    final covered =
+        base != null &&
+        base <= _gameRevision &&
+        (base == _gameRevision ||
+            (_gameChanges.isNotEmpty &&
+                _gameChanges.first.revision <= base + 1));
+    if (!covered) {
+      return (
+        encoded: _joinFields(fields, fields.keys),
+        delta: GameDelta(revision: _gameRevision),
+      );
+    }
+    final keys = {
+      for (final change in _gameChanges)
+        if (change.revision > base) ...change.keys,
+    };
+    return (
+      encoded: _joinFields(fields, keys),
+      delta: GameDelta(
+        revision: _gameRevision,
+        base: base,
+        removed: [
+          for (final key in keys)
+            if (!fields.containsKey(key)) key,
+        ],
+      ),
+    );
+  }
+
+  /// The roster as clients with roster deltas know it (#152): every change
+  /// gets a revision, the last [_rosterLogLength] changes are kept so that a
+  /// client a few revisions behind still gets a small delta.
+  Map<String, Player> _roster = const {};
+  int _rosterRevision = 0;
+  final List<({int revision, Set<String> ids})> _rosterChanges = [];
+  static const _rosterLogLength = 64;
+
+  void _syncRoster(Map<String, Player> players) {
+    if (identical(players, _roster)) return;
+    final changed = {
+      for (final entry in players.entries)
+        if (_roster[entry.key] != entry.value) entry.key,
+      for (final id in _roster.keys)
+        if (!players.containsKey(id)) id,
+    };
+    _roster = players;
+    if (changed.isEmpty) return;
+    _rosterRevision++;
+    _rosterChanges.add((revision: _rosterRevision, ids: changed));
+    if (_rosterChanges.length > _rosterLogLength) _rosterChanges.removeAt(0);
+  }
+
+  /// What [connection] needs to reach the current roster; afterwards it holds
+  /// it.
+  RosterDelta _rosterDeltaFor(_Connection connection) {
+    final base = connection.rosterRevision;
+    connection.rosterRevision = _rosterRevision;
+    if (base == _rosterRevision) {
+      return RosterDelta(revision: _rosterRevision, base: base);
+    }
+    final covered =
+        base != null &&
+        base < _rosterRevision &&
+        (_rosterChanges.isNotEmpty &&
+            _rosterChanges.first.revision <= base + 1);
+    if (!covered) {
+      return RosterDelta(
+        revision: _rosterRevision,
+        upsert: _roster.values.toList(growable: false),
+      );
+    }
+    final ids = {
+      for (final change in _rosterChanges)
+        if (change.revision > base) ...change.ids,
+    };
+    return RosterDelta(
+      revision: _rosterRevision,
+      base: base,
+      upsert: [for (final id in ids) ?_roster[id]],
+      remove: [
+        for (final id in ids)
+          if (!_roster.containsKey(id)) id,
+      ],
     );
   }
 

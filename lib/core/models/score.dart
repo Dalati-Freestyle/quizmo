@@ -108,6 +108,20 @@ final class ScoreState extends Equatable {
   /// Returns the total of [playerId], defaulting to zero.
   int scoreOf(String playerId) => byPlayer[playerId] ?? 0;
 
+  /// The board guests receive while a game runs (#152): the totals and only
+  /// the bookings of [questionId] (the question on stage, for its result)
+  /// plus those bound to no question. Without this the history, and with it
+  /// every snapshot, grew with players × questions. A finished game keeps the
+  /// whole history: its final review and awards are drawn from it.
+  ScoreState forGuests({required String? questionId, required bool complete}) {
+    if (complete) return this;
+    final kept = [
+      for (final event in history)
+        if (event.questionId.isEmpty || event.questionId == questionId) event,
+    ];
+    return kept.length == history.length ? this : copyWith(history: kept);
+  }
+
   /// Returns a board that contains a zero entry for [playerId].
   ScoreState withParticipant(String playerId) => byPlayer.containsKey(playerId)
       ? this

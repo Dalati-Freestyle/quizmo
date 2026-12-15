@@ -428,6 +428,7 @@ class QuizClient {
           joinCode: joinCode,
           clockOffsetMicros: clock.clockOffsetMicros,
           roundTripMicros: clock.roundTripMicros,
+          snapshotDeltas: true,
         ),
       );
 
@@ -522,7 +523,7 @@ class QuizClient {
       final accepted = Completer<void>();
       _joinCompleter = accepted;
 
-      _send(WatchRequest(joinCode: joinCode));
+      _send(WatchRequest(joinCode: joinCode, snapshotDeltas: true));
       await accepted.future.timeout(joinTimeout);
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
     } on Object catch (error) {
@@ -749,6 +750,11 @@ class QuizClient {
     }
     final channel = WebSocketChannel.connect(_socketUri);
     _channel = channel;
+    // A new socket starts without a roster; the host sends it whole.
+    _gameJson = const {};
+    _gameRevision = null;
+    _roster = const {};
+    _rosterRevision = null;
     await channel.ready.timeout(const Duration(seconds: 5));
     _checkAttempt(generation);
     _socketSubscription = channel.stream.listen(
@@ -824,6 +830,63 @@ class QuizClient {
     final channel = _channel;
     if (channel == null) throw StateError('No connection to the host.');
     channel.sink.add(message.encode());
+  }
+
+  /// What this socket holds when the host sends deltas (#152): the guest
+  /// game as JSON without its players, and the roster.
+  JsonMap _gameJson = const {};
+  int? _gameRevision;
+  Map<String, Player> _roster = const {};
+  int? _rosterRevision;
+
+  /// [message] with its whole game: a delta frame carries only the changed
+  /// fields and no players. A delta that does not start from what is held
+  /// here (should not happen on one ordered socket) is applied all the same
+  /// and the whole game is asked for.
+  GameSnapshotMessage? _withDeltas(GameSnapshotMessage message) {
+    final gameDelta = message.gameDelta;
+    final rosterDelta = message.roster;
+    if (gameDelta == null && rosterDelta == null) return message;
+    final behind =
+        (gameDelta != null &&
+            gameDelta.base != null &&
+            gameDelta.base != _gameRevision) ||
+        (rosterDelta != null &&
+            !rosterDelta.isFull &&
+            rosterDelta.base != _rosterRevision);
+    if (behind) _askForWholeGame();
+    var game = message.game;
+    if (gameDelta != null) {
+      _gameJson = gameDelta.applyTo(_gameJson, message.rawGame ?? const {});
+      _gameRevision = gameDelta.revision;
+      try {
+        game = GameState.fromJson(_gameJson);
+      } on JsonContractException {
+        // A merge that does not read: wait for the whole game.
+        _gameRevision = null;
+        _askForWholeGame();
+        return null;
+      }
+    }
+    if (rosterDelta != null) {
+      _roster = rosterDelta.applyTo(_roster);
+      _rosterRevision = rosterDelta.revision;
+      game = game.copyWith(players: _roster);
+    }
+    return GameSnapshotMessage(
+      game,
+      ownSubmissionAccepted: message.ownSubmissionAccepted,
+      answers: message.answers,
+      mediaKeys: message.mediaKeys,
+    );
+  }
+
+  void _askForWholeGame() {
+    try {
+      _send(const SnapshotResyncRequest());
+    } on Object {
+      // The socket is gone; the next one starts with everything.
+    }
   }
 
   void _onFrame(dynamic frame) {
@@ -908,9 +971,11 @@ class QuizClient {
         if (!_deviceChecks.isClosed) _deviceChecks.add(checkId);
       case MediaPreloadMessage(:final manifest):
         if (!_preloads.isClosed) _preloads.add(manifest);
-      case GameSnapshotMessage(:final game):
-        if (!_games.isClosed) _games.add(game);
-        if (!_snapshots.isClosed) _snapshots.add(message);
+      case GameSnapshotMessage():
+        final snapshot = _withDeltas(message);
+        if (snapshot == null) break;
+        if (!_games.isClosed) _games.add(snapshot.game);
+        if (!_snapshots.isClosed) _snapshots.add(snapshot);
       case TeamDraftsMessage():
         if (!_teamDrafts.isClosed) _teamDrafts.add(message);
       case ReactionsMessage(:final reactions):

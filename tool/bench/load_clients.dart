@@ -40,6 +40,7 @@ Future<void> main(List<String> args) async {
   final failures = <String>[];
   final dropped = <String>[];
   final arrivals = <Map<String, Object?>>[];
+  final lateSeen = <String>{};
   final clients = <QuizClient>[];
   final finished = Completer<void>();
   var joinedClients = 0;
@@ -99,6 +100,11 @@ Future<void> main(List<String> args) async {
         return;
       }
       if (done) return;
+      if (question != null && !round.status.acceptsInput) {
+        // Seen only after it closed: the device lagged behind, or the open
+        // question never reached it.
+        lateSeen.add(question.id);
+      }
       if (question == null || !round.status.acceptsInput) return;
       final key = '${question.id}@${round.startedAtHostMicros}';
       if (!seen.add(key)) return;
@@ -199,6 +205,9 @@ Future<void> main(List<String> args) async {
       'queued': queued,
       'dropped': dropped,
       'arrivals': arrivals,
+      'seenOnlyClosed': lateSeen.difference({
+        for (final arrival in arrivals) arrival['question'],
+      }).toList(),
     }),
   );
   for (final client in clients) {
