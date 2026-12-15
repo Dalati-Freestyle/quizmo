@@ -2704,7 +2704,6 @@
   "Aufgeräumt: {0} gelöscht, {1} geändert.": "Tidied up: {0} deleted, {1} changed.",
   "Speichern fehlgeschlagen.": "Saving failed.",
   "Aufräumen verwerfen?": "Discard the clean-up?",
-  "Deine Entscheidungen sind noch nicht übernommen. Mit „Fertig“ kommst du zur Zusammenfassung.": "Your decisions have not been applied yet. \"Done\" takes you to the summary.",
   "Weiter aufräumen": "Keep tidying",
   "Aufräummodus": "Clean-up mode",
   "Vorlage {0} von {1}": "Template {0} of {1}",
@@ -2731,5 +2730,10 @@
   "Das neue Set hat {0} Vorlagen. {1} kamen mehrfach vor und sind nur einmal dabei.": "The new set has {0} templates. {1} were duplicates and are included only once.",
   "Diese Quizze spielen danach das neue Set mit allen Vorlagen: {0}": "These quizzes will then play the new set with all templates: {0}",
   "Zusammenfassen": "Merge",
-  "Mit anderen Sets zusammenfassen": "Merge with other sets"
+  "Mit anderen Sets zusammenfassen": "Merge with other sets",
+  "Weiter bei Vorlage {0} von {1}.": "Continuing at template {0} of {1}.",
+  "Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.": "Your progress could not be saved. If you leave now, your decisions are lost. Use \"Done\" to apply them.",
+  "Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.": "All decisions you have not applied yet are lost. The clean-up then starts over.",
+  "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.": "Your progress is saved. Next time you continue from here.",
+  "Von vorn beginnen": "Start over"
 }

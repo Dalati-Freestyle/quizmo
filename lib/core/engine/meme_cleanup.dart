@@ -3,6 +3,7 @@
 /// library before [applyMemeCleanup]. Pure Dart.
 library;
 
+import '../models/json.dart';
 import '../models/meme.dart';
 import '../models/meme_feedback.dart';
 
@@ -55,8 +56,62 @@ List<String> memeCleanupQueue(MemeLibrary library, {bool all = false}) {
 
 /// The decisions of one clean up, until they are applied.
 final class MemeCleanup {
-  /// Starts with the templates of [queue].
-  MemeCleanup(this.queue);
+  /// Starts with the templates of [queue]; [all] as in [memeCleanupQueue].
+  MemeCleanup(this.queue, {this.all = false});
+
+  /// Goes on with the clean up stored as [json] (#200), at the same template;
+  /// `null` when nothing was decided in it. Decisions on templates that left
+  /// [library] are dropped, new templates join the ones still to come.
+  static MemeCleanup? resume(MemeLibrary library, JsonMap json) {
+    final all = json.readBool('all');
+    final known = memeCleanupQueue(library, all: true).toSet();
+    final decided = <String, MemeCleanupChoice>{};
+    for (final entry in json.readList('decided', (entry) => entry)) {
+      final id = entry.readString('id');
+      final choice = MemeCleanupChoice.values
+          .asNameMap()[entry.readString('choice')];
+      if (choice != null && known.contains(id)) decided[id] = choice;
+    }
+    final edits = {
+      for (final entry in json.readList('edits', (entry) => entry))
+        if (known.contains(entry.readString('id')))
+          entry.readString('id'): entry.readList('boxes', MemeTextBox.fromJson),
+    };
+    if (decided.isEmpty && edits.isEmpty) return null;
+    final open = [
+      for (final id in memeCleanupQueue(library, all: all))
+        if (!decided.containsKey(id)) id,
+    ];
+    final current = json.readStringOrNull('current');
+    final rest = open.remove(current) ? [current!, ...open] : open;
+    return MemeCleanup([...decided.keys, ...rest], all: all)
+      ..choices.addAll(decided)
+      ..edits.addAll(edits)
+      .._position = decided.length;
+  }
+
+  /// The decisions, the edited boxes and the place, without the templates
+  /// still to come (the library knows them).
+  JsonMap toJson() => {
+    'version': 1,
+    'all': all,
+    'current': ?current,
+    // In the order of the queue, for the undo.
+    'decided': [
+      for (final id in queue.take(_position))
+        {'id': id, 'choice': choices[id]!.name},
+    ],
+    'edits': [
+      for (final MapEntry(key: id, value: boxes) in edits.entries)
+        {
+          'id': id,
+          'boxes': [for (final box in boxes) box.toJson()],
+        },
+    ],
+  };
+
+  /// Whether templates kept before are shown again.
+  final bool all;
 
   /// Template ids in the order they are shown.
   final List<String> queue;

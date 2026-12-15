@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:quizmo/core/data/meme_cleanup_progress.dart';
 import 'package:quizmo/core/data/meme_library_repository.dart';
+import 'package:quizmo/core/data/quiz_repository.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/memes/meme_box_editor.dart';
 import 'package:quizmo/presentation/memes/meme_cleanup_page.dart';
@@ -19,11 +21,26 @@ MemeImage _template(int width) => MemeImage(
   name: 'meme$width',
 );
 
+final class _Store implements QuizLibraryStore {
+  String? contents;
+  bool full = false;
+
+  @override
+  Future<String?> read() async => contents;
+
+  @override
+  Future<void> write(String next) async {
+    if (full) throw const QuizRepositoryException('full');
+    contents = next;
+  }
+}
+
 Finder _key(String name) => find.byKey(ValueKey('meme-cleanup-$name'));
 
 void main() {
   late MemeLibraryAccess access;
   late List<MemeImage> templates;
+  late _Store store;
 
   Future<void> open(
     WidgetTester tester, {
@@ -35,6 +52,7 @@ void main() {
     addTearDown(tester.view.reset);
     access = MemeLibraryAccess(MemeLibraryRepository.memory());
     MemeLibraryAccess.use(access);
+    store = _Store();
     templates = [for (var i = 0; i < 4; i++) _template(80 + i)];
     await tester.runAsync(
       () => access.update((library) {
@@ -62,7 +80,9 @@ void main() {
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const MemeCleanupPage(),
+                  // A new object each time, like an app that was restarted.
+                  builder: (_) =>
+                      MemeCleanupPage(progress: MemeCleanupProgress(store)),
                 ),
               ),
               child: const Text('öffnen'),
@@ -121,6 +141,7 @@ void main() {
       templates[3].id,
     ]);
     expect(library.feedback[templates[0].id]!.needsReview, isFalse);
+    expect(store.contents, isEmpty, reason: 'applied, nothing to resume');
   });
 
   testWidgets('edited boxes are saved with the template', (tester) async {
@@ -150,9 +171,56 @@ void main() {
     expect(access.library.value!.images[templates[2].id]!.boxes, hasLength(1));
   });
 
-  testWidgets('leaving with decisions asks first', (tester) async {
+  testWidgets('goes on where it was left, until started over', (tester) async {
+    await open(tester);
+    await tester.tap(_key('remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('keep'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vorlage 3 von 4'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(MemeCleanupPage), findsNothing);
+    expect(find.textContaining('Dein Stand ist gespeichert'), findsOneWidget);
+    expect(access.library.value!.images, hasLength(4));
+
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+    expect(_key('card-${templates[1].id}'), findsOneWidget);
+    expect(find.text('Vorlage 3 von 4'), findsOneWidget);
+    await tester.tap(_key('finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 behalten'), findsOneWidget);
+    expect(find.text('1 löschen'), findsOneWidget);
+
+    await tester.tap(_key('restart'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vorlage 1 von 4'), findsOneWidget);
+    expect(store.contents, isEmpty);
+  });
+
+  testWidgets('a damaged progress starts anew', (tester) async {
+    await open(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    for (final broken in ['{oops', '[]', '{"all":1}', '{"all":false}']) {
+      store.contents = broken;
+      await tester.tap(find.text('öffnen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vorlage 1 von 4'), findsOneWidget, reason: broken);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('asks before leaving when nothing could be saved', (
+    tester,
+  ) async {
     await open(tester, textScale: 1.5);
     expect(tester.takeException(), isNull);
+    store.full = true;
     await tester.tap(_key('remove'));
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();

@@ -1,6 +1,7 @@
 /// Rules of the clean up (#196): order, decisions, undo, applying.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -136,5 +137,62 @@ void main() {
     expect(after.images.containsKey(bad.id), isTrue);
     expect(after.images.containsKey(worse.id), isFalse);
     expect(after.restoreSet(b.id).imagesOf(b), hasLength(2));
+  });
+
+  group('resume (#200)', () {
+    MemeCleanup? again(MemeLibrary library, MemeCleanup session) =>
+        MemeCleanup.resume(
+          library,
+          jsonDecode(jsonEncode(session.toJson())) as Map<String, dynamic>,
+        );
+
+    test('same template, decisions, boxes and undo', () {
+      final stored = library();
+      final session = MemeCleanup(memeCleanupQueue(stored))
+        ..decide(MemeCleanupChoice.remove)
+        ..decide(MemeCleanupChoice.later)
+        ..decide(MemeCleanupChoice.keep)
+        ..edit(proposed.id, const [_box]);
+      final next = again(stored, session)!;
+      expect(next.queue, session.queue);
+      expect(next.current, proposed.id);
+      expect(next.choices, session.choices);
+      expect(next.edits, session.edits);
+      next.undo();
+      expect(next.current, bad.id);
+      expect(next.kept, isEmpty);
+    });
+
+    test('a changed library: gone templates drop out, new ones join', () {
+      final before = library();
+      final session = MemeCleanup(memeCleanupQueue(before))
+        ..decide(MemeCleanupChoice.remove)
+        ..decide(MemeCleanupChoice.keep);
+      final fresh = _template(99);
+      final changed = before
+          .deleteTemplates({worse.id})
+          .addToSet(before.sets.keys.first, [fresh])
+          // Now the worst one, but the place stays where it was.
+          .withFeedback({good.id: MemeTemplateFeedback(bad: 50, lastAt: now)});
+      final next = again(changed, session)!;
+      expect(next.removed, isEmpty);
+      expect(next.kept, {half.id});
+      expect(next.current, bad.id);
+      expect(next.queue, contains(fresh.id));
+      expect(next.queue.toSet(), hasLength(next.queue.length));
+    });
+
+    test('nothing decided, nothing to go on with', () {
+      final stored = library();
+      expect(again(stored, MemeCleanup(memeCleanupQueue(stored))), isNull);
+    });
+
+    test('after applying, an old progress changes nothing', () {
+      final stored = library();
+      final session = MemeCleanup(memeCleanupQueue(stored))
+        ..decide(MemeCleanupChoice.remove);
+      final applied = applyMemeCleanup(stored, session, now: now);
+      expect(again(applied, session), isNull);
+    });
   });
 }

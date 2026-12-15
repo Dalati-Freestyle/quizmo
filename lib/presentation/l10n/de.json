@@ -2704,7 +2704,6 @@
   "Aufgeräumt: {0} gelöscht, {1} geändert.": "Aufgeräumt: {0} gelöscht, {1} geändert.",
   "Speichern fehlgeschlagen.": "Speichern fehlgeschlagen.",
   "Aufräumen verwerfen?": "Aufräumen verwerfen?",
-  "Deine Entscheidungen sind noch nicht übernommen. Mit „Fertig“ kommst du zur Zusammenfassung.": "Deine Entscheidungen sind noch nicht übernommen. Mit „Fertig“ kommst du zur Zusammenfassung.",
   "Weiter aufräumen": "Weiter aufräumen",
   "Aufräummodus": "Aufräummodus",
   "Vorlage {0} von {1}": "Vorlage {0} von {1}",
@@ -2731,5 +2730,10 @@
   "Das neue Set hat {0} Vorlagen. {1} kamen mehrfach vor und sind nur einmal dabei.": "Das neue Set hat {0} Vorlagen. {1} kamen mehrfach vor und sind nur einmal dabei.",
   "Diese Quizze spielen danach das neue Set mit allen Vorlagen: {0}": "Diese Quizze spielen danach das neue Set mit allen Vorlagen: {0}",
   "Zusammenfassen": "Zusammenfassen",
-  "Mit anderen Sets zusammenfassen": "Mit anderen Sets zusammenfassen"
+  "Mit anderen Sets zusammenfassen": "Mit anderen Sets zusammenfassen",
+  "Weiter bei Vorlage {0} von {1}.": "Weiter bei Vorlage {0} von {1}.",
+  "Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.": "Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.",
+  "Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.": "Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.",
+  "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.": "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.",
+  "Von vorn beginnen": "Von vorn beginnen"
 }

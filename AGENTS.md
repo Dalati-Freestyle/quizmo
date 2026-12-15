@@ -386,7 +386,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `MemeCleanup` (decisions, edits, undo) and `applyMemeCleanup`, the only write (one step, at most one new version per
   set). `deleteTemplates` also drops the picture unless a set in the trash needs it. A kept template is marked
   (`MemeTemplateFeedback.reviewedAt` / `reviewedBad`) and comes back only with new bad verdicts (`openBad`, also the
-  "bad" filter of the feedback page) or proposals. Every swipe has a button and a key.
+  "bad" filter of the feedback page) or proposals. Every swipe has a button and a key. Every decision is remembered in a
+  small store of its own (#200, `MemeCleanupProgress`, file `meme-cleanup/`, IndexedDB `quizmo-meme-cleanup`), never by
+  saving the library; `MemeCleanup.resume` goes on at the same template and drops what left the library.
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.

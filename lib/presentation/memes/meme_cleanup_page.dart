@@ -1,18 +1,21 @@
 /// The clean up of the meme library (#196), one card at a time: swipe right
 /// to keep a template, left to delete it, or edit its text boxes. Every
 /// gesture has a button and a key. The library changes only when the summary
-/// at the end is applied.
+/// at the end is applied; until then every decision is remembered, so the page
+/// goes on where it was left (#200).
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/data/meme_cleanup_progress.dart';
 import '../../core/engine/meme_cleanup.dart';
 import '../../core/models/models.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_library_access.dart';
+import 'meme_library_store.dart';
 import 'meme_look.dart';
 import 'meme_view.dart';
 
@@ -22,14 +25,26 @@ const _swipeShare = 0.25;
 /// Speed (pixels per second) at which a short swipe counts as well.
 const _swipeVelocity = 800.0;
 
+/// The progress of this device; one object, so a page opened again waits for
+/// what the last one is still writing.
+final MemeCleanupProgress _deviceProgress = createMemeCleanupProgress();
+
 /// Goes through the templates of the whole library.
 class MemeCleanupPage extends StatefulWidget {
   /// Opens the clean up.
-  const MemeCleanupPage({this.quizzes = const [], this.saveQuizzes, super.key});
+  const MemeCleanupPage({
+    this.quizzes = const [],
+    this.saveQuizzes,
+    this.progress,
+    super.key,
+  });
 
   /// The quiz library: Meme-Party quizzes follow the sets.
   final List<Quiz> quizzes;
   final Future<void> Function(List<Quiz> changed)? saveQuizzes;
+
+  /// Where the progress is kept; by default on this device.
+  final MemeCleanupProgress? progress;
 
   @override
   State<MemeCleanupPage> createState() => _MemeCleanupPageState();
@@ -51,6 +66,11 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
   bool _summary = false;
   bool _saving = false;
 
+  /// The decisions are in the library: nothing is left to remember.
+  bool _applied = false;
+
+  late final _progress = widget.progress ?? _deviceProgress;
+
   MemeLibraryAccess get _access => MemeLibraryAccess.instance;
 
   @override
@@ -61,7 +81,7 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
         final done = QuizmoMotion.enter.transform(_controller.value);
         setState(() => _drag = _from + (_to - _from) * done);
       });
-    _start();
+    _resume();
   }
 
   @override
@@ -70,13 +90,40 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
     super.dispose();
   }
 
+  /// Goes on where the last visit stopped, or starts.
+  Future<void> _resume() async {
+    final library = await _access.load();
+    final known = await _progress.load(library);
+    if (!mounted) return;
+    if (known == null) return _start();
+    setState(() => session = known);
+    if (known.current == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.tr('Weiter bei Vorlage {0} von {1}.', [
+            known.position + 1,
+            known.queue.length,
+          ]),
+        ),
+      ),
+    );
+  }
+
   Future<void> _start({bool all = false}) async {
     final library = await _access.load();
     if (!mounted) return;
     setState(() {
-      session = MemeCleanup(memeCleanupQueue(library, all: all));
+      session = MemeCleanup(memeCleanupQueue(library, all: all), all: all);
       _summary = false;
     });
+  }
+
+  /// Changes the clean up and remembers it.
+  void _change(void Function(MemeCleanup session) change) {
+    final session = this.session!;
+    setState(() => change(session));
+    _progress.save(session);
   }
 
   Future<void> _move(double to) async {
@@ -94,8 +141,8 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
       await _move(_width * (choice == MemeCleanupChoice.keep ? 1.4 : -1.4));
       if (!mounted) return;
     }
-    setState(() {
-      session!.decide(choice);
+    _change((session) {
+      session.decide(choice);
       _drag = 0;
     });
   }
@@ -115,8 +162,8 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
 
   void _undo() {
     if (_flying || session == null) return;
-    setState(() {
-      session!.undo();
+    _change((session) {
+      session.undo();
       _summary = false;
       _drag = 0;
     });
@@ -143,7 +190,7 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
       ),
     );
     if (edited == null || !mounted) return;
-    setState(() => session!.edit(id, edited.boxes));
+    _change((session) => session.edit(id, edited.boxes));
   }
 
   Future<void> _apply() async {
@@ -168,34 +215,48 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
       if (mounted) setState(() => _saving = false);
       return;
     }
+    _applied = true;
+    _progress.save(null);
     messenger.showSnackBar(SnackBar(content: Text(done)));
     if (mounted) navigator.pop();
   }
 
-  Future<void> _leave() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('Aufräumen verwerfen?')),
-        content: Text(
-          context.tr(
-            'Deine Entscheidungen sind noch nicht übernommen. Mit „Fertig“ kommst du zur Zusammenfassung.',
-          ),
+  Future<bool> _confirmDiscard(String explanation) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Aufräumen verwerfen?')),
+          content: Text(context.tr(explanation)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Weiter aufräumen')),
+            ),
+            FilledButton(
+              key: const ValueKey('meme-cleanup-discard'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Verwerfen')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.tr('Weiter aufräumen')),
-          ),
-          FilledButton(
-            key: const ValueKey('meme-cleanup-discard'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.tr('Verwerfen')),
-          ),
-        ],
-      ),
+      ) ??
+      false;
+
+  /// The progress could not be written: leaving loses it.
+  Future<void> _leave() async {
+    final discard = await _confirmDiscard(
+      'Dein Stand konnte nicht gespeichert werden. Wenn du jetzt gehst, sind deine Entscheidungen verloren. Mit „Fertig“ kannst du sie übernehmen.',
     );
-    if (discard == true && mounted) Navigator.of(context).pop();
+    if (discard && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _restart() async {
+    final discard = await _confirmDiscard(
+      'Alle Entscheidungen, die du noch nicht übernommen hast, gehen verloren. Danach beginnt das Aufräumen von vorn.',
+    );
+    if (!discard || !mounted) return;
+    _progress.save(null);
+    await _start();
   }
 
   @override
@@ -205,9 +266,23 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
     final showSummary =
         session != null && (_summary || session.current == null);
     return PopScope(
-      canPop: !_saving && (session == null || !session.hasChanges),
+      canPop: !_saving && !(_progress.failed && (session?.hasChanges ?? false)),
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !_saving) _leave();
+        if (!popped) {
+          if (!_saving) _leave();
+        } else if (!_applied &&
+            !_progress.failed &&
+            (session?.canUndo ?? false)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                context.tr(
+                  'Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.',
+                ),
+              ),
+            ),
+          );
+        }
       },
       child: Scaffold(
         appBar: AppBar(
@@ -238,8 +313,9 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
                                 : () => setState(() => _summary = false),
                             onUndo: session.canUndo ? _undo : null,
                             onRescue: (id) =>
-                                setState(() => session.rescue(id)),
+                                _change((session) => session.rescue(id)),
                             onAll: () => _start(all: true),
+                            onRestart: _restart,
                           )
                         : _cards(context, session, library),
                   ),
@@ -423,7 +499,7 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
                 edited: session.edits.containsKey(id),
                 share: share,
                 onProposal: (proposal) =>
-                    setState(() => session.edit(id, proposal.boxes)),
+                    _change((session) => session.edit(id, proposal.boxes)),
               ),
             ),
           ),
@@ -692,6 +768,7 @@ class _Summary extends StatelessWidget {
     required this.onUndo,
     required this.onRescue,
     required this.onAll,
+    required this.onRestart,
   });
 
   final MemeCleanup session;
@@ -701,6 +778,7 @@ class _Summary extends StatelessWidget {
   final VoidCallback? onUndo;
   final ValueChanged<String> onRescue;
   final VoidCallback onAll;
+  final VoidCallback onRestart;
 
   @override
   Widget build(BuildContext context) {
@@ -766,6 +844,11 @@ class _Summary extends StatelessWidget {
                         icon: const Icon(Icons.undo),
                         label: Text(context.tr('Rückgängig')),
                       ),
+                    TextButton(
+                      key: const ValueKey('meme-cleanup-restart'),
+                      onPressed: onRestart,
+                      child: Text(context.tr('Von vorn beginnen')),
+                    ),
                   ],
                 ),
                 if (removed.isNotEmpty) ...[
