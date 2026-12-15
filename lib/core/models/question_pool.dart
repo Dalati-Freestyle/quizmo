@@ -285,7 +285,9 @@ final class QuestionPool extends Equatable {
   /// Adds copies of [questions], each with its own tags and difficulty (a
   /// table import, #105), with ids new to the pool ([createId]).
   QuestionPool addEntries(
-    Iterable<({Question question, List<String> tags, PoolDifficulty? difficulty})>
+    Iterable<
+      ({Question question, List<String> tags, PoolDifficulty? difficulty})
+    >
     questions, {
     required String Function() createId,
     required DateTime now,

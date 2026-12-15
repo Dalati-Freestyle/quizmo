@@ -2692,5 +2692,12 @@
   "Suche löschen": "Clear search",
   "{0} von {1} Vorlagen": "{0} of {1} templates",
   "Keine Vorlage passt zu „{0}“.": "No template matches “{0}”.",
-  "Animiertes GIF": "Animated GIF"
+  "Animiertes GIF": "Animated GIF",
+  "Runden und Zeiten": "Rounds and times",
+  "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.": "Applies at once and only to this session; the quiz keeps its values. A changed time counts from the start of the phase on stage; rerolls and extra texts already used stay.",
+  "Einstellungen der Meme-Party geändert.": "Meme party settings changed.",
+  "Runden: {0} bis 50 (gespielte Runden bleiben).": "Rounds: {0} to 50 (rounds played stay).",
+  "Zeit zum Beschriften: 0 bis 3600 Sekunden.": "Time to caption: 0 to 3600 seconds.",
+  "Zeit pro Bewertung: 0 bis 600 Sekunden.": "Time per rating: 0 to 600 seconds.",
+  "Eigene Zusatztexte: 0 bis 5.": "Own extra texts: 0 to 5."
 }

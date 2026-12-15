@@ -132,9 +132,7 @@ String _windows1252(Uint8List bytes) {
   return text;
 }
 
-final _insideWord = RegExp(
-  '[A-Za-zÀ-ÿ][„“”™][a-zß-ÿ]',
-);
+final _insideWord = RegExp('[A-Za-zÀ-ÿ][„“”™][a-zß-ÿ]');
 
 /// The separator of [text]: the candidate that splits the first row into the
 /// most columns while the other rows agree with it. `null` when no candidate

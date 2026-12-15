@@ -427,7 +427,11 @@ class _WritingState extends State<_Writing> {
       );
     }
     final handedIn = meme.entries[playerId]?.imageId == template.id;
-    final rerollsLeft = meme.rerolls - (meme.rerollsUsed[playerId] ?? 0);
+    // A host may lower the limit below what was used (#160): none left.
+    final rerollsLeft = math.max(
+      0,
+      meme.rerolls - (meme.rerollsUsed[playerId] ?? 0),
+    );
     final boxes = template.effectiveBoxes;
     final entry = _entry();
     return Column(
