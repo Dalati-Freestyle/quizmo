@@ -254,7 +254,8 @@ TableField? fieldOfHeader(String header) {
     final letter = String.fromCharCode(0x61 + index);
     final number = '${index + 1}';
     for (final word in const ['antwort', 'answer', 'option', 'auswahl', '']) {
-      if (name == '$word$letter' || (word.isNotEmpty && name == '$word$number')) {
+      if (name == '$word$letter' ||
+          (word.isNotEmpty && name == '$word$number')) {
         return field;
       }
     }
@@ -282,9 +283,10 @@ final class TableMapping extends Equatable {
   /// What stops the whole import: the columns no row can do without.
   List<TableIssue> get problems => [
     if (!columns.containsKey(TableField.question))
-      const TableIssue('Der Spalte „{0}“ ist keine Spalte der Datei zugeordnet.', [
-        TableField.question,
-      ]),
+      const TableIssue(
+        'Der Spalte „{0}“ ist keine Spalte der Datei zugeordnet.',
+        [TableField.question],
+      ),
     if (!columns.containsKey(TableField.type) && fixedKind == null)
       const TableIssue(
         'Der Spalte „{0}“ ist keine Spalte der Datei zugeordnet. Ordne sie zu oder wähle einen Typ für alle Zeilen.',
@@ -498,16 +500,13 @@ const _maxPoints = 1000000;
   return (value: negative ? -value : value, ambiguous: false);
 }
 
-final _spacedNumber = RegExp(
-  "^(\\d{1,3}(?:[    '’]\\d{3})+)(?:[.,](\\d+))?\$",
-);
+final _spacedNumber = RegExp("^(\\d{1,3}(?:[    '’]\\d{3})+)(?:[.,](\\d+))?\$");
 final _wholeNumber = RegExp(r'^\d+$');
 final _numberCharacters = RegExp(r'^[\d.,]+$');
 final _groupStart = RegExp(r'^[1-9]\d{0,2}$');
 
-bool _grouped(String text, String separator) => RegExp(
-  '^\\d{1,3}(?:${RegExp.escape(separator)}\\d{3})+\$',
-).hasMatch(text);
+bool _grouped(String text, String separator) =>
+    RegExp('^\\d{1,3}(?:${RegExp.escape(separator)}\\d{3})+\$').hasMatch(text);
 
 /// [value] as text that [parseTableNumber] reads back exactly: no thousands
 /// separators, a comma for [german]. `null` when only an exponent could
@@ -518,7 +517,9 @@ String? tableNumberText(double value, {required bool german}) {
   if (text.contains('e')) {
     text = value.toStringAsFixed(20);
     if (text.contains('.')) {
-      text = text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+      text = text
+          .replaceFirst(RegExp(r'0+$'), '')
+          .replaceFirst(RegExp(r'\.$'), '');
     }
     if (double.tryParse(text) != value) return null;
   }
@@ -578,8 +579,9 @@ final class _Reader {
   String text(TableField field) => _texts.putIfAbsent(
     field,
     () => switch (cell(field)) {
-      TextCell(:final text) =>
-        restoreCell(text.trim()).replaceAll('\r\n', '\n').trim(),
+      TextCell(:final text) => restoreCell(
+        text.trim(),
+      ).replaceAll('\r\n', '\n').trim(),
       NumberCell(:final value) =>
         tableNumberText(value, german: german) ?? '$value',
       BoolCell(:final value) =>
@@ -866,7 +868,9 @@ TableImportRow _convert(
       timeLimit: seconds == null
           ? kTableDefaultTimeLimit
           : Duration(seconds: seconds),
-      scoringRule: FixedPointsRule(correctPoints: points ?? kTableDefaultPoints),
+      scoringRule: FixedPointsRule(
+        correctPoints: points ?? kTableDefaultPoints,
+      ),
       category: category.isEmpty ? null : category,
       adminNotes: escapeMarkdown(note),
     );

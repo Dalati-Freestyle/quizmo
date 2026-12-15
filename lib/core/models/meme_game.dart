@@ -446,6 +446,7 @@ final class MemeState extends Equatable {
     this.manualVoting = false,
     this.votesCompleteAtMicros,
     this.phaseStartedAtMicros,
+    this.extraTextsThisRound,
   });
 
   /// Restores the state from [json].
@@ -513,6 +514,7 @@ final class MemeState extends Equatable {
     manualVoting: json.readBool('manualVoting', orElse: false),
     votesCompleteAtMicros: json.readIntOrNull('votesCompleteAtMicros'),
     phaseStartedAtMicros: json.readIntOrNull('phaseStartedAtMicros'),
+    extraTextsThisRound: json.readIntOrNull('extraTextsThisRound'),
     votingLateness: json['votingLateness'] == null
         ? const {}
         : _readMap(
@@ -675,6 +677,16 @@ final class MemeState extends Equatable {
       if (suggestion.imageId == imageId) suggestion,
   ];
 
+  /// The most extra texts any limit of this round allowed (#160): a host who
+  /// lowers [extraTexts] while players caption keeps the texts they already
+  /// added; `null` when the limit was not lowered this round.
+  final int? extraTextsThisRound;
+
+  /// Extra texts a meme handed in this round may carry.
+  int get allowedExtraTexts => extraTextsThisRound == null
+      ? extraTexts
+      : (extraTextsThisRound! > extraTexts ? extraTextsThisRound! : extraTexts);
+
   /// Time limit of the current phase in seconds; 0 = none. While a rated
   /// meme waits for its pause, the length of the pause.
   int get phaseSeconds => phase == MemePhase.voting && votesComplete
@@ -709,6 +721,12 @@ final class MemeState extends Equatable {
   MemeState copyWith({
     List<MemeSetRef>? sets,
     Map<String, MemeImage>? templates,
+    int? rounds,
+    int? writeSeconds,
+    int? voteSeconds,
+    int? rerolls,
+    int? extraTexts,
+    Object? extraTextsThisRound = _unset,
     MemeScoring? scoring,
     bool? noTimeLimits,
     LookStyle? style,
@@ -748,11 +766,14 @@ final class MemeState extends Equatable {
     serverSetIds: serverSetIds ?? this.serverSetIds,
     sets: sets ?? this.sets,
     templates: templates ?? this.templates,
-    rounds: rounds,
-    writeSeconds: writeSeconds,
-    voteSeconds: voteSeconds,
-    rerolls: rerolls,
-    extraTexts: extraTexts,
+    rounds: rounds ?? this.rounds,
+    writeSeconds: writeSeconds ?? this.writeSeconds,
+    voteSeconds: voteSeconds ?? this.voteSeconds,
+    rerolls: rerolls ?? this.rerolls,
+    extraTexts: extraTexts ?? this.extraTexts,
+    extraTextsThisRound: identical(extraTextsThisRound, _unset)
+        ? this.extraTextsThisRound
+        : extraTextsThisRound as int?,
     scoring: scoring ?? this.scoring,
     noTimeLimits: noTimeLimits ?? this.noTimeLimits,
     style: style ?? this.style,
@@ -947,6 +968,7 @@ final class MemeState extends Equatable {
     'voteSeconds': voteSeconds,
     'rerolls': rerolls,
     'extraTexts': extraTexts,
+    'extraTextsThisRound': ?extraTextsThisRound,
     'scoring': scoring.toJson(),
     'noTimeLimits': noTimeLimits,
     'style': style.name,
@@ -1029,6 +1051,7 @@ final class MemeState extends Equatable {
     manualVoting,
     votesCompleteAtMicros,
     phaseStartedAtMicros,
+    extraTextsThisRound,
     boxSuggestions,
     serverSetIds,
   ];

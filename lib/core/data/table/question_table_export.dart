@@ -105,8 +105,7 @@ List<List<String>> questionTableTemplate({required bool german}) {
         category: 'Geografie',
         tags: 'Berge',
         difficulty: 'schwer',
-        note:
-            'Antwort A: Einheit. Antwort B und C: Bereich, der voll zählt (von, bis); beide dürfen leer bleiben.',
+        note: 'Antwort A: Einheit. Antwort B und C: Bereich, der voll zählt (von, bis); beide dürfen leer bleiben.',
       ),
       row(
         TableKind.ordering,
@@ -168,8 +167,7 @@ List<List<String>> questionTableTemplate({required bool german}) {
         category: 'Geography',
         tags: 'Mountains',
         difficulty: 'hard',
-        note:
-            'Answer A: unit. Answer B and C: range that scores fully (from, to); both may stay empty.',
+        note: 'Answer A: unit. Answer B and C: range that scores fully (from, to); both may stay empty.',
       ),
       row(
         TableKind.ordering,
@@ -271,9 +269,7 @@ TableExport exportQuestionTable(
         if (!question.hasSolution || solutionOptionIds.isEmpty) {
           refusal = _noSolution;
         } else if (options.length > TableField.answers.length) {
-          refusal = const TableIssue(
-            'Die Frage hat mehr als sechs Antworten.',
-          );
+          refusal = const TableIssue('Die Frage hat mehr als sechs Antworten.');
         } else {
           answers(options.map((option) => option.label));
           final indexes = [
@@ -309,7 +305,8 @@ TableExport exportQuestionTable(
           if (manualGrading) {
             losses.add(const TableIssue('Manuelle Bewertung'));
           }
-          if (maxEdits != const ShortAnswerQuestion(id: '', prompt: '').maxEdits) {
+          if (maxEdits !=
+              const ShortAnswerQuestion(id: '', prompt: '').maxEdits) {
             losses.add(const TableIssue('Fehlertoleranz'));
           }
         }
@@ -335,7 +332,9 @@ TableExport exportQuestionTable(
           cells[TableField.solution] = values[0]!;
           answers([unit, values[1]!, values[2]!]);
           if (question.valueFormat != EstimationValueFormat.number) {
-            losses.add(const TableIssue('Zeitformat (der Wert steht in Sekunden)'));
+            losses.add(
+              const TableIssue('Zeitformat (der Wert steht in Sekunden)'),
+            );
           }
           if (question.toleranceOnly) {
             losses.add(const TableIssue('Wertung „Nur Toleranz“'));
@@ -351,9 +350,7 @@ TableExport exportQuestionTable(
         if (correctOrder == null) {
           refusal = _noSolution;
         } else if (items.length > TableField.answers.length) {
-          refusal = const TableIssue(
-            'Die Frage hat mehr als sechs Elemente.',
-          );
+          refusal = const TableIssue('Die Frage hat mehr als sechs Elemente.');
         } else {
           answers(items.map((item) => item.label));
           cells[TableField.solution] = _letters([

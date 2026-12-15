@@ -191,7 +191,10 @@ String _stringOf(XmlElement item) {
 
 List<String> _sharedStrings(XmlDocument? document) => document == null
     ? const []
-    : [for (final item in _children(document.rootElement, 'si')) _stringOf(item)];
+    : [
+        for (final item in _children(document.rootElement, 'si'))
+          _stringOf(item),
+      ];
 
 /// Number formats Excel builds in for dates and times.
 bool _builtInDate(int id) =>
@@ -284,7 +287,9 @@ String _xmlText(String text) {
         buffer.writeCharCode(rune);
       case < 0x20 || 0xFFFE || 0xFFFF:
         // Not allowed in XML; Excel's own notation.
-        buffer.write('_x${rune.toRadixString(16).toUpperCase().padLeft(4, '0')}_');
+        buffer.write(
+          '_x${rune.toRadixString(16).toUpperCase().padLeft(4, '0')}_',
+        );
       default:
         buffer.writeCharCode(rune);
     }
@@ -294,7 +299,10 @@ String _xmlText(String text) {
 
 /// Writes [rows] as a workbook with one sheet named [sheetName]. Text cells
 /// are stored as text, so Excel never reads one as a formula.
-Uint8List encodeXlsx(List<List<TableCell>> rows, {String sheetName = 'Quizmo'}) {
+Uint8List encodeXlsx(
+  List<List<TableCell>> rows, {
+  String sheetName = 'Quizmo',
+}) {
   final sheet = StringBuffer(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'

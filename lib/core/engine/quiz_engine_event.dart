@@ -1042,6 +1042,32 @@ final class SetMemeNoTimeLimitsEvent extends QuizEngineEvent {
   List<Object?> get props => [value];
 }
 
+/// The host changes rounds, times, rerolls or extra texts of the running
+/// Meme-Party (#160). Host settings for this session: the quiz keeps its own
+/// values. `null` keeps a value.
+final class SetMemeRoundSettingsEvent extends QuizEngineEvent {
+  const SetMemeRoundSettingsEvent({
+    this.rounds,
+    this.writeSeconds,
+    this.voteSeconds,
+    this.rerolls,
+    this.extraTexts,
+  });
+  final int? rounds;
+  final int? writeSeconds;
+  final int? voteSeconds;
+  final int? rerolls;
+  final int? extraTexts;
+  @override
+  List<Object?> get props => [
+    rounds,
+    writeSeconds,
+    voteSeconds,
+    rerolls,
+    extraTexts,
+  ];
+}
+
 /// The host rates without a clock and moves on by hand (#135).
 final class SetMemeManualVotingEvent extends QuizEngineEvent {
   const SetMemeManualVotingEvent(this.value);

@@ -175,8 +175,10 @@ final class TableSheet extends Equatable {
   final int sheetCount;
 
   /// The widest row.
-  int get columnCount =>
-      rows.fold(0, (max, row) => row.cells.length > max ? row.cells.length : max);
+  int get columnCount => rows.fold(
+    0,
+    (max, row) => row.cells.length > max ? row.cells.length : max,
+  );
 
   @override
   List<Object?> get props => [
