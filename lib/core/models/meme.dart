@@ -586,7 +586,8 @@ final class MemeLibrary extends Equatable {
     feedback: {
       for (final entry in feedback.entries)
         if (entry.key != imageId) entry.key: entry.value,
-      if (value != null && !value.isEmpty) imageId: value,
+      if (value != null && (!value.isEmpty || value.reviewedAt != null))
+        imageId: value,
     },
   );
 
@@ -611,6 +612,20 @@ final class MemeLibrary extends Equatable {
       library = library.withTemplateFeedback(id, null);
     }
     return library;
+  }
+
+  /// Deletes the templates [imageIds]: [removeTemplates], and their pictures
+  /// leave the library as well, unless a set in the trash still needs them.
+  MemeLibrary deleteTemplates(Set<String> imageIds) {
+    final library = removeTemplates(imageIds);
+    final trashed = {for (final set in trashedSets) ...set.imageIds};
+    return library._copy(
+      images: {
+        for (final entry in library.images.entries)
+          if (!imageIds.contains(entry.key) || trashed.contains(entry.key))
+            entry.key: entry.value,
+      },
+    );
   }
 
   /// The sets sorted by name.

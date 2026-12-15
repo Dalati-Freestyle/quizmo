@@ -15,6 +15,7 @@ import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
 import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
+import '../../memes/meme_cleanup_page.dart';
 import '../../memes/meme_feedback_page.dart';
 import '../../memes/meme_library_access.dart';
 import '../../memes/meme_file_transfer.dart' show canPickMemeFolder;
@@ -241,6 +242,7 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                   context.read<QuizLibraryCubit>().saveVersions,
                 ),
                 'feedback' => _openMemeFeedback(context, state.quizzes),
+                'cleanup' => _openMemeCleanup(context, state.quizzes),
                 _ => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => MemeLook(
@@ -270,6 +272,10 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                 ),
                 // Tidying up stands apart from bringing sets in.
                 const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'cleanup',
+                  child: Text(context.tr('Meme-Vorlagen aufräumen')),
+                ),
                 PopupMenuItem(
                   value: 'feedback',
                   child: Text(context.tr('Vorlagen-Feedback ansehen')),
@@ -563,6 +569,18 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
         MaterialPageRoute<void>(
           builder: (_) => MemeLook(
             child: MemeFeedbackPage(
+              quizzes: quizzes,
+              saveQuizzes: context.read<QuizLibraryCubit>().saveVersions,
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _openMemeCleanup(BuildContext context, List<Quiz> quizzes) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MemeLook(
+            child: MemeCleanupPage(
               quizzes: quizzes,
               saveQuizzes: context.read<QuizLibraryCubit>().saveVersions,
             ),
