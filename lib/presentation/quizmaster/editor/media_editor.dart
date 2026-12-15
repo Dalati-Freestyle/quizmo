@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 
 import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/media_timeline.dart';
 import '../../common/question_media_view.dart';
 import '../../common/quizmo_theme.dart';
 import '../../settings/media_upload_settings.dart';
@@ -274,10 +275,25 @@ class _MediaEditorState extends State<MediaEditor> {
                       ),
                       if (attachment case VideoAttachment(youtubeId: _?))
                         const YoutubeEmbedWarning(),
-                      QuestionMediaView(
-                        media: [attachment],
-                        maxMediaHeight: 360,
-                      ),
+                      if (attachment is AudioAttachment ||
+                          attachment is VideoAttachment)
+                        _StartEditor(
+                          key: ValueKey(
+                            'media-start-${mediaSeekKey(attachment)}',
+                          ),
+                          attachment: attachment,
+                          onChanged: (seconds) {
+                            setState(
+                              () => media[i] = media[i].withStart(seconds),
+                            );
+                            publish();
+                          },
+                        )
+                      else
+                        QuestionMediaView(
+                          media: [attachment],
+                          maxMediaHeight: 360,
+                        ),
                       if (attachment case ImageAttachment(:final asset)
                           when asset.bytes != null &&
                               hasGpsMetadata(asset.bytes!))
@@ -355,6 +371,7 @@ class _MediaEditorState extends State<MediaEditor> {
                               asset: attachment.asset,
                               caption: attachment.caption,
                               hideDetails: attachment.hideDetails,
+                              startSeconds: media[i].startSeconds,
                               softPlaybackLimit: attachment.softPlaybackLimit,
                               playbackLimitSeconds: v.isEmpty
                                   ? null
@@ -400,6 +417,122 @@ class _MediaEditorState extends State<MediaEditor> {
       ),
     );
   }
+}
+
+/// An audio or video to listen to, and the field for where it starts (#172).
+class _StartEditor extends StatefulWidget {
+  const _StartEditor({
+    required this.attachment,
+    required this.onChanged,
+    super.key,
+  });
+
+  final MediaAttachment attachment;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_StartEditor> createState() => _StartEditorState();
+}
+
+class _StartEditorState extends State<_StartEditor> {
+  final _position = ValueNotifier<({Duration position, Duration? duration})>((
+    position: Duration.zero,
+    duration: null,
+  ));
+  late final _text = TextEditingController(text: _format(_start));
+  final _focus = FocusNode();
+  bool _invalid = false;
+
+  int get _start => widget.attachment.startSeconds;
+
+  static String _format(int seconds) =>
+      seconds == 0 ? '' : formatMediaTime(Duration(seconds: seconds));
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _submit();
+    });
+  }
+
+  @override
+  void dispose() {
+    _position.dispose();
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!mounted) return;
+    final text = _text.text.trim();
+    final seconds = text.isEmpty ? 0 : parseMediaTime(text);
+    final duration = _position.value.duration;
+    final valid =
+        seconds != null &&
+        seconds <= MediaAttachment.maxStartSeconds &&
+        (duration == null || Duration(seconds: seconds) < duration);
+    setState(() => _invalid = !valid);
+    if (valid && seconds != _start) widget.onChanged(seconds);
+  }
+
+  void _take() {
+    final seconds = _position.value.position.inSeconds;
+    _text.text = _format(seconds);
+    setState(() => _invalid = false);
+    if (seconds != _start) widget.onChanged(seconds);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      MediaPositionScope(
+        position: _position,
+        child: QuestionMediaView(
+          // A new start loads the player again, so it can be heard at once.
+          key: ValueKey(_start),
+          media: [widget.attachment],
+          maxMediaHeight: 360,
+        ),
+      ),
+      const SizedBox(height: QuizmoSpace.md),
+      Wrap(
+        spacing: QuizmoSpace.md,
+        runSpacing: QuizmoSpace.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 220,
+            child: TextField(
+              key: const ValueKey('media-start'),
+              controller: _text,
+              focusNode: _focus,
+              keyboardType: TextInputType.datetime,
+              decoration: InputDecoration(
+                labelText: context.tr('Startzeit (Min:Sek, optional)'),
+                hintText: '0:00',
+                errorMaxLines: 3,
+                errorText: _invalid
+                    ? context.tr(
+                        'Eine Zeit wie 1:23 angeben, kürzer als das Medium.',
+                      )
+                    : null,
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('media-start-take'),
+            onPressed: _take,
+            icon: const Icon(Icons.flag_outlined),
+            label: Text(context.tr('Aktuelle Stelle übernehmen')),
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// YouTube often refuses embedding; players then have to open the video on

@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **29**
+Quizmo-Schema-Version dieser Anleitung: **30**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 29,              // immer genau 29
+  "schemaVersion": 30,              // immer genau 30
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -364,6 +364,7 @@ Ohne Datei-Inhalt gehen außerdem diese Verweise:
 
 | Art | JSON |
 | --- | --- |
+| Startzeit (Audio, MP4, YouTube; ab Schema 30, optional) | zusätzlich `"startSeconds": 83` – beginnt bei 1:23; `playbackLimitSeconds` zählt ab dort. Ohne das Feld beginnt das Medium am Anfang. |
 | YouTube-Video | `{"type": "video", "caption": "", "hideDetails": false, "asset": null, "youtubeId": "aqz-KE-bpKQ"}` – nur die Video-ID; nur echte, existierende Videos verwenden. Braucht Internet. |
 | Kartenausschnitt | `{"type": "geo", "caption": "Berlin", "hideDetails": false, "latitude": 52.52, "longitude": 13.405, "zoom": 10.0}` – OpenStreetMap, braucht Internet. |
 | Code/Text | `{"type": "code", "caption": "", "hideDetails": false, "code": "print(1 + 1);", "language": "dart"}` – Syntaxhervorhebung; `language` z. B. `dart`, `python`, `javascript`, `text`. |
@@ -373,7 +374,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 29` steht ganz oben.
+- [ ] `"schemaVersion": 30` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -403,7 +404,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -618,7 +619,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -689,7 +690,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -736,7 +737,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -780,7 +781,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

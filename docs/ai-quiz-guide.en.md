@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **29**
+Quizmo schema version of this guide: **30**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 29,              // always exactly 29
+  "schemaVersion": 30,              // always exactly 30
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -361,6 +361,7 @@ These references work without file content:
 
 | Kind | JSON |
 | --- | --- |
+| Start time (audio, MP4, YouTube; since schema 30, optional) | additionally `"startSeconds": 83` – starts at 1:23; `playbackLimitSeconds` counts from there. Without the field the medium starts at the beginning. |
 | YouTube video | `{"type": "video", "caption": "", "hideDetails": false, "asset": null, "youtubeId": "aqz-KE-bpKQ"}` – only the video ID; only use real, existing videos. Needs internet. |
 | Map section | `{"type": "geo", "caption": "Berlin", "hideDetails": false, "latitude": 52.52, "longitude": 13.405, "zoom": 10.0}` – OpenStreetMap, needs internet. |
 | Code/text | `{"type": "code", "caption": "", "hideDetails": false, "code": "print(1 + 1);", "language": "dart"}` – syntax highlighting; `language` e.g. `dart`, `python`, `javascript`, `text`. |
@@ -370,7 +371,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 29` is at the very top.
+- [ ] `"schemaVersion": 30` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -399,7 +400,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -614,7 +615,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -685,7 +686,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -732,7 +733,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -776,7 +777,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 29,
+  "schemaVersion": 30,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

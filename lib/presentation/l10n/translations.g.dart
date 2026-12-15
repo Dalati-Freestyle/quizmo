@@ -71,6 +71,7 @@ const englishMessages = <String, String>{
   "Advanced settings": "Advanced settings",
   "Aktionen für {0}": "Actions for {0}",
   "Aktualisieren": "Update",
+  "Aktuelle Stelle übernehmen": "Use current position",
   "Aktuelle Textfelder": "Current text boxes",
   "Aktuellen Kartenausschnitt übernehmen": "Use the current map view",
   "Aktueller Einsatz: {0} Chips. Bis zur Schließung durch den Spielleiter beliebig änderbar.": "Current wager: {0} chips. Change it as often as you like until the host closes betting.",
@@ -1024,6 +1025,8 @@ const englishMessages = <String, String>{
       "A meme party has no jokers and no interstitial slides.",
   "Eine Meme-Party wird ohne Teams gespielt.":
       "A meme party is played without teams.",
+  "Eine Zeit wie 1:23 angeben, kürzer als das Medium.":
+      "Enter a time like 1:23, shorter than the medium.",
   "Eine Zwischenfolie braucht eine ID.": "An interstitial slide needs an ID.",
   "Eine Zwischenfolie braucht einen Titel, einen Text oder ein Medium.":
       "An interstitial slide needs a title, a text or a medium.",
@@ -2453,6 +2456,7 @@ const englishMessages = <String, String>{
   "Standings": "Standings",
   "Stark": "Strong",
   "Start": "Start",
+  "Start bei {0}": "Starts at {0}",
   "Start next pending question": "Start next pending question",
   "Start nicht möglich": "Cannot start",
   "Start server": "Start server",
@@ -2463,6 +2467,7 @@ const englishMessages = <String, String>{
   "Starte das nächste Quiz in dieser Lobby: Adresse, QR-Code, Spieler und Teams bleiben, die Punkte beginnen bei 0.": "Start the next quiz in this lobby: address, QR code, players and teams stay, the points start at 0.",
   "Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.": "Starts, closes, reveals and moves on. Questions you have to judge (buzzer, free text by hand, verbal) are skipped. You can step in at any time.",
   "Starting…": "Starting…",
+  "Startzeit (Min:Sek, optional)": "Start time (min:sec, optional)",
   "Steal": "Steal",
   "Steal round · other teams than {0}": "Steal round · teams other than {0}",
   "Steal round: only the other teams answer.":
@@ -2733,6 +2738,7 @@ const englishMessages = <String, String>{
   "Ungültige Designfarbe.": "Invalid design colour.",
   "Ungültige Punkte für die Bewertungen.": "Invalid points for the ratings.",
   "Ungültige Set-ID.": "Invalid set id.",
+  "Ungültige Startzeit.": "Invalid start time.",
   "Ungültiger Kartenausschnitt.": "Invalid map viewport.",
   "Ungültiger Startausschnitt der Karte.": "Invalid start view of the map.",
   "Ungültiges Medien-Asset.": "Invalid media asset.",
@@ -3408,6 +3414,7 @@ const germanMessages = <String, String>{
   "Advanced settings": "Erweiterte Einstellungen",
   "Aktionen für {0}": "Aktionen für {0}",
   "Aktualisieren": "Aktualisieren",
+  "Aktuelle Stelle übernehmen": "Aktuelle Stelle übernehmen",
   "Aktuelle Textfelder": "Aktuelle Textfelder",
   "Aktuellen Kartenausschnitt übernehmen":
       "Aktuellen Kartenausschnitt übernehmen",
@@ -4352,6 +4359,8 @@ const germanMessages = <String, String>{
       "Eine Meme-Party hat keine Joker und keine Zwischenfolien.",
   "Eine Meme-Party wird ohne Teams gespielt.":
       "Eine Meme-Party wird ohne Teams gespielt.",
+  "Eine Zeit wie 1:23 angeben, kürzer als das Medium.":
+      "Eine Zeit wie 1:23 angeben, kürzer als das Medium.",
   "Eine Zwischenfolie braucht eine ID.": "Eine Zwischenfolie braucht eine ID.",
   "Eine Zwischenfolie braucht einen Titel, einen Text oder ein Medium.":
       "Eine Zwischenfolie braucht einen Titel, einen Text oder ein Medium.",
@@ -5786,6 +5795,7 @@ const germanMessages = <String, String>{
   "Standings": "Rangliste",
   "Stark": "Stark",
   "Start": "Starten",
+  "Start bei {0}": "Start bei {0}",
   "Start next pending question": "Nächste offene Frage starten",
   "Start nicht möglich": "Start nicht möglich",
   "Start server": "Server starten",
@@ -5796,6 +5806,7 @@ const germanMessages = <String, String>{
   "Starte das nächste Quiz in dieser Lobby: Adresse, QR-Code, Spieler und Teams bleiben, die Punkte beginnen bei 0.": "Starte das nächste Quiz in dieser Lobby: Adresse, QR-Code, Spieler und Teams bleiben, die Punkte beginnen bei 0.",
   "Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.": "Startet, schließt, löst auf und schaltet weiter. Fragen, die du bewerten musst (Buzzer, Freitext von Hand, mündlich), werden übersprungen. Du kannst jederzeit eingreifen.",
   "Starting…": "Startet …",
+  "Startzeit (Min:Sek, optional)": "Startzeit (Min:Sek, optional)",
   "Steal": "Steal-Runde",
   "Steal round · other teams than {0}": "Abstaubrunde · alle Teams außer {0}",
   "Steal round: only the other teams answer.":
@@ -6061,6 +6072,7 @@ const germanMessages = <String, String>{
   "Ungültige Punkte für die Bewertungen.":
       "Ungültige Punkte für die Bewertungen.",
   "Ungültige Set-ID.": "Ungültige Set-ID.",
+  "Ungültige Startzeit.": "Ungültige Startzeit.",
   "Ungültiger Kartenausschnitt.": "Ungültiger Kartenausschnitt.",
   "Ungültiger Startausschnitt der Karte.":
       "Ungültiger Startausschnitt der Karte.",

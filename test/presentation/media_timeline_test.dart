@@ -72,6 +72,27 @@ void main() {
     expect(jumps.last, Duration.zero);
   });
 
+  testWidgets('marks where the medium starts (#172)', (tester) async {
+    Future<void> show(Duration start) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MediaTimeline(
+            position: Duration.zero,
+            duration: const Duration(seconds: 100),
+            start: start,
+          ),
+        ),
+      ),
+    );
+    final mark = find.byKey(const ValueKey('media-start-mark'));
+    await show(Duration.zero);
+    expect(mark, findsNothing);
+    await show(const Duration(seconds: 50));
+    final slider = tester.getRect(find.byType(Slider));
+    expect(tester.getCenter(mark).dx, closeTo(slider.center.dx, 2));
+    expect(find.byTooltip('Start bei 0:50'), findsOneWidget);
+  });
+
   testWidgets('a timeline without a jump target stays still', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

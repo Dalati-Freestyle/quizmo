@@ -2766,5 +2766,10 @@
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "As in the quiz. A change is only for this session, from the next drawn template on.",
   "{0} (im Quiz {1})": "{0} (quiz: {1})",
   "Anteile bearbeiten …": "Edit shares …",
-  "Vorgabe des Quiz wiederherstellen": "Restore the quiz's shares"
+  "Vorgabe des Quiz wiederherstellen": "Restore the quiz's shares",
+  "Start bei {0}": "Starts at {0}",
+  "Ungültige Startzeit.": "Invalid start time.",
+  "Startzeit (Min:Sek, optional)": "Start time (min:sec, optional)",
+  "Eine Zeit wie 1:23 angeben, kürzer als das Medium.": "Enter a time like 1:23, shorter than the medium.",
+  "Aktuelle Stelle übernehmen": "Use current position"
 }

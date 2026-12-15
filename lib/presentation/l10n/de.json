@@ -2766,5 +2766,10 @@
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",
   "{0} (im Quiz {1})": "{0} (im Quiz {1})",
   "Anteile bearbeiten …": "Anteile bearbeiten …",
-  "Vorgabe des Quiz wiederherstellen": "Vorgabe des Quiz wiederherstellen"
+  "Vorgabe des Quiz wiederherstellen": "Vorgabe des Quiz wiederherstellen",
+  "Start bei {0}": "Start bei {0}",
+  "Ungültige Startzeit.": "Ungültige Startzeit.",
+  "Startzeit (Min:Sek, optional)": "Startzeit (Min:Sek, optional)",
+  "Eine Zeit wie 1:23 angeben, kürzer als das Medium.": "Eine Zeit wie 1:23 angeben, kürzer als das Medium.",
+  "Aktuelle Stelle übernehmen": "Aktuelle Stelle übernehmen"
 }

@@ -309,6 +309,39 @@ bool _safeSvg(String svg) =>
 sealed class MediaAttachment extends Equatable {
   const MediaAttachment({this.caption = '', this.hideDetails = false});
   final bool hideDetails;
+
+  /// The second an audio or a video starts at (#172); 0 is the beginning, and
+  /// always for other kinds.
+  int get startSeconds => 0;
+
+  /// The latest start: a day.
+  static const maxStartSeconds = 86400;
+
+  List<String> get _startErrors => [
+    if (startSeconds < 0 || startSeconds > maxStartSeconds)
+      'Ungültige Startzeit.',
+  ];
+
+  /// The same medium starting at [seconds]; other kinds have no start.
+  MediaAttachment withStart(int seconds) => switch (this) {
+    final AudioAttachment audio => AudioAttachment(
+      asset: audio.asset,
+      startSeconds: seconds,
+      playbackLimitSeconds: audio.playbackLimitSeconds,
+      softPlaybackLimit: audio.softPlaybackLimit,
+      caption: caption,
+      hideDetails: hideDetails,
+    ),
+    final VideoAttachment video => VideoAttachment(
+      asset: video.asset,
+      youtubeId: video.youtubeId,
+      startSeconds: seconds,
+      caption: caption,
+      hideDetails: hideDetails,
+    ),
+    ImageAttachment() || CodeAttachment() || GeoAttachment() => this,
+  };
+
   MediaAttachment withHiddenDetails(bool value) =>
       MediaAttachment.fromJson({...toJson(), 'hideDetails': value});
   JsonMap forWire({bool includeData = false}) => {
@@ -337,6 +370,7 @@ sealed class MediaAttachment extends Equatable {
       asset: MediaAsset.fromJson(json.readObject('asset')),
       caption: json.readString('caption'),
       hideDetails: json.readBool('hideDetails', orElse: false),
+      startSeconds: json.readIntOrNull('startSeconds') ?? 0,
       playbackLimitSeconds: json.readIntOrNull('playbackLimitSeconds'),
       softPlaybackLimit: json.readBool('softPlaybackLimit', orElse: false),
     ),
@@ -345,6 +379,7 @@ sealed class MediaAttachment extends Equatable {
           ? null
           : MediaAsset.fromJson(json.readObject('asset')),
       youtubeId: json.readStringOrNull('youtubeId'),
+      startSeconds: json.readIntOrNull('startSeconds') ?? 0,
       caption: json.readString('caption'),
       hideDetails: json.readBool('hideDetails', orElse: false),
     ),
@@ -372,6 +407,7 @@ sealed class MediaAttachment extends Equatable {
         if (!asset.mimeType.startsWith('audio/')) 'Audioformat erwartet.',
         if (playbackLimitSeconds != null && playbackLimitSeconds <= 0)
           'Abspiellimit muss positiv sein.',
+        ..._startErrors,
       ],
       VideoAttachment(:final asset, :final youtubeId) => [
         if ((asset == null) == (youtubeId == null) ||
@@ -379,6 +415,7 @@ sealed class MediaAttachment extends Equatable {
             youtubeId != null &&
                 !RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(youtubeId))
           'MP4 oder gültige YouTube-ID angeben.',
+        ..._startErrors,
       ],
       CodeAttachment(:final code, :final language) => [
         if (code.isEmpty ||
@@ -425,6 +462,7 @@ final class ImageAttachment extends MediaAttachment {
 final class AudioAttachment extends MediaAttachment {
   const AudioAttachment({
     required this.asset,
+    this.startSeconds = 0,
     this.playbackLimitSeconds,
     this.softPlaybackLimit = false,
     super.caption,
@@ -432,6 +470,10 @@ final class AudioAttachment extends MediaAttachment {
   });
   @override
   final MediaAsset asset;
+  @override
+  final int startSeconds;
+
+  /// How long it plays, counted from [startSeconds].
   final int? playbackLimitSeconds;
   final bool softPlaybackLimit;
   @override
@@ -439,6 +481,7 @@ final class AudioAttachment extends MediaAttachment {
     'type': 'audio',
     'caption': caption,
     'hideDetails': hideDetails,
+    if (startSeconds != 0) 'startSeconds': startSeconds,
     'playbackLimitSeconds': playbackLimitSeconds,
     'softPlaybackLimit': softPlaybackLimit,
     'asset': asset.toJson(includeData: includeData),
@@ -446,6 +489,7 @@ final class AudioAttachment extends MediaAttachment {
   @override
   List<Object?> get props => [
     asset,
+    startSeconds,
     playbackLimitSeconds,
     softPlaybackLimit,
     caption,
@@ -457,6 +501,7 @@ final class VideoAttachment extends MediaAttachment {
   const VideoAttachment({
     this.asset,
     this.youtubeId,
+    this.startSeconds = 0,
     super.caption,
     super.hideDetails,
   });
@@ -464,15 +509,24 @@ final class VideoAttachment extends MediaAttachment {
   final MediaAsset? asset;
   final String? youtubeId;
   @override
+  final int startSeconds;
+  @override
   JsonMap toJson({bool includeData = true}) => {
     'type': 'video',
     'caption': caption,
     'hideDetails': hideDetails,
     'asset': asset?.toJson(includeData: includeData),
     'youtubeId': youtubeId,
+    if (startSeconds != 0) 'startSeconds': startSeconds,
   };
   @override
-  List<Object?> get props => [asset, youtubeId, caption, hideDetails];
+  List<Object?> get props => [
+    asset,
+    youtubeId,
+    startSeconds,
+    caption,
+    hideDetails,
+  ];
 }
 
 final class CodeAttachment extends MediaAttachment {

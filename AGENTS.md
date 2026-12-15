@@ -860,6 +860,10 @@ the release pipeline does this automatically.
   `MediaVolumeControl` (`MediaVolume`, stored on the TV). A jump on the host (`MediaSeekReporter` around the live
   round) becomes `SeekTvMediaEvent` → `GameState.tvMediaSeek`, which the TV follows (`MediaSeekCommand`,
   `FollowsHostSeek`); jumps of players stay on their device.
+* Audio and video may start at `startSeconds` (#172, schema 30, `MediaAttachment.withStart`); `playbackLimitSeconds` counts
+  from there. A hard limit cuts the audio to that part (its timeline shows the part), everything else shows the whole
+  length with a mark (`MediaTimeline.start`). Restarts go back to the start, never to 0; a start beyond the end plays
+  from the beginning. Bulk editing never sets it.
 * A TV whose browser refuses to start sound reports it (`MediaBlockedReport` → `QuizEngineBloc.mediaScreens`).
 
 ### Media size
