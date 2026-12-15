@@ -51,6 +51,92 @@ void main() {
     });
   });
 
+  group('shares of the sets (#164)', () {
+    final large = [for (var i = 0; i < 3000; i++) 'l$i'];
+    final small = [for (var i = 0; i < 300; i++) 's$i'];
+
+    /// The share of the small set over [draws] draws that count what was
+    /// shown, like a long party.
+    double smallShare(List<({List<String> pool, int weight})> groups) {
+      final random = math.Random(7);
+      final shown = <String, int>{};
+      var hits = 0;
+      const draws = 600;
+      String? current;
+      for (var i = 0; i < draws; i++) {
+        current = pickWeightedMemeTemplate(
+          groups: groups,
+          random: random,
+          current: current,
+          shownToPlayer: shown,
+        );
+        shown[current!] = (shown[current] ?? 0) + 1;
+        if (current.startsWith('s')) hits++;
+      }
+      return hits / draws;
+    }
+
+    test('half and half whatever the sizes; 0 is never drawn', () {
+      expect(
+        smallShare([(pool: large, weight: 50), (pool: small, weight: 50)]),
+        closeTo(0.5, 0.06),
+      );
+      expect(
+        smallShare([(pool: large, weight: 30), (pool: small, weight: 10)]),
+        closeTo(0.25, 0.06),
+      );
+      expect(
+        smallShare([(pool: large, weight: 1), (pool: small, weight: 0)]),
+        0,
+      );
+    });
+
+    test('an exhausted set leaves its share to the others', () {
+      for (var seed = 0; seed < 20; seed++) {
+        expect(
+          pickWeightedMemeTemplate(
+            groups: [
+              (pool: ['a', 'b'], weight: 99),
+              (pool: ['c'], weight: 1),
+              (pool: ['d'], weight: 0),
+            ],
+            random: math.Random(seed),
+            taken: {'a'},
+            current: 'b',
+          ),
+          'c',
+        );
+      }
+      // Nothing is left: repeat, but never from a set with weight 0.
+      for (var seed = 0; seed < 20; seed++) {
+        expect(
+          pickWeightedMemeTemplate(
+            groups: [
+              (pool: ['a'], weight: 5),
+              (pool: ['d'], weight: 0),
+            ],
+            random: math.Random(seed),
+            taken: {'a'},
+          ),
+          'a',
+        );
+      }
+    });
+
+    test('shown shares: by size, by weight, empty sets have none', () {
+      const sizes = {'l': 300, 's': 100, 'e': 0};
+      expect(memeSetShares(sizes: sizes, weights: const {}), {
+        'l': 0.75,
+        's': 0.25,
+        'e': 0.0,
+      });
+      expect(
+        memeSetShares(sizes: sizes, weights: const {'l': 10, 's': 30, 'e': 60}),
+        {'l': 0.25, 's': 0.75, 'e': 0.0},
+      );
+    });
+  });
+
   group('points', () {
     const scoring = MemeScoring(like: 2, neutral: 0, dislike: 0, multiplier: 3);
 

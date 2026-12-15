@@ -378,6 +378,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   closes (`memeFeedbackOf`). `MemeFeedbackPage` (library menu "Vorlagen-Feedback ansehen" and the notice above the
   sets) is the one place to react across all sets: filters bad / proposals / all, apply or drop a proposal
   (`applyProposal`), discard feedback, remove templates from every set (`removeTemplates`, several at once).
+* Shares of the sets (#164, schema 29): `MemeFormat.weights` (0–100 per set id, empty = by size), overridden for the
+  session by `SetMemeWeightsEvent` (`MemeState.weights`, `quizWeights` to go back, both host-only). `MemeState.templates`
+  stands set by set and `setSizes` says how many belong to each (a template in several sets counts for the first);
+  never reorder it. `pickWeightedMemeTemplate` draws the set first, then by the usual rules. Views: `meme_set_shares.dart`.
 * Download links (#161): `MemeState.downloadLinks` (by set id, `allSetsLink` for all; session only, public, checked by
   `downloadLinkOf`), set with `SetMemeDownloadLinkEvent`, shown on the card of a player who lacks sets.
 * Merging sets (#198): `MemeLibrary.mergeSets` makes a new set (new id, every template once) and moves the old ones to

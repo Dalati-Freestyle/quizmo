@@ -448,6 +448,9 @@ final class MemeState extends Equatable {
     this.phaseStartedAtMicros,
     this.extraTextsThisRound,
     this.downloadLinks = const {},
+    this.setSizes = const {},
+    this.weights = const {},
+    this.quizWeights = const {},
   });
 
   /// Restores the state from [json].
@@ -519,6 +522,9 @@ final class MemeState extends Equatable {
     downloadLinks: json['downloadLinks'] == null
         ? const {}
         : _readMap(json, 'downloadLinks', (value) => value as String),
+    setSizes: _readCounts(json, 'setSizes'),
+    weights: _readCounts(json, 'weights'),
+    quizWeights: _readCounts(json, 'quizWeights'),
     votingLateness: json['votingLateness'] == null
         ? const {}
         : _readMap(
@@ -555,6 +561,38 @@ final class MemeState extends Equatable {
   /// that nobody has to hold these sets and that their pictures are loaded
   /// one by one, by id, when the state shows them.
   final Set<String> serverSetIds;
+
+  static Map<String, int> _readCounts(JsonMap json, String key) =>
+      json[key] == null
+      ? const {}
+      : _readMap(json, key, (value) => value as int);
+
+  /// How many templates every set brought (a template in several sets counts
+  /// for the first one), in the order of [sets]: [templates] holds them set
+  /// by set in this order. Host only; empty in older game saves.
+  final Map<String, int> setSizes;
+
+  /// Shares of the sets in this session (#164, host only), see
+  /// [MemeFormat.weights]; empty: by size.
+  final Map<String, int> weights;
+
+  /// The shares the quiz brought, to go back to (host only).
+  final Map<String, int> quizWeights;
+
+  /// The templates of every set with its weight, or `null` when every
+  /// template has the same chance.
+  List<({List<String> pool, int weight})>? get weightedPools {
+    if (weights.isEmpty || setSizes.isEmpty) return null;
+    final ids = templates.keys.toList();
+    final pools = <({List<String> pool, int weight})>[];
+    var start = 0;
+    for (final MapEntry(key: id, value: size) in setSizes.entries) {
+      final end = (start + size).clamp(0, ids.length);
+      pools.add((pool: ids.sublist(start, end), weight: weights[id] ?? 0));
+      start = end;
+    }
+    return pools;
+  }
 
   /// Host setting of this session (#161): where players get the ZIP of a
   /// set, by set id; [allSetsLink] is the link for all sets together. Public,
@@ -767,7 +805,11 @@ final class MemeState extends Equatable {
     Object? votesCompleteAtMicros = _unset,
     Object? phaseStartedAtMicros = _unset,
     Map<String, String>? downloadLinks,
+    Map<String, int>? weights,
   }) => MemeState(
+    setSizes: setSizes,
+    quizWeights: quizWeights,
+    weights: weights ?? this.weights,
     downloadLinks: downloadLinks ?? this.downloadLinks,
     votingLateness: votingLateness ?? this.votingLateness,
     manualVoting: manualVoting ?? this.manualVoting,
@@ -837,16 +879,21 @@ final class MemeState extends Equatable {
     boxSuggestions: boxSuggestions,
     serverSetIds: serverSetIds,
     downloadLinks: downloadLinks,
+    setSizes: setSizes,
+    weights: weights,
+    quizWeights: quizWeights,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
   /// bytes). [serverSets] are the sets of the format that are played from
   /// the server, as its catalog names them (their version and name replace
-  /// the ones the quiz stored).
+  /// the ones the quiz stored). [setSizes] says how many of the [templates]
+  /// (set by set, in the order of the format) belong to each set.
   factory MemeState.start(
     MemeFormat format,
     Iterable<MemeImage> templates, {
     Iterable<MemeSetRef> serverSets = const [],
+    Map<String, int> setSizes = const {},
   }) {
     final server = {for (final ref in serverSets) ref.id: ref};
     return MemeState(
@@ -863,6 +910,9 @@ final class MemeState extends Equatable {
       voteSeconds: format.voteSeconds,
       rerolls: format.rerolls,
       extraTexts: format.extraTexts,
+      setSizes: setSizes,
+      weights: format.weights,
+      quizWeights: format.weights,
     );
   }
 
@@ -986,6 +1036,9 @@ final class MemeState extends Equatable {
     'extraTexts': extraTexts,
     'extraTextsThisRound': ?extraTextsThisRound,
     if (downloadLinks.isNotEmpty) 'downloadLinks': downloadLinks,
+    if (setSizes.isNotEmpty) 'setSizes': setSizes,
+    if (weights.isNotEmpty) 'weights': weights,
+    if (quizWeights.isNotEmpty) 'quizWeights': quizWeights,
     'scoring': scoring.toJson(),
     'noTimeLimits': noTimeLimits,
     'style': style.name,
@@ -1070,6 +1123,9 @@ final class MemeState extends Equatable {
     phaseStartedAtMicros,
     downloadLinks,
     extraTextsThisRound,
+    setSizes,
+    weights,
+    quizWeights,
     boxSuggestions,
     serverSetIds,
   ];

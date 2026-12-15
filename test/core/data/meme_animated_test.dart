@@ -234,8 +234,8 @@ void main() {
       return json;
     }
 
-    test('is current', () {
-      expect(Quiz.currentSchemaVersion, 28);
+    test('is known', () {
+      expect(Quiz.currentSchemaVersion, greaterThanOrEqualTo(28));
     });
 
     test('a schema 28 file may carry GIF media', () {
@@ -272,7 +272,7 @@ void main() {
         ),
       ) as Map<String, Object?>;
       json['schemaVersion'] = 27;
-      expect(parseQuizImport(jsonEncode(json)).schemaVersion, 28);
+      expect(parseQuizImport(jsonEncode(json)).schemaVersion, Quiz.currentSchemaVersion);
     });
   });
 }

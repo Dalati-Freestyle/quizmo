@@ -21,6 +21,7 @@ import 'meme_look.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_set_picker.dart';
+import 'meme_set_shares.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
 
@@ -775,6 +776,10 @@ class MemeHostSettings extends StatelessWidget {
           ),
           const SizedBox(height: QuizmoSpace.sm),
           MemeTemplateReviewButton(meme: meme, engine: engine),
+          if (meme.sets.length > 1 && meme.setSizes.isNotEmpty) ...[
+            const Divider(height: QuizmoSpace.xl),
+            MemeSessionShares(meme: meme, engine: engine),
+          ],
           if (meme.localSets.isNotEmpty) ...[
             const Divider(height: QuizmoSpace.xl),
             Text(

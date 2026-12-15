@@ -52,7 +52,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 28;
+  static const int currentSchemaVersion = 29;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -97,6 +97,7 @@ final class Quiz extends Equatable {
       26 => Quiz._fromJsonV26(json),
       27 => Quiz._fromJsonV27(json),
       28 => Quiz._fromJsonV28(json),
+      29 => Quiz._fromJsonV29(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -388,6 +389,17 @@ final class Quiz extends Equatable {
 
   /// Schema 28: GIF pictures (`image/gif`), used by meme templates.
   factory Quiz._fromJsonV28(JsonMap json) {
+    if (json.readObjectOrNull('format')?['weights'] != null) {
+      throw const JsonContractException(
+        'Shares of meme sets need schemaVersion 29.',
+      );
+    }
+    return Quiz._fromJsonV29(json);
+  }
+
+  /// Schema 29: shares of the sets of a Meme-Party (#164); without them
+  /// (every older file) templates are drawn by size, as before.
+  factory Quiz._fromJsonV29(JsonMap json) {
     final quiz = Quiz.draftFromJson(json);
     quiz.validate();
     return quiz;

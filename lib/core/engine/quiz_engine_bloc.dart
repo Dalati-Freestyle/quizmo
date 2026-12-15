@@ -281,6 +281,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<SetMemeNoTimeLimitsEvent>(_onSetMemeNoTimeLimits);
     on<SetMemeManualVotingEvent>(_onSetMemeManualVoting);
     on<SetMemeDownloadLinkEvent>(_onSetMemeDownloadLink);
+    on<SetMemeWeightsEvent>(_onSetMemeWeights);
     on<SetMemeRoundSettingsEvent>(_onSetMemeRoundSettings);
     on<SetMemeStyleEvent>(_onSetMemeStyle);
     on<SetMemeStyleShuffleEvent>(_onSetMemeStyleShuffle);

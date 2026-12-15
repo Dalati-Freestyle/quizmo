@@ -9,6 +9,7 @@ import '../../common/adaptive_layout.dart';
 import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../memes/meme_set_picker.dart';
+import '../../memes/meme_set_shares.dart';
 
 /// Settings and sets of a Meme-Party.
 class MemeSetsEditorPanel extends StatelessWidget {
@@ -132,6 +133,10 @@ class MemeSetsEditorPanel extends StatelessWidget {
             selected: format.sets,
             onChanged: (sets) => onChanged(format.copyWith(sets: sets)),
           ),
+          if (format.sets.length > 1) ...[
+            const SizedBox(height: QuizmoSpace.lg),
+            MemeFormatShares(format: format, onChanged: onChanged),
+          ],
         ],
       ),
     );

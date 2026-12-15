@@ -1078,6 +1078,15 @@ final class SetMemeDownloadLinkEvent extends QuizEngineEvent {
   List<Object?> get props => [link, setId];
 }
 
+/// The host changes the shares of the sets for this session (#164): a weight
+/// per set id, empty for "by size".
+final class SetMemeWeightsEvent extends QuizEngineEvent {
+  const SetMemeWeightsEvent(this.weights);
+  final Map<String, int> weights;
+  @override
+  List<Object?> get props => [weights];
+}
+
 /// The host rates without a clock and moves on by hand (#135).
 final class SetMemeManualVotingEvent extends QuizEngineEvent {
   const SetMemeManualVotingEvent(this.value);

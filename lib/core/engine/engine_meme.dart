@@ -89,9 +89,8 @@ extension _MemeRules on QuizEngineBloc {
       for (final entry in meme.shownCounts.entries) entry.key: {...entry.value},
     };
     for (final player in players) {
-      final pick = pickMemeTemplate(
-        pool: pool,
-        random: _memeRandom,
+      final pick = _drawMemeTemplate(
+        meme,
         taken: assignments.values.toSet(),
         used: meme.usedCounts,
         shownToPlayer: shown[player] ?? const {},
@@ -139,6 +138,60 @@ extension _MemeRules on QuizEngineBloc {
     );
   }
 
+  /// Draws by the shares of the sets (#164), or from all templates alike.
+  String? _drawMemeTemplate(
+    MemeState meme, {
+    required Set<String> taken,
+    String? current,
+    required Map<String, int> used,
+    required Map<String, int> shownToPlayer,
+    required Map<String, int> shownTotal,
+  }) => switch (meme.weightedPools) {
+    final groups? => pickWeightedMemeTemplate(
+      groups: groups,
+      random: _memeRandom,
+      taken: taken,
+      current: current,
+      used: used,
+      shownToPlayer: shownToPlayer,
+      shownTotal: shownTotal,
+    ),
+    null => pickMemeTemplate(
+      pool: meme.templates.keys.toList(),
+      random: _memeRandom,
+      taken: taken,
+      current: current,
+      used: used,
+      shownToPlayer: shownToPlayer,
+      shownTotal: shownTotal,
+    ),
+  };
+
+  /// Shares of the sets for this session (#164), from the next draw on.
+  void _onSetMemeWeights(
+    SetMemeWeightsEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null) return;
+    final weights = event.weights;
+    final sizes = meme.setSizes;
+    if (MemeFormat.weightErrors(meme.sets, weights).isNotEmpty ||
+        (weights.isNotEmpty &&
+            !weights.entries.any(
+              (e) => e.value > 0 && (sizes[e.key] ?? 0) > 0,
+            ))) {
+      emit(state.copyWith(notice: 'Ungültige Anteile der Meme-Sets.'));
+      return;
+    }
+    emit(
+      _publish(
+        _withMeme(state.game, meme.copyWith(weights: weights)),
+        notice: 'Anteile der Meme-Sets geändert.',
+      ),
+    );
+  }
+
   Map<String, int> _memeShownTotal(Map<String, Map<String, int>> shown) {
     final total = <String, int>{};
     for (final counts in shown.values) {
@@ -160,9 +213,8 @@ extension _MemeRules on QuizEngineBloc {
     final shown = {
       for (final entry in meme.shownCounts.entries) entry.key: {...entry.value},
     };
-    final pick = pickMemeTemplate(
-      pool: meme.templates.keys.toList(),
-      random: _memeRandom,
+    final pick = _drawMemeTemplate(
+      meme,
       current: current,
       taken: {
         for (final entry in meme.assignments.entries)

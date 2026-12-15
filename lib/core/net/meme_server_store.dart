@@ -331,7 +331,9 @@ MemeState memePartyState(
 }) {
   final templates = <String, MemeImage>{};
   final fromServer = <MemeSetRef>[];
+  final setSizes = <String, int>{};
   for (final ref in format.sets) {
+    final before = templates.length;
     final server = serverSets[ref.id];
     if (server != null &&
         memeSetPlaysFromServer(ref, library, server.versionId)) {
@@ -347,6 +349,12 @@ MemeState memePartyState(
         templates[image.id] = image;
       }
     }
+    setSizes[ref.id] = templates.length - before;
   }
-  return MemeState.start(format, templates.values, serverSets: fromServer);
+  return MemeState.start(
+    format,
+    templates.values,
+    serverSets: fromServer,
+    setSizes: setSizes,
+  );
 }
