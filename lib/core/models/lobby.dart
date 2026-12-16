@@ -133,6 +133,7 @@ final class LobbyCarry {
     this.showAwards = true,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.tvSounds = true,
+    this.tvLight = false,
     this.lookStyle = LookStyle.quizStandard,
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
@@ -168,6 +169,7 @@ final class LobbyCarry {
     showAwards: game.showAwards,
     reactionPolicy: game.reactionPolicy,
     tvSounds: game.tvSounds,
+    tvLight: game.tvLight,
     lookStyle: game.lookStyle,
     allowTeamRename: game.allowTeamRename,
     allowTeamCreation: game.allowTeamCreation,
@@ -186,6 +188,7 @@ final class LobbyCarry {
   final bool showAwards;
   final ReactionPolicy reactionPolicy;
   final bool tvSounds;
+  final bool tvLight;
   final LookStyle lookStyle;
   final bool allowTeamRename;
   final bool allowTeamCreation;

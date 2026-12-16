@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/app.dart';
 import 'package:quizmo/presentation/common/app_look.dart';
@@ -15,6 +16,8 @@ import 'package:quizmo/presentation/memes/meme_look.dart';
 import 'package:quizmo/presentation/settings/app_look_choice.dart';
 import 'package:quizmo/presentation/settings/app_look_settings.dart';
 import 'package:quizmo/presentation/settings/look_style_settings.dart';
+import 'package:quizmo/presentation/spectator/tv_canvas.dart';
+import 'package:quizmo/presentation/spectator/tv_page.dart';
 
 import '../helpers/memory_recovery_store.dart';
 
@@ -187,5 +190,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.style.value, LookStyle.comic);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('light, dark and like the system work at once (#188)', (
+    tester,
+  ) async {
+    final settings = AppLookSettings(initialStyle: LookStyle.circus);
+    AppLookSettings.useSettings(settings);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(QuizmoApp(recoveryStore: MemoryRecoveryStore()));
+    await tester.pumpAndSettle();
+    final home = tester.element(find.byType(RoleSelectionPage));
+    // Dark for everybody who never chose, whatever the system says.
+    expect(Theme.of(home).brightness, Brightness.dark);
+    settings.brightness.value = AppBrightness.light;
+    await tester.pumpAndSettle();
+    expect(Theme.of(home).brightness, Brightness.light);
+    settings.brightness.value = AppBrightness.system;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(Theme.of(home).brightness, Brightness.dark);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(Theme.of(home).brightness, Brightness.light);
+    // A style with one brightness keeps it.
+    settings.style.value = LookStyle.vhs;
+    await tester.pumpAndSettle();
+    expect(Theme.of(home).brightness, Brightness.dark);
+  });
+
+  testWidgets('the TV is as bright as the host wants (#188)', (tester) async {
+    final engine = QuizEngineBloc();
+    addTearDown(engine.close);
+    expect(engine.state.game.tvLight, isFalse);
+    engine.add(const SetTvLightEvent(true));
+    await tester.pump();
+    final game = engine.state.game;
+    expect(game.redactedForPlayers().tvLight, isTrue);
+    expect(GameState.fromJson(game.toJson()).tvLight, isTrue);
+    expect(LobbyCarry.after(game, quizName: 'x').tvLight, isTrue);
+
+    Future<Brightness> tv(GameState game) async {
+      await tester.pumpWidget(
+        AppLook(
+          style: LookStyle.arcade,
+          brightness: Brightness.dark,
+          child: MaterialApp(
+            theme: appLookTheme(LookStyle.arcade, Brightness.dark),
+            home: TvCanvas(game: game),
+          ),
+        ),
+      );
+      await tester.pump();
+      return Theme.of(
+        tester.element(find.byType(TvScreen)),
+      ).brightness;
+    }
+
+    expect(await tv(const GameState()), Brightness.dark);
+    expect(await tv(const GameState(tvLight: true)), Brightness.light);
+    expect(
+      await tv(const GameState(tvLight: true, lookStyle: LookStyle.chat)),
+      Brightness.light,
+    );
+    expect(
+      await tv(const GameState(tvLight: true, lookStyle: LookStyle.arcade)),
+      Brightness.dark,
+    );
   });
 }

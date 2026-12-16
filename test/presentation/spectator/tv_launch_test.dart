@@ -32,8 +32,12 @@ void main() {
     });
   });
 
-  test('tvBrightnessFor defaults to dark and honours ?theme=light', () {
-    expect(tvBrightnessFor(Uri.parse('http://h/tv')), Brightness.dark);
+  test('tvBrightnessFor honours ?theme and else leaves it to the host', () {
+    expect(tvBrightnessFor(Uri.parse('http://h/tv')), isNull);
+    expect(
+      tvBrightnessFor(Uri.parse('http://h/tv?theme=dark')),
+      Brightness.dark,
+    );
     expect(
       tvBrightnessFor(Uri.parse('http://h/tv?theme=light')),
       Brightness.light,

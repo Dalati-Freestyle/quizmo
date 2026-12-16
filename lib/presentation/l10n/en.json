@@ -2841,5 +2841,12 @@
   "Durchgang {0}: {1} von {2} gedrückt": "Round {0}: {1} of {2} pressed",
   "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Clock not synchronised: {0}. The tech check shows more.",
   "Stil der App: {0}": "Style of the app: {0}",
-  "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Applies outside of the game: menu, library, editor and settings on this device."
+  "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Applies outside of the game: menu, library, editor and settings on this device.",
+  "Helligkeit": "Brightness",
+  "Dunkel": "Dark",
+  "Hell": "Light",
+  "Wie das System": "Like the system",
+  "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.": "Applies on this device, in the game too. Arcade and video tape are always dark, the front page always light.",
+  "TV hell": "Light TV",
+  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "For bright rooms. Off, the TV is dark; styles with one brightness only stay as they are."
 }

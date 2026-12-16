@@ -81,13 +81,22 @@ class _QuizmoAppState extends State<QuizmoApp> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<LookStyle>(
-    valueListenable: _look.style,
-    builder: (context, style, _) =>
-        AppLook(style: style, brightness: Brightness.dark, child: _app(style)),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_look.style, _look.brightness]),
+    builder: (context, _) {
+      final style = _look.style.value;
+      final brightness = _look.brightness.value.resolve(
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.dark,
+      );
+      return AppLook(
+        style: style,
+        brightness: brightness,
+        child: _app(style, brightness),
+      );
+    },
   );
 
-  Widget _app(LookStyle style) => BlocProvider.value(
+  Widget _app(LookStyle style, Brightness brightness) => BlocProvider.value(
     value: _localeCubit,
     child: BlocBuilder<LocaleCubit, LocaleSettingsState>(
       builder: (context, state) => MaterialApp(
@@ -102,11 +111,9 @@ class _QuizmoAppState extends State<QuizmoApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        themeMode: ThemeMode.dark,
         // Every page and dialog inherits the style of the app (#162). A
         // style with one brightness only brings its own.
-        theme: appLookTheme(style, Brightness.light),
-        darkTheme: appLookTheme(style, Brightness.dark),
+        theme: appLookTheme(style, brightness),
         themeAnimationStyle: AnimationStyle.noAnimation,
         home: widget.startAsTv
             ? TvPage(launchUri: widget.launchUri)

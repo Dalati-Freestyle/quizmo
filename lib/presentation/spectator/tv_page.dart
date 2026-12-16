@@ -175,14 +175,17 @@ class _TvView extends StatefulWidget {
   final MediaVolumeStore? volumeStore;
   final TvSoundPlayer? soundPlayer;
   final Uri? joinUri;
-  final Brightness initialBrightness;
+  final Brightness? initialBrightness;
 
   @override
   State<_TvView> createState() => _TvViewState();
 }
 
 class _TvViewState extends State<_TvView> {
-  late Brightness _brightness = widget.initialBrightness;
+  /// This screen's own brightness (address or key T); `null` follows the
+  /// host.
+  late Brightness? _ownBrightness = widget.initialBrightness;
+  Brightness _brightness = Brightness.dark;
 
   /// Whether this runs as an app on a handheld, where the screen is rotated
   /// and the system bars are hidden while the TV view is open.
@@ -228,7 +231,7 @@ class _TvViewState extends State<_TvView> {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     if (event.logicalKey == LogicalKeyboardKey.keyT) {
       setState(() {
-        _brightness = _brightness == Brightness.dark
+        _ownBrightness = _brightness == Brightness.dark
             ? Brightness.light
             : Brightness.dark;
       });
@@ -247,12 +250,25 @@ class _TvViewState extends State<_TvView> {
 
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<SpectatorSessionCubit, SpectatorSessionState, QuizDesign>(
-        selector: (state) => state.game?.design ?? QuizDesign.none,
-        builder: _themed,
+      BlocSelector<
+        SpectatorSessionCubit,
+        SpectatorSessionState,
+        (QuizDesign, bool)
+      >(
+        selector: (state) => (
+          state.game?.design ?? QuizDesign.none,
+          state.game?.tvLight ?? false,
+        ),
+        builder: (context, look) => _themed(context, look.$1, light: look.$2),
       );
 
-  Widget _themed(BuildContext context, QuizDesign design) {
+  Widget _themed(
+    BuildContext context,
+    QuizDesign design, {
+    required bool light,
+  }) {
+    _brightness =
+        _ownBrightness ?? (light ? Brightness.light : Brightness.dark);
     // The quiz design (#97) colours the whole screen, also outside the
     // canvas.
     final theme = designedTheme(design, _brightness);

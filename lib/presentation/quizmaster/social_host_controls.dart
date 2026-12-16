@@ -109,6 +109,18 @@ class SocialHostControls extends StatelessWidget {
                     engine.add(SetChatSettingsEvent(teams: value)),
               ),
             SwitchListTile(
+              key: const ValueKey('tv-light'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.tr('TV hell')),
+              subtitle: Text(
+                context.tr(
+                  'Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.',
+                ),
+              ),
+              value: game.tvLight,
+              onChanged: (value) => engine.add(SetTvLightEvent(value)),
+            ),
+            SwitchListTile(
               key: const ValueKey('tv-sounds'),
               contentPadding: EdgeInsets.zero,
               title: Text(context.tr('TV-Töne')),

@@ -1,5 +1,5 @@
-/// The style of the app on this device (#162), outside of a game. Stored per
-/// device; the circus by default.
+/// Style (#162, outside of a game) and brightness (#188) of the app on this
+/// device. Stored per device; the dark circus by default.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -7,11 +7,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/models.dart';
 
+/// How bright the app is on this device.
+enum AppBrightness {
+  dark('Dunkel'),
+  light('Hell'),
+  system('Wie das System');
+
+  const AppBrightness(this.label);
+
+  /// Message key of the name.
+  final String label;
+
+  /// What this means on a device that asks for [platform].
+  Brightness resolve(Brightness platform) => switch (this) {
+    dark => Brightness.dark,
+    light => Brightness.light,
+    system => platform,
+  };
+}
+
 class AppLookSettings {
   /// Creates the settings; with [initialStyle] nothing is read (tests).
-  AppLookSettings({LookStyle? initialStyle}) {
+  AppLookSettings({
+    LookStyle? initialStyle,
+    AppBrightness initialBrightness = AppBrightness.dark,
+  }) {
     if (initialStyle != null) {
       style.value = initialStyle;
+      brightness.value = initialBrightness;
       _loaded = true;
     }
   }
@@ -22,11 +45,15 @@ class AppLookSettings {
   static void useSettings(AppLookSettings settings) => instance = settings;
 
   static const _styleKey = 'quizmo.device.app-style';
+  static const _brightnessKey = 'quizmo.device.brightness';
 
   late final _preferences = SharedPreferencesAsync();
 
   /// The style of menus, libraries, editor, settings and dialogs.
   final style = ValueNotifier<LookStyle>(LookStyle.circus);
+
+  /// Dark, light or like the system, in and outside of a game.
+  final brightness = ValueNotifier<AppBrightness>(AppBrightness.dark);
 
   bool _loaded = false;
 
@@ -38,8 +65,23 @@ class AppLookSettings {
       style.value =
           LookStyle.values.where((style) => style.name == name).firstOrNull ??
           LookStyle.circus;
+      final mode = await _preferences.getString(_brightnessKey);
+      brightness.value =
+          AppBrightness.values
+              .where((value) => value.name == mode)
+              .firstOrNull ??
+          AppBrightness.dark;
     } on Object {
-      // Unknown: the circus.
+      // Unknown: the dark circus.
+    }
+  }
+
+  Future<void> saveBrightness(AppBrightness value) async {
+    brightness.value = value;
+    try {
+      await _preferences.setString(_brightnessKey, value.name);
+    } on Object {
+      // The choice holds until the app restarts.
     }
   }
 

@@ -214,7 +214,7 @@ class WarmupRanking extends StatelessWidget {
     if (shown.isEmpty) {
       return Text(
         context.tr('Noch keine Zeiten.'),
-        textAlign: TextAlign.center,
+        textAlign: fontSize == null ? TextAlign.center : TextAlign.start,
         style: base,
       );
     }

@@ -1,4 +1,4 @@
-/// The style of the app in the settings (#162).
+/// Style (#162) and brightness (#188) of the app in the settings.
 library;
 
 import 'package:flutter/material.dart';
@@ -43,6 +43,51 @@ class AppStyleChoice extends StatelessWidget {
             onChanged: (value) => settings.saveStyle(value!),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class AppBrightnessChoice extends StatelessWidget {
+  const AppBrightnessChoice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final settings = AppLookSettings.instance;
+    return ValueListenableBuilder<AppBrightness>(
+      valueListenable: settings.brightness,
+      builder: (context, selected, _) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.tr('Helligkeit'), style: theme.textTheme.bodyLarge),
+            const SizedBox(height: QuizmoSpace.sm),
+            Wrap(
+              spacing: QuizmoSpace.sm,
+              runSpacing: QuizmoSpace.sm,
+              children: [
+                for (final mode in AppBrightness.values)
+                  ChoiceChip(
+                    key: ValueKey('settings-brightness-${mode.name}'),
+                    label: Text(context.tr(mode.label)),
+                    selected: mode == selected,
+                    onSelected: (_) => settings.saveBrightness(mode),
+                  ),
+              ],
+            ),
+            const SizedBox(height: QuizmoSpace.sm),
+            Text(
+              context.tr(
+                'Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.',
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -219,7 +219,11 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             _SettingsSection(
               title: context.tr('Stil'),
-              children: const [AppStyleChoice(), LookStyleChoice()],
+              children: const [
+                AppBrightnessChoice(),
+                AppStyleChoice(),
+                LookStyleChoice(),
+              ],
             ),
             if (!widget.hostSettings) ...[
               _SettingsSection(

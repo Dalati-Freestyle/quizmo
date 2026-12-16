@@ -905,6 +905,14 @@ final class SetChatSettingsEvent extends QuizEngineEvent {
   List<Object?> get props => [enabled, onTv, teams];
 }
 
+/// The host makes the TV light or dark (`GameState.tvLight`, #188).
+final class SetTvLightEvent extends QuizEngineEvent {
+  const SetTvLightEvent(this.light);
+  final bool light;
+  @override
+  List<Object?> get props => [light];
+}
+
 /// The host switches the short sounds of the TV (`GameState.tvSounds`).
 /// The host picks the style of the session (#149): of the quiz, or of the
 /// party in a Meme-Party.

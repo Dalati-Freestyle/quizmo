@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
+import '../common/app_look.dart';
 import '../common/quizmo_theme.dart';
 import '../common/quiz_design_theme.dart';
 import 'spectator_session_cubit.dart';
@@ -32,8 +33,18 @@ class TvCanvas extends StatelessWidget {
   final GuestWifi? guestWifi;
 
   @override
-  Widget build(BuildContext context) =>
-      QuizDesignTheme.of(game, child: Builder(builder: _canvas));
+  Widget build(BuildContext context) {
+    // As bright as the host wants the TV, whatever this device looks like.
+    final brightness = game.tvLight ? Brightness.light : Brightness.dark;
+    return AppLook(
+      style: LookStyle.circus,
+      brightness: brightness,
+      child: Theme(
+        data: buildQuizmoTheme(brightness),
+        child: QuizDesignTheme.of(game, child: Builder(builder: _canvas)),
+      ),
+    );
+  }
 
   Widget _canvas(BuildContext context) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),

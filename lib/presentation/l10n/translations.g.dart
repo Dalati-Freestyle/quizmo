@@ -992,6 +992,7 @@ const englishMessages = <String, String>{
   "Du spielst diese Runde nicht mit.": "You are not playing this round.",
   "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.":
       "You were invited to edit a quiz. You will see all solutions.",
+  "Dunkel": "Dark",
   "Duplicate {0} ID \"{1}\".": "Duplicate {0} ID \"{1}\".",
   "Duplikat": "Duplicate",
   "Duplikate ({0})": "Duplicates ({0})",
@@ -1296,6 +1297,7 @@ const englishMessages = <String, String>{
       "This release has no installer for this device.",
   "Für dieses Spiel als nicht erforderlich markiert.":
       "Marked as not required for this game.",
+  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "For bright rooms. Off, the TV is dark; styles with one brightness only stay as they are.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.":
       "Enter a lower and an upper limit for \"tolerance only\".",
   "Galerie": "Gallery",
@@ -1347,6 +1349,7 @@ const englishMessages = <String, String>{
       "Enter a whole number from {0} to {1}.",
   "Gib jetzt deine Antwort ein.": "Enter your answer now.",
   "Gilt ab der nächsten Frage.": "Applies from the next question.",
+  "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.": "Applies on this device, in the game too. Arcade and video tape are always dark, the front page always light.",
   "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Applies outside of the game: menu, library, editor and settings on this device.",
   "Gilt für {0} Fragen. Nicht gewählte Einstellungen bleiben, wie sie sind.":
       "Applies to {0} questions. Settings left unchanged stay as they are.",
@@ -1381,6 +1384,8 @@ const englishMessages = <String, String>{
   "Hart: Antworten schließen automatisch": "Hard: answers close automatically",
   "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.": "Hard: Audio stops at the limit. Soft: The time is advisory; the host stops playback.",
   "Hart: Nach Ablauf sind keine Antworten mehr möglich. Weich: Die Zeit dient als Orientierung; erst der Spielleiter beendet die Runde.": "Hard: Answers close when time runs out. Soft: The timer is advisory; only the host ends the round.",
+  "Hell": "Light",
+  "Helligkeit": "Brightness",
   "Herauszoomen": "Zoom out",
   "Herunterladen": "Download",
   "Hidden network": "Hidden network",
@@ -2551,6 +2556,7 @@ const englishMessages = <String, String>{
   "Systemschriften: Ein Gerät ohne diese Schrift zeigt die Standardschrift.":
       "System fonts: a device without this font shows the standard font.",
   "TV": "TV",
+  "TV hell": "Light TV",
   "TV screen": "TV screen",
   "TV screen needs the bundled web player (see above).":
       "TV screen needs the bundled web player (see above).",
@@ -2991,6 +2997,7 @@ const englishMessages = <String, String>{
       "Wi-Fi details removed from this device.",
   "Wi-Fi name (SSID)": "Wi-Fi name (SSID)",
   "Wi-Fi password": "Wi-Fi password",
+  "Wie das System": "Like the system",
   "Wie die Spielleitung": "Like the host",
   "Wie fandest du die Fragen?": "How did you like the questions?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "As in the quiz. A change is only for this session, from the next drawn template on.",
@@ -4401,6 +4408,7 @@ const germanMessages = <String, String>{
   "Du erreichst": "Du erreichst",
   "Du spielst diese Runde nicht mit.": "Du spielst diese Runde nicht mit.",
   "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.": "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.",
+  "Dunkel": "Dunkel",
   "Duplicate {0} ID \"{1}\".": "Doppelte {0}-ID „{1}“.",
   "Duplikat": "Duplikat",
   "Duplikate ({0})": "Duplikate ({0})",
@@ -4711,6 +4719,7 @@ const germanMessages = <String, String>{
       "Für dieses Gerät gibt es in diesem Release keine Installationsdatei.",
   "Für dieses Spiel als nicht erforderlich markiert.":
       "Für dieses Spiel als nicht erforderlich markiert.",
+  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.":
       "Für „Nur Toleranz“ Unter- und Obergrenze angeben.",
   "Galerie": "Galerie",
@@ -4763,6 +4772,7 @@ const germanMessages = <String, String>{
       "Gib eine ganze Zahl von {0} bis {1} ein.",
   "Gib jetzt deine Antwort ein.": "Gib jetzt deine Antwort ein.",
   "Gilt ab der nächsten Frage.": "Gilt ab der nächsten Frage.",
+  "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.": "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.",
   "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.",
   "Gilt für {0} Fragen. Nicht gewählte Einstellungen bleiben, wie sie sind.": "Gilt für {0} Fragen. Nicht gewählte Einstellungen bleiben, wie sie sind.",
   "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.": "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.",
@@ -4797,6 +4807,8 @@ const germanMessages = <String, String>{
       "Hart: Antworten schließen automatisch",
   "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.": "Hart: Audio stoppt am Limit. Weich: Die Zeit ist ein Richtwert; der Spielleiter stoppt die Wiedergabe.",
   "Hart: Nach Ablauf sind keine Antworten mehr möglich. Weich: Die Zeit dient als Orientierung; erst der Spielleiter beendet die Runde.": "Hart: Nach Ablauf sind keine Antworten mehr möglich. Weich: Die Zeit dient als Orientierung; erst der Spielleiter beendet die Runde.",
+  "Hell": "Hell",
+  "Helligkeit": "Helligkeit",
   "Herauszoomen": "Herauszoomen",
   "Herunterladen": "Herunterladen",
   "Hidden network": "Verstecktes Netzwerk",
@@ -5967,6 +5979,7 @@ const germanMessages = <String, String>{
   "System language": "Systemsprache",
   "Systemschriften: Ein Gerät ohne diese Schrift zeigt die Standardschrift.": "Systemschriften: Ein Gerät ohne diese Schrift zeigt die Standardschrift.",
   "TV": "TV",
+  "TV hell": "TV hell",
   "TV screen": "TV-Ansicht",
   "TV screen needs the bundled web player (see above).":
       "Die TV-Ansicht benötigt den eingebetteten Web-Client (siehe oben).",
@@ -6407,6 +6420,7 @@ const germanMessages = <String, String>{
       "WLAN-Daten von diesem Gerät entfernt.",
   "Wi-Fi name (SSID)": "WLAN-Name (SSID)",
   "Wi-Fi password": "WLAN-Passwort",
+  "Wie das System": "Wie das System",
   "Wie die Spielleitung": "Wie die Spielleitung",
   "Wie fandest du die Fragen?": "Wie fandest du die Fragen?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",

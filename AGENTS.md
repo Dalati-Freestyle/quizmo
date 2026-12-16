@@ -642,6 +642,10 @@ the release pipeline does this automatically.
   takes `AppLook.styleOf`, and every theme built inside reads `AppLook.brightnessOf`, never the brightness of the
   theme around it (a style may exist in one brightness only). `MemeSkinData.app` marks that look, so a session's style
   still replaces it. TV and TV preview never take it over.
+* Brightness (#188): `AppLookSettings.brightness` (dark by default, light, like the system) per device, in and outside of
+  a game; skins with a `fixedBrightness` and a quiz design's background win. The TV follows `GameState.tvLight`
+  (host switch "TV hell", `SetTvLightEvent`, not part of the quiz) unless its address says `?theme=` or somebody presses T;
+  `TvCanvas` shows the same. Every style must read in both: `test/presentation/app_look_test.dart` checks the contrasts.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
 

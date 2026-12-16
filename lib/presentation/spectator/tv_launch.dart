@@ -26,11 +26,15 @@ bool isTvLaunchUri(Uri uri) {
   return false;
 }
 
-/// Colour scheme requested by `?theme=light` / `?theme=dark`; dark by default,
-/// because a bright panel in a dark living room is hard on the eyes.
-Brightness tvBrightnessFor(Uri uri) => uri.queryParameters['theme'] == 'light'
-    ? Brightness.light
-    : Brightness.dark;
+/// Colour scheme requested by `?theme=light` / `?theme=dark`, for a TV that
+/// should not follow the host; `null` leaves it to the host's setting
+/// (`GameState.tvLight`, dark by default: a bright panel in a dark living room
+/// is hard on the eyes).
+Brightness? tvBrightnessFor(Uri uri) => switch (uri.queryParameters['theme']) {
+  'light' => Brightness.light,
+  'dark' => Brightness.dark,
+  _ => null,
+};
 
 bool _endsWithTv(List<String> segments) {
   final meaningful = segments.where((segment) => segment.isNotEmpty);
