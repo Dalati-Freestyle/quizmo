@@ -95,4 +95,92 @@ void main() {
     expect((saved.single.format as MemeFormat).sets, [merged.ref]);
     expect(find.text('Meme-Sets zusammengefasst: „Tiere“'), findsOneWidget);
   });
+
+  testWidgets('many sets: name and result stay in sight, the name is ready', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(533, 662);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    MemeSet set(String id, int count) => MemeSet(
+      id: id,
+      versionId: 'v',
+      name: id,
+      imageIds: [for (var i = 0; i < count; i++) 'image$i'],
+    );
+    // Every smaller set is completely in the larger ones.
+    var library = const MemeLibrary();
+    for (var i = 1; i <= 12; i++) {
+      library = library.withSet(set('set$i', i));
+    }
+    ({Set<String> ids, String name})? choice;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => choice = await showDialog(
+                context: context,
+                builder: (_) =>
+                    MemeMergeDialog(library: library, quizzes: const []),
+              ),
+              child: const Text('los'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('los'));
+    await tester.pumpAndSettle();
+    final name = find.byKey(const ValueKey('meme-merge-name'));
+    final apply = find.byKey(const ValueKey('meme-merge-apply'));
+    String text() => tester.widget<TextField>(name).controller!.text;
+    bool enabled() => tester.widget<FilledButton>(apply).onPressed != null;
+    expect(name.hitTestable(), findsOneWidget);
+    expect(find.text('Wähle mindestens zwei Sets.'), findsOneWidget);
+    Future<void> tick(String id) async {
+      final box = find.byKey(ValueKey('meme-merge-$id'));
+      await tester.ensureVisible(box);
+      await tester.pumpAndSettle();
+      await tester.tap(box);
+      await tester.pumpAndSettle();
+    }
+
+    await tick('set3');
+    await tick('set12');
+    // Two ticks are enough.
+    expect(text(), 'set12');
+    expect(enabled(), isTrue);
+    expect(find.textContaining('hat 12 Vorlagen. 3 kamen'), findsOneWidget);
+    expect(
+      find.textContaining('„set3“ steckt schon komplett in „set12“'),
+      findsOneWidget,
+    );
+    await tester.enterText(name, '');
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    expect(find.text('Gib dem neuen Set einen Namen.'), findsOneWidget);
+    // A typed name is never replaced, and the keyboard keeps its field.
+    await tester.enterText(name, 'Alle');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(text(), 'Alle');
+    expect(
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await tick('set5');
+    expect(text(), 'Alle');
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(choice!.name, 'Alle');
+    expect(choice!.ids, {'set3', 'set5', 'set12'});
+  });
 }

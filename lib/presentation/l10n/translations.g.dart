@@ -1375,6 +1375,7 @@ const englishMessages = <String, String>{
   "Geändert gegenüber dem Quiz. Gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Changed from the quiz. Only for this session, from the next drawn template on.",
   "Gib deine Antwort auf deinem Gerät ein.":
       "Enter your answer on your device.",
+  "Gib dem neuen Set einen Namen.": "Give the new set a name.",
   "Gib eine ganze Zahl von {0} bis {1} ein.":
       "Enter a whole number from {0} to {1}.",
   "Gib jetzt deine Antwort ein.": "Enter your answer now.",
@@ -3485,6 +3486,8 @@ const englishMessages = <String, String>{
   "„{0}“ löschen?": "Delete “{0}”?",
   "„{0}“ möchte das übernehmen. Ist das dein Gerät?":
       "“{0}” would like to take this over. Is it your device?",
+  "„{0}“ steckt schon komplett in „{1}“.":
+      "“{0}” is already completely in “{1}”.",
   "„{0}“ zusammenlegen": "Merge “{0}”",
   "„{0}“: {1} gewünscht, {2} passende Fragen.":
       "“{0}”: {1} wanted, {2} matching questions.",
@@ -4862,6 +4865,7 @@ const germanMessages = <String, String>{
   "Geändert gegenüber dem Quiz. Gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Geändert gegenüber dem Quiz. Gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",
   "Gib deine Antwort auf deinem Gerät ein.":
       "Gib deine Antwort auf deinem Gerät ein.",
+  "Gib dem neuen Set einen Namen.": "Gib dem neuen Set einen Namen.",
   "Gib eine ganze Zahl von {0} bis {1} ein.":
       "Gib eine ganze Zahl von {0} bis {1} ein.",
   "Gib jetzt deine Antwort ein.": "Gib jetzt deine Antwort ein.",
@@ -6979,6 +6983,8 @@ const germanMessages = <String, String>{
   "„{0}“ löschen?": "„{0}“ löschen?",
   "„{0}“ möchte das übernehmen. Ist das dein Gerät?":
       "„{0}“ möchte das übernehmen. Ist das dein Gerät?",
+  "„{0}“ steckt schon komplett in „{1}“.":
+      "„{0}“ steckt schon komplett in „{1}“.",
   "„{0}“ zusammenlegen": "„{0}“ zusammenlegen",
   "„{0}“: {1} gewünscht, {2} passende Fragen.":
       "„{0}“: {1} gewünscht, {2} passende Fragen.",

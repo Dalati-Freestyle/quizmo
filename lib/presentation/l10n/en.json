@@ -2901,5 +2901,7 @@
   "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.": "This link no longer works. Ask the other device for a new one.",
   "Das andere Gerät ist nicht erreichbar. Sind beide im selben WLAN?": "The other device cannot be reached. Are both on the same Wi-Fi?",
   "Auf dem anderen Gerät wurde die Übergabe abgelehnt.": "The other device declined the handover.",
-  "Die Übertragung war unvollständig. Es wurde nichts übernommen.": "The transfer was incomplete. Nothing was taken over."
+  "Die Übertragung war unvollständig. Es wurde nichts übernommen.": "The transfer was incomplete. Nothing was taken over.",
+  "Gib dem neuen Set einen Namen.": "Give the new set a name.",
+  "„{0}“ steckt schon komplett in „{1}“.": "“{0}” is already completely in “{1}”."
 }
