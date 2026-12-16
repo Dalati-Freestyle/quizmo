@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../../core/data/meme_archive_file.dart';
 
@@ -97,5 +98,6 @@ Future<bool> saveMemeFile(
     bytes: bytes,
     mimeType: mimeType,
   );
-  return saved != null;
+  // A browser downloads without a dialog and names no path.
+  return kIsWeb || saved != null;
 }

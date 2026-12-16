@@ -98,6 +98,7 @@ const englishMessages = <String, String>{
   "Alle Memes exportieren": "Export all memes",
   "Alle Memes exportieren (ZIP)": "Export all memes (ZIP)",
   "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.": "All members move to the chosen team, “{0}” disappears. Played questions stay in the protocol.",
+  "Alle Sets": "All sets",
   "Alle Sets der Party": "All sets of the party",
   "Alle Spieler / teilnehmenden Teams haben geantwortet.":
       "All players / participating teams have answered.",
@@ -245,6 +246,7 @@ const englishMessages = <String, String>{
   "Auf GitHub ansehen": "View on GitHub",
   "Auf dem Jeopardy-Brett liegt keine Frage.":
       "There is no question on the Jeopardy board.",
+  "Auf dem Server": "On the server",
   "Auf dem Server · {0} Vorlagen": "On the server · {0} templates",
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Open the TV address on the TV (QR code in the “Server” section) or mark the check as not required.",
   "Auf dem anderen Gerät wurde die Übergabe abgelehnt.":
@@ -260,6 +262,8 @@ const englishMessages = <String, String>{
       "Tidied up: {0} deleted, {1} changed.",
   "Aufholjagd des Abends": "Comeback of the evening",
   "Auflösung": "Solution reveal",
+  "Aufnehmen": "Add",
+  "Aufnehmen fehlgeschlagen: {0}": "Adding failed: {0}",
   "Aufräumen verwerfen?": "Discard the clean-up?",
   "Aufräummodus": "Clean-up mode",
   "Aufwärmen beenden": "End the warm-up",
@@ -285,6 +289,7 @@ const englishMessages = <String, String>{
   "Ausprobieren": "Try it out",
   "Ausschnitt (Zoom)": "Section (zoom)",
   "Ausschnitt wählen": "Choose the section",
+  "Aussehen und Position": "Look and position",
   "Auswahl aufheben": "Clear selection",
   "Auswahl löschen": "Clear selection",
   "Automatic / solo": "Automatic / solo",
@@ -378,6 +383,8 @@ const englishMessages = <String, String>{
   "Bild entfernen": "Remove picture",
   "Bild ersetzen": "Replace picture",
   "Bild hochladen": "Upload image",
+  "Bild in die Meme-Bibliothek aufnehmen?":
+      "Add the picture to the meme library?",
   "Bild konnte nicht geladen werden.": "The image could not be loaded.",
   "Bild schrittweise aufdecken": "Reveal picture step by step",
   "Bild wird geladen …": "Loading picture …",
@@ -560,6 +567,7 @@ const englishMessages = <String, String>{
   "Das Layout konnte nicht exportiert werden.":
       "The layout could not be exported.",
   "Das Logo muss ein Bild sein.": "The logo must be a picture.",
+  "Das Meme konnte nicht erstellt werden.": "The meme could not be created.",
   "Das Meme wurde nicht angenommen.": "The meme was not accepted.",
   "Das Meme-Set gibt es nicht mehr.": "The meme set no longer exists.",
   "Das Meme-Set „{0}“ enthält keine Vorlagen.":
@@ -619,6 +627,9 @@ const englishMessages = <String, String>{
       "In between the points drop evenly. The great-circle distance counts.",
   "Dein Bild": "Your picture",
   "Dein Meme Buddy (zählt doppelt)": "Your Meme Buddy (counts double)",
+  "Dein Meme ist fertig. Tippe noch einmal auf „Teilen“ oder speichere es.":
+      "Your meme is ready. Tap “Share” once more or save it.",
+  "Dein Meme ist noch nicht gespeichert.": "Your meme has not been saved yet.",
   "Dein Name": "Your name",
   "Dein Punktestand: {0}": "Your score: {0}",
   "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.":
@@ -867,6 +878,8 @@ const englishMessages = <String, String>{
   "Die Lösung „{0}“ nennt eine Antwort mehrfach.":
       "The solution “{0}” names an answer more than once.",
   "Die Lösung „{0}“ steht als Text in mehreren Antworten ({1}). Bitte den Buchstaben der richtigen Antwort angeben.": "The solution “{0}” is the text of several answers ({1}). Please give the letter of the correct answer.",
+  "Die Meme-Bibliothek lässt sich nicht öffnen.":
+      "The meme library cannot be opened.",
   "Die Meme-Party ist zu Ende.": "The meme party is over.",
   "Die Meme-Sets enthalten keine Vorlagen.":
       "The meme sets contain no templates.",
@@ -908,6 +921,7 @@ const englishMessages = <String, String>{
   "Die Teamfarbe {0} ist auf diesem Hintergrund schwer zu erkennen (Kontrast {1}:1).":
       "The team colour {0} is hard to see on this background (contrast {1}:1).",
   "Die Teilnahme ist beendet.": "Participation has ended.",
+  "Die Textfelder kommen mit, deine Texte nicht. Beim nächsten Mal sind die Felder schon da.": "The text boxes go along, your texts do not. Next time the boxes are already there.",
   "Die Textlösung „{0}“ ist mehrfach eingetragen.":
       "The text answer \"{0}\" is entered more than once.",
   "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.":
@@ -919,6 +933,8 @@ const englishMessages = <String, String>{
   "Die Verbindung dauert ungewöhnlich lange.":
       "Connecting takes unusually long.",
   "Die Vorlage ist": "This template is",
+  "Die Vorlage liegt jetzt im Set „{0}“.":
+      "The template is now in the set “{0}”.",
   "Die Vorlagen verschwinden aus jedem Set (neue Set-Version). Die Bilder bleiben bis zum Leeren des Papierkorbs erhalten.": "The templates disappear from every set (new set version). The pictures stay until the trash is emptied.",
   "Die Zahlen der Frage lassen sich in der Tabelle nicht schreiben.":
       "The numbers of the question cannot be written in the table.",
@@ -995,12 +1011,15 @@ const englishMessages = <String, String>{
   "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.":
       "This link no longer works. Ask the other device for a new one.",
   "Dieser Name ist schon vergeben.": "This name is already taken.",
+  "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.":
+      "This picture cannot be used. PNG, JPEG, WebP and GIF work.",
   "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
       "This Home Assistant does not let Quizmo create an automation.",
   "Dieses Quiz gibt es nicht (mehr).": "This quiz does not exist (any more).",
   "Dieses Team ist in dieser Frage schon von einem Joker betroffen.":
       "This team is already covered by a joker in this question.",
   "Dieses Team kann nicht angegriffen werden.": "This team cannot be attacked.",
+  "Dieses Video hat kein Vorschaubild und lässt sich in der App nicht als Meme speichern.": "This video has no preview picture and cannot be saved as a meme in the app.",
   "Dieses YouTube-Video darf nicht eingebettet werden. Der Besitzer erlaubt das Abspielen nur auf YouTube.": "This YouTube video can't be embedded. Its owner only allows playback on YouTube.",
   "Dir fehlen Meme-Sets": "You are missing meme sets",
   "Discard": "Discard",
@@ -1052,11 +1071,13 @@ const englishMessages = <String, String>{
   "Edit {0}": "Edit {0}",
   "Edit {0} question": "Edit {0} question",
   "Eigene Anteile": "Own shares",
+  "Eigene Memes": "My memes",
   "Eigene Zusatztexte": "Own extra texts",
   "Eigene Zusatztexte: 0 bis 5.": "Own extra texts: 0 to 5.",
   "Eigenen Text hinzufügen": "Add own text",
   "Eigenen Text löschen": "Delete own text",
   "Eigener Text {0}": "Own text {0}",
+  "Eigenes Bild verwenden": "Use your own picture",
   "Ein Anführungszeichen wird nicht geschlossen: Die Zeile reicht bis zum Ende der Datei. Bitte die Anführungszeichen in dieser Zeile prüfen.": "A quotation mark is never closed: the row runs to the end of the file. Please check the quotation marks in this row.",
   "Ein Anteil liegt zwischen 0 und 100.": "A share is between 0 and 100.",
   "Ein Audio darf {0} s lang laufen, die Frage endet aber schon nach {1} s.": "An audio clip may play for {0} s, but the question already ends after {1} s.",
@@ -1447,6 +1468,7 @@ const englishMessages = <String, String>{
   "Hidden network": "Hidden network",
   "Hide password": "Hide password",
   "Hier ist gerade nichts zu tun.": "Nothing to do here right now.",
+  "Hier sind noch keine Vorlagen.": "There are no templates here yet.",
   "Hier tippen": "Tap here",
   "Hineinzoomen": "Zoom in",
   "Hintergrundfarbe": "Background colour",
@@ -1524,8 +1546,11 @@ const englishMessages = <String, String>{
       "Importing quiz files is unavailable on this platform.",
   "In Team": "Into team",
   "In den Fragenpool": "Into the question pool",
+  "In der App wird aus diesem Video ein Standbild.":
+      "In the app this video becomes a still picture.",
   "In der Quizmo-App öffnen": "Open in the Quizmo app",
   "In die Bibliothek übernehmen": "Take into the library",
+  "In die Meme-Bibliothek aufnehmen": "Add to the meme library",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.":
       "This mode has no correct solution: the rarest answer scores.",
   "In keinem Set mehr.": "No longer in any set.",
@@ -1717,6 +1742,7 @@ const englishMessages = <String, String>{
   "Licht und Geräte reagieren auf das Quiz":
       "Lights and devices react to the quiz",
   "Lichter einrichten": "Set up lights",
+  "Liegt in deiner Meme-Bibliothek.": "It is in your meme library.",
   "Liegt nicht in dieser Bibliothek (Server-Set).":
       "Not in this library (server set).",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.",
@@ -1832,8 +1858,10 @@ const englishMessages = <String, String>{
       "Propose my text boxes for this template",
   "Meme Buddy schon vergeben": "Meme Buddy already given",
   "Meme abgeben": "Hand in meme",
+  "Meme erstellen": "Create a meme",
   "Meme gespeichert.": "Meme saved.",
   "Meme speichern": "Save meme",
+  "Meme verwerfen?": "Discard the meme?",
   "Meme {0} von {1}: Bewertung abgeschlossen.":
       "Meme {0} of {1}: rating finished.",
   "Meme-Party": "Meme party",
@@ -1843,6 +1871,7 @@ const englishMessages = <String, String>{
   "Meme-Party · Runde {0} von {1}": "Meme party · round {0} of {1}",
   "Meme-Party „{0}“": "Meme party “{0}”",
   "Meme-Party: Punkte und Geräte": "Meme party: points and devices",
+  "Meme-Set": "Meme set",
   "Meme-Set umbenennen": "Rename meme set",
   "Meme-Sets": "Meme sets",
   "Meme-Sets als ZIP exportieren": "Export meme sets as ZIP",
@@ -1941,6 +1970,7 @@ const englishMessages = <String, String>{
   "Nachricht löschen": "Delete message",
   "Nachtblau": "Midnight blue",
   "Name": "Name",
+  "Name der Vorlage": "Name of the template",
   "Name des Layouts": "Layout name",
   "Name des Orts (optional, Teil der Lösung)":
       "Name of the place (optional, part of the solution)",
@@ -1949,6 +1979,7 @@ const englishMessages = <String, String>{
   "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.":
       "Names, colours and points stay. Missing teams are added.",
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Names must contain 1 to 60 characters. Choose an existing team or create one.",
+  "Nein, danke": "No, thanks",
   "Netzwerk: {0}": "Network: {0}",
   "Neu ({0})": "New ({0})",
   "Neu in Quizmo {0}": "New in Quizmo {0}",
@@ -1966,6 +1997,7 @@ const englishMessages = <String, String>{
   "Neuer Tipp!": "New hint!",
   "Neuere Beta verfügbar: {0}": "Newer beta available: {0}",
   "Neues Meme-Set": "New meme set",
+  "Neues Set anlegen": "Create a new set",
   "Neues Set mit {0} Bildern.": "New set with {0} pictures.",
   "Neues Team: {0}": "New team: {0}",
   "Neuigkeiten": "What's new",
@@ -1975,6 +2007,8 @@ const englishMessages = <String, String>{
       "New participants need host approval.",
   "Next question": "Next question",
   "Next question coming up…": "Next question coming up…",
+  "Nicht alle Sets vom Server geladen. Erneut versuchen":
+      "Not all sets loaded from the server. Try again",
   "Nicht ausgewählt: bleibt unverändert.": "Not selected: stays unchanged.",
   "Nicht berechtigt": "Not eligible",
   "Nicht erforderlich": "Not required",
@@ -2038,6 +2072,8 @@ const englishMessages = <String, String>{
       "No layouts saved yet. “Save” keeps the current layout here.",
   "Noch keine Meme-Sets": "No meme sets yet",
   "Noch keine Meme-Sets auf diesem Gerät. Importiere sie in der Bibliothek (Menü mit dem Smiley).": "No meme sets on this device yet. Import them in the library (menu with the smiley).",
+  "Noch keine Meme-Sets auf diesem Gerät. Importiere welche oder nimm ein eigenes Bild.":
+      "No meme sets on this device yet. Import some or use your own picture.",
   "Noch keine Nachrichten.": "No messages yet.",
   "Noch keine Neuigkeiten vorhanden.": "No notes yet.",
   "Noch keine Rückmeldung": "No report yet",
@@ -2724,6 +2760,9 @@ const englishMessages = <String, String>{
   "Technikcheck: Dieser TV ist verbunden.": "Tech check: this TV is connected.",
   "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.":
       "Tech check: tap the button so the host sees that your device works.",
+  "Teilen": "Share",
+  "Teilen hat nicht geklappt. Speichere das Meme.":
+      "Sharing did not work. Save the meme instead.",
   "Teilnahme bis": "Open until",
   "Teilpunkte bis Abstand": "Partial points up to",
   "Teilpunkte nach Abstand": "Partial points by distance",
@@ -2748,6 +2787,7 @@ const englishMessages = <String, String>{
   "Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}":
       "Text boxes applied to {0} pictures. Without a matching picture: {1}",
   "Textfelder geändert": "Text boxes changed",
+  "Textfelder kannst du auf dem Bild verschieben und an der Ecke größer ziehen. Leere Felder fehlen im fertigen Meme.": "Move text boxes on the picture and drag the corner to resize them. Empty boxes are left out of the finished meme.",
   "Textfelder lassen sich erst nach der Runde ändern.":
       "Text boxes can only be changed after the round.",
   "Textfelder: {0}": "Text boxes: {0}",
@@ -3015,6 +3055,7 @@ const englishMessages = <String, String>{
   "Vorlagen durchsuchen": "Search templates",
   "Vorlagen kommen wieder, sobald Spieler sie schlecht bewerten oder neue Felder vorschlagen.":
       "Templates come back once players rate them badly or suggest new boxes.",
+  "Vorlagen vom Server werden geladen …": "Loading templates from the server …",
   "Vorlagen werden vom Server geladen …": "Loading templates from the server …",
   "Vorlagen-Feedback": "Template feedback",
   "Vorlagen-Feedback ansehen": "View template feedback",
@@ -3068,6 +3109,7 @@ const englishMessages = <String, String>{
   "Weiches Zeitlimit": "Soft time limit",
   "Weiter": "Continue",
   "Weiter aufräumen": "Keep tidying",
+  "Weiter bearbeiten": "Keep editing",
   "Weiter bei Vorlage {0} von {1}.": "Continuing at template {0} of {1}.",
   "Weiter zur Teamauswahl": "Continue to team selection",
   "Weitere Antwortmöglichkeiten ergänzen.": "Add further answer options.",
@@ -3650,6 +3692,7 @@ const germanMessages = <String, String>{
   "Alle Memes exportieren": "Alle Memes exportieren",
   "Alle Memes exportieren (ZIP)": "Alle Memes exportieren (ZIP)",
   "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.": "Alle Mitglieder wechseln in das gewählte Team, „{0}“ verschwindet. Gespielte Fragen bleiben im Protokoll.",
+  "Alle Sets": "Alle Sets",
   "Alle Sets der Party": "Alle Sets der Party",
   "Alle Spieler / teilnehmenden Teams haben geantwortet.":
       "Alle Spieler / teilnehmenden Teams haben geantwortet.",
@@ -3795,6 +3838,7 @@ const germanMessages = <String, String>{
   "Auf GitHub ansehen": "Auf GitHub ansehen",
   "Auf dem Jeopardy-Brett liegt keine Frage.":
       "Auf dem Jeopardy-Brett liegt keine Frage.",
+  "Auf dem Server": "Auf dem Server",
   "Auf dem Server · {0} Vorlagen": "Auf dem Server · {0} Vorlagen",
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.",
   "Auf dem anderen Gerät wurde die Übergabe abgelehnt.":
@@ -3810,6 +3854,8 @@ const germanMessages = <String, String>{
       "Aufgeräumt: {0} gelöscht, {1} geändert.",
   "Aufholjagd des Abends": "Aufholjagd des Abends",
   "Auflösung": "Auflösung",
+  "Aufnehmen": "Aufnehmen",
+  "Aufnehmen fehlgeschlagen: {0}": "Aufnehmen fehlgeschlagen: {0}",
   "Aufräumen verwerfen?": "Aufräumen verwerfen?",
   "Aufräummodus": "Aufräummodus",
   "Aufwärmen beenden": "Aufwärmen beenden",
@@ -3834,6 +3880,7 @@ const germanMessages = <String, String>{
   "Ausprobieren": "Ausprobieren",
   "Ausschnitt (Zoom)": "Ausschnitt (Zoom)",
   "Ausschnitt wählen": "Ausschnitt wählen",
+  "Aussehen und Position": "Aussehen und Position",
   "Auswahl aufheben": "Auswahl aufheben",
   "Auswahl löschen": "Auswahl löschen",
   "Automatic / solo": "Automatisch / Solo",
@@ -3925,6 +3972,8 @@ const germanMessages = <String, String>{
   "Bild entfernen": "Bild entfernen",
   "Bild ersetzen": "Bild ersetzen",
   "Bild hochladen": "Bild hochladen",
+  "Bild in die Meme-Bibliothek aufnehmen?":
+      "Bild in die Meme-Bibliothek aufnehmen?",
   "Bild konnte nicht geladen werden.": "Bild konnte nicht geladen werden.",
   "Bild schrittweise aufdecken": "Bild schrittweise aufdecken",
   "Bild wird geladen …": "Bild wird geladen …",
@@ -4107,6 +4156,8 @@ const germanMessages = <String, String>{
   "Das Layout konnte nicht exportiert werden.":
       "Das Layout konnte nicht exportiert werden.",
   "Das Logo muss ein Bild sein.": "Das Logo muss ein Bild sein.",
+  "Das Meme konnte nicht erstellt werden.":
+      "Das Meme konnte nicht erstellt werden.",
   "Das Meme wurde nicht angenommen.": "Das Meme wurde nicht angenommen.",
   "Das Meme-Set gibt es nicht mehr.": "Das Meme-Set gibt es nicht mehr.",
   "Das Meme-Set „{0}“ enthält keine Vorlagen.":
@@ -4164,6 +4215,10 @@ const germanMessages = <String, String>{
   "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.": "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.",
   "Dein Bild": "Dein Bild",
   "Dein Meme Buddy (zählt doppelt)": "Dein Meme Buddy (zählt doppelt)",
+  "Dein Meme ist fertig. Tippe noch einmal auf „Teilen“ oder speichere es.":
+      "Dein Meme ist fertig. Tippe noch einmal auf „Teilen“ oder speichere es.",
+  "Dein Meme ist noch nicht gespeichert.":
+      "Dein Meme ist noch nicht gespeichert.",
   "Dein Name": "Dein Name",
   "Dein Punktestand: {0}": "Dein Punktestand: {0}",
   "Dein Stand ist gespeichert. Beim nächsten Mal geht es hier weiter.":
@@ -4406,6 +4461,8 @@ const germanMessages = <String, String>{
   "Die Lösung „{0}“ nennt eine Antwort mehrfach.":
       "Die Lösung „{0}“ nennt eine Antwort mehrfach.",
   "Die Lösung „{0}“ steht als Text in mehreren Antworten ({1}). Bitte den Buchstaben der richtigen Antwort angeben.": "Die Lösung „{0}“ steht als Text in mehreren Antworten ({1}). Bitte den Buchstaben der richtigen Antwort angeben.",
+  "Die Meme-Bibliothek lässt sich nicht öffnen.":
+      "Die Meme-Bibliothek lässt sich nicht öffnen.",
   "Die Meme-Party ist zu Ende.": "Die Meme-Party ist zu Ende.",
   "Die Meme-Sets enthalten keine Vorlagen.":
       "Die Meme-Sets enthalten keine Vorlagen.",
@@ -4442,6 +4499,7 @@ const germanMessages = <String, String>{
   "Die Tabelle hat mehr als {0} Zeilen. Bitte in mehrere Dateien aufteilen.": "Die Tabelle hat mehr als {0} Zeilen. Bitte in mehrere Dateien aufteilen.",
   "Die Teamfarbe {0} ist auf diesem Hintergrund schwer zu erkennen (Kontrast {1}:1).": "Die Teamfarbe {0} ist auf diesem Hintergrund schwer zu erkennen (Kontrast {1}:1).",
   "Die Teilnahme ist beendet.": "Die Teilnahme ist beendet.",
+  "Die Textfelder kommen mit, deine Texte nicht. Beim nächsten Mal sind die Felder schon da.": "Die Textfelder kommen mit, deine Texte nicht. Beim nächsten Mal sind die Felder schon da.",
   "Die Textlösung „{0}“ ist mehrfach eingetragen.":
       "Die Textlösung „{0}“ ist mehrfach eingetragen.",
   "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.":
@@ -4452,6 +4510,8 @@ const germanMessages = <String, String>{
   "Die Verbindung dauert ungewöhnlich lange.":
       "Die Verbindung dauert ungewöhnlich lange.",
   "Die Vorlage ist": "Die Vorlage ist",
+  "Die Vorlage liegt jetzt im Set „{0}“.":
+      "Die Vorlage liegt jetzt im Set „{0}“.",
   "Die Vorlagen verschwinden aus jedem Set (neue Set-Version). Die Bilder bleiben bis zum Leeren des Papierkorbs erhalten.": "Die Vorlagen verschwinden aus jedem Set (neue Set-Version). Die Bilder bleiben bis zum Leeren des Papierkorbs erhalten.",
   "Die Zahlen der Frage lassen sich in der Tabelle nicht schreiben.":
       "Die Zahlen der Frage lassen sich in der Tabelle nicht schreiben.",
@@ -4529,6 +4589,7 @@ const germanMessages = <String, String>{
       "Dieser Link gilt nicht (mehr). Bitte um einen neuen.",
   "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.": "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.",
   "Dieser Name ist schon vergeben.": "Dieser Name ist schon vergeben.",
+  "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.": "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.",
   "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
       "Dieses Home Assistant lässt Quizmo keine Automation anlegen.",
   "Dieses Quiz gibt es nicht (mehr).": "Dieses Quiz gibt es nicht (mehr).",
@@ -4536,6 +4597,7 @@ const germanMessages = <String, String>{
       "Dieses Team ist in dieser Frage schon von einem Joker betroffen.",
   "Dieses Team kann nicht angegriffen werden.":
       "Dieses Team kann nicht angegriffen werden.",
+  "Dieses Video hat kein Vorschaubild und lässt sich in der App nicht als Meme speichern.": "Dieses Video hat kein Vorschaubild und lässt sich in der App nicht als Meme speichern.",
   "Dieses YouTube-Video darf nicht eingebettet werden. Der Besitzer erlaubt das Abspielen nur auf YouTube.": "Dieses YouTube-Video darf nicht eingebettet werden. Der Besitzer erlaubt das Abspielen nur auf YouTube.",
   "Dir fehlen Meme-Sets": "Dir fehlen Meme-Sets",
   "Discard": "Verwerfen",
@@ -4587,11 +4649,13 @@ const germanMessages = <String, String>{
   "Edit {0}": "{0} bearbeiten",
   "Edit {0} question": "{0}-Frage bearbeiten",
   "Eigene Anteile": "Eigene Anteile",
+  "Eigene Memes": "Eigene Memes",
   "Eigene Zusatztexte": "Eigene Zusatztexte",
   "Eigene Zusatztexte: 0 bis 5.": "Eigene Zusatztexte: 0 bis 5.",
   "Eigenen Text hinzufügen": "Eigenen Text hinzufügen",
   "Eigenen Text löschen": "Eigenen Text löschen",
   "Eigener Text {0}": "Eigener Text {0}",
+  "Eigenes Bild verwenden": "Eigenes Bild verwenden",
   "Ein Anführungszeichen wird nicht geschlossen: Die Zeile reicht bis zum Ende der Datei. Bitte die Anführungszeichen in dieser Zeile prüfen.": "Ein Anführungszeichen wird nicht geschlossen: Die Zeile reicht bis zum Ende der Datei. Bitte die Anführungszeichen in dieser Zeile prüfen.",
   "Ein Anteil liegt zwischen 0 und 100.":
       "Ein Anteil liegt zwischen 0 und 100.",
@@ -4989,6 +5053,7 @@ const germanMessages = <String, String>{
   "Hidden network": "Verstecktes Netzwerk",
   "Hide password": "Passwort verbergen",
   "Hier ist gerade nichts zu tun.": "Hier ist gerade nichts zu tun.",
+  "Hier sind noch keine Vorlagen.": "Hier sind noch keine Vorlagen.",
   "Hier tippen": "Hier tippen",
   "Hineinzoomen": "Hineinzoomen",
   "Hintergrundfarbe": "Hintergrundfarbe",
@@ -5067,8 +5132,11 @@ const germanMessages = <String, String>{
       "Auf dieser Plattform können keine Quizdateien importiert werden.",
   "In Team": "In Team",
   "In den Fragenpool": "In den Fragenpool",
+  "In der App wird aus diesem Video ein Standbild.":
+      "In der App wird aus diesem Video ein Standbild.",
   "In der Quizmo-App öffnen": "In der Quizmo-App öffnen",
   "In die Bibliothek übernehmen": "In die Bibliothek übernehmen",
+  "In die Meme-Bibliothek aufnehmen": "In die Meme-Bibliothek aufnehmen",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.": "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.",
   "In keinem Set mehr.": "In keinem Set mehr.",
   "In: {0}": "In: {0}",
@@ -5257,6 +5325,7 @@ const germanMessages = <String, String>{
   "Licht und Geräte reagieren auf das Quiz":
       "Licht und Geräte reagieren auf das Quiz",
   "Lichter einrichten": "Lichter einrichten",
+  "Liegt in deiner Meme-Bibliothek.": "Liegt in deiner Meme-Bibliothek.",
   "Liegt nicht in dieser Bibliothek (Server-Set).":
       "Liegt nicht in dieser Bibliothek (Server-Set).",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Hebt die Grenze von 20 MiB pro Datei beim Hinzufügen von Medien zu einem Quiz auf. Große Dateien machen Quizze, Exporte und Downloads auf den Geräten der Spieler langsam und brauchen viel Arbeitsspeicher.",
@@ -5372,8 +5441,10 @@ const germanMessages = <String, String>{
       "Meine Textfelder für diese Vorlage vorschlagen",
   "Meme Buddy schon vergeben": "Meme Buddy schon vergeben",
   "Meme abgeben": "Meme abgeben",
+  "Meme erstellen": "Meme erstellen",
   "Meme gespeichert.": "Meme gespeichert.",
   "Meme speichern": "Meme speichern",
+  "Meme verwerfen?": "Meme verwerfen?",
   "Meme {0} von {1}: Bewertung abgeschlossen.":
       "Meme {0} von {1}: Bewertung abgeschlossen.",
   "Meme-Party": "Meme-Party",
@@ -5384,6 +5455,7 @@ const germanMessages = <String, String>{
   "Meme-Party · Runde {0} von {1}": "Meme-Party · Runde {0} von {1}",
   "Meme-Party „{0}“": "Meme-Party „{0}“",
   "Meme-Party: Punkte und Geräte": "Meme-Party: Punkte und Geräte",
+  "Meme-Set": "Meme-Set",
   "Meme-Set umbenennen": "Meme-Set umbenennen",
   "Meme-Sets": "Meme-Sets",
   "Meme-Sets als ZIP exportieren": "Meme-Sets als ZIP exportieren",
@@ -5481,6 +5553,7 @@ const germanMessages = <String, String>{
   "Nachricht löschen": "Nachricht löschen",
   "Nachtblau": "Nachtblau",
   "Name": "Name",
+  "Name der Vorlage": "Name der Vorlage",
   "Name des Layouts": "Name des Layouts",
   "Name des Orts (optional, Teil der Lösung)":
       "Name des Orts (optional, Teil der Lösung)",
@@ -5489,6 +5562,7 @@ const germanMessages = <String, String>{
   "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.":
       "Namen, Farben und Punkte bleiben. Fehlende Teams kommen dazu.",
   "Names must contain 1 to 60 characters. Choose an existing team or create one.": "Namen müssen 1 bis 60 Zeichen lang sein. Wähle ein bestehendes Team oder erstelle eines.",
+  "Nein, danke": "Nein, danke",
   "Netzwerk: {0}": "Netzwerk: {0}",
   "Neu ({0})": "Neu ({0})",
   "Neu in Quizmo {0}": "Neu in Quizmo {0}",
@@ -5507,6 +5581,7 @@ const germanMessages = <String, String>{
   "Neuer Tipp!": "Neuer Tipp!",
   "Neuere Beta verfügbar: {0}": "Neuere Beta verfügbar: {0}",
   "Neues Meme-Set": "Neues Meme-Set",
+  "Neues Set anlegen": "Neues Set anlegen",
   "Neues Set mit {0} Bildern.": "Neues Set mit {0} Bildern.",
   "Neues Team: {0}": "Neues Team: {0}",
   "Neuigkeiten": "Neuigkeiten",
@@ -5517,6 +5592,8 @@ const germanMessages = <String, String>{
       "Neue Teilnehmer müssen vom Host freigegeben werden.",
   "Next question": "Nächste Frage",
   "Next question coming up…": "Die nächste Frage kommt …",
+  "Nicht alle Sets vom Server geladen. Erneut versuchen":
+      "Nicht alle Sets vom Server geladen. Erneut versuchen",
   "Nicht ausgewählt: bleibt unverändert.":
       "Nicht ausgewählt: bleibt unverändert.",
   "Nicht berechtigt": "Nicht berechtigt",
@@ -5581,6 +5658,7 @@ const germanMessages = <String, String>{
   "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.": "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.",
   "Noch keine Meme-Sets": "Noch keine Meme-Sets",
   "Noch keine Meme-Sets auf diesem Gerät. Importiere sie in der Bibliothek (Menü mit dem Smiley).": "Noch keine Meme-Sets auf diesem Gerät. Importiere sie in der Bibliothek (Menü mit dem Smiley).",
+  "Noch keine Meme-Sets auf diesem Gerät. Importiere welche oder nimm ein eigenes Bild.": "Noch keine Meme-Sets auf diesem Gerät. Importiere welche oder nimm ein eigenes Bild.",
   "Noch keine Nachrichten.": "Noch keine Nachrichten.",
   "Noch keine Neuigkeiten vorhanden.": "Noch keine Neuigkeiten vorhanden.",
   "Noch keine Rückmeldung": "Noch keine Rückmeldung",
@@ -6267,6 +6345,9 @@ const germanMessages = <String, String>{
   "Technikcheck: Dieser TV ist verbunden.":
       "Technikcheck: Dieser TV ist verbunden.",
   "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.": "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.",
+  "Teilen": "Teilen",
+  "Teilen hat nicht geklappt. Speichere das Meme.":
+      "Teilen hat nicht geklappt. Speichere das Meme.",
   "Teilnahme bis": "Teilnahme bis",
   "Teilpunkte bis Abstand": "Teilpunkte bis Abstand",
   "Teilpunkte nach Abstand": "Teilpunkte nach Abstand",
@@ -6291,6 +6372,7 @@ const germanMessages = <String, String>{
   "Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}":
       "Textfelder für {0} Bilder übernommen. Ohne passendes Bild: {1}",
   "Textfelder geändert": "Textfelder geändert",
+  "Textfelder kannst du auf dem Bild verschieben und an der Ecke größer ziehen. Leere Felder fehlen im fertigen Meme.": "Textfelder kannst du auf dem Bild verschieben und an der Ecke größer ziehen. Leere Felder fehlen im fertigen Meme.",
   "Textfelder lassen sich erst nach der Runde ändern.":
       "Textfelder lassen sich erst nach der Runde ändern.",
   "Textfelder: {0}": "Textfelder: {0}",
@@ -6555,6 +6637,8 @@ const germanMessages = <String, String>{
   "Vorlagen ansehen ({0})": "Vorlagen ansehen ({0})",
   "Vorlagen durchsuchen": "Vorlagen durchsuchen",
   "Vorlagen kommen wieder, sobald Spieler sie schlecht bewerten oder neue Felder vorschlagen.": "Vorlagen kommen wieder, sobald Spieler sie schlecht bewerten oder neue Felder vorschlagen.",
+  "Vorlagen vom Server werden geladen …":
+      "Vorlagen vom Server werden geladen …",
   "Vorlagen werden vom Server geladen …":
       "Vorlagen werden vom Server geladen …",
   "Vorlagen-Feedback": "Vorlagen-Feedback",
@@ -6609,6 +6693,7 @@ const germanMessages = <String, String>{
   "Weiches Zeitlimit": "Weiches Zeitlimit",
   "Weiter": "Weiter",
   "Weiter aufräumen": "Weiter aufräumen",
+  "Weiter bearbeiten": "Weiter bearbeiten",
   "Weiter bei Vorlage {0} von {1}.": "Weiter bei Vorlage {0} von {1}.",
   "Weiter zur Teamauswahl": "Weiter zur Teamauswahl",
   "Weitere Antwortmöglichkeiten ergänzen.":

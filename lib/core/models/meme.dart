@@ -728,6 +728,35 @@ final class MemeLibrary extends Equatable {
     );
   }
 
+  /// Takes a picture somebody made a meme of (#206) into the set [setId], or
+  /// into a new set called [newSetName]. [boxes] are the text boxes of that
+  /// meme: they become the boxes of the template, without any text. Untouched
+  /// [MemeTextBox.classic] boxes leave the template untagged.
+  (MemeLibrary, MemeSet) withOwnTemplate(
+    MemeImage image,
+    List<MemeTextBox> boxes, {
+    required String newSetName,
+    String? setId,
+    math.Random? random,
+  }) {
+    var library = this;
+    var set = sets[setId];
+    if (set == null) {
+      (library, set) = library.createSet(newSetName, random: random);
+    }
+    final classic =
+        boxes.length == MemeTextBox.classic.length &&
+        boxes.indexed.every((e) => e.$2 == MemeTextBox.classic[e.$1]);
+    library = library
+        .withImage(
+          image.copyWith(
+            boxes: classic ? const [] : boxes.take(memeMaxBoxes).toList(),
+          ),
+        )
+        .addToSet(set.id, [image], random: random);
+    return (library, library.sets[set.id]!);
+  }
+
   /// Removes the templates [imageIds] from the set [setId] (new version).
   MemeLibrary removeFromSet(
     String setId,

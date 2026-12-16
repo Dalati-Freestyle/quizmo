@@ -164,6 +164,29 @@ void main() {
       expect(library.setsUsing(meme(1).id), {a.id, b.id});
     });
 
+    test('an own picture comes in with its boxes, never with texts (#206)', () {
+      const box = MemeTextBox(left: 0.1, top: 0.1, right: 0.5, bottom: 0.3);
+      final own = meme(77);
+      final (first, created) = const MemeLibrary().withOwnTemplate(own, const [
+        box,
+      ], newSetName: 'Eigene Memes');
+      expect(created.name, 'Eigene Memes');
+      expect(first.imagesOf(created).single.boxes, const [box]);
+
+      // Into a known set: the set gets a new version, the picture its boxes.
+      final (second, grown) = first.withOwnTemplate(
+        meme(78),
+        MemeTextBox.classic,
+        setId: created.id,
+        newSetName: 'unused',
+      );
+      expect(second.sets, hasLength(1));
+      expect(grown.imageIds, hasLength(2));
+      expect(grown.versionId, isNot(created.versionId));
+      // Nobody touched the standard boxes: the template stays untagged.
+      expect(second.imagesOf(grown).last.isTagged, isFalse);
+    });
+
     test('missing versions, trash and purge', () {
       var (library, set) = const MemeLibrary().createSet('a', random: random);
       library = library.addToSet(set.id, [meme(1)], random: random);

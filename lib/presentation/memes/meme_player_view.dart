@@ -13,11 +13,11 @@ import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
 import '../../core/protocol/messages.dart';
 import '../common/awards_view.dart';
-import '../common/claim_drag.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
+import 'meme_box_controls.dart';
 import 'meme_download_links.dart';
 import 'meme_host.dart';
 import 'meme_library_access.dart';
@@ -488,7 +488,7 @@ class _WritingState extends State<_Writing> {
                 showHints: !handedIn,
                 overlay: handedIn
                     ? null
-                    : (context, size) => _ExtraBoxesOverlay(
+                    : (context, size) => MemeBoxesOverlay(
                         size: size,
                         boxes: [for (final (box, _) in extras) box],
                         selected: selectedExtra,
@@ -633,152 +633,6 @@ class _WritingState extends State<_Writing> {
   }
 }
 
-/// The own boxes on the template while captioning: a box moves with the
-/// finger, the selected one has a handle at its lower right corner that
-/// changes width and height (#140).
-class _ExtraBoxesOverlay extends StatefulWidget {
-  const _ExtraBoxesOverlay({
-    required this.size,
-    required this.boxes,
-    required this.selected,
-    required this.onSelect,
-    required this.onChanged,
-  });
-
-  final Size size;
-  final List<MemeTextBox> boxes;
-  final int? selected;
-  final ValueChanged<int> onSelect;
-  final void Function(int index, MemeTextBox box) onChanged;
-
-  @override
-  State<_ExtraBoxesOverlay> createState() => _ExtraBoxesOverlayState();
-}
-
-class _ExtraBoxesOverlayState extends State<_ExtraBoxesOverlay> {
-  Offset? _start;
-  MemeTextBox? _original;
-
-  static const double _handle = 22;
-
-  void _begin(int index, PointerDownEvent event) {
-    widget.onSelect(index);
-    _start = event.position;
-    _original = widget.boxes[index];
-  }
-
-  void _end(PointerEvent _) => _start = _original = null;
-
-  void _drag(
-    int index,
-    PointerMoveEvent event,
-    MemeTextBox Function(MemeTextBox, double, double) apply,
-  ) {
-    final start = _start;
-    final original = _original;
-    if (start == null || original == null) return;
-    widget.onChanged(
-      index,
-      apply(
-        original,
-        (event.position.dx - start.dx) / widget.size.width,
-        (event.position.dy - start.dy) / widget.size.height,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = QuizmoColors.of(context);
-    final size = widget.size;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        for (final (index, box) in widget.boxes.indexed) ...[
-          Positioned.fromRect(
-            rect: Rect.fromLTRB(
-              box.left * size.width,
-              box.top * size.height,
-              box.right * size.width,
-              box.bottom * size.height,
-            ),
-            // Dragging a box never scrolls the page (touch screens).
-            child: ClaimDrag(
-              child: Listener(
-                key: ValueKey('meme-extra-box-$index'),
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (event) => _begin(index, event),
-                onPointerMove: (event) =>
-                    _drag(index, event, (box, dx, dy) => box.movedBy(dx, dy)),
-                onPointerUp: _end,
-                onPointerCancel: _end,
-                // The accent on a dark hairline: an edge that shows on any
-                // picture; the selected box has the thick one.
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: colors.onMarquee),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(1),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: colors.marquee,
-                          width: index == widget.selected ? 3 : 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (index == widget.selected)
-            Positioned(
-              left: box.right * size.width - _handle / 2,
-              top: box.bottom * size.height - _handle / 2,
-              width: _handle,
-              height: _handle,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.resizeDownRight,
-                child: ClaimDrag(
-                  child: Listener(
-                    key: ValueKey('meme-extra-resize-$index'),
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: (event) => _begin(index, event),
-                    onPointerMove: (event) => _drag(
-                      index,
-                      event,
-                      (box, dx, dy) => box.resizedBy(dx, dy),
-                    ),
-                    onPointerUp: _end,
-                    onPointerCancel: _end,
-                    // The buttons below the picture do the same for keyboards
-                    // and screen readers.
-                    child: ExcludeSemantics(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.marquee,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colors.onMarquee, width: 2),
-                        ),
-                        child: Icon(
-                          Icons.open_in_full,
-                          size: 12,
-                          color: colors.onMarquee,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
 /// "Neu ziehen" above the template (#145), stating how many rerolls are
 /// left.
 class _RerollButton extends StatelessWidget {
@@ -870,19 +724,6 @@ class _ExtraEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    MemeTextBox resized(double factor) {
-      final width = (box.width * factor).clamp(0.08, 1.0);
-      final height = (box.height * factor).clamp(0.05, 1.0);
-      final left = box.left.clamp(0.0, 1 - width);
-      final top = box.top.clamp(0.0, 1 - height);
-      return box.copyWith(
-        left: left,
-        top: top,
-        right: left + width,
-        bottom: top + height,
-      );
-    }
-
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final shape = switch (theme.cardTheme.shape) {
@@ -935,49 +776,12 @@ class _ExtraEditor extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final (icon, dx, dy, label) in [
-                    (Icons.arrow_back, -0.03, 0.0, 'Nach links'),
-                    (Icons.arrow_upward, 0.0, -0.03, 'Nach oben'),
-                    (Icons.arrow_downward, 0.0, 0.03, 'Nach unten'),
-                    (Icons.arrow_forward, 0.03, 0.0, 'Nach rechts'),
-                  ])
-                    IconButton(
-                      tooltip: context.tr(label),
-                      icon: Icon(icon),
-                      onPressed: () => onChanged(box.movedBy(dx, dy)),
-                    ),
-                  IconButton(
-                    tooltip: context.tr('Kleiner'),
-                    icon: const Icon(Icons.zoom_out),
-                    onPressed: () => onChanged(resized(0.85)),
+                  ...memeBoxMoveButtons(
+                    context,
+                    index: index,
+                    box: box,
+                    onChanged: onChanged,
                   ),
-                  IconButton(
-                    tooltip: context.tr('Größer'),
-                    icon: const Icon(Icons.zoom_in),
-                    onPressed: () => onChanged(resized(1.15)),
-                  ),
-                  // Width and height on their own: any format (#140).
-                  for (final (key, icon, dx, dy, label) in [
-                    ('narrower', Icons.compress, -0.04, 0.0, 'Schmaler'),
-                    ('wider', Icons.expand, 0.04, 0.0, 'Breiter'),
-                    (
-                      'lower',
-                      Icons.vertical_align_center,
-                      0.0,
-                      -0.03,
-                      'Niedriger',
-                    ),
-                    ('higher', Icons.height, 0.0, 0.03, 'Höher'),
-                  ])
-                    IconButton(
-                      key: ValueKey('meme-extra-$key-$index'),
-                      tooltip: context.tr(label),
-                      icon: RotatedBox(
-                        quarterTurns: dx != 0 ? 1 : 0,
-                        child: Icon(icon),
-                      ),
-                      onPressed: () => onChanged(box.resizedBy(dx, dy)),
-                    ),
                   IconButton(
                     tooltip: context.tr('Eigenen Text löschen'),
                     icon: const Icon(Icons.delete_outline),

@@ -11,6 +11,7 @@ import '../common/adaptive_layout.dart';
 import '../common/claim_drag.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import 'meme_box_controls.dart';
 import 'meme_view.dart';
 
 /// Edits the boxes of [image]; pops with the edited template, or `null`.
@@ -633,11 +634,6 @@ class _BoxFields extends StatelessWidget {
         },
       ),
     );
-    final theme = Theme.of(context);
-    final label = theme.textTheme.labelLarge;
-    final note = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -700,85 +696,7 @@ class _BoxFields extends StatelessWidget {
           onChanged: (text) => onChanged(box.copyWith(defaultText: text)),
         ),
         const SizedBox(height: QuizmoSpace.sm),
-        // Chips as for the font below: three segments in one line cut the
-        // longest label off in the side column and on a phone.
-        Wrap(
-          spacing: QuizmoSpace.sm,
-          runSpacing: QuizmoSpace.xs,
-          children: [
-            for (final (value, text) in const [
-              (MemeTextStyle.outline, 'Weiß mit Rand'),
-              (MemeTextStyle.plainDark, 'Schwarz'),
-              (MemeTextStyle.plainLight, 'Weiß'),
-            ])
-              ChoiceChip(
-                label: Text(context.tr(text)),
-                selected: box.style == value,
-                onSelected: (_) => onChanged(box.copyWith(style: value)),
-              ),
-          ],
-        ),
-        const SizedBox(height: QuizmoSpace.lg),
-        Text(context.tr('Schrift'), style: label),
-        const SizedBox(height: QuizmoSpace.xs),
-        MemeFontChips(
-          selected: box.font,
-          onSelected: (font) => onChanged(box.copyWith(font: font)),
-        ),
-        const SizedBox(height: QuizmoSpace.xs),
-        Text(
-          context.tr(
-            'Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto.',
-          ),
-          style: note,
-        ),
-        const SizedBox(height: QuizmoSpace.sm),
-        // Text on a white box, e.g. over a busy part of the picture.
-        SwitchListTile(
-          key: const ValueKey('meme-box-white'),
-          contentPadding: EdgeInsets.zero,
-          value: box.whiteBackground,
-          onChanged: (value) => onChanged(
-            box.copyWith(
-              whiteBackground: value,
-              style: value ? MemeTextStyle.plainDark : box.style,
-            ),
-          ),
-          title: Text(context.tr('Weißer Kasten hinter dem Text')),
-        ),
-        const SizedBox(height: QuizmoSpace.sm),
-        SegmentedButton<MemeTextAlign>(
-          segments: [
-            ButtonSegment(
-              value: MemeTextAlign.left,
-              icon: const Icon(Icons.format_align_left),
-              tooltip: context.tr('Links'),
-            ),
-            ButtonSegment(
-              value: MemeTextAlign.center,
-              icon: const Icon(Icons.format_align_center),
-              tooltip: context.tr('Mitte'),
-            ),
-            ButtonSegment(
-              value: MemeTextAlign.right,
-              icon: const Icon(Icons.format_align_right),
-              tooltip: context.tr('Rechts'),
-            ),
-          ],
-          selected: {box.align},
-          onSelectionChanged: (value) =>
-              onChanged(box.copyWith(align: value.single)),
-        ),
-        const SizedBox(height: QuizmoSpace.lg),
-        Text(context.tr('Drehung: {0}°', [box.rotation.round()]), style: label),
-        Slider(
-          value: box.rotation.clamp(-45, 45),
-          min: -45,
-          max: 45,
-          divisions: 90,
-          label: '${box.rotation.round()}°',
-          onChanged: (value) => onChanged(box.copyWith(rotation: value)),
-        ),
+        MemeBoxAppearance(box: box, onChanged: onChanged),
       ],
     );
   }

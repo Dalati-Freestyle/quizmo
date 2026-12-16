@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../memes/meme_creator_page.dart' deferred as meme_creator;
 import '../memes/meme_host.dart' deferred as meme_host;
 
 import '../../backend/server_launcher.dart';
@@ -112,6 +113,13 @@ class RoleSelectionPage extends StatelessWidget {
     final tools = <Widget>[
       OutlinedButton.icon(
         style: toolStyle,
+        key: const ValueKey('open-meme-creator'),
+        onPressed: () => _openMemeCreator(context),
+        icon: const Icon(Icons.add_reaction_outlined),
+        label: Text(context.tr("Meme erstellen")),
+      ),
+      OutlinedButton.icon(
+        style: toolStyle,
         onPressed: () => _openQuizLibrary(context),
         icon: const Icon(Icons.library_books_outlined),
         label: Text(context.tr("Manage quiz library")),
@@ -167,9 +175,10 @@ class RoleSelectionPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              tools[0],
-              const SizedBox(height: QuizmoSpace.sm),
-              tools[1],
+              for (final (index, tool) in tools.indexed) ...[
+                if (index > 0) const SizedBox(height: QuizmoSpace.sm),
+                tool,
+              ],
             ],
           ),
         ),
@@ -249,6 +258,15 @@ class RoleSelectionPage extends StatelessWidget {
       ),
     );
     if (context.mounted) await RecoveryGate.reload(context);
+  }
+
+  /// A single meme without a party (#206).
+  Future<void> _openMemeCreator(BuildContext context) async {
+    await meme_creator.loadLibrary();
+    if (!context.mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => meme_creator.memeCreator()),
+    );
   }
 
   Future<void> _openQuestionPool(BuildContext context) async {

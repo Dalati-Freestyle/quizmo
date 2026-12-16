@@ -56,6 +56,7 @@ Stand: Quizmo 1.9.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 38 | Eigenes Bild (#167) | Bild wählen, zuschneiden und neben den Namen. | Umgesetzt: Zuschnitt per Ziehen oder mit drei beschrifteten Reglern per Tastatur. Bilder sind Schmuck und für Screenreader ausgeblendet, der Name steht immer daneben; ohne Bild erscheinen Initialen. |
 | 39 | Übergabe im WLAN (#176) | Senden mit QR-Code, Empfangen per Link, beide Seiten bestätigen. | Umgesetzt: Der QR-Code trägt den Link als Namen, der Link steht daneben und lässt sich kopieren. Jeder Schritt steht als Symbol und Satz da und wird angesagt; alles geht per Tastatur. |
 | 40 | Lichter einrichten (#202) | Dialog mit Lichterauswahl in den Einstellungen. | Umgesetzt: beschriftete Kontrollkästchen mit Raum und Fähigkeit als Text, Auswahl und Knöpfe per Tastatur erreichbar. Meldungen sind eine Live-Region mit Symbol und Text. „Dezent“ blinkt nie, die anderen Stufen höchstens zweimal pro Sekunde. |
+| 41 | Meme-Ersteller (#206) | Neue Seiten; Textfelder werden auf dem Bild gezogen. | Umgesetzt: Vorlagen sind Knöpfe mit ihrem Namen, die Trefferzahl steht als Text. Jedes Textfeld hat ein beschriftetes Eingabefeld, Verschieben und Größe gehen auch über beschriftete Knöpfe („Aussehen und Position“), Entfernen und Hinzufügen ebenfalls. Meldungen und Nachfragen sind Text. Nicht geprüft: Bedienung mit einem echten Screenreader. |
 
 ## Manuelle Prüfung (Checkliste)
 

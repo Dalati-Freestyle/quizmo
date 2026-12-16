@@ -407,6 +407,14 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   "bad" filter of the feedback page) or proposals. Every swipe has a button and a key. Every decision is remembered in a
   small store of its own (#200, `MemeCleanupProgress`, file `meme-cleanup/`, IndexedDB `quizmo-meme-cleanup`), never by
   saving the library; `MemeCleanup.resume` goes on at the same template and drops what left the library.
+* Meme creator (#206, main menu "Meme erstellen", `memes/meme_creator_page.dart`, deferred): one meme without a party.
+  Templates come from the library and, on the hosted website, from the server sets (metadata first, pictures only for
+  tiles on screen; a server video shows its poster). `MemeCreatorEditor` treats every box alike (template boxes move,
+  resize and go like added ones, at most `memeMaxBoxes`) and shares `meme_box_controls.dart` with the party's caption
+  editor and the box editor. The file comes from `renderMemeFile`; sharing goes through `meme_share.dart` (conditional
+  export: share_plus in apps, the Web Share API in browsers, the button only where files can be shared; a browser may
+  want a second tap after a long export). An own picture is offered to the library once after saving
+  (`askToKeepMeme`, `MemeLibrary.withOwnTemplate`): with its boxes, never with the texts; quizzes follow the set.
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.
