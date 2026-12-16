@@ -913,6 +913,14 @@ final class SetTvLightEvent extends QuizEngineEvent {
   List<Object?> get props => [light];
 }
 
+/// The host picks the colour vision mode of the TV (#163).
+final class SetTvColorVisionEvent extends QuizEngineEvent {
+  const SetTvColorVisionEvent(this.vision);
+  final ColorVision vision;
+  @override
+  List<Object?> get props => [vision];
+}
+
 /// The host switches the short sounds of the TV (`GameState.tvSounds`).
 /// The host picks the style of the session (#149): of the quiz, or of the
 /// party in a Meme-Party.

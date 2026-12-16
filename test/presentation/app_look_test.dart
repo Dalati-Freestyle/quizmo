@@ -34,33 +34,38 @@ void main() {
 
   for (final style in LookStyle.values) {
     for (final brightness in Brightness.values) {
-      test('${style.name} reads well in ${brightness.name}', () {
-        final theme = appLookTheme(style, brightness);
-        final s = theme.colorScheme;
-        final c = theme.extension<QuizmoColors>()!;
-        final pairs = {
-          'text': (s.onSurface, s.surface),
-          'quiet': (s.onSurfaceVariant, s.surface),
-          'quiet on card': (s.onSurfaceVariant, s.surfaceContainerLow),
-          'text on field': (s.onSurface, s.surfaceContainerHighest),
-          'button': (s.onPrimary, s.primary),
-          'link': (s.primary, s.surface),
-          'selection': (s.onPrimaryContainer, s.primaryContainer),
-          'chip': (s.onSecondaryContainer, s.secondaryContainer),
-          'error': (s.error, s.surface),
-          'error on card': (s.error, s.surfaceContainerLow),
-          'error box': (s.onErrorContainer, s.errorContainer),
-          'success': (c.success, s.surface),
-          'success box': (c.onSuccessContainer, c.successContainer),
-          'warning': (c.warning, s.surface),
-          'warning box': (c.onWarningContainer, c.warningContainer),
-        };
-        expect([
-          for (final MapEntry(:key, value: (a, b)) in pairs.entries)
-            if (contrast(a, b) < 4.5)
-              '$key ${contrast(a, b).toStringAsFixed(2)}',
-        ], isEmpty);
-      });
+      for (final vision in ColorVision.values) {
+        test(
+          '${style.name} reads well in ${brightness.name}, ${vision.name}',
+          () {
+            final theme = appLookTheme(style, brightness, vision: vision);
+            final s = theme.colorScheme;
+            final c = theme.extension<QuizmoColors>()!;
+            final pairs = {
+              'text': (s.onSurface, s.surface),
+              'quiet': (s.onSurfaceVariant, s.surface),
+              'quiet on card': (s.onSurfaceVariant, s.surfaceContainerLow),
+              'text on field': (s.onSurface, s.surfaceContainerHighest),
+              'button': (s.onPrimary, s.primary),
+              'link': (s.primary, s.surface),
+              'selection': (s.onPrimaryContainer, s.primaryContainer),
+              'chip': (s.onSecondaryContainer, s.secondaryContainer),
+              'error': (s.error, s.surface),
+              'error on card': (s.error, s.surfaceContainerLow),
+              'error box': (s.onErrorContainer, s.errorContainer),
+              'success': (c.success, s.surface),
+              'success box': (c.onSuccessContainer, c.successContainer),
+              'warning': (c.warning, s.surface),
+              'warning box': (c.onWarningContainer, c.warningContainer),
+            };
+            expect([
+              for (final MapEntry(:key, value: (a, b)) in pairs.entries)
+                if (contrast(a, b) < 4.5)
+                  '$key ${contrast(a, b).toStringAsFixed(2)}',
+            ], isEmpty);
+          },
+        );
+      }
     }
   }
 
@@ -243,9 +248,7 @@ void main() {
         ),
       );
       await tester.pump();
-      return Theme.of(
-        tester.element(find.byType(TvScreen)),
-      ).brightness;
+      return Theme.of(tester.element(find.byType(TvScreen))).brightness;
     }
 
     expect(await tv(const GameState()), Brightness.dark);
@@ -258,5 +261,58 @@ void main() {
       await tv(const GameState(tvLight: true, lookStyle: LookStyle.arcade)),
       Brightness.dark,
     );
+  });
+
+  testWidgets('the colour vision of the device and of the TV (#163)', (
+    tester,
+  ) async {
+    final settings = AppLookSettings(
+      initialStyle: LookStyle.circus,
+      initialVision: ColorVision.deuteranopia,
+    );
+    AppLookSettings.useSettings(settings);
+    await tester.pumpWidget(QuizmoApp(recoveryStore: MemoryRecoveryStore()));
+    await tester.pumpAndSettle();
+    final home = tester.element(find.byType(RoleSelectionPage));
+    final green = TeamColor.green.argb;
+    expect(
+      paintedTeamColor(home, green),
+      Color(ColorVision.deuteranopia.paint(TeamColor.green)),
+    );
+    settings.vision.value = ColorVision.off;
+    await tester.pumpAndSettle();
+    expect(paintedTeamColor(home, green), Color(green));
+
+    // The TV follows the host, whatever the device around it uses.
+    final engine = QuizEngineBloc();
+    addTearDown(engine.close);
+    engine.add(const SetTvColorVisionEvent(ColorVision.tritanopia));
+    await tester.pump();
+    final game = engine.state.game;
+    expect(
+      GameState.fromJson(game.redactedForPlayers().toJson()).tvColorVision,
+      ColorVision.tritanopia,
+    );
+    expect(
+      LobbyCarry.after(game, quizName: 'x').tvColorVision,
+      ColorVision.tritanopia,
+    );
+    for (final style in [LookStyle.circus, LookStyle.chat]) {
+      await tester.pumpWidget(
+        AppLook(
+          style: LookStyle.circus,
+          brightness: Brightness.dark,
+          vision: ColorVision.protanopia,
+          child: MaterialApp(
+            home: TvCanvas(game: game.copyWith(lookStyle: style)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        QuizmoColors.of(tester.element(find.byType(TvScreen))).vision,
+        ColorVision.tritanopia,
+      );
+    }
   });
 }

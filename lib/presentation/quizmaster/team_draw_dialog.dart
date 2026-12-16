@@ -246,7 +246,7 @@ class _TeamDrawDialogState extends State<TeamDrawDialog> {
                           child: Icon(
                             Icons.circle,
                             size: 12,
-                            color: Color(team.colorValue),
+                            color: paintedTeamColor(context, team.colorValue),
                           ),
                         ),
                         const SizedBox(width: QuizmoSpace.sm),

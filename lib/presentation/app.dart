@@ -82,7 +82,7 @@ class _QuizmoAppState extends State<QuizmoApp> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_look.style, _look.brightness]),
+    listenable: Listenable.merge([_look.style, _look.brightness, _look.vision]),
     builder: (context, _) {
       final style = _look.style.value;
       final brightness = _look.brightness.value.resolve(
@@ -91,6 +91,7 @@ class _QuizmoAppState extends State<QuizmoApp> {
       return AppLook(
         style: style,
         brightness: brightness,
+        vision: _look.vision.value,
         child: _app(style, brightness),
       );
     },
@@ -113,7 +114,7 @@ class _QuizmoAppState extends State<QuizmoApp> {
         ],
         // Every page and dialog inherits the style of the app (#162). A
         // style with one brightness only brings its own.
-        theme: appLookTheme(style, brightness),
+        theme: appLookTheme(style, brightness, vision: _look.vision.value),
         themeAnimationStyle: AnimationStyle.noAnimation,
         home: widget.startAsTv
             ? TvPage(launchUri: widget.launchUri)

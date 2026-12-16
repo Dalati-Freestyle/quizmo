@@ -253,30 +253,34 @@ class _TvViewState extends State<_TvView> {
       BlocSelector<
         SpectatorSessionCubit,
         SpectatorSessionState,
-        (QuizDesign, bool)
+        (QuizDesign, bool, ColorVision)
       >(
         selector: (state) => (
           state.game?.design ?? QuizDesign.none,
           state.game?.tvLight ?? false,
+          state.game?.tvColorVision ?? ColorVision.off,
         ),
-        builder: (context, look) => _themed(context, look.$1, light: look.$2),
+        builder: (context, look) =>
+            _themed(context, look.$1, light: look.$2, vision: look.$3),
       );
 
   Widget _themed(
     BuildContext context,
     QuizDesign design, {
     required bool light,
+    required ColorVision vision,
   }) {
     _brightness =
         _ownBrightness ?? (light ? Brightness.light : Brightness.dark);
     // The quiz design (#97) colours the whole screen, also outside the
     // canvas.
-    final theme = designedTheme(design, _brightness);
+    final theme = designedTheme(design, _brightness, vision: vision);
     final scheme = theme.colorScheme;
 
     return AppLook(
       style: LookStyle.circus,
       brightness: _brightness,
+      vision: vision,
       child: Theme(
         data: theme,
         child: Scaffold(
@@ -1144,7 +1148,7 @@ class _JeopardyBoardStage extends StatelessWidget {
                 color: scheme.surfaceContainerHighest,
                 dotColor: picker == null
                     ? scheme.primary
-                    : Color(picker.colorValue),
+                    : paintedTeamColor(context, picker.colorValue),
               ),
             if (isOpening && joinUri != null)
               Text(
@@ -1460,7 +1464,10 @@ class _LobbyStage extends StatelessWidget {
                       child: _RosterChip(
                         label: player.name,
                         color: switch (game.teams[player.teamId]) {
-                          final team? => Color(team.colorValue),
+                          final team? => paintedTeamColor(
+                            context,
+                            team.colorValue,
+                          ),
                           null => scheme.primary,
                         },
                       ),
@@ -1944,7 +1951,7 @@ class _QuestionStage extends StatelessWidget {
         TvInstructionLine(
           game: game,
           color: jeopardy?.hasActiveQuestion == true && picker != null
-              ? Color(picker.colorValue)
+              ? paintedTeamColor(context, picker.colorValue)
               : null,
         ),
         SizedBox(height: hasMedia ? 8 : 12),
@@ -2009,7 +2016,9 @@ class _QuestionStage extends StatelessWidget {
             game: game,
             question: question,
             name: pickerName,
-            color: picker == null ? scheme.primary : Color(picker.colorValue),
+            color: picker == null
+                ? scheme.primary
+                : paintedTeamColor(context, picker.colorValue),
           ),
           const SizedBox(height: 20),
         ],
@@ -2103,7 +2112,7 @@ class _QuestionStage extends StatelessWidget {
                           columns: hasMedia ? 1 : 2,
                           chosenColor: picker == null
                               ? scheme.primary
-                              : Color(picker.colorValue),
+                              : paintedTeamColor(context, picker.colorValue),
                         ),
                       ),
                     CreativeQuestion() => _FitDown(
@@ -3305,7 +3314,9 @@ class _StandingRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     // Nobody leads before the first points are booked.
     final leads = entry.rank == 1 && entry.points > 0;
-    final team = entry.colorValue == null ? null : Color(entry.colorValue!);
+    final team = entry.colorValue == null
+        ? null
+        : paintedTeamColor(context, entry.colorValue!);
 
     return Opacity(
       opacity: entry.isOnline ? 1 : 0.5,

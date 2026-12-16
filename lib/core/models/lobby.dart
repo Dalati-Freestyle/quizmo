@@ -11,6 +11,7 @@ library;
 
 import 'package:equatable/equatable.dart';
 
+import 'color_vision.dart';
 import 'game_state.dart';
 import 'json.dart';
 import 'look_style.dart';
@@ -134,6 +135,7 @@ final class LobbyCarry {
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.tvSounds = true,
     this.tvLight = false,
+    this.tvColorVision = ColorVision.off,
     this.lookStyle = LookStyle.quizStandard,
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
@@ -170,6 +172,7 @@ final class LobbyCarry {
     reactionPolicy: game.reactionPolicy,
     tvSounds: game.tvSounds,
     tvLight: game.tvLight,
+    tvColorVision: game.tvColorVision,
     lookStyle: game.lookStyle,
     allowTeamRename: game.allowTeamRename,
     allowTeamCreation: game.allowTeamCreation,
@@ -189,6 +192,7 @@ final class LobbyCarry {
   final ReactionPolicy reactionPolicy;
   final bool tvSounds;
   final bool tvLight;
+  final ColorVision tvColorVision;
   final LookStyle lookStyle;
   final bool allowTeamRename;
   final bool allowTeamCreation;

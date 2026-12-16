@@ -117,6 +117,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       reactionPolicy: lobby.reactionPolicy,
       tvSounds: lobby.tvSounds,
       tvLight: lobby.tvLight,
+      tvColorVision: lobby.tvColorVision,
       lookStyle: lobby.lookStyle,
       allowTeamRename: lobby.allowTeamRename,
       allowTeamCreation: lobby.allowTeamCreation,

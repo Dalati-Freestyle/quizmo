@@ -225,6 +225,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 LookStyleChoice(),
               ],
             ),
+            _SettingsSection(
+              title: context.tr('Barrierefreiheit'),
+              children: const [ColorVisionChoice()],
+            ),
             if (!widget.hostSettings) ...[
               _SettingsSection(
                 title: context.tr('Medien'),

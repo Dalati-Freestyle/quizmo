@@ -105,10 +105,9 @@ enum AnswerVerdict {
     open => 'Offen',
   };
 
-  Color color(ColorScheme scheme) {
-    final colors = scheme.brightness == Brightness.dark
-        ? QuizmoColors.dark
-        : QuizmoColors.light;
+  Color color(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = QuizmoColors.of(context);
     return switch (this) {
       correct => colors.success,
       partial => colors.warning,
@@ -174,7 +173,7 @@ class RevealedAnswerRow extends StatelessWidget {
                   verdict.icon,
                   key: ValueKey('verdict-${verdict.name}'),
                   size: fontSize * 1.1,
-                  color: verdict.color(scheme),
+                  color: verdict.color(context),
                 ),
               ),
               SizedBox(width: fontSize * 0.4),

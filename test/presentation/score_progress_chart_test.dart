@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/models/models.dart';
+import 'package:quizmo/presentation/common/quizmo_theme.dart';
 import 'package:quizmo/presentation/common/score_progress_chart.dart';
 import 'package:quizmo/presentation/player/player_final_page.dart';
 import 'package:quizmo/presentation/spectator/tv_final_stage.dart';
@@ -137,5 +138,27 @@ void main() {
           .readAsStringSync(),
       contains('ScoreProgressChart('),
     );
+  });
+
+  testWidgets('a colour vision mode adds line patterns and marks', (
+    tester,
+  ) async {
+    Future<void> show(ColorVision vision) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildQuizmoTheme(Brightness.dark, vision: vision),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: ScoreProgressChart(protocol: _protocol),
+          ),
+        ),
+      ),
+    );
+    await show(ColorVision.off);
+    expect(find.byKey(const ValueKey('chart-key-Alpha')), findsNothing);
+    await show(ColorVision.protanopia);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chart-key-Alpha')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chart-key-Beta')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

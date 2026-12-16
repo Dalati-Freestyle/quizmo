@@ -50,7 +50,7 @@ void main() {
         hasLength(DashboardSection.values.length),
       );
       expect(
-        kDashboardPalette.length,
+        TeamColor.values.length,
         greaterThanOrEqualTo(layout.sections.length),
       );
       expect(layout[DashboardSection.serverLog].isVisible, isFalse);

@@ -27,6 +27,7 @@ import 'quiz_design.dart';
 import 'quiz_format.dart';
 import 'score.dart';
 import 'snowflake.dart';
+import 'color_vision.dart';
 import 'team.dart';
 import 'warmup.dart';
 
@@ -133,6 +134,7 @@ final class GameState extends Equatable {
     this.warmup,
     this.tvSounds = true,
     this.tvLight = false,
+    this.tvColorVision = ColorVision.off,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
     this.mutedPlayerIds = const {},
@@ -255,6 +257,7 @@ final class GameState extends Equatable {
     },
     tvSounds: json.readBool('tvSounds', orElse: true),
     tvLight: json.readBool('tvLight'),
+    tvColorVision: ColorVision.byName(json.readStringOrNull('tvColorVision')),
     lookStyle: LookStyle.byName(
       json['lookStyle'],
       orElse: LookStyle.quizStandard,
@@ -449,6 +452,10 @@ final class GameState extends Equatable {
   /// Whether the TV shows the light variant of the style (#188); host
   /// setting, public. A style or design with one brightness only keeps it.
   final bool tvLight;
+
+  /// The colour vision mode of the TV (#163); host setting, public. Player
+  /// devices have their own.
+  final ColorVision tvColorVision;
 
   /// The style of a quiz on the guests' devices (#149): host setting, not
   /// part of the quiz, public in guest snapshots. A Meme-Party has its own
@@ -1066,6 +1073,7 @@ final class GameState extends Equatable {
     Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
     bool? tvLight,
+    ColorVision? tvColorVision,
     LookStyle? lookStyle,
     LobbyTotals? lobbyTotals,
     Set<String>? mutedPlayerIds,
@@ -1085,6 +1093,7 @@ final class GameState extends Equatable {
     questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
     tvLight: tvLight ?? this.tvLight,
+    tvColorVision: tvColorVision ?? this.tvColorVision,
     lookStyle: lookStyle ?? this.lookStyle,
     lobbyTotals: lobbyTotals ?? this.lobbyTotals,
     mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
@@ -1175,6 +1184,7 @@ final class GameState extends Equatable {
     if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
     if (tvLight) 'tvLight': true,
+    if (tvColorVision != ColorVision.off) 'tvColorVision': tvColorVision.name,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
     if (!lobbyTotals.isEmpty) 'lobbyTotals': lobbyTotals.toJson(),
     if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
@@ -1230,6 +1240,7 @@ final class GameState extends Equatable {
     questionRatings,
     tvSounds,
     tvLight,
+    tvColorVision,
     lookStyle,
     lobbyTotals,
     mutedPlayerIds,

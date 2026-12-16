@@ -779,7 +779,7 @@ class _TeamPicker extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: Color(team.colorValue),
+                      color: paintedTeamColor(context, team.colorValue),
                       shape: BoxShape.circle,
                     ),
                   ),

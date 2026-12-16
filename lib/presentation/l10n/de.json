@@ -2848,5 +2848,14 @@
   "Wie das System": "Wie das System",
   "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.": "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.",
   "TV hell": "TV hell",
-  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind."
+  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.",
+  "Protanopie (Rot)": "Protanopie (Rot)",
+  "Deuteranopie (Grün)": "Deuteranopie (Grün)",
+  "Tritanopie (Blau)": "Tritanopie (Blau)",
+  "Farbsehen": "Farbsehen",
+  "Barrierefreiheit": "Barrierefreiheit",
+  "Farbsehen auf dem TV": "Farbsehen auf dem TV",
+  "Team- und Statusfarben, die alle im Raum unterscheiden können.": "Team- und Statusfarben, die alle im Raum unterscheiden können.",
+  "Team- und Statusfarben werden so gewählt, dass du sie unterscheiden kannst. Diagramme bekommen zusätzlich Strichmuster und Formen. Gilt nur auf diesem Gerät; den TV stellt die Spielleitung ein.": "Team- und Statusfarben werden so gewählt, dass du sie unterscheiden kannst. Diagramme bekommen zusätzlich Strichmuster und Formen. Gilt nur auf diesem Gerät; den TV stellt die Spielleitung ein.",
+  "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.": "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden."
 }

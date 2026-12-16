@@ -272,7 +272,10 @@ class _RosterBody extends StatelessWidget {
                   Icon(
                     Icons.shield,
                     size: 14,
-                    color: Color(game.teams[teamId]!.colorValue),
+                    color: paintedTeamColor(
+                      context,
+                      game.teams[teamId]!.colorValue,
+                    ),
                   ),
                   const SizedBox(width: QuizmoSpace.xs),
                   Text(

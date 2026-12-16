@@ -135,7 +135,11 @@ class TeamAdminList extends StatelessWidget {
           Row(
             key: ValueKey('team-row-${team.id}'),
             children: [
-              Icon(Icons.circle, size: 12, color: Color(team.colorValue)),
+              Icon(
+                Icons.circle,
+                size: 12,
+                color: paintedTeamColor(context, team.colorValue),
+              ),
               const SizedBox(width: QuizmoSpace.md),
               Expanded(
                 child: Text(

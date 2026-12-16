@@ -13,13 +13,6 @@ import '../../../core/models/team_color.dart';
 import 'dashboard_layout.dart';
 import 'dashboard_layout_store.dart';
 
-/// Section colours; the same named palette as the team colours
-/// ([TeamColor]). Distinguishable hues that work in light and dark themes as
-/// accent strips and tinted headers (text stays in the theme colours).
-final kDashboardPalette = List<Color>.unmodifiable([
-  for (final color in TeamColor.values) Color(color.argb),
-]);
-
 /// Icon of [section].
 IconData dashboardSectionIcon(DashboardSection section) => switch (section) {
   DashboardSection.sessionAccess => Icons.lock_outline,
@@ -80,7 +73,10 @@ class _DashboardSectionViewState extends State<DashboardSectionView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = kDashboardPalette[widget.settings.colorIndex];
+    final color = paintedTeamColor(
+      context,
+      TeamColor.values[widget.settings.colorIndex].argb,
+    );
     final section = widget.settings.section;
     final title = context.tr(section.titleKey);
     final radius = BorderRadius.circular(QuizmoRadius.md);
@@ -416,7 +412,10 @@ class _EditableTile extends StatelessWidget {
 
   Widget _tile(BuildContext context, {bool highlighted = false}) {
     final theme = Theme.of(context);
-    final color = kDashboardPalette[settings.colorIndex];
+    final color = paintedTeamColor(
+      context,
+      TeamColor.values[settings.colorIndex].argb,
+    );
     final section = settings.section;
     final title = context.tr(section.titleKey);
     final scheme = theme.colorScheme;

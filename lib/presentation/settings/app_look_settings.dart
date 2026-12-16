@@ -31,10 +31,12 @@ class AppLookSettings {
   AppLookSettings({
     LookStyle? initialStyle,
     AppBrightness initialBrightness = AppBrightness.dark,
+    ColorVision initialVision = ColorVision.off,
   }) {
     if (initialStyle != null) {
       style.value = initialStyle;
       brightness.value = initialBrightness;
+      vision.value = initialVision;
       _loaded = true;
     }
   }
@@ -46,6 +48,7 @@ class AppLookSettings {
 
   static const _styleKey = 'quizmo.device.app-style';
   static const _brightnessKey = 'quizmo.device.brightness';
+  static const _visionKey = 'quizmo.device.color-vision';
 
   late final _preferences = SharedPreferencesAsync();
 
@@ -54,6 +57,9 @@ class AppLookSettings {
 
   /// Dark, light or like the system, in and outside of a game.
   final brightness = ValueNotifier<AppBrightness>(AppBrightness.dark);
+
+  /// Colour vision mode (#163), in and outside of a game.
+  final vision = ValueNotifier<ColorVision>(ColorVision.off);
 
   bool _loaded = false;
 
@@ -71,6 +77,9 @@ class AppLookSettings {
               .where((value) => value.name == mode)
               .firstOrNull ??
           AppBrightness.dark;
+      vision.value = ColorVision.byName(
+        await _preferences.getString(_visionKey),
+      );
     } on Object {
       // Unknown: the dark circus.
     }
@@ -80,6 +89,15 @@ class AppLookSettings {
     brightness.value = value;
     try {
       await _preferences.setString(_brightnessKey, value.name);
+    } on Object {
+      // The choice holds until the app restarts.
+    }
+  }
+
+  Future<void> saveVision(ColorVision value) async {
+    vision.value = value;
+    try {
+      await _preferences.setString(_visionKey, value.name);
     } on Object {
       // The choice holds until the app restarts.
     }

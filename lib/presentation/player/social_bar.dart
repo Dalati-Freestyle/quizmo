@@ -9,6 +9,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../common/quizmo_theme.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/chat_settings.dart';
@@ -285,7 +286,10 @@ class _ChatPanel extends StatelessWidget {
                           child: _ChatLine(
                             entry: entry,
                             color: switch (game.teams[entry.teamId]) {
-                              final team? => Color(team.colorValue),
+                              final team? => paintedTeamColor(
+                                context,
+                                team.colorValue,
+                              ),
                               null => null,
                             },
                           ),

@@ -1330,7 +1330,7 @@ class _TeamsPanel extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     radius: 14,
-                    backgroundColor: Color(team.colorValue),
+                    backgroundColor: paintedTeamColor(context, team.colorValue),
                   ),
                   title: Text(team.name),
                   subtitle: Text(team.id),

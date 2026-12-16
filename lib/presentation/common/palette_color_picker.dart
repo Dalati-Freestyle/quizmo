@@ -63,13 +63,18 @@ class PaletteColorPicker extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(color.argb),
+                    color: paintedTeamColor(context, color.argb),
                   ),
                   child: color == selected
                       ? Icon(
                           Icons.check,
                           size: 20,
-                          color: Color(color.argb).computeLuminance() > 0.4
+                          color:
+                              paintedTeamColor(
+                                    context,
+                                    color.argb,
+                                  ).computeLuminance() >
+                                  0.4
                               ? Colors.black
                               : Colors.white,
                         )

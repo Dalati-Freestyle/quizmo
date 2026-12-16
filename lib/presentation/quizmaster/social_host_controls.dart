@@ -120,6 +120,28 @@ class SocialHostControls extends StatelessWidget {
               value: game.tvLight,
               onChanged: (value) => engine.add(SetTvLightEvent(value)),
             ),
+            DropdownButtonFormField<ColorVision>(
+              key: const ValueKey('tv-color-vision'),
+              initialValue: game.tvColorVision,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: context.tr('Farbsehen auf dem TV'),
+                helperText: context.tr(
+                  'Team- und Statusfarben, die alle im Raum unterscheiden können.',
+                ),
+                helperMaxLines: 2,
+              ),
+              items: [
+                for (final vision in ColorVision.values)
+                  DropdownMenuItem(
+                    value: vision,
+                    child: Text(context.tr(vision.labelKey)),
+                  ),
+              ],
+              onChanged: (vision) {
+                if (vision != null) engine.add(SetTvColorVisionEvent(vision));
+              },
+            ),
             SwitchListTile(
               key: const ValueKey('tv-sounds'),
               contentPadding: EdgeInsets.zero,

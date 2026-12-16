@@ -46,8 +46,10 @@ List<MemeShareSet> memeShareSetsOf(MemeFormat format, MemeLibrary library) {
 }
 
 /// A colour per set. The name always stands next to it.
-Color _colorOf(int index) =>
-    Color(TeamColor.values[index * 5 % TeamColor.values.length].argb);
+Color _colorOf(BuildContext context, int index) => paintedTeamColor(
+  context,
+  TeamColor.values[index * 5 % TeamColor.values.length].argb,
+);
 
 String _percent(double share) => share <= 0
     ? '0 %'
@@ -136,7 +138,7 @@ class MemeSharesEditor extends StatelessWidget {
         if (index > 0) const Divider(),
         Row(
           children: [
-            _Mark(color: _colorOf(index)),
+            _Mark(color: _colorOf(context, index)),
             const SizedBox(width: QuizmoSpace.sm),
             Expanded(child: Text(set.name, style: theme.textTheme.titleSmall)),
             Text(
@@ -187,7 +189,7 @@ class MemeSharesEditor extends StatelessWidget {
           painter: _PiePainter(
             parts: [
               for (final (index, set) in sets.indexed)
-                (share: shares[set.id] ?? 0, color: _colorOf(index)),
+                (share: shares[set.id] ?? 0, color: _colorOf(context, index)),
             ],
             gap: scheme.surface,
           ),
@@ -345,7 +347,7 @@ class MemeSessionShares extends StatelessWidget {
                     if ((now[ref.id] ?? 0) > 0)
                       Expanded(
                         flex: math.max(1, (now[ref.id]! * 1000).round()),
-                        child: ColoredBox(color: _colorOf(index)),
+                        child: ColoredBox(color: _colorOf(context, index)),
                       ),
                 ],
               ),
@@ -358,7 +360,7 @@ class MemeSessionShares extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.xs),
             child: Row(
               children: [
-                _Mark(color: _colorOf(index)),
+                _Mark(color: _colorOf(context, index)),
                 const SizedBox(width: QuizmoSpace.sm),
                 Expanded(child: Text(ref.name)),
                 Text(

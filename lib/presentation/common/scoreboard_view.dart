@@ -73,7 +73,7 @@ class _PlayerStandings extends StatelessWidget {
               label: player.name,
               points: game.scores.scoreOf(player.id),
               isHighlighted: player.id == highlightPlayerId,
-              accent: _teamColor(game, player.id),
+              accent: _teamColor(context, game, player.id),
               detail:
                   livesLabel(context.tr, game, player.id) ??
                   eliminationLabel(context.tr, game, player.id),
@@ -101,16 +101,16 @@ class _PlayerStandings extends StatelessWidget {
             label: game.players[ranking[index].key]?.name ?? ranking[index].key,
             points: ranking[index].value,
             isHighlighted: ranking[index].key == highlightPlayerId,
-            accent: _teamColor(game, ranking[index].key),
+            accent: _teamColor(context, game, ranking[index].key),
           ),
       ],
     );
   }
 
-  Color? _teamColor(GameState game, String playerId) {
+  Color? _teamColor(BuildContext context, GameState game, String playerId) {
     final teamId = game.players[playerId]?.teamId;
     final team = teamId == null ? null : game.teams[teamId];
-    return team == null ? null : Color(team.colorValue);
+    return team == null ? null : paintedTeamColor(context, team.colorValue);
   }
 }
 
@@ -145,7 +145,7 @@ class _TeamStandings extends StatelessWidget {
             label: team.name,
             points: totals[team.id] ?? 0,
             isHighlighted: team.id == myTeamId,
-            accent: Color(team.colorValue),
+            accent: paintedTeamColor(context, team.colorValue),
             detail: switch ([
               ?stakeLabel(context.tr, TeamStake.of(game, team.id)),
               ?livesLabel(context.tr, game, team.id),

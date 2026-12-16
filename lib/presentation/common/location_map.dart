@@ -246,7 +246,7 @@ class LocationResultView extends StatelessWidget {
     final palette = Theme.of(context).colorScheme;
     Color colorOf(String playerId) =>
         switch (game.teams[game.players[playerId]?.teamId]) {
-          final team? => Color(team.colorValue),
+          final team? => paintedTeamColor(context, team.colorValue),
           null => palette.primary,
         };
     String nameOf(String playerId) {
@@ -267,7 +267,10 @@ class LocationResultView extends StatelessWidget {
       if (target != null)
         LocationPin(
           point: target,
-          color: Colors.red.shade700,
+          color: QuizmoColors.of(context).vision == ColorVision.off
+              ? Colors.red.shade700
+              // The flag marks it; black stands out from every team colour.
+              : Colors.black,
           label: question.targetLabel.trim().isEmpty
               ? null
               : question.targetLabel,

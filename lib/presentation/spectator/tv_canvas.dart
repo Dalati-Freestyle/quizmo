@@ -39,8 +39,9 @@ class TvCanvas extends StatelessWidget {
     return AppLook(
       style: LookStyle.circus,
       brightness: brightness,
+      vision: game.tvColorVision,
       child: Theme(
-        data: buildQuizmoTheme(brightness),
+        data: buildQuizmoTheme(brightness, vision: game.tvColorVision),
         child: QuizDesignTheme.of(game, child: Builder(builder: _canvas)),
       ),
     );

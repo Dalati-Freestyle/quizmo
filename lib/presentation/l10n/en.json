@@ -2848,5 +2848,14 @@
   "Wie das System": "Like the system",
   "Gilt auf diesem Gerät, auch im Spiel. Arcade und Videokassette sind immer dunkel, die Titelseite immer hell.": "Applies on this device, in the game too. Arcade and video tape are always dark, the front page always light.",
   "TV hell": "Light TV",
-  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "For bright rooms. Off, the TV is dark; styles with one brightness only stay as they are."
+  "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "For bright rooms. Off, the TV is dark; styles with one brightness only stay as they are.",
+  "Protanopie (Rot)": "Protanopia (red)",
+  "Deuteranopie (Grün)": "Deuteranopia (green)",
+  "Tritanopie (Blau)": "Tritanopia (blue)",
+  "Farbsehen": "Colour vision",
+  "Barrierefreiheit": "Accessibility",
+  "Farbsehen auf dem TV": "Colour vision on the TV",
+  "Team- und Statusfarben, die alle im Raum unterscheiden können.": "Team and status colours everybody in the room can tell apart.",
+  "Team- und Statusfarben werden so gewählt, dass du sie unterscheiden kannst. Diagramme bekommen zusätzlich Strichmuster und Formen. Gilt nur auf diesem Gerät; den TV stellt die Spielleitung ein.": "Team and status colours are chosen so that you can tell them apart. Charts also get line patterns and shapes. Applies on this device only; the host sets the TV.",
+  "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.": "With the colour vision “{0}” the accent colour can hardly be told from the team colour {1}."
 }

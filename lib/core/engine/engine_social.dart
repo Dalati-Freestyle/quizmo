@@ -43,6 +43,10 @@ extension _SocialRules on QuizEngineBloc {
       if (state.game.tvLight == event.light) return;
       emit(_publish(state.game.copyWith(tvLight: event.light)));
     });
+    on<SetTvColorVisionEvent>((event, emit) {
+      if (state.game.tvColorVision == event.vision) return;
+      emit(_publish(state.game.copyWith(tvColorVision: event.vision)));
+    });
     on<SetTvSoundsEvent>((event, emit) {
       if (state.game.tvSounds == event.enabled) return;
       emit(_publish(state.game.copyWith(tvSounds: event.enabled)));

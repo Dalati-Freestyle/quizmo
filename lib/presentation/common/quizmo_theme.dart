@@ -17,6 +17,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/models/color_vision.dart';
+
 /// Font families bundled with the app (`assets/fonts/ui/`, SIL OFL 1.1).
 abstract final class QuizmoFonts {
   /// Poster lettering for the few biggest titles (`textTheme.display*`).
@@ -100,6 +102,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
     this.marquee = kQuizmoSeed,
     this.onMarquee = const Color(0xFF1A1400),
     this.decorated = true,
+    this.vision = ColorVision.off,
   });
 
   /// Right, done, connected. Text and icons on a surface.
@@ -143,6 +146,10 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
   /// the awning, the spotlight and the fuse sparks. A look without them
   /// (the Meme-Party) sets it to false and every painted block stays plain.
   final bool decorated;
+
+  /// The colour vision mode of this screen (#163), for team and series
+  /// colours ([paintedTeamColor]).
+  final ColorVision vision;
 
   /// The semantic colours of [context].
   static QuizmoColors of(BuildContext context) =>
@@ -188,6 +195,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
     Color? marquee,
     Color? onMarquee,
     bool? decorated,
+    ColorVision? vision,
   }) => QuizmoColors(
     success: success ?? this.success,
     onSuccess: onSuccess ?? this.onSuccess,
@@ -201,6 +209,7 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
     marquee: marquee ?? this.marquee,
     onMarquee: onMarquee ?? this.onMarquee,
     decorated: decorated ?? this.decorated,
+    vision: vision ?? this.vision,
   );
 
   @override
@@ -220,9 +229,46 @@ class QuizmoColors extends ThemeExtension<QuizmoColors> {
       marquee: mix(marquee, other.marquee),
       onMarquee: mix(onMarquee, other.onMarquee),
       decorated: t < 0.5 ? decorated : other.decorated,
+      vision: t < 0.5 ? vision : other.vision,
     );
   }
 }
+
+/// The colour to paint for the stored team colour [argb] on this screen. Every
+/// mark of a team or a chart series goes through here, never `Color(argb)`.
+Color paintedTeamColor(BuildContext context, int argb) =>
+    Color(QuizmoColors.of(context).vision.paintValue(argb));
+
+/// The error colours of [scheme] in the colour vision mode [vision].
+ColorScheme visionScheme(ColorScheme scheme, ColorVision vision) =>
+    switch (vision.status(dark: scheme.brightness == Brightness.dark)) {
+      null => scheme,
+      final status => scheme.copyWith(
+        error: Color(status.error),
+        onError: Color(status.onError),
+        errorContainer: Color(status.errorContainer),
+        onErrorContainer: Color(status.onErrorContainer),
+      ),
+    };
+
+QuizmoColors _visionColors(
+  QuizmoColors colors,
+  ColorVision vision,
+  Brightness brightness,
+) => switch (vision.status(dark: brightness == Brightness.dark)) {
+  null => colors,
+  final status => colors.copyWith(
+    vision: vision,
+    success: Color(status.success),
+    onSuccess: Color(status.onSuccess),
+    successContainer: Color(status.successContainer),
+    onSuccessContainer: Color(status.onSuccessContainer),
+    warning: Color(status.warning),
+    onWarning: Color(status.onWarning),
+    warningContainer: Color(status.warningContainer),
+    onWarningContainer: Color(status.onWarningContainer),
+  ),
+};
 
 /// The brand colour: signal yellow, the light of a game-show marquee.
 const Color kQuizmoSeed = Color(0xFFFFD23F);
@@ -363,8 +409,9 @@ ThemeData buildQuizmoTheme(
   ColorScheme? scheme,
   QuizmoColors? colors,
   bool plain = false,
+  ColorVision vision = ColorVision.off,
 }) {
-  scheme ??= _scheme(brightness);
+  scheme = visionScheme(scheme ?? _scheme(brightness), vision);
   final base = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
@@ -406,10 +453,14 @@ ThemeData buildQuizmoTheme(
     primaryTextTheme: _textTheme(base.primaryTextTheme, scheme, plain: plain),
     scaffoldBackgroundColor: scheme.surface,
     extensions: [
-      colors ??
-          (brightness == Brightness.dark
-              ? QuizmoColors.dark
-              : QuizmoColors.light),
+      _visionColors(
+        colors ??
+            (brightness == Brightness.dark
+                ? QuizmoColors.dark
+                : QuizmoColors.light),
+        vision,
+        brightness,
+      ),
     ],
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,

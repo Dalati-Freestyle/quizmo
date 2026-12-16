@@ -63,6 +63,7 @@ ThemeData memeLookTheme(
   LookStyle style = LookStyle.gallery,
   QuizDesign design = QuizDesign.none,
   bool app = false,
+  ColorVision vision = ColorVision.off,
 }) {
   final skin = memeSkinFor(style);
   final background = design.backgroundColor;
@@ -100,6 +101,7 @@ ThemeData memeLookTheme(
       effective,
       scheme: scheme,
       plain: skin.plainType,
+      vision: vision,
       colors: semantic.copyWith(
         // What the circus lights in gold is lit in the accent here.
         marquee: scheme.primary,
@@ -166,6 +168,7 @@ class MemeLook extends StatelessWidget {
     final theme = memeLookTheme(
       AppLook.brightnessOf(context),
       style: style ?? AppLook.styleOf(context),
+      vision: AppLook.visionOf(context),
       design: design,
     );
     final families = quizFontFamilies[design.font]!;
@@ -664,7 +667,11 @@ class LookStylePreview extends StatelessWidget {
       label: name,
       excludeSemantics: true,
       child: Theme(
-        data: memeLookTheme(AppLook.brightnessOf(context), style: style),
+        data: memeLookTheme(
+          AppLook.brightnessOf(context),
+          style: style,
+          vision: AppLook.visionOf(context),
+        ),
         child: Builder(
           builder: (context) {
             final theme = Theme.of(context);

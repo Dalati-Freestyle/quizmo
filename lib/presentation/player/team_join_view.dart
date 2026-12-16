@@ -60,7 +60,7 @@ class _TeamJoinViewState extends State<TeamJoinView> {
       width: 12,
       height: 12,
       decoration: BoxDecoration(
-        color: Color(team.colorValue),
+        color: paintedTeamColor(context, team.colorValue),
         shape: BoxShape.circle,
       ),
     );

@@ -646,6 +646,12 @@ the release pipeline does this automatically.
   a game; skins with a `fixedBrightness` and a quiz design's background win. The TV follows `GameState.tvLight`
   (host switch "TV hell", `SetTvLightEvent`, not part of the quiz) unless its address says `?theme=` or somebody presses T;
   `TvCanvas` shows the same. Every style must read in both: `test/presentation/app_look_test.dart` checks the contrasts.
+* Colour vision (#163): `ColorVision` (`core/models/color_vision.dart`, pure Dart: simulation, `distance`, palettes) is a
+  device setting (`AppLookSettings.vision`) and, for the TV and its preview, the host setting `GameState.tvColorVision`
+  (`SetTvColorVisionEvent`). It reaches views through the theme (`QuizmoColors.vision`, status and error colours in
+  `buildQuizmoTheme`). Never paint `Color(team.colorValue)`: use `paintedTeamColor(context, …)`. Files, snapshots,
+  protocol and PDF keep the normal colours. `test/core/models/color_vision_test.dart` guards the distances; change the
+  palettes only together with it.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
 
