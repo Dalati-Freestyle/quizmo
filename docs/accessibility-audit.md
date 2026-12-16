@@ -54,6 +54,7 @@ Stand: Quizmo 1.9.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 36 | Heller Modus (#188) | Dunkel, Hell oder wie das System pro Gerät, TV über die Spielleitung. | Umgesetzt: beschriftete Auswahl mit Häkchen. Der Kontrasttest deckt alle Stile in beiden Helligkeiten ab; dabei wurden Grün und Orange in Gruppenchat und Sofortbild sowie die hellen Fehler-, Erfolgs- und Warnfarben der Stile dunkler. |
 | 37 | Farbsehen (#163) | Team- und Statusfarben bei Protanopie, Deuteranopie und Tritanopie. | Umgesetzt: eigene Paletten pro Typ, auf jedem Gerät und für den TV wählbar. Ein Test simuliert den jeweiligen Typ und verlangt zwischen allen 16 Teamfarben und zwischen richtig, Achtung und falsch einen deutlichen Abstand; die Textkontraste bleiben in allen Stilen bei mindestens 4,5:1. Das Verlaufsdiagramm bekommt Strichmuster und Punktformen. Das PDF-Protokoll behält die normalen Farben. Nicht mit Betroffenen geprüft. |
 | 38 | Eigenes Bild (#167) | Bild wählen, zuschneiden und neben den Namen. | Umgesetzt: Zuschnitt per Ziehen oder mit drei beschrifteten Reglern per Tastatur. Bilder sind Schmuck und für Screenreader ausgeblendet, der Name steht immer daneben; ohne Bild erscheinen Initialen. |
+| 39 | Übergabe im WLAN (#176) | Senden mit QR-Code, Empfangen per Link, beide Seiten bestätigen. | Umgesetzt: Der QR-Code trägt den Link als Namen, der Link steht daneben und lässt sich kopieren. Jeder Schritt steht als Symbol und Satz da und wird angesagt; alles geht per Tastatur. |
 
 ## Manuelle Prüfung (Checkliste)
 

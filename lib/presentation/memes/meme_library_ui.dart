@@ -19,6 +19,7 @@ import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/progress_dialog.dart';
 import '../common/quizmo_theme.dart';
+import '../handover/handover_send_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
@@ -166,6 +167,8 @@ class MemeSetCard extends StatelessWidget {
               await _rename(context);
             case 'export':
               await exportMemeSets(context, [set]);
+            case 'send':
+              await sendMemeSetsToDevice(context, [set]);
             case 'check':
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -196,6 +199,11 @@ class MemeSetCard extends StatelessWidget {
             value: 'export',
             child: Text(context.tr('Als ZIP exportieren')),
           ),
+          if (handoverSupported)
+            PopupMenuItem(
+              value: 'send',
+              child: Text(context.tr('An Gerät im WLAN senden')),
+            ),
           PopupMenuItem(
             value: 'check',
             child: Text(context.tr('Nach Duplikaten durchsuchen')),
@@ -539,27 +547,13 @@ Future<void> importMemeFiles(
         dialogTitle: context.tr('Meme-Sets importieren (ZIP)'),
       );
       if (picked == null || !context.mounted) return;
-      final fallback = picked.name.replaceAll(
-        RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
-        '',
-      );
-      // Unpacking a large archive takes a while: away from the UI, with a
-      // bar that shows it runs (#125).
-      archive = await runWithProgress(
+      await importMemeZip(
         context,
-        title: context.tr('Meme-Sets werden importiert'),
-        work: (step) async {
-          step('Archiv wird gelesen');
-          // In the apps the archive is read inside the background isolate,
-          // entry by entry from the disk: it is never held as a whole and
-          // never copied between isolates (#125).
-          return computeInBackground(_archiveFromZip, (
-            path: picked.path,
-            bytes: picked.bytes,
-            name: fallback,
-          ));
-        },
+        picked,
+        quizzes: quizzes,
+        saveQuizzes: saveQuizzes,
       );
+      return;
     }
     if (!context.mounted) return;
     if (archive.sets.isEmpty) {
@@ -593,8 +587,72 @@ Future<void> importMemeFiles(
   }
 }
 
+/// Imports the archive [picked] (chosen, or handed over by another device,
+/// #176). Returns whether something was taken; problems are told here.
+Future<bool> importMemeZip(
+  BuildContext context,
+  PickedMemeZip picked, {
+  required List<Quiz> quizzes,
+  SaveQuizzes? saveQuizzes,
+}) async {
+  try {
+    final fallback = picked.name.replaceAll(
+      RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
+      '',
+    );
+    // Unpacking a large archive takes a while: away from the UI, with a
+    // bar that shows it runs (#125).
+    final archive = await runWithProgress(
+      context,
+      title: context.tr('Meme-Sets werden importiert'),
+      work: (step) async {
+        step('Archiv wird gelesen');
+        // In the apps the archive is read inside the background isolate,
+        // entry by entry from the disk: it is never held as a whole and
+        // never copied between isolates (#125).
+        return computeInBackground(_archiveFromZip, (
+          path: picked.path,
+          bytes: picked.bytes,
+          name: fallback,
+        ));
+      },
+    );
+    if (!context.mounted) return false;
+    if (archive.sets.isEmpty) {
+      _snack(context, context.tr('Keine Meme-Bilder gefunden.'));
+      return false;
+    }
+    return await importMemeArchive(
+      context,
+      archive,
+      quizzes: quizzes,
+      saveQuizzes: saveQuizzes,
+    );
+  } on MemeArchiveUpdateRequiredException {
+    if (context.mounted) {
+      _snack(
+        context,
+        context.tr(
+          'Diese Datei braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.',
+        ),
+      );
+    }
+    return false;
+  } on Object catch (error) {
+    if (context.mounted) {
+      _snack(
+        context,
+        context.tr('Import fehlgeschlagen: {0}', [
+          error is MemeArchiveException ? context.tr(error.message) : '$error',
+        ]),
+      );
+    }
+    return false;
+  }
+}
+
 /// Lets the user decide how [archive] joins the library, then imports it.
-Future<void> importMemeArchive(
+Future<bool> importMemeArchive(
   BuildContext context,
   MemeArchive archive, {
   required List<Quiz> quizzes,
@@ -603,25 +661,25 @@ Future<void> importMemeArchive(
   final access = MemeLibraryAccess.instance;
   final library = await access.load();
   final plans = planMemeImport(library, archive);
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final decision = await showDialog<_ImportDecision>(
     context: context,
     builder: (_) => _MemeImportDialog(plans: plans, archive: archive),
   );
-  if (decision == null || !context.mounted) return;
+  if (decision == null || !context.mounted) return false;
   // Merging: similar pictures are only imported when chosen.
   final decisions = {...decision.sets};
   for (final plan in plans) {
     final chosen = decisions[plan.incoming.set.id];
     if (chosen?.mode != MemeSetImportMode.merge) continue;
     final similar = await _similarNewPictures(library, plan);
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     if (similar.isEmpty) continue;
     final selected = await showDialog<Set<String>>(
       context: context,
       builder: (_) => _MergeSimilarDialog(similar: similar, library: library),
     );
-    if (selected == null || !context.mounted) return;
+    if (selected == null || !context.mounted) return false;
     decisions[plan.incoming.set.id] = MemeSetDecision(
       mode: MemeSetImportMode.merge,
       excludedImageIds: {
@@ -661,6 +719,7 @@ Future<void> importMemeArchive(
             ),
     );
   }
+  return true;
 }
 
 /// New pictures of [plan] that look like pictures already in the local set,

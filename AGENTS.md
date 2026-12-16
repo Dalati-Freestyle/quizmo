@@ -944,6 +944,15 @@ the release pipeline does this automatically.
 * The points are the question's own `ScoringRule` multiplied by the share. Answers are compared per player, also in team mode.
 * `GameState.snowflake` carries the rule; every `RoundState` of the session is stamped with it, and `RoundState.accuracyFor` / `snowflakeGroups` derive shares from the submitted answers. Guest snapshots withhold all answers until the reveal (`hiddenAnswerCount` keeps the count), so nobody can copy the minority. Views show `SnowflakeResultView` instead of a solution.
 
+### Handover in the LAN (#176)
+* An app offers a quiz or meme sets (`sendQuizToDevice`, `sendMemeSetsToDevice`) through a small server of its own
+  (`backend/handover/`, port 8091, web app plus `/api/handover/<token>/…`), never through the relay. `HandoverSession`
+  (`core/handover/`, pure) holds the rules: one random token, one receiver, both sides confirm, ten minutes, dead
+  afterwards; a wrong token is a plain 404. The file is exactly what an export writes, kept in a temporary file, sent in
+  ranges and checked against its SHA-256 before the normal importers see it (`HandoverReceivePage`).
+* The link (`?view=handover&handover=<token>`) opens the web app; on Android that page opens the installed app through
+  `quizmo://handover?link=…` (`app_links.dart`, `MainActivity`). `parseHandoverLink` only accepts private addresses.
+
 ### Own pictures (#167)
 * `AvatarSettings` (per device, `encodeAvatar`: 256 × 256 JPEG drawn anew, at most 40 KB, no metadata) goes to every host
   that says it takes pictures (`JoinAcceptedMessage.avatars`, `AdmissionPendingMessage.avatars`) as one `AvatarMessage`.

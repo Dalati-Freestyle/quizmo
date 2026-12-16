@@ -12,6 +12,9 @@ import '../core/net/session_uri.dart';
 import '../core/data/session_recovery.dart';
 
 import '../backend/collab/collab_server_contract.dart';
+import '../core/handover/handover_session.dart';
+import 'handover/app_links.dart';
+import 'handover/handover_receive_page.dart' deferred as handover;
 import 'cohost/cohost_launch.dart';
 import 'collab/collab_editor_page.dart' deferred as collab;
 import 'cohost/cohost_page.dart' deferred as cohost;
@@ -72,6 +75,24 @@ class _QuizmoAppState extends State<QuizmoApp> {
     super.initState();
     unawaited(_localeCubit.load());
     unawaited(_look.load());
+    listenForAppLinks(_openAppLink);
+  }
+
+  final _navigator = GlobalKey<NavigatorState>();
+
+  /// A handover link opened the installed app (#176).
+  Future<void> _openAppLink(String text) async {
+    final link = parseHandoverLink(text);
+    if (link == null) return;
+    await handover.loadLibrary();
+    await WidgetsBinding.instance.endOfFrame;
+    unawaited(
+      _navigator.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => handover.HandoverReceivePage(link: link),
+        ),
+      ),
+    );
   }
 
   @override
@@ -102,6 +123,7 @@ class _QuizmoAppState extends State<QuizmoApp> {
     child: BlocBuilder<LocaleCubit, LocaleSettingsState>(
       builder: (context, state) => MaterialApp(
         title: 'Quizmo',
+        navigatorKey: _navigator,
         debugShowCheckedModeBanner: false,
         locale: state.preference.locale,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -118,6 +140,19 @@ class _QuizmoAppState extends State<QuizmoApp> {
         themeAnimationStyle: AnimationStyle.noAnimation,
         home: widget.startAsTv
             ? TvPage(launchUri: widget.launchUri)
+            : handoverTokenOf(widget.launchUri ?? Uri.base) != null
+            // Taking over a quiz in the LAN (#176), loaded only when needed.
+            ? FutureBuilder<void>(
+                future: handover.loadLibrary(),
+                builder: (context, snapshot) =>
+                    snapshot.connectionState == ConnectionState.done
+                    ? handover.HandoverReceivePage(
+                        link: widget.launchUri ?? Uri.base,
+                      )
+                    : const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      ),
+              )
             : collabTokenOf(widget.launchUri ?? Uri.base) != null
             // Editing a quiz together (#93), loaded only when asked for.
             ? FutureBuilder<void>(

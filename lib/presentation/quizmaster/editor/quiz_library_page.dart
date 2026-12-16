@@ -15,6 +15,8 @@ import '../../common/adaptive_layout.dart';
 import '../../common/browser_exit_guard.dart';
 import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
+import '../../handover/handover_receive_page.dart';
+import '../../handover/handover_send_dialog.dart';
 import '../../memes/meme_cleanup_page.dart';
 import '../../memes/meme_feedback_page.dart';
 import '../../memes/meme_library_access.dart';
@@ -358,6 +360,22 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                                 selected: filter == value,
                                 onSelected: (_) =>
                                     setState(() => filter = value),
+                              ),
+                            // A browser gets here through the link itself.
+                            if (handoverSupported)
+                              ActionChip(
+                                key: const ValueKey('library-receive'),
+                                avatar: const Icon(Icons.move_down, size: 18),
+                                label: Text(
+                                  context.tr('Von einem Gerät empfangen'),
+                                ),
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => HandoverReceivePage(
+                                      library: context.read<QuizLibraryCubit>(),
+                                    ),
+                                  ),
+                                ),
                               ),
                           ],
                         ),
@@ -1103,6 +1121,7 @@ class _QuizCard extends StatelessWidget {
         onSelected: (action) => switch (action) {
           _QuizAction.edit => onEdit(),
           _QuizAction.export => onExport(),
+          _QuizAction.send => sendQuizToDevice(context, quiz),
           _QuizAction.selfPaced => showSelfPacedPublishDialog(context, quiz),
           _QuizAction.delete => onDelete(),
         },
@@ -1115,6 +1134,11 @@ class _QuizCard extends StatelessWidget {
             value: _QuizAction.export,
             child: Text(context.tr("Export file")),
           ),
+          if (handoverSupported)
+            PopupMenuItem(
+              value: _QuizAction.send,
+              child: Text(context.tr('An Gerät im WLAN senden')),
+            ),
           PopupMenuItem(
             value: _QuizAction.selfPaced,
             child: Text(context.tr('Im Selbstlernmodus veröffentlichen')),
@@ -1188,6 +1212,6 @@ class _QuizCard extends StatelessWidget {
   }
 }
 
-enum _QuizAction { edit, export, selfPaced, delete }
+enum _QuizAction { edit, export, send, selfPaced, delete }
 
 String _newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);

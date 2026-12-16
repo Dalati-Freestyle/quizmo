@@ -16,8 +16,37 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    /** Tells Dart about quizmo:// links (#176). */
+    private var links: MethodChannel? = null
+
+    /** The link that started the app, until Dart takes it. */
+    private var startLink: String? = null
+
+    private fun linkOf(intent: Intent?): String? {
+        if (intent == null || intent.action != Intent.ACTION_VIEW) return null
+        // Reopened from the recent apps: the old link is long over.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        return intent.data?.takeIf { it.scheme == "quizmo" }?.toString()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        linkOf(intent)?.let { links?.invokeMethod("link", it) }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        startLink = linkOf(intent)
+        links = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "quizmo/links").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    result.success(startLink)
+                    startLink = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "quizmo/system")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
