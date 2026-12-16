@@ -2822,5 +2822,22 @@
   "für dich!": "for you!",
   "Die Awards des Abends": "The awards of the evening",
   "Awards am Ende zeigen": "Show awards at the end",
-  "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Short honours from the game, for example for the fastest buzzer or the longest streak."
+  "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Short honours from the game, for example for the fastest buzzer or the longest streak.",
+  "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.": "Your device's clock is not synchronised yet. It will work in a moment.",
+  "Zu früh! Nächster Durchgang, neues Glück.": "Too early! Better luck next round.",
+  "Deine Zeit: {0}": "Your time: {0}",
+  "Warte auf das Signal …": "Wait for the signal …",
+  "Jetzt!": "Now!",
+  "Dieser Durchgang ist vorbei.": "This round is over.",
+  "Aufwärmen: Wer reagiert am schnellsten?": "Warm-up: who reacts fastest?",
+  "Noch keine Zeiten.": "No times yet.",
+  "{0} (Du)": "{0} (you)",
+  "Geschafft!": "Done!",
+  "Wer reagiert am schnellsten?": "Who reacts fastest?",
+  "Aufwärmen: Reaktionsspiel starten": "Warm-up: start the reaction game",
+  "Nächster Durchgang": "Next round",
+  "Aufwärmen beenden": "End the warm-up",
+  "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.": "Does not count. Tests buzzer, clock sync and connection of every device on the way.",
+  "Durchgang {0}: {1} von {2} gedrückt": "Round {0}: {1} of {2} pressed",
+  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Clock not synchronised: {0}. The tech check shows more."
 }

@@ -849,6 +849,35 @@ final class AdjustLivesEvent extends QuizEngineEvent {
   List<Object?> get props => [participantId, delta];
 }
 
+/// The host starts a run of the reaction game in the lobby (#174).
+final class StartWarmupEvent extends QuizEngineEvent {
+  const StartWarmupEvent();
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The host ends the reaction game.
+final class StopWarmupEvent extends QuizEngineEvent {
+  const StopWarmupEvent();
+  @override
+  List<Object?> get props => const [];
+}
+
+/// A player pressed in the reaction game, at [hostTimestampMicros] of the
+/// host clock. [synced] says whether that time can be trusted.
+final class WarmupPressEvent extends QuizEngineEvent {
+  const WarmupPressEvent({
+    required this.playerId,
+    required this.hostTimestampMicros,
+    this.synced = true,
+  });
+  final String playerId;
+  final int hostTimestampMicros;
+  final bool synced;
+  @override
+  List<Object?> get props => [playerId, hostTimestampMicros, synced];
+}
+
 /// The host switches the awards at the end (#165).
 final class SetShowAwardsEvent extends QuizEngineEvent {
   const SetShowAwardsEvent(this.value);

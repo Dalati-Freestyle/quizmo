@@ -1139,6 +1139,17 @@ class SocketHub {
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
         _engine.add(CastVoteEvent(playerId: playerId, entryId: entryId));
+      case WarmupPressMessage(:final hostTimestampMicros):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(
+          WarmupPressEvent(
+            playerId: playerId,
+            hostTimestampMicros: hostTimestampMicros,
+            synced:
+                _engine.state.game.players[playerId]?.isClockSynced ?? false,
+          ),
+        );
       case RateQuestionMessage(:final questionId, :final up):
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;

@@ -52,6 +52,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 
@@ -488,6 +489,8 @@ class TvScreen extends StatelessWidget {
           Expanded(
             child: game == null
                 ? _ConnectingStage(state: state, joinUri: joinUri ?? Uri())
+                : game.warmup != null
+                ? WarmupTvStage(game: game)
                 : game.isFinished && game.protocol != null
                 ? TvFinalStage(
                     protocol: game.protocol!,

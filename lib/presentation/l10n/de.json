@@ -2822,5 +2822,22 @@
   "für dich!": "für dich!",
   "Die Awards des Abends": "Die Awards des Abends",
   "Awards am Ende zeigen": "Awards am Ende zeigen",
-  "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie."
+  "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.",
+  "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.": "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.",
+  "Zu früh! Nächster Durchgang, neues Glück.": "Zu früh! Nächster Durchgang, neues Glück.",
+  "Deine Zeit: {0}": "Deine Zeit: {0}",
+  "Warte auf das Signal …": "Warte auf das Signal …",
+  "Jetzt!": "Jetzt!",
+  "Dieser Durchgang ist vorbei.": "Dieser Durchgang ist vorbei.",
+  "Aufwärmen: Wer reagiert am schnellsten?": "Aufwärmen: Wer reagiert am schnellsten?",
+  "Noch keine Zeiten.": "Noch keine Zeiten.",
+  "{0} (Du)": "{0} (Du)",
+  "Geschafft!": "Geschafft!",
+  "Wer reagiert am schnellsten?": "Wer reagiert am schnellsten?",
+  "Aufwärmen: Reaktionsspiel starten": "Aufwärmen: Reaktionsspiel starten",
+  "Nächster Durchgang": "Nächster Durchgang",
+  "Aufwärmen beenden": "Aufwärmen beenden",
+  "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.": "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.",
+  "Durchgang {0}: {1} von {2} gedrückt": "Durchgang {0}: {1} von {2} gedrückt",
+  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr."
 }

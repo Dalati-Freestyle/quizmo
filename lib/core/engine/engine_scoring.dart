@@ -6,6 +6,11 @@ extension _ScoringRules on QuizEngineBloc {
 
   /// Wraps [game] into a state, stamping it with the current host clock.
   QuizEngineState _publish(GameState game, {String? notice}) {
+    // The reaction game (#174) ends when the quiz starts, whatever starts it.
+    if (game.warmup != null &&
+        (game.isStarted || game.round.question != null)) {
+      game = game.copyWith(warmup: null);
+    }
     game = _withValidTeamAnswers(game);
     game = _withPictureStages(game);
     game = _withGallery(game);

@@ -25,6 +25,7 @@ import '../common/elimination_label.dart';
 import '../common/knockout_texts.dart';
 import '../common/scoreboard_view.dart';
 import '../common/quizmo_theme.dart';
+import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
@@ -112,6 +113,7 @@ Map<DashboardSection, Widget> _gameSections(
               icon: const Icon(Icons.play_arrow),
               label: Text(context.tr("Quiz jetzt starten")),
             ),
+            WarmupHostControls(game: game, engine: engine),
             // Whether the devices have the media before the first question.
             MediaPreloadStatusView(engine: engine),
             for (final extra in startExtras) ...[

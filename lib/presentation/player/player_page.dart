@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
@@ -668,6 +669,22 @@ class _GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = state.game;
+    // The reaction game of the lobby (#174), before every kind of quiz.
+    if (game?.warmup != null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(QuizmoSpace.xl),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: WarmupPlayerView(
+              game: game!,
+              playerId: state.playerId,
+              onPress: context.read<PlayerSessionCubit>().pressWarmup,
+            ),
+          ),
+        ),
+      );
+    }
     // A Meme-Party has its own views, loaded when needed (#116).
     if (game?.meme != null) {
       // Once loaded the view is built directly; until then one shared future

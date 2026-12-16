@@ -260,6 +260,17 @@ class QuizClient {
     _send(VoteMessage(entryId));
   }
 
+  /// A press in the reaction game of the lobby (#174), timed right here.
+  void pressWarmup() {
+    if (_playerId == null) return;
+    _send(
+      WarmupPressMessage(
+        clientTimestampMicros: _now(),
+        clockOffsetMicros: clock.clockOffsetMicros,
+      ),
+    );
+  }
+
   /// Rates a played question after the quiz (#173).
   void rateQuestion(String questionId, {required bool? up}) {
     if (_playerId == null) return;

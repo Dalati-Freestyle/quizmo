@@ -1062,6 +1062,23 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
   }
 
+  /// Presses in the reaction game of the lobby (#174).
+  void pressWarmup() {
+    final id = state.playerId;
+    final warmup = state.game?.warmup;
+    if (!state.isConnected ||
+        id == null ||
+        warmup == null ||
+        warmup.hasPressed(id)) {
+      return;
+    }
+    if (_localSend case final send?) {
+      send(WarmupPressEvent(playerId: id, hostTimestampMicros: _localNow!()));
+    } else {
+      _client?.pressWarmup();
+    }
+  }
+
   /// Gives a played question a thumb after the quiz (#173), `null` takes it
   /// back.
   void rateQuestion(String questionId, bool? up) {

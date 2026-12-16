@@ -48,6 +48,7 @@ part 'engine_picture_reveal.dart';
 part 'engine_social.dart';
 part 'engine_creative.dart';
 part 'engine_meme.dart';
+part 'engine_warmup.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -292,6 +293,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<DismissMemeSuggestionEvent>(_onDismissMemeSuggestion);
     on<ReportMemeSetsEvent>(_onReportMemeSets);
     _registerSocial();
+    _registerWarmup();
     _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||

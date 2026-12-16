@@ -67,6 +67,10 @@ sealed class ClientMessage extends Equatable {
     TeamChatPostMessage.type => TeamChatPostMessage(json.readString('text')),
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
+    WarmupPressMessage.type => WarmupPressMessage(
+      clientTimestampMicros: json.readInt('clientTimestampMicros'),
+      clockOffsetMicros: json.readInt('clockOffsetMicros'),
+    ),
     RateQuestionMessage.type => RateQuestionMessage(
       questionId: json.readString('questionId'),
       up: json['up'] == null ? null : json.readBool('up'),
@@ -1350,6 +1354,32 @@ final class VoteMessage extends ClientMessage {
 
   @override
   List<Object?> get props => [entryId];
+}
+
+/// A press in the reaction game of the lobby (#174).
+final class WarmupPressMessage extends ClientMessage {
+  const WarmupPressMessage({
+    required this.clientTimestampMicros,
+    required this.clockOffsetMicros,
+  });
+
+  static const String type = 'warmupPress';
+
+  final int clientTimestampMicros;
+  final int clockOffsetMicros;
+
+  /// The press on the host clock.
+  int get hostTimestampMicros => clientTimestampMicros - clockOffsetMicros;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'clientTimestampMicros': clientTimestampMicros,
+    'clockOffsetMicros': clockOffsetMicros,
+  };
+
+  @override
+  List<Object?> get props => [clientTimestampMicros, clockOffsetMicros];
 }
 
 /// A thumb for a played question after the quiz (#173), `null` to take it

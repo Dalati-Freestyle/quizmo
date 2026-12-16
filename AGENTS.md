@@ -927,6 +927,13 @@ the release pipeline does this automatically.
 * The points are the question's own `ScoringRule` multiplied by the share. Answers are compared per player, also in team mode.
 * `GameState.snowflake` carries the rule; every `RoundState` of the session is stamped with it, and `RoundState.accuracyFor` / `snowflakeGroups` derive shares from the submitted answers. Guest snapshots withhold all answers until the reveal (`hiddenAnswerCount` keeps the count), so nobody can copy the minority. Views show `SnowflakeResultView` instead of a solution.
 
+### Warm-up (#174)
+* `GameState.warmup` (`WarmupState`, `engine_warmup.dart`): a reaction game in the lobby, started by the host in the start
+  section, cleared by `_publish` as soon as the quiz starts. The moment of the signal is sent ahead and shown by every
+  device's host clock (`WarmupPhaseBuilder`), so no connection is at an advantage; presses are timed on the device
+  (`WarmupPressMessage`), never by arrival. A press before the signal or within 100 ms is a false start, one without a
+  synchronised clock has no time. Nothing of it reaches report, scores or lobby totals.
+
 ### Awards (#165)
 * `quizAwards` (`core/data/quiz_awards.dart`) finds at most five `Award`s (sealed, `core/models/award.dart`) in a game of
   at least three questions, in a fixed order; they travel in `GameProtocol.awards`, so only after the end. Every award

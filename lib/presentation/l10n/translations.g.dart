@@ -257,6 +257,9 @@ const englishMessages = <String, String>{
   "Auflösung": "Solution reveal",
   "Aufräumen verwerfen?": "Discard the clean-up?",
   "Aufräummodus": "Clean-up mode",
+  "Aufwärmen beenden": "End the warm-up",
+  "Aufwärmen: Reaktionsspiel starten": "Warm-up: start the reaction game",
+  "Aufwärmen: Wer reagiert am schnellsten?": "Warm-up: who reacts fastest?",
   "Aus": "Off",
   "Aus Tabelle (CSV/Excel)": "From a table (CSV/Excel)",
   "Aus allen Sets entfernen": "Remove from all sets",
@@ -617,6 +620,7 @@ const englishMessages = <String, String>{
   "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.":
       "Your session was resumed in another window or on another device.",
   "Deine Stimme": "Your vote",
+  "Deine Zeit: {0}": "Your time: {0}",
   "Deine Änderungen speichert die App des Besitzers.":
       "The owner's app saves your changes.",
   "Delay range must satisfy 0 ≤ min ≤ max ≤ 3600000 ms.":
@@ -870,6 +874,8 @@ const englishMessages = <String, String>{
   "Die Teilnahme ist beendet.": "Participation has ended.",
   "Die Textlösung „{0}“ ist mehrfach eingetragen.":
       "The text answer \"{0}\" is entered more than once.",
+  "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.":
+      "Your device's clock is not synchronised yet. It will work in a moment.",
   "Die Untergrenze darf nicht über der Obergrenze liegen.":
       "The lower limit must not exceed the upper limit.",
   "Die Update-Prüfung ist fehlgeschlagen. Ist das Gerät mit dem Internet verbunden?":
@@ -935,6 +941,7 @@ const englishMessages = <String, String>{
   "Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.": "These new pictures look like pictures of the set. Only selected ones are imported.",
   "Dieselbe Frage steht schon in Zeile {0}.":
       "The same question already stands in row {0}.",
+  "Dieser Durchgang ist vorbei.": "This round is over.",
   "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.": "This question pool needs a newer version of Quizmo. Update Quizmo and import it again.",
   "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.":
       "This joker can only be played once the question is revealed.",
@@ -994,6 +1001,7 @@ const englishMessages = <String, String>{
   "Duplikate trotzdem importieren": "Import duplicates anyway",
   "Duplikate werden zusammengeführt …": "Merging duplicates …",
   "Duplizieren": "Duplicate",
+  "Durchgang {0}: {1} von {2} gedrückt": "Round {0}: {1} of {2} pressed",
   "During recovery, choose an existing team. The host can reassign your original identity.": "During recovery, choose an existing team. The host can reassign your original identity.",
   "Edit": "Edit",
   "Edit team": "Edit team",
@@ -1320,6 +1328,7 @@ const englishMessages = <String, String>{
   "Gerätetest starten": "Start device test",
   "Gesamtwertung nach 1 Quiz": "Overall standing after 1 quiz",
   "Gesamtwertung nach {0} Quizzen": "Overall standing after {0} quizzes",
+  "Geschafft!": "Done!",
   "Geschafft! Du hast {0} Punkte. Rangliste und Lösungen gibt es ab {1} über diesen Link.": "Done! You scored {0} points. The leaderboard and the solutions open at {1} on this link.",
   "Geschwindigkeitsbonus": "Speed bonus",
   "Gesendet": "Sent",
@@ -1499,6 +1508,7 @@ const englishMessages = <String, String>{
   "Jeopardy board": "Jeopardy board",
   "Jetzt prüfen": "Check now",
   "Jetzt schließen": "Close now",
+  "Jetzt!": "Now!",
   "Join a quiz": "Join a quiz",
   "Join a session": "Join a session",
   "Join a team before renaming it.": "Join a team before renaming it.",
@@ -1953,6 +1963,7 @@ const englishMessages = <String, String>{
       "No versions yet. Every save creates one (the last 20 are kept).",
   "Noch keine Vorlagen. Füge Bilder hinzu.": "No templates yet. Add pictures.",
   "Noch keine Vorschläge.": "No suggestions yet.",
+  "Noch keine Zeiten.": "No times yet.",
   "Noch keine manuellen Korrekturen.": "No manual corrections yet.",
   "Noch nicht bewertet": "Not rated yet",
   "Noch niemand beigetreten.": "Nobody joined yet.",
@@ -1998,6 +2009,7 @@ const englishMessages = <String, String>{
   "Nächste Frage: {0}": "Next question: {0}",
   "Nächste Kategorie": "Next category",
   "Nächste Lösung": "Next solution",
+  "Nächster Durchgang": "Next round",
   "Nächstes Meme": "Next meme",
   "Nächstes Quiz in dieser Lobby": "Next quiz in this lobby",
   "Nächstes Quiz wählen": "Choose the next quiz",
@@ -2767,6 +2779,8 @@ const englishMessages = <String, String>{
   "UTF-16": "UTF-16",
   "UTF-8": "UTF-8",
   "UTF-8 mit BOM": "UTF-8 with BOM",
+  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.":
+      "Clock not synchronised: {0}. The tech check shows more.",
   "Uhr synchronisieren und beitreten …": "Syncing clock and joining…",
   "Umbenennen": "Rename",
   "Unbegrenzt": "No limit",
@@ -2927,6 +2941,7 @@ const englishMessages = <String, String>{
   "Warnung": "Warning",
   "Warnung bestätigen": "Acknowledge warning",
   "Warte auf Antworten der Spieler…": "Waiting for the players' answers…",
+  "Warte auf das Signal …": "Wait for the signal …",
   "Warte auf den Start durch den Spielleiter.":
       "Waiting for the quizmaster to start.",
   "Warte auf die Bestätigung.": "Waiting for confirmation.",
@@ -2965,6 +2980,7 @@ const englishMessages = <String, String>{
   "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.": "Whoever has this link controls the game too. It is valid until revoked; afterwards every device needs a new link.",
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Whoever opens this link edits the quiz with you (all rights except ending the session) and sees the solutions. An open question is locked for the others. The link is valid until you end the editing or leave the editor.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Whoever answers correctly after this hint earns this many points less (at least 0). Wrong answers stay unchanged.",
+  "Wer reagiert am schnellsten?": "Who reacts fastest?",
   "Wer wird ausgelost? ({0} von {1})": "Who is drawn? ({0} of {1})",
   "Wertung": "Scoring",
   "Wertung durch die Spielleitung": "Judged by the host",
@@ -3078,6 +3094,8 @@ const englishMessages = <String, String>{
   "Zirkus": "Circus",
   "Zoom (1–18)": "Zoom (1–18)",
   "Zoom erlauben": "Allow zoom",
+  "Zu früh! Nächster Durchgang, neues Glück.":
+      "Too early! Better luck next round.",
   "Zu viele Texte für diese Vorlage.": "Too many texts for this template.",
   "Zu viele Zusatztexte.": "Too many extra texts.",
   "Zu viele hatten dieselbe Antwort": "Too many gave the same answer",
@@ -3116,6 +3134,7 @@ const englishMessages = <String, String>{
   "Zwischenfolien (optional)": "Interstitial slides (optional)",
   "Zwischenfolien gehen nur zwischen den Fragen.":
       "Interstitial slides can only be shown between questions.",
+  "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.": "Does not count. Tests buzzer, clock sync and connection of every device on the way.",
   "abgeschickt": "sent",
   "acceptingAnswers": "Answers open",
   "aktuell": "current",
@@ -3191,6 +3210,7 @@ const englishMessages = <String, String>{
   "{0} % daneben": "{0} % off",
   "{0} % richtig": "{0} % correct",
   "{0} % schlecht": "{0} % bad",
+  "{0} (Du)": "{0} (you)",
   "{0} (du)": "{0} (you)",
   "{0} (im Quiz {1})": "{0} (quiz: {1})",
   "{0} / {1} Antworten": "{0} / {1} answers",
@@ -3656,6 +3676,10 @@ const germanMessages = <String, String>{
   "Auflösung": "Auflösung",
   "Aufräumen verwerfen?": "Aufräumen verwerfen?",
   "Aufräummodus": "Aufräummodus",
+  "Aufwärmen beenden": "Aufwärmen beenden",
+  "Aufwärmen: Reaktionsspiel starten": "Aufwärmen: Reaktionsspiel starten",
+  "Aufwärmen: Wer reagiert am schnellsten?":
+      "Aufwärmen: Wer reagiert am schnellsten?",
   "Aus": "Aus",
   "Aus Tabelle (CSV/Excel)": "Aus Tabelle (CSV/Excel)",
   "Aus allen Sets entfernen": "Aus allen Sets entfernen",
@@ -4011,6 +4035,7 @@ const germanMessages = <String, String>{
   "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.":
       "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.",
   "Deine Stimme": "Deine Stimme",
+  "Deine Zeit: {0}": "Deine Zeit: {0}",
   "Deine Änderungen speichert die App des Besitzers.":
       "Deine Änderungen speichert die App des Besitzers.",
   "Delay range must satisfy 0 ≤ min ≤ max ≤ 3600000 ms.":
@@ -4255,6 +4280,8 @@ const germanMessages = <String, String>{
   "Die Teilnahme ist beendet.": "Die Teilnahme ist beendet.",
   "Die Textlösung „{0}“ ist mehrfach eingetragen.":
       "Die Textlösung „{0}“ ist mehrfach eingetragen.",
+  "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.":
+      "Die Uhr deines Geräts ist noch nicht abgeglichen. Gleich klappt es.",
   "Die Untergrenze darf nicht über der Obergrenze liegen.":
       "Die Untergrenze darf nicht über der Obergrenze liegen.",
   "Die Update-Prüfung ist fehlgeschlagen. Ist das Gerät mit dem Internet verbunden?": "Die Update-Prüfung ist fehlgeschlagen. Ist das Gerät mit dem Internet verbunden?",
@@ -4320,6 +4347,7 @@ const germanMessages = <String, String>{
   "Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.": "Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.",
   "Dieselbe Frage steht schon in Zeile {0}.":
       "Dieselbe Frage steht schon in Zeile {0}.",
+  "Dieser Durchgang ist vorbei.": "Dieser Durchgang ist vorbei.",
   "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.": "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.",
   "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.":
       "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.",
@@ -4380,6 +4408,7 @@ const germanMessages = <String, String>{
   "Duplikate trotzdem importieren": "Duplikate trotzdem importieren",
   "Duplikate werden zusammengeführt …": "Duplikate werden zusammengeführt …",
   "Duplizieren": "Duplizieren",
+  "Durchgang {0}: {1} von {2} gedrückt": "Durchgang {0}: {1} von {2} gedrückt",
   "During recovery, choose an existing team. The host can reassign your original identity.": "Wähle während der Wiederherstellung ein vorhandenes Team. Der Host kann deine ursprüngliche Identität wieder zuordnen.",
   "Edit": "Bearbeiten",
   "Edit team": "Team bearbeiten",
@@ -4713,6 +4742,7 @@ const germanMessages = <String, String>{
   "Gerätetest starten": "Gerätetest starten",
   "Gesamtwertung nach 1 Quiz": "Gesamtwertung nach 1 Quiz",
   "Gesamtwertung nach {0} Quizzen": "Gesamtwertung nach {0} Quizzen",
+  "Geschafft!": "Geschafft!",
   "Geschafft! Du hast {0} Punkte. Rangliste und Lösungen gibt es ab {1} über diesen Link.": "Geschafft! Du hast {0} Punkte. Rangliste und Lösungen gibt es ab {1} über diesen Link.",
   "Geschwindigkeitsbonus": "Geschwindigkeitsbonus",
   "Gesendet": "Gesendet",
@@ -4892,6 +4922,7 @@ const germanMessages = <String, String>{
   "Jeopardy board": "Jeopardy-Spielfeld",
   "Jetzt prüfen": "Jetzt prüfen",
   "Jetzt schließen": "Jetzt schließen",
+  "Jetzt!": "Jetzt!",
   "Join a quiz": "Einem Quiz beitreten",
   "Join a session": "Einem Spiel beitreten",
   "Join a team before renaming it.":
@@ -5347,6 +5378,7 @@ const germanMessages = <String, String>{
   "Noch keine Vorlagen. Füge Bilder hinzu.":
       "Noch keine Vorlagen. Füge Bilder hinzu.",
   "Noch keine Vorschläge.": "Noch keine Vorschläge.",
+  "Noch keine Zeiten.": "Noch keine Zeiten.",
   "Noch keine manuellen Korrekturen.": "Noch keine manuellen Korrekturen.",
   "Noch nicht bewertet": "Noch nicht bewertet",
   "Noch niemand beigetreten.": "Noch niemand beigetreten.",
@@ -5391,6 +5423,7 @@ const germanMessages = <String, String>{
   "Nächste Frage: {0}": "Nächste Frage: {0}",
   "Nächste Kategorie": "Nächste Kategorie",
   "Nächste Lösung": "Nächste Lösung",
+  "Nächster Durchgang": "Nächster Durchgang",
   "Nächstes Meme": "Nächstes Meme",
   "Nächstes Quiz in dieser Lobby": "Nächstes Quiz in dieser Lobby",
   "Nächstes Quiz wählen": "Nächstes Quiz wählen",
@@ -6155,6 +6188,8 @@ const germanMessages = <String, String>{
   "UTF-16": "UTF-16",
   "UTF-8": "UTF-8",
   "UTF-8 mit BOM": "UTF-8 mit BOM",
+  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.":
+      "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.",
   "Uhr synchronisieren und beitreten …": "Uhr synchronisieren und beitreten …",
   "Umbenennen": "Umbenennen",
   "Unbegrenzt": "Unbegrenzt",
@@ -6318,6 +6353,7 @@ const germanMessages = <String, String>{
   "Warnung": "Warnung",
   "Warnung bestätigen": "Warnung bestätigen",
   "Warte auf Antworten der Spieler…": "Warte auf Antworten der Spieler…",
+  "Warte auf das Signal …": "Warte auf das Signal …",
   "Warte auf den Start durch den Spielleiter.":
       "Warte auf den Start durch den Spielleiter.",
   "Warte auf die Bestätigung.": "Warte auf die Bestätigung.",
@@ -6358,6 +6394,7 @@ const germanMessages = <String, String>{
   "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.": "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.",
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.",
+  "Wer reagiert am schnellsten?": "Wer reagiert am schnellsten?",
   "Wer wird ausgelost? ({0} von {1})": "Wer wird ausgelost? ({0} von {1})",
   "Wertung": "Wertung",
   "Wertung durch die Spielleitung": "Wertung durch die Spielleitung",
@@ -6471,6 +6508,8 @@ const germanMessages = <String, String>{
   "Zirkus": "Zirkus",
   "Zoom (1–18)": "Zoom (1–18)",
   "Zoom erlauben": "Zoom erlauben",
+  "Zu früh! Nächster Durchgang, neues Glück.":
+      "Zu früh! Nächster Durchgang, neues Glück.",
   "Zu viele Texte für diese Vorlage.": "Zu viele Texte für diese Vorlage.",
   "Zu viele Zusatztexte.": "Zu viele Zusatztexte.",
   "Zu viele hatten dieselbe Antwort": "Zu viele hatten dieselbe Antwort",
@@ -6509,6 +6548,7 @@ const germanMessages = <String, String>{
   "Zwischenfolien (optional)": "Zwischenfolien (optional)",
   "Zwischenfolien gehen nur zwischen den Fragen.":
       "Zwischenfolien gehen nur zwischen den Fragen.",
+  "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.": "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.",
   "abgeschickt": "abgeschickt",
   "acceptingAnswers": "Antworten offen",
   "aktuell": "aktuell",
@@ -6584,6 +6624,7 @@ const germanMessages = <String, String>{
   "{0} % daneben": "{0} % daneben",
   "{0} % richtig": "{0} % richtig",
   "{0} % schlecht": "{0} % schlecht",
+  "{0} (Du)": "{0} (Du)",
   "{0} (du)": "{0} (du)",
   "{0} (im Quiz {1})": "{0} (im Quiz {1})",
   "{0} / {1} Antworten": "{0} / {1} Antworten",

@@ -28,6 +28,7 @@ import 'quiz_format.dart';
 import 'score.dart';
 import 'snowflake.dart';
 import 'team.dart';
+import 'warmup.dart';
 
 const Object _unset = Object();
 
@@ -129,6 +130,7 @@ final class GameState extends Equatable {
     this.teamChat = true,
     this.questionRatings = const {},
     this.showAwards = true,
+    this.warmup,
     this.tvSounds = true,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
@@ -236,6 +238,10 @@ final class GameState extends Equatable {
     chatOnTv: json.readBool('chatOnTv', orElse: false),
     teamChat: json.readBool('teamChat', orElse: true),
     showAwards: json.readBool('showAwards', orElse: true),
+    warmup: switch (json.readObjectOrNull('warmup')) {
+      final value? => WarmupState.fromJson(value),
+      null => null,
+    },
     questionRatings: switch (json.readObjectOrNull('questionRatings')) {
       null => const {},
       final ratings => {
@@ -401,6 +407,10 @@ final class GameState extends Equatable {
   /// Whether every team has a chat of its own that stays open while
   /// questions run (#189); host setting.
   final bool teamChat;
+
+  /// The reaction game of the lobby (#174), `null` while none runs; it ends
+  /// with the start of the quiz. Public.
+  final WarmupState? warmup;
 
   /// Whether the end of the game shows awards (#165); host setting, public.
   final bool showAwards;
@@ -1046,6 +1056,7 @@ final class GameState extends Equatable {
     bool? chatOnTv,
     bool? teamChat,
     bool? showAwards,
+    Object? warmup = _unset,
     Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
     LookStyle? lookStyle,
@@ -1063,6 +1074,7 @@ final class GameState extends Equatable {
     chatOnTv: chatOnTv ?? this.chatOnTv,
     teamChat: teamChat ?? this.teamChat,
     showAwards: showAwards ?? this.showAwards,
+    warmup: identical(warmup, _unset) ? this.warmup : warmup as WarmupState?,
     questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
     lookStyle: lookStyle ?? this.lookStyle,
@@ -1151,6 +1163,7 @@ final class GameState extends Equatable {
     if (chatOnTv) 'chatOnTv': true,
     if (!teamChat) 'teamChat': false,
     if (!showAwards) 'showAwards': false,
+    'warmup': ?warmup?.toJson(),
     if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
@@ -1204,6 +1217,7 @@ final class GameState extends Equatable {
     chatOnTv,
     teamChat,
     showAwards,
+    warmup,
     questionRatings,
     tvSounds,
     lookStyle,
