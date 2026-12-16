@@ -647,7 +647,7 @@ the release pipeline does this automatically.
   `MemeCountUp` (`meme_look.dart`). All motion is one-shot (a controller that ends, started by a changed
   `trigger`, optionally after a `delay`: the TV reveals a result from the last place up) and is skipped with
   reduced motion. On the TV a party sounds like its style: `memeSting` (`core/models/tv_sounds.dart`, guest
-  snapshots only, silent with the TV sounds off) picks arrive, vote or win, `TvSounds` plays
+  snapshots only, silent with the sounds off) picks arrive, vote or win, `GameSounds` plays
   `assets/sounds/meme/<style>_<sting>.wav`. The sounds are synthesized: change or add them in
   `tool/generate_meme_sounds.dart` and run it. A new style: a value in `LookStyle`, a skin, a case in
   `memeSkinFor`, its name in both catalogs, its three sounds in the generator; only bundled fonts.
@@ -670,12 +670,18 @@ the release pipeline does this automatically.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
 
-### TV sounds
-* `GameState.tvSounds` (host setting, default on, `SetTvSoundsEvent`, switch "TV-Töne" in `SocialHostControls`, not
-  part of the quiz). `tvSting(before, after)` and `TvStingCues` (`core/models/tv_sounds.dart`, pure Dart) decide from
-  redacted guest snapshots only; the first snapshot after a (re)connect is a baseline and stays silent. Only a real
-  `TvPage` plays (`TvSounds` in `spectator/tv_sounds.dart`, volume from `MediaVolume`), never the still preview;
-  playback failures are swallowed because the sounds only add to what the screen shows.
+### Game sounds
+* Every device plays them: TVs, players (`PlayerPage`) and the host (`HostSounds` around dashboard and preview), all
+  through `GameSounds` (`common/game_sounds.dart`). Each device is muted with `SoundSettings` (settings → "Töne", on by
+  default); `GameState.tvSounds` (host setting, default on, `SetTvSoundsEvent`, switch "Töne" in `SocialHostControls`,
+  not part of the quiz) switches them off for everybody. `tvSting(before, after)` and `TvStingCues` (`core/models/tv_sounds.dart`, pure Dart) decide from
+  redacted guest snapshots only; the first snapshot after a (re)connect is a baseline and stays silent. The still
+  TV preview and the players inside the quiz preview never play (the host around them does); the TV also follows
+  `MediaVolume`. Playback failures are swallowed because the sounds only add to what the screen shows.
+* `SoundOutput` (`common/sound_output.dart`, conditional export): Web Audio in browsers (one gesture anywhere releases
+  the page), just_audio without audio focus in the apps (the phone's music keeps playing). While a browser locks the
+  sound, the TV says so (`SoundLockedHint`) and the host gets the `MediaBlockedReport`. Tests hear
+  `FakeSoundOutput` (`soundOutputOverride` in `flutter_test_config.dart`).
 
 ## 6. Required Feature Delivery
 * **Which tests run (#197):** while developing only the affected ones, `dart run tool/affected_tests.dart --run` (changes

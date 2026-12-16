@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/warmup_view.dart';
 import '../settings/avatar_settings.dart';
@@ -243,109 +244,114 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             ? null
             : context.read<PlayerSessionCubit>().mediaBaseUri,
         preloader: context.read<PlayerSessionCubit>().preloader,
-        child: SessionNotifications(
-          game: state.game,
-          playerId: state.playerId,
-          child: SafeArea(
-            child: PlayerGameColumn(
-              state: state,
-              inlineRosterToggle: false,
-              header: [
-                ConnectionStatusView(status: state.status),
-                SlowConnectionHint(
-                  trying:
-                      (state.status == QuizClientStatus.connecting ||
-                          state.status == QuizClientStatus.reconnecting) &&
-                      !state.isChoosingTeam &&
-                      state.joinQueue == null &&
-                      !state.waitingForApproval,
-                  address: context.read<PlayerSessionCubit>().hostUri,
-                ),
-                // Many devices join at once (#152): the place in the line.
-                if (state.joinQueue case final queue?)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      QuizmoSpace.lg,
-                      0,
-                      QuizmoSpace.lg,
-                      QuizmoSpace.sm,
-                    ),
-                    child: JoinQueueNotice(queue),
+        child: GameSounds(
+          game: state.playerId == null ? null : state.game,
+          connected: state.isConnected,
+          hostNowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
+          child: SessionNotifications(
+            game: state.game,
+            playerId: state.playerId,
+            child: SafeArea(
+              child: PlayerGameColumn(
+                state: state,
+                inlineRosterToggle: false,
+                header: [
+                  ConnectionStatusView(status: state.status),
+                  SlowConnectionHint(
+                    trying:
+                        (state.status == QuizClientStatus.connecting ||
+                            state.status == QuizClientStatus.reconnecting) &&
+                        !state.isChoosingTeam &&
+                        state.joinQueue == null &&
+                        !state.waitingForApproval,
+                    address: context.read<PlayerSessionCubit>().hostUri,
                   ),
-                // The join form and the team choice show their error
-                // next to the action it belongs to.
-                if (!state.isConnected &&
-                    state.error != null &&
-                    (state.playerId != null || state.waitingForApproval))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      QuizmoSpace.lg,
-                      0,
-                      QuizmoSpace.lg,
-                      QuizmoSpace.sm,
+                  // Many devices join at once (#152): the place in the line.
+                  if (state.joinQueue case final queue?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        QuizmoSpace.lg,
+                        0,
+                        QuizmoSpace.lg,
+                        QuizmoSpace.sm,
+                      ),
+                      child: JoinQueueNotice(queue),
                     ),
-                    child: _ErrorNotice(context.tr(state.error!)),
-                  ),
-              ],
-              notJoined: state.waitingForApproval
-                  ? Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(QuizmoSpace.xl),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(QuizmoSpace.xl),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.how_to_reg_outlined,
-                                    size: 48,
-                                    color: scheme.tertiary,
-                                  ),
-                                  const SizedBox(height: QuizmoSpace.lg),
-                                  Text(
-                                    context.tr(
-                                      'Waiting for host approval. You are not in the game yet.',
+                  // The join form and the team choice show their error
+                  // next to the action it belongs to.
+                  if (!state.isConnected &&
+                      state.error != null &&
+                      (state.playerId != null || state.waitingForApproval))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        QuizmoSpace.lg,
+                        0,
+                        QuizmoSpace.lg,
+                        QuizmoSpace.sm,
+                      ),
+                      child: _ErrorNotice(context.tr(state.error!)),
+                    ),
+                ],
+                notJoined: state.waitingForApproval
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(QuizmoSpace.xl),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 440),
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(QuizmoSpace.xl),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.how_to_reg_outlined,
+                                      size: 48,
+                                      color: scheme.tertiary,
                                     ),
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                  const SizedBox(height: QuizmoSpace.lg),
-                                  TextButton(
-                                    onPressed: () => context
-                                        .read<PlayerSessionCubit>()
-                                        .disconnect(),
-                                    child: Text(context.tr('Cancel')),
-                                  ),
-                                ],
+                                    const SizedBox(height: QuizmoSpace.lg),
+                                    Text(
+                                      context.tr(
+                                        'Waiting for host approval. You are not in the game yet.',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    const SizedBox(height: QuizmoSpace.lg),
+                                    TextButton(
+                                      onPressed: () => context
+                                          .read<PlayerSessionCubit>()
+                                          .disconnect(),
+                                      child: Text(context.tr('Cancel')),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
+                      )
+                    : state.isChoosingTeam
+                    ? TeamJoinView(
+                        lobby: state.lobby!,
+                        busy: state.status == QuizClientStatus.connecting,
+                        error: state.error,
+                        onJoin: (id, code) => context
+                            .read<PlayerSessionCubit>()
+                            .joinTeam(teamId: id, joinCode: code),
+                        onCreate: (name, code) => context
+                            .read<PlayerSessionCubit>()
+                            .joinTeam(newTeamName: name, joinCode: code),
+                        onBack: () =>
+                            context.read<PlayerSessionCubit>().disconnect(),
+                      )
+                    : _JoinForm(
+                        state: state,
+                        initialHostUri: widget.initialHostUri,
                       ),
-                    )
-                  : state.isChoosingTeam
-                  ? TeamJoinView(
-                      lobby: state.lobby!,
-                      busy: state.status == QuizClientStatus.connecting,
-                      error: state.error,
-                      onJoin: (id, code) => context
-                          .read<PlayerSessionCubit>()
-                          .joinTeam(teamId: id, joinCode: code),
-                      onCreate: (name, code) => context
-                          .read<PlayerSessionCubit>()
-                          .joinTeam(newTeamName: name, joinCode: code),
-                      onBack: () =>
-                          context.read<PlayerSessionCubit>().disconnect(),
-                    )
-                  : _JoinForm(
-                      state: state,
-                      initialHostUri: widget.initialHostUri,
-                    ),
+              ),
             ),
           ),
         ),

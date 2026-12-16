@@ -21,6 +21,7 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/app_look.dart';
 import '../common/lobby_totals_view.dart';
@@ -39,7 +40,6 @@ import '../common/creative_gallery.dart';
 import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
 import 'tv_social.dart';
-import 'tv_sounds.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
@@ -54,6 +54,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/sound_output.dart';
 import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
@@ -101,13 +102,13 @@ class TvPage extends StatelessWidget {
     this.launchUri,
     this.clientFactory,
     this.volumeStore,
-    this.soundPlayer,
+    this.soundOutput,
     super.key,
   });
 
-  /// Replaces the player of the TV sounds (tests have no audio plugin).
+  /// Replaces the sound of the device (tests have no audio plugin).
   @visibleForTesting
-  final TvSoundPlayer? soundPlayer;
+  final SoundOutput? soundOutput;
 
   /// Replaces the storage of the TV volume (tests).
   @visibleForTesting
@@ -143,7 +144,7 @@ class TvPage extends StatelessWidget {
       },
       child: _TvView(
         volumeStore: volumeStore,
-        soundPlayer: soundPlayer,
+        soundOutput: soundOutput,
         joinUri: joinUri ?? host,
         initialBrightness: brightness ?? tvBrightnessFor(launchUri ?? Uri.base),
       ),
@@ -170,11 +171,11 @@ class _TvView extends StatefulWidget {
     required this.joinUri,
     required this.initialBrightness,
     this.volumeStore,
-    this.soundPlayer,
+    this.soundOutput,
   });
 
   final MediaVolumeStore? volumeStore;
-  final TvSoundPlayer? soundPlayer;
+  final SoundOutput? soundOutput;
   final Uri? joinUri;
   final Brightness? initialBrightness;
 
@@ -200,6 +201,8 @@ class _TvViewState extends State<_TvView> {
     store: widget.volumeStore ?? MediaVolumeStore(),
   );
 
+  late final SoundOutput _sound = widget.soundOutput ?? openSoundOutput();
+
   @override
   void initState() {
     super.initState();
@@ -221,6 +224,7 @@ class _TvViewState extends State<_TvView> {
   @override
   void dispose() {
     _volume.dispose();
+    unawaited(_sound.dispose());
     if (_isHandheldApp) {
       unawaited(SystemChrome.setPreferredOrientations(const []));
       unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
@@ -326,9 +330,12 @@ class _TvViewState extends State<_TvView> {
                                     onChanged: context
                                         .read<SpectatorSessionCubit>()
                                         .mediaBlocked,
-                                    child: TvSounds(
-                                      state: state,
-                                      player: widget.soundPlayer,
+                                    child: GameSounds(
+                                      game: state.game,
+                                      connected: state.isConnected,
+                                      hostNowMicros: () =>
+                                          state.hostNowMicros(DateTime.now()),
+                                      output: _sound,
                                       child: TvScreen(
                                         state: state,
                                         joinUri: widget.joinUri,
@@ -349,6 +356,25 @@ class _TvViewState extends State<_TvView> {
                   top: 12,
                   left: 12,
                   child: SafeArea(child: SettingsButton(hostSettings: false)),
+                ),
+                // Browsers stay silent until somebody touches the page; a TV
+                // nobody touches would never tell why.
+                Positioned(
+                  top: 12,
+                  left: 68,
+                  child: SafeArea(
+                    child:
+                        BlocSelector<
+                          SpectatorSessionCubit,
+                          SpectatorSessionState,
+                          bool
+                        >(
+                          selector: (state) => state.game?.tvSounds ?? false,
+                          builder: (context, wanted) => wanted
+                              ? SoundLockedHint(output: _sound)
+                              : const SizedBox.shrink(),
+                        ),
+                  ),
                 ),
                 BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
                   builder: (context, state) => state.isConnected

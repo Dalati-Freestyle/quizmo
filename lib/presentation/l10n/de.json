@@ -1893,8 +1893,6 @@
   "Chat für Spielende": "Chat für Spielende",
   "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.": "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.",
   "Letzte Nachrichten auf dem TV zeigen": "Letzte Nachrichten auf dem TV zeigen",
-  "TV-Töne": "TV-Töne",
-  "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.",
   "Nachricht löschen": "Nachricht löschen",
   "{0} stummschalten": "{0} stummschalten",
   "{0} ist stummgeschaltet": "{0} ist stummgeschaltet",
@@ -2940,5 +2938,10 @@
   "Nicht erreichbar": "Nicht erreichbar",
   "Wie lebhaft?": "Wie lebhaft?",
   "Farblampen zeigen beim Buzzer die Teamfarbe.": "Farblampen zeigen beim Buzzer die Teamfarbe.",
-  "Automation kopieren": "Automation kopieren"
+  "Automation kopieren": "Automation kopieren",
+  "Töne": "Töne",
+  "Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.": "Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.",
+  "Töne auf diesem Gerät": "Töne auf diesem Gerät",
+  "Kurze Töne bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Musik und Videos der Fragen sind davon nicht betroffen.": "Kurze Töne bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Musik und Videos der Fragen sind davon nicht betroffen.",
+  "Für Ton einmal klicken oder eine Taste drücken": "Für Ton einmal klicken oder eine Taste drücken"
 }

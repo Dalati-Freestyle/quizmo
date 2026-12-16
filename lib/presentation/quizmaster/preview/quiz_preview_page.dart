@@ -13,6 +13,7 @@ import '../../../core/models/models.dart';
 import '../../../core/simulation/bot_decisions.dart';
 import '../../../core/simulation/preview_session.dart';
 import '../../common/adaptive_layout.dart';
+import '../../common/game_sounds.dart';
 import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../player/player_page.dart';
@@ -171,7 +172,10 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
   }
 
   @override
-  Widget build(
+  Widget build(BuildContext context) =>
+      HostSounds(engine: _session.engine, child: _page(context));
+
+  Widget _page(
     BuildContext context,
   ) => BlocBuilder<QuizEngineBloc, QuizEngineState>(
     bloc: _session.engine,

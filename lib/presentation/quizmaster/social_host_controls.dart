@@ -145,10 +145,10 @@ class SocialHostControls extends StatelessWidget {
             SwitchListTile(
               key: const ValueKey('tv-sounds'),
               contentPadding: EdgeInsets.zero,
-              title: Text(context.tr('TV-Töne')),
+              title: Text(context.tr('Töne')),
               subtitle: Text(
                 context.tr(
-                  'Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.',
+                  'Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.',
                 ),
               ),
               value: game.tvSounds,

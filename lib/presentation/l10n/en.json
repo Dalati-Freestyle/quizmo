@@ -1893,8 +1893,6 @@
   "Chat für Spielende": "Chat for players",
   "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.": "Only open while nobody has to answer, buzz, pick a cell or bet.",
   "Letzte Nachrichten auf dem TV zeigen": "Show the latest messages on the TV",
-  "TV-Töne": "TV sounds",
-  "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Short sounds on the TV at question start, countdown, reveal, buzzer and winner.",
   "Nachricht löschen": "Delete message",
   "{0} stummschalten": "Mute {0}",
   "{0} ist stummgeschaltet": "{0} is muted",
@@ -2940,5 +2938,10 @@
   "Nicht erreichbar": "Not reachable",
   "Wie lebhaft?": "How lively?",
   "Farblampen zeigen beim Buzzer die Teamfarbe.": "Colour lights show the team colour at the buzzer.",
-  "Automation kopieren": "Copy automation"
+  "Automation kopieren": "Copy automation",
+  "Töne": "Sounds",
+  "Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.": "Short sounds on every device at question start, countdown, reveal, buzzer and winner. Every device can mute them in its settings.",
+  "Töne auf diesem Gerät": "Sounds on this device",
+  "Kurze Töne bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Musik und Videos der Fragen sind davon nicht betroffen.": "Short sounds at question start, countdown, reveal, buzzer and winner. Music and videos of the questions are not affected.",
+  "Für Ton einmal klicken oder eine Taste drücken": "Click once or press a key for sound"
 }

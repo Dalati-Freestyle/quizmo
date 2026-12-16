@@ -1,5 +1,5 @@
-/// The short sounds of the TV: the right one is requested at each moment,
-/// with the TV's volume, and never from a still preview. Widget tests have no
+/// The short sounds of the game: the right one is requested at each moment,
+/// with the device's volume, and never from a still preview. Widget tests have no
 /// audio plugin, so a fake stands in for the player.
 library;
 
@@ -7,36 +7,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
+import 'package:quizmo/presentation/common/game_sounds.dart';
 import 'package:quizmo/presentation/common/media_playback.dart';
 import 'package:quizmo/presentation/common/media_volume.dart';
+import 'package:quizmo/presentation/common/sound_output_base.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
+import 'package:quizmo/presentation/settings/sound_settings.dart';
 import 'package:quizmo/presentation/spectator/spectator_session_cubit.dart';
 import 'package:quizmo/presentation/spectator/tv_canvas.dart';
 import 'package:quizmo/presentation/spectator/tv_page.dart';
-import 'package:quizmo/presentation/spectator/tv_sounds.dart';
+
+import '../helpers/fake_sound_output.dart';
 
 const _start = 1700000000000000;
-
-class FakeTvSoundPlayer implements TvSoundPlayer {
-  final played = <(TvSting, double)>[];
-  bool disposed = false;
-
-  /// Like a browser that refuses sound, or a device without audio output.
-  bool fails = false;
-
-  List<TvSting> get stings => [for (final (sting, _) in played) sting];
-
-  @override
-  Future<void> play(TvSting sting, double volume) async {
-    played.add((sting, volume));
-    if (fails) throw StateError('NotAllowedError: play() failed');
-  }
-
-  @override
-  Future<void> dispose() async => disposed = true;
-}
 
 const _question = TrueFalseQuestion(
   id: 'q',
@@ -64,12 +50,13 @@ GameState _revealed() => _asked().copyWith(
 );
 
 void main() {
-  late FakeTvSoundPlayer player;
+  late FakeSoundOutput player;
   late DateTime clock;
   final received = DateTime(2026, 1, 1, 20);
 
   setUp(() {
-    player = FakeTvSoundPlayer();
+    player = FakeSoundOutput();
+    SoundSettings.useSettings(SoundSettings(initial: true));
     clock = received;
   });
 
@@ -88,10 +75,11 @@ void main() {
     MediaVolume? volume,
     bool still = false,
   }) async {
-    Widget sounds = TvSounds(
-      state: state,
-      player: player,
-      now: () => clock,
+    Widget sounds = GameSounds(
+      game: state.game,
+      connected: state.isConnected,
+      hostNowMicros: () => state.hostNowMicros(clock),
+      output: player,
       child: const SizedBox.shrink(),
     );
     if (volume != null) {
@@ -115,20 +103,18 @@ void main() {
 
     final asked = _asked();
     await show(tester, tv(asked));
-    expect(player.played, [(TvSting.question, 1.0)]);
+    expect(player.played, [('assets/sounds/question.wav', 1.0)]);
     // The same snapshot again (chat, Wi-Fi, a rebuild) repeats nothing.
     await show(tester, tv(asked));
     await show(tester, tv(asked).copyWith(deviceCheckActive: true));
-    expect(player.stings, [TvSting.question]);
+    expect(player.names, ['question']);
 
     await show(tester, tv(_revealed()));
-    expect(player.stings, [TvSting.question, TvSting.reveal]);
+    expect(player.names, ['question', 'reveal']);
     await show(tester, tv(_revealed().copyWith(isFinished: true)));
-    expect(player.stings, [TvSting.question, TvSting.reveal, TvSting.winner]);
+    expect(player.names, ['question', 'reveal', 'winner']);
 
-    expect(player.disposed, isFalse);
     await close(tester);
-    expect(player.disposed, isTrue, reason: 'the player goes with the widget');
   });
 
   testWidgets('the first buzz of a buzzer round', (tester) async {
@@ -154,7 +140,7 @@ void main() {
         ),
       ),
     );
-    expect(player.stings, [TvSting.question, TvSting.buzz]);
+    expect(player.names, ['question', 'buzz']);
     await close(tester);
   });
 
@@ -164,7 +150,7 @@ void main() {
     await show(tester, tv(_asked()));
     expect(player.played, isEmpty);
     await show(tester, tv(_revealed()));
-    expect(player.stings, [TvSting.reveal]);
+    expect(player.names, ['reveal']);
 
     // The Wi-Fi drops; the TV keeps its last snapshot and comes back when
     // the next question is already on stage.
@@ -181,14 +167,14 @@ void main() {
       ),
     );
     await show(tester, tv(next));
-    expect(player.stings, [TvSting.reveal], reason: 'missed, not replayed');
+    expect(player.names, ['reveal'], reason: 'missed, not replayed');
     await show(
       tester,
       tv(
         next.copyWith(round: next.round.copyWith(status: RoundStatus.revealed)),
       ),
     );
-    expect(player.stings, [TvSting.reveal, TvSting.reveal]);
+    expect(player.names, ['reveal', 'reveal']);
     await close(tester);
   });
 
@@ -200,27 +186,23 @@ void main() {
 
     await show(tester, tv(_lobby()));
     await show(tester, tv(_asked()));
-    expect(player.stings, [TvSting.question]);
+    expect(player.names, ['question']);
     // Ten seconds on the clock: nothing for the first five.
     for (var i = 0; i < 24; i++) {
       await wait(200);
     }
-    expect(player.stings, [TvSting.question]);
+    expect(player.names, ['question']);
     for (var i = 0; i < 26; i++) {
       await wait(200);
     }
-    expect(player.stings, [TvSting.question, ...List.filled(5, TvSting.tick)]);
+    expect(player.names, ['question', ...List.filled(5, 'tick')]);
     // Time is up: no more ticks, and none after the answers closed.
     for (var i = 0; i < 10; i++) {
       await wait(200);
     }
     await show(tester, tv(_revealed()));
     await wait(1000);
-    expect(player.stings, [
-      TvSting.question,
-      ...List.filled(5, TvSting.tick),
-      TvSting.reveal,
-    ]);
+    expect(player.names, ['question', ...List.filled(5, 'tick'), 'reveal']);
     await close(tester);
   });
 
@@ -231,18 +213,18 @@ void main() {
     addTearDown(volume.dispose);
     await show(tester, tv(_lobby()), volume: volume);
     await show(tester, tv(_asked()), volume: volume);
-    expect(player.played, [(TvSting.question, 0.25)]);
+    expect(player.played, [('assets/sounds/question.wav', 0.25)]);
 
     volume.toggleMute();
     await tester.pump();
     await show(tester, tv(_revealed()), volume: volume);
-    expect(player.stings, [TvSting.question], reason: 'muted TV');
+    expect(player.names, ['question'], reason: 'muted TV');
 
     volume.toggleMute();
     await tester.pump();
     final off = _revealed().copyWith(tvSounds: false, isFinished: true);
     await show(tester, tv(off), volume: volume);
-    expect(player.stings, [TvSting.question], reason: 'switched off');
+    expect(player.names, ['question'], reason: 'switched off');
     await close(tester);
   });
 
@@ -280,7 +262,7 @@ void main() {
     expect(player.played, isEmpty);
     // The next question has no media and is heard again.
     await show(tester, tv(_asked()));
-    expect(player.stings, [TvSting.question]);
+    expect(player.names, ['question']);
     await close(tester);
   });
 
@@ -290,9 +272,93 @@ void main() {
     await show(tester, tv(_asked()));
     await show(tester, tv(_revealed()));
     await tester.pump();
-    expect(player.stings, [TvSting.question, TvSting.reveal]);
+    expect(player.names, ['question', 'reveal']);
     expect(tester.takeException(), isNull);
     await close(tester);
+  });
+
+  testWidgets('a muted device is silent, unmuting plays the next moment', (
+    tester,
+  ) async {
+    final settings = SoundSettings(initial: false);
+    SoundSettings.useSettings(settings);
+    addTearDown(() => SoundSettings.useSettings(SoundSettings(initial: true)));
+    await show(tester, tv(_lobby()));
+    await show(tester, tv(_asked()));
+    expect(player.played, isEmpty);
+    settings.enabled.value = true;
+    await tester.pump();
+    expect(player.played, isEmpty, reason: 'nothing is made up for');
+    await show(tester, tv(_revealed()));
+    expect(player.names, ['reveal']);
+    await close(tester);
+  });
+
+  testWidgets('a locked browser is reported until it plays', (tester) async {
+    final reports = <bool>[];
+    Future<void> pump(GameState game) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaBlockReporter(
+          onChanged: (_, blocked) => reports.add(blocked),
+          child: GameSounds(
+            game: game,
+            connected: true,
+            hostNowMicros: () => _start,
+            output: player,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    player.locked.value = true;
+    await pump(_lobby());
+    expect(reports, [true]);
+    player.locked.value = false;
+    expect(reports, [true, false]);
+    // Nobody needs to know while the sounds are off.
+    await pump(_lobby().copyWith(tvSounds: false));
+    player.locked.value = true;
+    expect(reports, [true, false]);
+    await close(tester);
+  });
+
+  testWidgets('the host hears its own game', (tester) async {
+    final created = <FakeSoundOutput>[];
+    final before = soundOutputOverride;
+    soundOutputOverride = () {
+      created.add(FakeSoundOutput());
+      return created.last;
+    };
+    addTearDown(() => soundOutputOverride = before);
+    final engine = QuizEngineBloc(
+      questionBank: const [
+        TrueFalseQuestion(
+          id: 'q',
+          prompt: 'Q?',
+          correctAnswer: true,
+          timeLimit: Duration.zero,
+        ),
+      ],
+      now: () => _start,
+    );
+    await tester.pumpWidget(
+      HostSounds(engine: engine, child: const SizedBox.shrink()),
+    );
+    for (final event in const [
+      StartGameEvent(),
+      StartRoundEvent('q'),
+      EndRoundEvent(),
+      FinishQuizEvent(),
+    ]) {
+      engine.add(event);
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    expect(created.single.names, ['question', 'reveal', 'winner']);
+    await close(tester);
+    expect(created.single.disposed, isTrue);
+    await tester.runAsync(engine.close);
   });
 
   testWidgets('a still picture of the TV never sounds', (tester) async {
@@ -313,7 +379,7 @@ void main() {
       ),
     );
     expect(find.byType(TvScreen), findsOneWidget);
-    expect(find.byType(TvSounds), findsNothing);
+    expect(find.byType(GameSounds), findsNothing);
     await close(tester);
   });
 
@@ -328,14 +394,23 @@ void main() {
         home: TvPage(
           hostUri: Uri.parse('http://127.0.0.1:1'),
           clientFactory: (uri) => client = _ScriptedClient(uri),
-          soundPlayer: player,
+          soundOutput: player,
         ),
       ),
     );
     await tester.pump();
     await tester.pump();
-    expect(find.byType(TvSounds), findsOneWidget);
+    expect(find.byType(GameSounds), findsOneWidget);
     expect(player.played, isEmpty);
+
+    // The screen says why it is silent, until somebody touches it.
+    expect(find.byKey(const ValueKey('sound-locked')), findsNothing);
+    player.locked.value = true;
+    await tester.pump();
+    expect(find.byKey(const ValueKey('sound-locked')), findsOneWidget);
+    player.locked.value = false;
+    await tester.pump();
+    expect(find.byKey(const ValueKey('sound-locked')), findsNothing);
 
     client.send(
       _asked(
@@ -349,7 +424,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(player.stings, [TvSting.question]);
+    expect(player.names, ['question']);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

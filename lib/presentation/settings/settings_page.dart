@@ -16,6 +16,7 @@ import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
 import 'room_limit_settings.dart';
+import 'sound_settings.dart';
 import 'vibration_settings.dart';
 import '../quizmaster/layout/dashboard_layout_settings_page.dart'
     deferred as admin_layout;
@@ -233,6 +234,10 @@ class _SettingsPageState extends State<SettingsPage> {
             _SettingsSection(
               title: context.tr('Barrierefreiheit'),
               children: const [ColorVisionChoice()],
+            ),
+            _SettingsSection(
+              title: context.tr('Töne'),
+              children: const [SoundSwitch()],
             ),
             if (!widget.hostSettings) ...[
               _SettingsSection(

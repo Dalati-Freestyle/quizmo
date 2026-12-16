@@ -27,6 +27,7 @@ import '../../core/data/session_recovery.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
+import '../common/game_sounds.dart';
 import '../common/lobby_totals_view.dart';
 import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
@@ -529,12 +530,15 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
           // Events for the smart home (#111); only on the real host.
           child: HomeAssistantBridge(
             engine: context.read<QuizEngineBloc>(),
-            child: _HostDashboardView(
-              quiz: widget.quiz,
-              quizName: widget.quiz.name,
-              recovery: _recovery!,
-              previousJoinUri: widget.checkpoint?.previousJoinUri,
-              onNextQuiz: _nextQuiz,
+            child: HostSounds(
+              engine: context.read<QuizEngineBloc>(),
+              child: _HostDashboardView(
+                quiz: widget.quiz,
+                quizName: widget.quiz.name,
+                recovery: _recovery!,
+                previousJoinUri: widget.checkpoint?.previousJoinUri,
+                onNextQuiz: _nextQuiz,
+              ),
             ),
           ),
         ),

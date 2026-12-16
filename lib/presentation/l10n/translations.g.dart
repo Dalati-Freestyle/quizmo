@@ -1343,6 +1343,8 @@ const englishMessages = <String, String>{
   "Freitext-Fragen": "Free text questions",
   "Früher antworten bringt mehr Punkte": "Answering earlier earns more points",
   "Frühere Antworten ({0})": "Earlier answers ({0})",
+  "Für Ton einmal klicken oder eine Taste drücken":
+      "Click once or press a key for sound",
   "Für den gültigen Bereich einer Schätzfrage Antwort B (von) und Antwort C (bis) angeben, oder beide leer lassen.": "For the accepted range of an estimate give Answer B (from) and Answer C (to), or leave both empty.",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "A tolerance needs a lower and an upper limit.",
@@ -1668,7 +1670,8 @@ const englishMessages = <String, String>{
   "Kredit-Joker": "Credit joker",
   "Kurzantwort": "Short answer",
   "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Short honours from the game, for example for the fastest buzzer or the longest streak.",
-  "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Short sounds on the TV at question start, countdown, reveal, buzzer and winner.",
+  "Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.": "Short sounds on every device at question start, countdown, reveal, buzzer and winner. Every device can mute them in its settings.",
+  "Kurze Töne bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Musik und Videos der Fragen sind davon nicht betroffen.": "Short sounds at question start, countdown, reveal, buzzer and winner. Music and videos of the questions are not affected.",
   "Königsblau": "Royal blue",
   "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.": "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.",
   "LAN games": "LAN games",
@@ -2647,7 +2650,6 @@ const englishMessages = <String, String>{
   "TV screen: open the link above in the browser of a smart TV or streaming stick, or cast a Chrome tab showing it. It never shows solutions before the reveal.": "TV screen: open the link above in the browser of a smart TV or streaming stick, or cast a Chrome tab showing it. It never shows solutions before the reveal.",
   "TV spielt, andere Geräte nur auf Wunsch.":
       "The TV plays, other devices only on demand.",
-  "TV-Töne": "TV sounds",
   "TV-Verbindung": "TV connection",
   "TV-Vorschau": "TV preview",
   "TV: Wiedergabe angefordert": "TV: playback requested",
@@ -2872,6 +2874,8 @@ const englishMessages = <String, String>{
   "Typ für alle Zeilen": "Type for all rows",
   "Typ: {0}": "Type: {0}",
   "Type": "Type",
+  "Töne": "Sounds",
+  "Töne auf diesem Gerät": "Sounds on this device",
   "Türkis": "Teal",
   "UTF-16": "UTF-16",
   "UTF-8": "UTF-8",
@@ -4880,6 +4884,8 @@ const germanMessages = <String, String>{
   "Freitext-Fragen": "Freitext-Fragen",
   "Früher antworten bringt mehr Punkte": "Früher antworten bringt mehr Punkte",
   "Frühere Antworten ({0})": "Frühere Antworten ({0})",
+  "Für Ton einmal klicken oder eine Taste drücken":
+      "Für Ton einmal klicken oder eine Taste drücken",
   "Für den gültigen Bereich einer Schätzfrage Antwort B (von) und Antwort C (bis) angeben, oder beide leer lassen.": "Für den gültigen Bereich einer Schätzfrage Antwort B (von) und Antwort C (bis) angeben, oder beide leer lassen.",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "Für die Toleranz Unter- und Obergrenze angeben.",
@@ -5205,7 +5211,8 @@ const germanMessages = <String, String>{
   "Kredit-Joker": "Kredit-Joker",
   "Kurzantwort": "Kurzantwort",
   "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.",
-  "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.",
+  "Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.": "Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.",
+  "Kurze Töne bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Musik und Videos der Fragen sind davon nicht betroffen.": "Kurze Töne bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Musik und Videos der Fragen sind davon nicht betroffen.",
   "Königsblau": "Königsblau",
   "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.": "Die LAN-Suche ist fehlgeschlagen. Prüfe WLAN, lokale Netzwerkberechtigungen und Firewall und aktualisiere die Suche. Der manuelle Beitritt bleibt verfügbar.",
   "LAN games": "LAN-Spiele",
@@ -6185,7 +6192,6 @@ const germanMessages = <String, String>{
   "TV screen: open the link above in the browser of a smart TV or streaming stick, or cast a Chrome tab showing it. It never shows solutions before the reveal.": "TV-Ansicht: Öffne den Link oben im Browser eines Smart-TVs oder Streaming-Sticks oder übertrage einen Chrome-Tab. Lösungen werden erst bei der Auflösung angezeigt.",
   "TV spielt, andere Geräte nur auf Wunsch.":
       "TV spielt, andere Geräte nur auf Wunsch.",
-  "TV-Töne": "TV-Töne",
   "TV-Verbindung": "TV-Verbindung",
   "TV-Vorschau": "TV-Vorschau",
   "TV: Wiedergabe angefordert": "TV: Wiedergabe angefordert",
@@ -6405,6 +6411,8 @@ const germanMessages = <String, String>{
   "Typ für alle Zeilen": "Typ für alle Zeilen",
   "Typ: {0}": "Typ: {0}",
   "Type": "Format",
+  "Töne": "Töne",
+  "Töne auf diesem Gerät": "Töne auf diesem Gerät",
   "Türkis": "Türkis",
   "UTF-16": "UTF-16",
   "UTF-8": "UTF-8",
