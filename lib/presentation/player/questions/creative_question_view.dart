@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
 import '../../../core/models/models.dart';
+import '../../common/claim_drag.dart';
 import '../../l10n/app_localizations.dart';
 
 /// What a player hands in: picture bytes or text.
@@ -46,6 +47,10 @@ class _Stroke {
 
 class _CreativeQuestionViewState extends State<CreativeQuestionView> {
   final List<_Stroke> _strokes = [];
+
+  /// The stroke being drawn and its finger; further fingers are ignored.
+  _Stroke? _current;
+  int? _pointer;
   Color _color = Colors.black;
   double _width = 6;
   final _text = TextEditingController();
@@ -62,6 +67,20 @@ class _CreativeQuestionViewState extends State<CreativeQuestionView> {
     Colors.orange,
     Colors.purple,
   ];
+
+  void _startStroke(int pointer, Offset point) {
+    if (_pointer != null) return;
+    _pointer = pointer;
+    final stroke = _Stroke(_color, _width)..points.add(point);
+    _current = stroke;
+    setState(() => _strokes.add(stroke));
+  }
+
+  void _endStroke(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    _pointer = null;
+    _current = null;
+  }
 
   @override
   void dispose() {
@@ -142,31 +161,40 @@ class _CreativeQuestionViewState extends State<CreativeQuestionView> {
                 Offset local(Offset position) => position * scale;
                 return Semantics(
                   label: context.tr('Zeichenfläche'),
-                  child: GestureDetector(
-                    onPanStart: enabled
-                        ? (details) => setState(
-                            () => _strokes.add(
-                              _Stroke(_color, _width)
-                                ..points.add(local(details.localPosition)),
-                            ),
-                          )
-                        : null,
-                    onPanUpdate: enabled
-                        ? (details) => setState(
-                            () => _strokes.last.points.add(
-                              local(details.localPosition),
-                            ),
-                          )
-                        : null,
-                    child: ClipRect(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: Colors.grey),
-                        ),
-                        child: CustomPaint(
-                          painter: _DrawingPainter(_strokes, 1 / scale),
-                          size: Size.infinite,
+                  // Raw pointer events on a claimed area: a stroke starts at
+                  // once, and an upright one does not scroll the page.
+                  child: ClaimDrag(
+                    enabled: enabled,
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: enabled
+                          ? (event) => _startStroke(
+                              event.pointer,
+                              local(event.localPosition),
+                            )
+                          : null,
+                      onPointerMove: enabled
+                          ? (event) {
+                              if (event.pointer != _pointer) return;
+                              setState(
+                                () => _current?.points.add(
+                                  local(event.localPosition),
+                                ),
+                              );
+                            }
+                          : null,
+                      onPointerUp: _endStroke,
+                      onPointerCancel: _endStroke,
+                      child: ClipRect(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(color: Colors.grey),
+                          ),
+                          child: CustomPaint(
+                            painter: _DrawingPainter(_strokes, 1 / scale),
+                            size: Size.infinite,
+                          ),
                         ),
                       ),
                     ),
