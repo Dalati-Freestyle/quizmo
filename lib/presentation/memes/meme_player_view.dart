@@ -13,6 +13,7 @@ import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
 import '../../core/protocol/messages.dart';
 import '../common/awards_view.dart';
+import '../common/claim_drag.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
@@ -701,27 +702,30 @@ class _ExtraBoxesOverlayState extends State<_ExtraBoxesOverlay> {
               box.right * size.width,
               box.bottom * size.height,
             ),
-            child: Listener(
-              key: ValueKey('meme-extra-box-$index'),
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (event) => _begin(index, event),
-              onPointerMove: (event) =>
-                  _drag(index, event, (box, dx, dy) => box.movedBy(dx, dy)),
-              onPointerUp: _end,
-              onPointerCancel: _end,
-              // The accent on a dark hairline: an edge that shows on any
-              // picture; the selected box has the thick one.
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: colors.onMarquee),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(1),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: colors.marquee,
-                        width: index == widget.selected ? 3 : 1.5,
+            // Dragging a box never scrolls the page (touch screens).
+            child: ClaimDrag(
+              child: Listener(
+                key: ValueKey('meme-extra-box-$index'),
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (event) => _begin(index, event),
+                onPointerMove: (event) =>
+                    _drag(index, event, (box, dx, dy) => box.movedBy(dx, dy)),
+                onPointerUp: _end,
+                onPointerCancel: _end,
+                // The accent on a dark hairline: an edge that shows on any
+                // picture; the selected box has the thick one.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: colors.onMarquee),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: colors.marquee,
+                          width: index == widget.selected ? 3 : 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -737,30 +741,32 @@ class _ExtraBoxesOverlayState extends State<_ExtraBoxesOverlay> {
               height: _handle,
               child: MouseRegion(
                 cursor: SystemMouseCursors.resizeDownRight,
-                child: Listener(
-                  key: ValueKey('meme-extra-resize-$index'),
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: (event) => _begin(index, event),
-                  onPointerMove: (event) => _drag(
-                    index,
-                    event,
-                    (box, dx, dy) => box.resizedBy(dx, dy),
-                  ),
-                  onPointerUp: _end,
-                  onPointerCancel: _end,
-                  // The buttons below the picture do the same for keyboards
-                  // and screen readers.
-                  child: ExcludeSemantics(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.marquee,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.onMarquee, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.open_in_full,
-                        size: 12,
-                        color: colors.onMarquee,
+                child: ClaimDrag(
+                  child: Listener(
+                    key: ValueKey('meme-extra-resize-$index'),
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (event) => _begin(index, event),
+                    onPointerMove: (event) => _drag(
+                      index,
+                      event,
+                      (box, dx, dy) => box.resizedBy(dx, dy),
+                    ),
+                    onPointerUp: _end,
+                    onPointerCancel: _end,
+                    // The buttons below the picture do the same for keyboards
+                    // and screen readers.
+                    child: ExcludeSemantics(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.marquee,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.onMarquee, width: 2),
+                        ),
+                        child: Icon(
+                          Icons.open_in_full,
+                          size: 12,
+                          color: colors.onMarquee,
+                        ),
                       ),
                     ),
                   ),

@@ -497,14 +497,35 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final grown = extraRect();
-    await tester.drag(
+    // On a phone, where the page is longer than the screen.
+    tester.view.physicalSize = const Size(400, 600);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
       find.byKey(const ValueKey('meme-extra-resize-0')),
-      const Offset(0, 20),
     );
     await tester.pumpAndSettle();
+    final grown = extraRect();
+    // In steps like a finger: the page must not scroll along.
+    Future<void> touchDrag(Finder target, double dy) async {
+      final finger = await tester.startGesture(tester.getCenter(target));
+      for (var step = 0; step < 10; step++) {
+        await finger.moveBy(Offset(0, dy / 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
+    await touchDrag(find.byKey(const ValueKey('meme-extra-resize-0')), 40);
+    expect(extraRect().top, closeTo(grown.top, 0.5));
+    expect(extraRect().height, closeTo(grown.height + 40, 1));
+    await touchDrag(find.byKey(const ValueKey('meme-extra-resize-0')), -40);
+    expect(extraRect().top, closeTo(grown.top, 0.5));
+    await touchDrag(find.byKey(const ValueKey('meme-extra-resize-0')), 20);
     expect(extraRect().height, greaterThan(grown.height));
     expect(extraRect().width, closeTo(grown.width, 0.5));
+    tester.view.physicalSize = const Size(1200, 2400);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
         of: find.byKey(const ValueKey('meme-extra-0')),
