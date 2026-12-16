@@ -424,7 +424,8 @@ the LAN address — no install, no second web server.
 5. Release bundles are **WebAssembly with the JavaScript build as fallback** (`flutter build web --wasm`, #120;
    `--no-wasm` and `--debug` build JavaScript only). Browsers without WasmGC load JavaScript by themselves. Keep
    every package and every web interop Wasm-compatible (`dart:js_interop`/`package:web`, never `dart:html` or
-   `dart:js`), and keep the MIME types of `.wasm` and `.mjs` (`mimeTypeFor`). dart2wasm does not split deferred
+   `dart:js`), choose browser code with `if (dart.library.js_interop)` (`dart.library.html` is false in WebAssembly and
+   silently picks the stub, `test/core/conditional_imports_test.dart`), and keep the MIME types of `.wasm` and `.mjs` (`mimeTypeFor`). dart2wasm does not split deferred
    imports: they still defer work, but their code is in the main module. Frame and load measurements:
    `tool/bench/frames/`, `docs/performance.md` section 3.
 

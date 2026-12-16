@@ -3,5 +3,5 @@
 library;
 
 export 'collab_server_stub.dart'
-    if (dart.library.html) 'collab_server_web.dart'
+    if (dart.library.js_interop) 'collab_server_web.dart'
     if (dart.library.io) 'collab_server_io.dart';
