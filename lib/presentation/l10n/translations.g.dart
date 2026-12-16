@@ -152,6 +152,7 @@ const englishMessages = <String, String>{
   "An · {0} in {1} s": "On · {0} in {1} s",
   "Andere Adressen": "Other addresses",
   "Andere Datei": "Other file",
+  "Anderes Bild": "Another picture",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.",
   "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android only lets web pages vibrate while touch feedback (haptic feedback) is on. A web page may not open this setting itself. The name differs between manufacturers, e.g. on Samsung: Settings → Sounds and vibration → System vibration. The Quizmo app vibrates without this setting, too.",
   "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.": "Android app and Windows program on GitHub. The app vibrates more reliably and can host a quiz on the Wi-Fi itself.",
@@ -278,6 +279,7 @@ const englishMessages = <String, String>{
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Awarded chips have already been spent. Undo is blocked.",
   "Ausschnitt (Zoom)": "Section (zoom)",
+  "Ausschnitt wählen": "Choose the section",
   "Auswahl aufheben": "Clear selection",
   "Auswahl löschen": "Clear selection",
   "Automatic / solo": "Automatic / solo",
@@ -363,11 +365,13 @@ const englishMessages = <String, String>{
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake compares the answers; verbal answers are not possible.",
   "Bild": "Picture",
   "Bild abgeben": "Hand in picture",
+  "Bild entfernen": "Remove picture",
   "Bild ersetzen": "Replace picture",
   "Bild hochladen": "Upload image",
   "Bild konnte nicht geladen werden.": "The image could not be loaded.",
   "Bild schrittweise aufdecken": "Reveal picture step by step",
   "Bild wird geladen …": "Loading picture …",
+  "Bild wählen": "Choose a picture",
   "Bilder hinzufügen": "Add pictures",
   "Bilder per Tipp vergrößern": "Enlarge pictures with a tap",
   "Bilder werden gelesen": "Reading pictures",
@@ -537,6 +541,8 @@ const englishMessages = <String, String>{
   "Danach noch ausfüllen": "Still to fill in afterwards",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "The reveal takes between 2 seconds and 30 minutes.",
+  "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.":
+      "The picture only stays until you close Quizmo: it could not be stored.",
   "Das Bild lässt sich nicht lesen.": "The picture cannot be read.",
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.":
       "The item \"{0}\" appears more than once: the order is ambiguous.",
@@ -594,6 +600,7 @@ const englishMessages = <String, String>{
       "Of these, kept free for TVs and co-hosts",
   "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.":
       "In between the points drop evenly. The great-circle distance counts.",
+  "Dein Bild": "Your picture",
   "Dein Meme Buddy (zählt doppelt)": "Your Meme Buddy (counts double)",
   "Dein Name": "Your name",
   "Dein Punktestand: {0}": "Your score: {0}",
@@ -1761,6 +1768,7 @@ const englishMessages = <String, String>{
   "Mehrere Antworten wählbar": "Several answers can be selected",
   "Mehrere richtige Antworten": "Multiple correct answers",
   "Mehrfachauswahl": "Multiple selection",
+  "Mein Bild": "My picture",
   "Meine Antwort wieder einsetzen": "Send my answer again",
   "Meine Textfelder für diese Vorlage vorschlagen":
       "Propose my text boxes for this template",
@@ -1822,6 +1830,7 @@ const englishMessages = <String, String>{
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Join with a smartphone on the same Wi-Fi through the QR code. If that fails: choose another address, check the firewall and the Wi-Fi's client isolation.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Join with a smartphone through the invitation link.",
+  "Mit meinem Bild beitreten": "Join with my picture",
   "Mit {0} Fragen erstellen": "Create with {0} questions",
   "Mit {0} Leben und {1} Fragen kann niemand ausscheiden.":
       "With {0} lives and {1} questions nobody can be knocked out.",
@@ -1864,7 +1873,9 @@ const englishMessages = <String, String>{
   "Nach einem schließenden Anführungszeichen steht weiterer Text. Anführungszeichen im Text müssen verdoppelt werden (\"\").": "Text follows a closing quotation mark. Quotation marks inside a text must be doubled (\"\").",
   "Nach jeder Frage": "After each question",
   "Nach links": "Move left",
+  "Nach links oder rechts": "Left or right",
   "Nach oben": "Move up",
+  "Nach oben oder unten": "Up or down",
   "Nach rechts": "Move right",
   "Nach unten": "Move down",
   "Nachricht an alle": "Message to everyone",
@@ -1956,6 +1967,7 @@ const englishMessages = <String, String>{
   "Noch geheim: Spieler sehen sie erst bei der Auflösung.":
       "Still secret: players only see it at the reveal.",
   "Noch im Spiel: {0} von {1}": "Still in the game: {0} of {1}",
+  "Noch kein Bild": "No picture yet",
   "Noch kein Gerät meldet seinen Stand.":
       "No device reported its progress yet.",
   "Noch kein Gäste-WLAN hinterlegt. Bitte in den Einstellungen eintragen.":
@@ -2478,6 +2490,8 @@ const englishMessages = <String, String>{
   "Spielbeginn": "Start",
   "Spieler": "Player",
   "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "While captioning, players rate their template and can propose their own text boxes.",
+  "Spieler dürfen ein eigenes Bild zeigen":
+      "Players may show their own picture",
   "Spieler dürfen keine neuen Teams mehr erstellen.":
       "Players may no longer create new teams.",
   "Spieler dürfen neue Teams erstellen": "Players may create new teams",
@@ -2535,6 +2549,7 @@ const englishMessages = <String, String>{
   "Steal! Your team may answer now.": "Steal! Your team may answer now.",
   "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.":
       "Sudden death: all remaining teams missed at once, nobody went out.",
+  "Steht neben deinem Namen, in jedem Quiz und jeder Meme-Party. Alle Mitspielenden und der TV sehen es. Ort und Kameradaten werden entfernt.": "Stands next to your name in every quiz and Meme-Party. All players and the TV see it. Location and camera data are removed.",
   "Stelle auf Bild": "Spot on picture",
   "Stelle auf dem Bild": "Spot on the picture",
   "Step +1 s": "Step +1 s",
@@ -3591,6 +3606,7 @@ const germanMessages = <String, String>{
   "An · {0} in {1} s": "An · {0} in {1} s",
   "Andere Adressen": "Andere Adressen",
   "Andere Datei": "Andere Datei",
+  "Anderes Bild": "Anderes Bild",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android lässt Apps keine WLAN-Passwörter auslesen. Öffne die WLAN-Einstellungen, tippe auf dein Netzwerk und „Teilen“, bestätige mit Fingerabdruck oder PIN, mach einen Screenshot vom QR-Code und importiere ihn hier.",
   "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.",
   "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.": "Android-App und Windows-Programm auf GitHub. Die App vibriert zuverlässiger und kann selbst ein Quiz im WLAN veranstalten.",
@@ -3715,6 +3731,7 @@ const germanMessages = <String, String>{
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.",
   "Ausschnitt (Zoom)": "Ausschnitt (Zoom)",
+  "Ausschnitt wählen": "Ausschnitt wählen",
   "Auswahl aufheben": "Auswahl aufheben",
   "Auswahl löschen": "Auswahl löschen",
   "Automatic / solo": "Automatisch / Solo",
@@ -3798,11 +3815,13 @@ const germanMessages = <String, String>{
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.",
   "Bild": "Bild",
   "Bild abgeben": "Bild abgeben",
+  "Bild entfernen": "Bild entfernen",
   "Bild ersetzen": "Bild ersetzen",
   "Bild hochladen": "Bild hochladen",
   "Bild konnte nicht geladen werden.": "Bild konnte nicht geladen werden.",
   "Bild schrittweise aufdecken": "Bild schrittweise aufdecken",
   "Bild wird geladen …": "Bild wird geladen …",
+  "Bild wählen": "Bild wählen",
   "Bilder hinzufügen": "Bilder hinzufügen",
   "Bilder per Tipp vergrößern": "Bilder per Tipp vergrößern",
   "Bilder werden gelesen": "Bilder werden gelesen",
@@ -3973,6 +3992,7 @@ const germanMessages = <String, String>{
   "Danach noch ausfüllen": "Danach noch ausfüllen",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
+  "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.": "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.",
   "Das Bild lässt sich nicht lesen.": "Das Bild lässt sich nicht lesen.",
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.": "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.",
   "Das Ende muss in der Zukunft liegen.":
@@ -4028,6 +4048,7 @@ const germanMessages = <String, String>{
   "Davon frei gehalten für TVs und Co-Hosts":
       "Davon frei gehalten für TVs und Co-Hosts",
   "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.": "Dazwischen fallen die Punkte gleichmäßig ab. Gemessen wird die Luftlinie.",
+  "Dein Bild": "Dein Bild",
   "Dein Meme Buddy (zählt doppelt)": "Dein Meme Buddy (zählt doppelt)",
   "Dein Name": "Dein Name",
   "Dein Punktestand: {0}": "Dein Punktestand: {0}",
@@ -5192,6 +5213,7 @@ const germanMessages = <String, String>{
   "Mehrere Antworten wählbar": "Mehrere Antworten wählbar",
   "Mehrere richtige Antworten": "Mehrere richtige Antworten",
   "Mehrfachauswahl": "Mehrfachauswahl",
+  "Mein Bild": "Mein Bild",
   "Meine Antwort wieder einsetzen": "Meine Antwort wieder einsetzen",
   "Meine Textfelder für diese Vorlage vorschlagen":
       "Meine Textfelder für diese Vorlage vorschlagen",
@@ -5252,6 +5274,7 @@ const germanMessages = <String, String>{
   "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.": "Mit einem Smartphone im selben WLAN über den QR-Code beitreten. Klappt das nicht: andere Adresse wählen, Firewall und Gäste-Isolation des WLANs prüfen.",
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Mit einem Smartphone über den Einladungslink beitreten.",
+  "Mit meinem Bild beitreten": "Mit meinem Bild beitreten",
   "Mit {0} Fragen erstellen": "Mit {0} Fragen erstellen",
   "Mit {0} Leben und {1} Fragen kann niemand ausscheiden.":
       "Mit {0} Leben und {1} Fragen kann niemand ausscheiden.",
@@ -5295,7 +5318,9 @@ const germanMessages = <String, String>{
   "Nach einem schließenden Anführungszeichen steht weiterer Text. Anführungszeichen im Text müssen verdoppelt werden (\"\").": "Nach einem schließenden Anführungszeichen steht weiterer Text. Anführungszeichen im Text müssen verdoppelt werden (\"\").",
   "Nach jeder Frage": "Nach jeder Frage",
   "Nach links": "Nach links",
+  "Nach links oder rechts": "Nach links oder rechts",
   "Nach oben": "Nach oben",
+  "Nach oben oder unten": "Nach oben oder unten",
   "Nach rechts": "Nach rechts",
   "Nach unten": "Nach unten",
   "Nachricht an alle": "Nachricht an alle",
@@ -5391,6 +5416,7 @@ const germanMessages = <String, String>{
   "Noch geheim: Spieler sehen sie erst bei der Auflösung.":
       "Noch geheim: Spieler sehen sie erst bei der Auflösung.",
   "Noch im Spiel: {0} von {1}": "Noch im Spiel: {0} von {1}",
+  "Noch kein Bild": "Noch kein Bild",
   "Noch kein Gerät meldet seinen Stand.":
       "Noch kein Gerät meldet seinen Stand.",
   "Noch kein Gäste-WLAN hinterlegt. Bitte in den Einstellungen eintragen.":
@@ -5912,6 +5938,8 @@ const germanMessages = <String, String>{
   "Spielbeginn": "Spielbeginn",
   "Spieler": "Spieler",
   "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.": "Spieler bewerten beim Beschriften ihre Vorlage und können ihre eigenen Textfelder vorschlagen.",
+  "Spieler dürfen ein eigenes Bild zeigen":
+      "Spieler dürfen ein eigenes Bild zeigen",
   "Spieler dürfen keine neuen Teams mehr erstellen.":
       "Spieler dürfen keine neuen Teams mehr erstellen.",
   "Spieler dürfen neue Teams erstellen": "Spieler dürfen neue Teams erstellen",
@@ -5969,6 +5997,7 @@ const germanMessages = <String, String>{
   "Steal! Your team may answer now.":
       "Abstauben! Dein Team darf jetzt antworten.",
   "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.": "Stechen: Alle verbliebenen Teams lagen gleichzeitig daneben, niemand ist ausgeschieden.",
+  "Steht neben deinem Namen, in jedem Quiz und jeder Meme-Party. Alle Mitspielenden und der TV sehen es. Ort und Kameradaten werden entfernt.": "Steht neben deinem Namen, in jedem Quiz und jeder Meme-Party. Alle Mitspielenden und der TV sehen es. Ort und Kameradaten werden entfernt.",
   "Stelle auf Bild": "Stelle auf Bild",
   "Stelle auf dem Bild": "Stelle auf dem Bild",
   "Step +1 s": "Schritt +1 s",

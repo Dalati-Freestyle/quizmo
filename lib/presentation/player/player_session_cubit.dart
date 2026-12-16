@@ -2,6 +2,7 @@
 library;
 
 import '../../core/net/media_preloader.dart';
+import '../settings/avatar_settings.dart';
 import '../settings/media_preload_settings.dart';
 
 import 'dart:async';
@@ -268,7 +269,13 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _preloadSettingChanged();
     settings.enabled.addListener(_preloadSettingChanged);
     settings.maxMegabytes.addListener(_preloadSettingChanged);
+    unawaited(_avatarSettings.load());
+    _avatarSettings.changes.addListener(_avatarChanged);
   }
+
+  /// The own picture (#167) goes along to every host.
+  final _avatarSettings = AvatarSettings.instance;
+  void _avatarChanged() => _client?.offerAvatar();
 
   /// Media of the quiz, preloaded encrypted in the lobby. Kept across
   /// reconnects; a new session replaces them.
@@ -552,6 +559,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
     final client = _createClient(baseUri);
     _client = client;
+    client.avatar = () => _avatarSettings.current;
     if (_localSend == null) _preloadLink.attach(client);
     _joiningName = name;
     _lobbySubscription = client.lobbies.listen((lobby) {
@@ -1274,6 +1282,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   Future<void> close() async {
     _intentionalDisconnect = true;
     _attemptLimit?.cancel();
+    _avatarSettings.changes.removeListener(_avatarChanged);
     await _teardown();
     MediaPreloadSettings.instance.enabled.removeListener(
       _preloadSettingChanged,

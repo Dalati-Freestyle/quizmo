@@ -15,6 +15,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
+import '../common/player_avatar.dart';
 import '../common/media_timeline.dart';
 import 'media_preload_status_view.dart';
 import '../common/adaptive_layout.dart';
@@ -66,7 +67,14 @@ Map<DashboardSection, Widget> buildGameSections(
       tvJoinUri: tvJoinUri,
       guestWifi: guestWifi,
     ).entries)
-      key: HostClock(nowMicros: hostNow, child: value),
+      key: HostClock(
+        nowMicros: hostNow,
+        child: AvatarScope(
+          players: engineState.game.players,
+          bytesOf: engine.avatars.bytesOf,
+          child: value,
+        ),
+      ),
   };
 }
 
@@ -523,6 +531,10 @@ Map<DashboardSection, Widget> _gameSections(
             onRenamePlayer: (playerId, name) =>
                 engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
           ),
+          onSetAvatarPolicy: (allowed) =>
+              engine.add(SetAvatarPolicyEvent(allowed: allowed)),
+          onRemoveAvatar: (playerId) =>
+              engine.add(RemovePlayerAvatarEvent(playerId)),
           onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
             SetTeamPolicyEvent(
               allowTeamRename: allowTeamRename,

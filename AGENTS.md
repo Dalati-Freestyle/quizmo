@@ -943,6 +943,16 @@ the release pipeline does this automatically.
 * The points are the question's own `ScoringRule` multiplied by the share. Answers are compared per player, also in team mode.
 * `GameState.snowflake` carries the rule; every `RoundState` of the session is stamped with it, and `RoundState.accuracyFor` / `snowflakeGroups` derive shares from the submitted answers. Guest snapshots withhold all answers until the reveal (`hiddenAnswerCount` keeps the count), so nobody can copy the minority. Views show `SnowflakeResultView` instead of a solution.
 
+### Own pictures (#167)
+* `AvatarSettings` (per device, `encodeAvatar`: 256 × 256 JPEG drawn anew, at most 40 KB, no metadata) goes to every host
+  that says it takes pictures (`JoinAcceptedMessage.avatars`, `AdmissionPendingMessage.avatars`) as one `AvatarMessage`.
+  The host keeps them in `engine.avatars` (`PlayerAvatars`, memory only: never log, report or recovery; refuses EXIF and
+  anything too large) and hands them to the next quiz of the lobby. Snapshots carry `Player.avatarId` only; the bytes come
+  from the media route while the player is in the game. Host: `RemovePlayerAvatarEvent` (for the whole lobby),
+  `SetAvatarPolicyEvent` (`GameState.allowAvatars`).
+* Views put `PlayerAvatar(playerId)` before the name; it finds picture and initials in the `AvatarScope` of
+  `PlayerGameColumn`, `TvScreen` and `buildGameSections` and takes no space while nobody has a picture.
+
 ### Warm-up (#174)
 * `GameState.warmup` (`WarmupState`, `engine_warmup.dart`): a reaction game in the lobby, started by the host in the start
   section, cleared by `_publish` as soon as the quiz starts. The moment of the signal is sent ahead and shown by every

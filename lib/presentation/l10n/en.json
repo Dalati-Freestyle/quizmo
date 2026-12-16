@@ -2857,5 +2857,18 @@
   "Farbsehen auf dem TV": "Colour vision on the TV",
   "Team- und Statusfarben, die alle im Raum unterscheiden können.": "Team and status colours everybody in the room can tell apart.",
   "Team- und Statusfarben werden so gewählt, dass du sie unterscheiden kannst. Diagramme bekommen zusätzlich Strichmuster und Formen. Gilt nur auf diesem Gerät; den TV stellt die Spielleitung ein.": "Team and status colours are chosen so that you can tell them apart. Charts also get line patterns and shapes. Applies on this device only; the host sets the TV.",
-  "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.": "With the colour vision “{0}” the accent colour can hardly be told from the team colour {1}."
+  "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.": "With the colour vision “{0}” the accent colour can hardly be told from the team colour {1}.",
+  "Noch kein Bild": "No picture yet",
+  "Dein Bild": "Your picture",
+  "Mein Bild": "My picture",
+  "Steht neben deinem Namen, in jedem Quiz und jeder Meme-Party. Alle Mitspielenden und der TV sehen es. Ort und Kameradaten werden entfernt.": "Stands next to your name in every quiz and Meme-Party. All players and the TV see it. Location and camera data are removed.",
+  "Bild wählen": "Choose a picture",
+  "Anderes Bild": "Another picture",
+  "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.": "The picture only stays until you close Quizmo: it could not be stored.",
+  "Ausschnitt wählen": "Choose the section",
+  "Nach links oder rechts": "Left or right",
+  "Nach oben oder unten": "Up or down",
+  "Mit meinem Bild beitreten": "Join with my picture",
+  "Spieler dürfen ein eigenes Bild zeigen": "Players may show their own picture",
+  "Bild entfernen": "Remove picture"
 }

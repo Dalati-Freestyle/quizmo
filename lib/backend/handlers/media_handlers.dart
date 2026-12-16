@@ -35,8 +35,14 @@ Response serveMedia(
   // A preload handle: any upload of the quiz, but encrypted; its key only
   // travels once the medium is visible.
   final preload = engine.mediaPreload.byHandle(id);
+  // The own picture of a player (#167) who is in the game right now.
+  final avatar =
+      engine.publishedGame.players.values.any((p) => p.avatarId == id)
+      ? engine.avatars.bytesOf(id)
+      : null;
   final asset =
       preload?.asset ??
+      (avatar == null ? null : MediaAsset.upload(avatar, 'jpg')) ??
       visibleGuestMedia(
             engine.publishedGame,
             hostNowMicros: engine.hostNowMicros,

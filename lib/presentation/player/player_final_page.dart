@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../common/player_avatar.dart';
 import '../common/awards_view.dart';
 import '../common/browser_exit_guard.dart';
 import '../common/circus.dart';
@@ -404,6 +405,7 @@ class _Podium extends StatelessWidget {
           children: [
             if (standing.id == ownId)
               Icon(Icons.person_pin_circle, size: 20, color: scheme.onSurface),
+            PlayerAvatar(standing.id, size: first ? 56 : 40, gap: 0),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
               child: Text(

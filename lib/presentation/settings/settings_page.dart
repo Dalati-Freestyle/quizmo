@@ -11,6 +11,7 @@ import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
 import 'media_preload_settings.dart';
 import 'app_look_choice.dart';
+import 'avatar_settings.dart';
 import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
@@ -216,6 +217,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ],
+            ),
+            _SettingsSection(
+              title: context.tr('Mein Bild'),
+              children: const [AvatarChoice()],
             ),
             _SettingsSection(
               title: context.tr('Stil'),

@@ -9,6 +9,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../common/player_avatar.dart';
 import '../common/quizmo_theme.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
@@ -470,6 +471,10 @@ class _ChatLineState extends State<_ChatLine> {
     return Text.rich(
       TextSpan(
         children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: PlayerAvatar(entry.playerId, size: 20, gap: QuizmoSpace.xs),
+          ),
           TextSpan(
             text: '${entry.name}: ',
             style: TextStyle(fontWeight: FontWeight.w700, color: widget.color),

@@ -8,12 +8,14 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/meme_action_events.dart';
+import '../../core/engine/player_avatars.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/engine/session_access.dart';
 import '../../core/data/game_protocol_builder.dart';
@@ -82,6 +84,9 @@ final class _Connection {
   int? gameRevision;
   bool isLobby = false;
   JoinRequest? pendingJoin;
+
+  /// How often this socket changed its picture (#167).
+  int avatarChanges = 0;
 
   /// Whether a join request of this socket waits in the join line (#152).
   bool queuedJoin = false;
@@ -238,6 +243,7 @@ class SocketHub {
     _changedDrafts.clear();
     next.access.adoptReadCredentials(_engine.access);
     next.coHosts.adopt(_engine.coHosts);
+    next.avatars.adopt(_engine.avatars);
     _engine = next;
     if (serverName != null) this.serverName = serverName;
     _listenToEngine();
@@ -840,7 +846,9 @@ class SocketHub {
           return;
         }
         if (connection.pendingJoin != null) {
-          connection.send(const AdmissionPendingMessage());
+          connection.send(
+            AdmissionPendingMessage(avatars: _engine.state.game.allowAvatars),
+          );
           return;
         }
         connection.snapshotDeltas = message.snapshotDeltas;
@@ -997,7 +1005,9 @@ class SocketHub {
             teamName: teamName ?? game.teams[teamId]?.name,
             newTeam: teamName != null,
           );
-          connection.send(const AdmissionPendingMessage());
+          connection.send(
+            AdmissionPendingMessage(avatars: _engine.state.game.allowAvatars),
+          );
           return;
         }
         final playerId = resumePlayerId ?? newId('player');
@@ -1072,6 +1082,7 @@ class SocketHub {
             hostTimeMicros: _now(),
             resumeToken: token,
             accessToken: _engine.access.issueReadCredential(connection.id),
+            avatars: true,
           ),
         );
         connection.send(_snapshotFor(connection));
@@ -1087,7 +1098,9 @@ class SocketHub {
       case LobbyRequest():
         if (connection.playerId != null || connection.isSpectator) return;
         if (connection.pendingJoin != null) {
-          connection.send(const AdmissionPendingMessage());
+          connection.send(
+            AdmissionPendingMessage(avatars: _engine.state.game.allowAvatars),
+          );
           return;
         }
         if (!connection.isLobby && !_hasPlayerPlace(connection)) {
@@ -1139,6 +1152,26 @@ class SocketHub {
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
         _engine.add(CastVoteEvent(playerId: playerId, entryId: entryId));
+      case AvatarMessage(:final data):
+        if (connection.isSpectator || ++connection.avatarChanges > 30) return;
+        // Never in the server log, neither the picture nor its refusal.
+        Uint8List? bytes;
+        if (data != null) {
+          try {
+            bytes = base64Decode(data);
+          } on FormatException {
+            return;
+          }
+        }
+        if (connection.playerId case final playerId?) {
+          _engine.setAvatar(playerId, bytes);
+        } else if (connection.pendingJoin != null &&
+            _engine.state.game.allowAvatars) {
+          final valid =
+              bytes == null ||
+              PlayerAvatars().store(connection.id, bytes) != null;
+          if (valid) _engine.access.showAvatar(connection.id, bytes);
+        }
       case WarmupPressMessage(:final hostTimestampMicros):
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
@@ -1701,6 +1734,7 @@ class SocketHub {
           hostTimeMicros: _now(),
           resumeToken: token,
           accessToken: _engine.access.issueReadCredential(connection.id),
+          avatars: true,
         ),
       );
       connection.send(_snapshotFor(connection));

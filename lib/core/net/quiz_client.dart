@@ -254,6 +254,22 @@ class QuizClient {
     }
   }
 
+  /// The own picture of this device (#167), a small JPEG; asked whenever it
+  /// may be sent.
+  Uint8List? Function()? avatar;
+  bool _hostTakesAvatars = false;
+  Uint8List? _sentAvatar;
+
+  /// Sends the own picture when the host takes it and does not have it yet;
+  /// call it after the picture changed.
+  void offerAvatar() {
+    if (!_hostTakesAvatars) return;
+    final picture = avatar?.call();
+    if (identical(picture, _sentAvatar)) return;
+    _sentAvatar = picture;
+    _send(AvatarMessage(picture == null ? null : base64Encode(picture)));
+  }
+
   /// Votes for a gallery entry of a creative task (#101).
   void vote(String entryId) {
     if (_playerId == null) return;
@@ -783,6 +799,8 @@ class QuizClient {
     _gameRevision = null;
     _roster = const {};
     _rosterRevision = null;
+    _hostTakesAvatars = false;
+    _sentAvatar = null;
     await channel.ready.timeout(const Duration(seconds: 5));
     _checkAttempt(generation);
     _socketSubscription = channel.stream.listen(
@@ -934,6 +952,7 @@ class QuizClient {
         :final playerId,
         :final resumeToken,
         :final accessToken,
+        :final avatars,
       ):
         _accessToken = accessToken;
         _awaitingApproval = false;
@@ -942,6 +961,9 @@ class QuizClient {
         _inLobby = false;
         _playerId = playerId;
         _resumeToken = resumeToken;
+        _hostTakesAvatars = avatars;
+        // A picture sent with the request was only shown to the host.
+        _sentAvatar = null;
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);
@@ -960,9 +982,11 @@ class QuizClient {
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);
-      case AdmissionPendingMessage():
+      case AdmissionPendingMessage(:final avatars):
         _awaitingApproval = true;
         _admissions.add(true);
+        _hostTakesAvatars = avatars;
+        offerAvatar();
       case JoinQueuedMessage():
         // Only an answer to the own join request counts.
         if (_joinCompleter == null) break;
@@ -1004,6 +1028,13 @@ class QuizClient {
         if (snapshot == null) break;
         if (!_games.isClosed) _games.add(snapshot.game);
         if (!_snapshots.isClosed) _snapshots.add(snapshot);
+        // Switched off by the host: everything is forgotten there, so the
+        // picture goes again when it is allowed again.
+        if (!snapshot.game.allowAvatars) {
+          _sentAvatar = null;
+        } else if (_playerId != null) {
+          offerAvatar();
+        }
       case TeamDraftsMessage():
         if (!_teamDrafts.isClosed) _teamDrafts.add(message);
       case ReactionsMessage(:final reactions):

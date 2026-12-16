@@ -131,6 +131,7 @@ final class GameState extends Equatable {
     this.teamChat = true,
     this.questionRatings = const {},
     this.showAwards = true,
+    this.allowAvatars = true,
     this.warmup,
     this.tvSounds = true,
     this.tvLight = false,
@@ -241,6 +242,7 @@ final class GameState extends Equatable {
     chatOnTv: json.readBool('chatOnTv', orElse: false),
     teamChat: json.readBool('teamChat', orElse: true),
     showAwards: json.readBool('showAwards', orElse: true),
+    allowAvatars: json.readBool('allowAvatars', orElse: true),
     warmup: switch (json.readObjectOrNull('warmup')) {
       final value? => WarmupState.fromJson(value),
       null => null,
@@ -416,6 +418,9 @@ final class GameState extends Equatable {
   /// The reaction game of the lobby (#174), `null` while none runs; it ends
   /// with the start of the quiz. Public.
   final WarmupState? warmup;
+
+  /// Whether players may show their own picture (#167); host setting, public.
+  final bool allowAvatars;
 
   /// Whether the end of the game shows awards (#165); host setting, public.
   final bool showAwards;
@@ -1069,6 +1074,7 @@ final class GameState extends Equatable {
     bool? chatOnTv,
     bool? teamChat,
     bool? showAwards,
+    bool? allowAvatars,
     Object? warmup = _unset,
     Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
@@ -1089,6 +1095,7 @@ final class GameState extends Equatable {
     chatOnTv: chatOnTv ?? this.chatOnTv,
     teamChat: teamChat ?? this.teamChat,
     showAwards: showAwards ?? this.showAwards,
+    allowAvatars: allowAvatars ?? this.allowAvatars,
     warmup: identical(warmup, _unset) ? this.warmup : warmup as WarmupState?,
     questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
@@ -1180,6 +1187,7 @@ final class GameState extends Equatable {
     if (chatOnTv) 'chatOnTv': true,
     if (!teamChat) 'teamChat': false,
     if (!showAwards) 'showAwards': false,
+    if (!allowAvatars) 'allowAvatars': false,
     'warmup': ?warmup?.toJson(),
     if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
@@ -1236,6 +1244,7 @@ final class GameState extends Equatable {
     chatOnTv,
     teamChat,
     showAwards,
+    allowAvatars,
     warmup,
     questionRatings,
     tvSounds,

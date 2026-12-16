@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../common/player_avatar.dart';
 import '../common/quizmo_theme.dart';
 import '../common/host_clock.dart';
 
@@ -191,6 +192,10 @@ class _TvChatCornerState extends State<TvChatCorner> {
               Text.rich(
                 TextSpan(
                   children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: PlayerAvatar(entry.playerId, size: 32),
+                    ),
                     TextSpan(
                       text: '${entry.name}: ',
                       style: TextStyle(

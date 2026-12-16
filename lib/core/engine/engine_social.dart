@@ -4,6 +4,16 @@ part of 'quiz_engine_bloc.dart';
 /// #112) and the local path of
 /// the preview; reactions and messages themselves never enter `GameState`.
 extension _SocialRules on QuizEngineBloc {
+  GameState _withAvatar(GameState game, Player player, String? avatarId) {
+    avatars.keep(game.players.keys);
+    return game.copyWith(
+      players: {
+        ...game.players,
+        player.id: player.copyWith(avatarId: avatarId),
+      },
+    );
+  }
+
   void _registerSocial() {
     on<SetReactionPolicyEvent>((event, emit) {
       if (state.game.reactionPolicy == event.policy) return;
@@ -46,6 +56,42 @@ extension _SocialRules on QuizEngineBloc {
     on<SetTvColorVisionEvent>((event, emit) {
       if (state.game.tvColorVision == event.vision) return;
       emit(_publish(state.game.copyWith(tvColorVision: event.vision)));
+    });
+    on<PlayerAvatarChangedEvent>((event, emit) {
+      final game = state.game;
+      final player = game.players[event.playerId];
+      if (player == null ||
+          player.avatarId == event.avatarId ||
+          (event.avatarId != null &&
+              (!game.allowAvatars ||
+                  avatars.bytesOf(event.avatarId!) == null))) {
+        return;
+      }
+      emit(_publish(_withAvatar(game, player, event.avatarId)));
+    });
+    on<RemovePlayerAvatarEvent>((event, emit) {
+      final player = state.game.players[event.playerId];
+      avatars.remove(event.playerId, block: true);
+      if (player?.avatarId == null) return;
+      emit(_publish(_withAvatar(state.game, player!, null)));
+    });
+    on<SetAvatarPolicyEvent>((event, emit) {
+      final game = state.game;
+      if (game.allowAvatars == event.allowed) return;
+      if (!event.allowed) avatars.clear();
+      emit(
+        _publish(
+          game.copyWith(
+            allowAvatars: event.allowed,
+            players: {
+              for (final player in game.players.values)
+                player.id: event.allowed
+                    ? player
+                    : player.copyWith(avatarId: null),
+            },
+          ),
+        ),
+      );
     });
     on<SetTvSoundsEvent>((event, emit) {
       if (state.game.tvSounds == event.enabled) return;

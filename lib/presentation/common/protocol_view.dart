@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/game_protocol.dart';
 import '../l10n/app_localizations.dart';
+import 'player_avatar.dart';
 import 'protocol_labels.dart';
 import 'elimination_label.dart';
 import 'quiz_markdown.dart';
@@ -60,6 +61,7 @@ class FinalStandingsList extends StatelessWidget {
                     ),
                   ),
                 ),
+                PlayerAvatar(standing.id, size: 32),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

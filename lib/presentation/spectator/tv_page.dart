@@ -21,6 +21,7 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/player_avatar.dart';
 import '../common/app_look.dart';
 import '../common/lobby_totals_view.dart';
 import '../common/media_preload_view.dart';
@@ -435,7 +436,11 @@ class TvScreen extends StatelessWidget {
     child: Builder(
       builder: (context) => HostClock(
         nowMicros: _hostNow,
-        child: _stack(context, Theme.of(context).colorScheme),
+        child: AvatarScope(
+          players: state.game?.players ?? const {},
+          bytesOf: AvatarScope.bytesOfContext(context),
+          child: _stack(context, Theme.of(context).colorScheme),
+        ),
       ),
     ),
   );
@@ -1462,6 +1467,7 @@ class _LobbyStage extends StatelessWidget {
                     _Entrance(
                       key: ValueKey('lobby-player-${player.id}'),
                       child: _RosterChip(
+                        playerId: player.id,
                         label: player.name,
                         color: switch (game.teams[player.teamId]) {
                           final team? => paintedTeamColor(
@@ -1636,7 +1642,10 @@ class _QrStep extends StatelessWidget {
 
 /// A player in the lobby roster, marked with the colour of the team.
 class _RosterChip extends StatelessWidget {
-  const _RosterChip({required this.label, this.color});
+  const _RosterChip({required this.label, this.color, this.playerId});
+
+  /// Whose picture goes first (#167).
+  final String? playerId;
 
   final String label;
 
@@ -1668,6 +1677,7 @@ class _RosterChip extends StatelessWidget {
             ),
             const SizedBox(width: QuizmoSpace.md),
           ],
+          PlayerAvatar(playerId, size: 44, gap: QuizmoSpace.md),
           Flexible(
             child: Text(
               label,
@@ -2854,6 +2864,7 @@ class _BuzzerBoard extends StatelessWidget {
                   )
                     _BuzzRow(
                       index: index,
+                      playerId: round.buzzerQueue[index].playerId,
                       name:
                           game
                               .players[round.buzzerQueue[index].playerId]
@@ -2914,6 +2925,7 @@ class _BuzzerBoard extends StatelessWidget {
 class _BuzzRow extends StatelessWidget {
   const _BuzzRow({
     required this.index,
+    required this.playerId,
     required this.name,
     required this.gap,
     required this.isActive,
@@ -2921,6 +2933,7 @@ class _BuzzRow extends StatelessWidget {
   });
 
   final int index;
+  final String playerId;
   final String name;
   final Duration gap;
   final bool isActive;
@@ -2989,6 +3002,7 @@ class _BuzzRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: QuizmoSpace.xl),
+          PlayerAvatar(playerId, size: 64, gap: QuizmoSpace.lg),
           Expanded(
             child: Text(
               name,
@@ -3360,6 +3374,7 @@ class _StandingRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: QuizmoSpace.lg),
+                PlayerAvatar(entry.id, size: 48, gap: QuizmoSpace.md),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

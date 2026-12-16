@@ -6,7 +6,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/player_avatar.dart';
 import '../common/warmup_view.dart';
+import '../settings/avatar_settings.dart';
 import '../l10n/app_localizations.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
@@ -583,6 +585,7 @@ class _JoinFormState extends State<_JoinForm> {
                                   },
                             onFieldSubmitted: (_) => _submit(),
                           ),
+                          const AvatarJoinSwitch(),
                           const SizedBox(height: QuizmoSpace.sm),
                           // Then where to: usually filled in already.
                           LanHostList(
@@ -926,7 +929,11 @@ class PlayerGameColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HostClock(
     nowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
-    child: _column(context),
+    child: AvatarScope(
+      players: state.game?.players ?? const {},
+      bytesOf: AvatarScope.bytesOfContext(context),
+      child: _column(context),
+    ),
   );
 
   Widget _column(BuildContext context) {

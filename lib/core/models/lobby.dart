@@ -132,6 +132,7 @@ final class LobbyCarry {
     this.chatOnTv = false,
     this.teamChat = true,
     this.showAwards = true,
+    this.allowAvatars = true,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.tvSounds = true,
     this.tvLight = false,
@@ -149,17 +150,7 @@ final class LobbyCarry {
     required String quizName,
     Map<String, String> resumeTokenHashes = const {},
   }) => LobbyCarry(
-    players: {
-      for (final player in game.players.values)
-        player.id: Player(
-          id: player.id,
-          name: player.name,
-          teamId: player.teamId,
-          isConnected: player.isConnected,
-          clockOffsetMicros: player.clockOffsetMicros,
-          roundTripMicros: player.roundTripMicros,
-        ),
-    },
+    players: {for (final player in game.players.values) player.id: player},
     teams: game.teams,
     totals: game.isFinished
         ? game.lobbyTotals.plus(game, quizName)
@@ -169,6 +160,7 @@ final class LobbyCarry {
     chatOnTv: game.chatOnTv,
     teamChat: game.teamChat,
     showAwards: game.showAwards,
+    allowAvatars: game.allowAvatars,
     reactionPolicy: game.reactionPolicy,
     tvSounds: game.tvSounds,
     tvLight: game.tvLight,
@@ -189,6 +181,7 @@ final class LobbyCarry {
   final bool chatOnTv;
   final bool teamChat;
   final bool showAwards;
+  final bool allowAvatars;
   final ReactionPolicy reactionPolicy;
   final bool tvSounds;
   final bool tvLight;
@@ -215,12 +208,6 @@ final class LobbyCarry {
     for (final player in players.values)
       player.id: teams.containsKey(player.teamId)
           ? player
-          : Player(
-              id: player.id,
-              name: player.name,
-              isConnected: player.isConnected,
-              clockOffsetMicros: player.clockOffsetMicros,
-              roundTripMicros: player.roundTripMicros,
-            ),
+          : player.copyWith(teamId: null),
   };
 }

@@ -20,6 +20,7 @@ import 'autopilot.dart';
 import 'co_host.dart';
 import 'creative_uploads.dart';
 import 'picture_stages.dart';
+import 'player_avatars.dart';
 import 'social_feed.dart';
 import 'quiz_engine_event.dart';
 import 'quiz_engine_state.dart';
@@ -114,6 +115,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       chatOnTv: lobby.chatOnTv,
       teamChat: lobby.teamChat,
       showAwards: lobby.showAwards,
+      allowAvatars: lobby.allowAvatars,
       reactionPolicy: lobby.reactionPolicy,
       tvSounds: lobby.tvSounds,
       tvLight: lobby.tvLight,
@@ -677,6 +679,24 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
 
   /// Pictures of creative tasks of the round on stage (#101).
   final CreativeUploads creativeUploads = CreativeUploads();
+
+  /// The own pictures of the players (#167).
+  final PlayerAvatars avatars = PlayerAvatars();
+
+  /// Takes [bytes] as the picture of [playerId] (server side), `null` removes
+  /// it. Returns whether it was accepted.
+  bool setAvatar(String playerId, Uint8List? bytes) {
+    if (!state.game.allowAvatars) return false;
+    MediaAsset? asset;
+    if (bytes == null) {
+      avatars.remove(playerId);
+    } else {
+      asset = avatars.store(playerId, bytes);
+      if (asset == null) return false;
+    }
+    add(PlayerAvatarChangedEvent(playerId: playerId, avatarId: asset?.id));
+    return true;
+  }
 
   /// Stores a picture of [playerId] for the round on stage (server side);
   /// `null` when it is refused.

@@ -12,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
+import '../common/player_avatar.dart';
 import '../common/creative_gallery.dart';
 import '../common/pin_picture.dart';
 import '../common/hint_views.dart';
@@ -791,6 +792,7 @@ class _BuzzerAnswers extends StatelessWidget {
                     ),
                     const SizedBox(width: QuizmoSpace.sm),
                   ],
+                  PlayerAvatar(press.playerId),
                   Expanded(
                     child: Text(
                       _nameOf(game, press.playerId),

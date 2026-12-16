@@ -921,6 +921,32 @@ final class SetTvColorVisionEvent extends QuizEngineEvent {
   List<Object?> get props => [vision];
 }
 
+/// A player has a new picture (#167), already stored in `engine.avatars`;
+/// `null` removed it.
+final class PlayerAvatarChangedEvent extends QuizEngineEvent {
+  const PlayerAvatarChangedEvent({required this.playerId, this.avatarId});
+  final String playerId;
+  final String? avatarId;
+  @override
+  List<Object?> get props => [playerId, avatarId];
+}
+
+/// The host takes a player's picture away for the rest of the lobby.
+final class RemovePlayerAvatarEvent extends QuizEngineEvent {
+  const RemovePlayerAvatarEvent(this.playerId);
+  final String playerId;
+  @override
+  List<Object?> get props => [playerId];
+}
+
+/// The host allows or forbids own pictures (`GameState.allowAvatars`).
+final class SetAvatarPolicyEvent extends QuizEngineEvent {
+  const SetAvatarPolicyEvent({required this.allowed});
+  final bool allowed;
+  @override
+  List<Object?> get props => [allowed];
+}
+
 /// The host switches the short sounds of the TV (`GameState.tvSounds`).
 /// The host picks the style of the session (#149): of the quiz, or of the
 /// party in a Meme-Party.

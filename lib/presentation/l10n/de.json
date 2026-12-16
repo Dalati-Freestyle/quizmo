@@ -2857,5 +2857,18 @@
   "Farbsehen auf dem TV": "Farbsehen auf dem TV",
   "Team- und Statusfarben, die alle im Raum unterscheiden können.": "Team- und Statusfarben, die alle im Raum unterscheiden können.",
   "Team- und Statusfarben werden so gewählt, dass du sie unterscheiden kannst. Diagramme bekommen zusätzlich Strichmuster und Formen. Gilt nur auf diesem Gerät; den TV stellt die Spielleitung ein.": "Team- und Statusfarben werden so gewählt, dass du sie unterscheiden kannst. Diagramme bekommen zusätzlich Strichmuster und Formen. Gilt nur auf diesem Gerät; den TV stellt die Spielleitung ein.",
-  "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.": "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden."
+  "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.": "Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.",
+  "Noch kein Bild": "Noch kein Bild",
+  "Dein Bild": "Dein Bild",
+  "Mein Bild": "Mein Bild",
+  "Steht neben deinem Namen, in jedem Quiz und jeder Meme-Party. Alle Mitspielenden und der TV sehen es. Ort und Kameradaten werden entfernt.": "Steht neben deinem Namen, in jedem Quiz und jeder Meme-Party. Alle Mitspielenden und der TV sehen es. Ort und Kameradaten werden entfernt.",
+  "Bild wählen": "Bild wählen",
+  "Anderes Bild": "Anderes Bild",
+  "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.": "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.",
+  "Ausschnitt wählen": "Ausschnitt wählen",
+  "Nach links oder rechts": "Nach links oder rechts",
+  "Nach oben oder unten": "Nach oben oder unten",
+  "Mit meinem Bild beitreten": "Mit meinem Bild beitreten",
+  "Spieler dürfen ein eigenes Bild zeigen": "Spieler dürfen ein eigenes Bild zeigen",
+  "Bild entfernen": "Bild entfernen"
 }

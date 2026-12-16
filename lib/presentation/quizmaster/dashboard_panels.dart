@@ -1,6 +1,7 @@
 /// Panels of the quizmaster dashboard.
 library;
 
+import '../common/player_avatar.dart';
 import '../common/category_slides_warning.dart';
 import '../common/answer_countdown.dart';
 import '../common/hint_views.dart';
@@ -491,6 +492,8 @@ class PlayersPanel extends StatelessWidget {
     required this.game,
     required this.onAssignTeam,
     this.onKick,
+    this.onSetAvatarPolicy,
+    this.onRemoveAvatar,
     this.onBan,
     this.onMerge,
     this.onSetOrder,
@@ -513,6 +516,10 @@ class PlayersPanel extends StatelessWidget {
   /// Moves a player into a team, or clears the assignment with `null`.
   final void Function(String playerId, String? teamId) onAssignTeam;
   final ValueChanged<String>? onKick;
+
+  /// Own pictures of the players (#167): allow them, take one away.
+  final ValueChanged<bool>? onSetAvatarPolicy;
+  final ValueChanged<String>? onRemoveAvatar;
   final ValueChanged<String>? onBan;
   final void Function(String source, String target)? onMerge;
   final ValueChanged<List<String>>? onSetOrder;
@@ -571,6 +578,15 @@ class PlayersPanel extends StatelessWidget {
             ),
             const Divider(),
           ],
+          if (onSetAvatarPolicy case final setPolicy?)
+            SwitchListTile(
+              key: const ValueKey('allow-avatars'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr("Spieler dürfen ein eigenes Bild zeigen")),
+              value: game.allowAvatars,
+              onChanged: setPolicy,
+            ),
           if (teamAdmin case final admin?) ...[
             TeamAdminList(game: game, actions: admin),
             const Divider(),
@@ -602,6 +618,7 @@ class PlayersPanel extends StatelessWidget {
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: QuizmoSpace.md),
+                        PlayerAvatar(player.id, size: 36),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,6 +710,8 @@ class PlayersPanel extends StatelessWidget {
                               if (name != null) {
                                 teamAdmin?.onRenamePlayer(player.id, name);
                               }
+                            } else if (action == 'avatar') {
+                              onRemoveAvatar?.call(player.id);
                             } else if (action == 'kick') {
                               onKick?.call(player.id);
                             } else if (action == 'ban') {
@@ -706,6 +725,12 @@ class PlayersPanel extends StatelessWidget {
                               PopupMenuItem(
                                 value: 'rename',
                                 child: Text(context.tr("Umbenennen")),
+                              ),
+                            if (onRemoveAvatar != null &&
+                                player.avatarId != null)
+                              PopupMenuItem(
+                                value: 'avatar',
+                                child: Text(context.tr('Bild entfernen')),
                               ),
                             if (onKick != null)
                               PopupMenuItem(
