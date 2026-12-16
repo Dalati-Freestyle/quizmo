@@ -1347,6 +1347,7 @@ const englishMessages = <String, String>{
       "Enter a whole number from {0} to {1}.",
   "Gib jetzt deine Antwort ein.": "Enter your answer now.",
   "Gilt ab der nächsten Frage.": "Applies from the next question.",
+  "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Applies outside of the game: menu, library, editor and settings on this device.",
   "Gilt für {0} Fragen. Nicht gewählte Einstellungen bleiben, wie sie sind.":
       "Applies to {0} questions. Settings left unchanged stay as they are.",
   "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.": "Applies at once and only to this session; the quiz keeps its values. A changed time counts from the start of the phase on stage; rerolls and extra texts already used stay.",
@@ -2528,6 +2529,7 @@ const englishMessages = <String, String>{
   "Step +1 s": "Step +1 s",
   "Sticker-Wand": "Sticker wall",
   "Stil": "Style",
+  "Stil der App: {0}": "Style of the app: {0}",
   "Stil der Party": "Party style",
   "Stil für Spieler und TV: {0}": "Style for players and TV: {0}",
   "Stimm auf deinem Gerät für den besten fremden Beitrag.":
@@ -4761,6 +4763,7 @@ const germanMessages = <String, String>{
       "Gib eine ganze Zahl von {0} bis {1} ein.",
   "Gib jetzt deine Antwort ein.": "Gib jetzt deine Antwort ein.",
   "Gilt ab der nächsten Frage.": "Gilt ab der nächsten Frage.",
+  "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.",
   "Gilt für {0} Fragen. Nicht gewählte Einstellungen bleiben, wie sie sind.": "Gilt für {0} Fragen. Nicht gewählte Einstellungen bleiben, wie sie sind.",
   "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.": "Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.",
   "Gleich (zusammenführen)": "Gleich (zusammenführen)",
@@ -5943,6 +5946,7 @@ const germanMessages = <String, String>{
   "Step +1 s": "Schritt +1 s",
   "Sticker-Wand": "Sticker-Wand",
   "Stil": "Stil",
+  "Stil der App: {0}": "Stil der App: {0}",
   "Stil der Party": "Stil der Party",
   "Stil für Spieler und TV: {0}": "Stil für Spieler und TV: {0}",
   "Stimm auf deinem Gerät für den besten fremden Beitrag.":

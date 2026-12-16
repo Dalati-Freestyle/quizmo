@@ -636,6 +636,12 @@ the release pipeline does this automatically.
   `assets/sounds/meme/<style>_<sting>.wav`. The sounds are synthesized: change or add them in
   `tool/generate_meme_sounds.dart` and run it. A new style: a value in `LookStyle`, a skin, a case in
   `memeSkinFor`, its name in both catalogs, its three sounds in the generator; only bundled fonts.
+* Style of the app (#162): `AppLookSettings.style` (device setting "Stil der App", circus by default) themes the
+  `MaterialApp` (`appLookTheme`), so every page and dialog outside of a game inherits it as palette and type only.
+  `AppLook` stands above the `MaterialApp`: `MemeLook` without a style (meme library, box editor, template review)
+  takes `AppLook.styleOf`, and every theme built inside reads `AppLook.brightnessOf`, never the brightness of the
+  theme around it (a style may exist in one brightness only). `MemeSkinData.app` marks that look, so a session's style
+  still replaces it. TV and TV preview never take it over.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
 

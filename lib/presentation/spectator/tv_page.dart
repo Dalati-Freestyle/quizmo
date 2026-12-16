@@ -21,6 +21,7 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/app_look.dart';
 import '../common/lobby_totals_view.dart';
 import '../common/media_preload_view.dart';
 import '../common/scoreboard_view.dart' show stakeLabel;
@@ -257,124 +258,128 @@ class _TvViewState extends State<_TvView> {
     final theme = designedTheme(design, _brightness);
     final scheme = theme.colorScheme;
 
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        backgroundColor: scheme.surface,
-        body: Focus(
-          autofocus: true,
-          onKeyEvent: _onKey,
-          child: Stack(
-            // The Scaffold body is laid out with loose constraints, so a
-            // Stack sizes itself to its non-positioned children. Once the
-            // join code field below collapses to `SizedBox.shrink` (connected)
-            // that would be 0×0 and nothing of the TV screen would be painted.
-            fit: StackFit.expand,
-            children: [
-              // The light behind the stage.
-              const Positioned.fill(
-                child: QuizmoBackdrop(child: SizedBox.expand()),
-              ),
-              Positioned.fill(
-                child: MediaQuery(
-                  // Device text scaling would break the fixed canvas.
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.noScaling),
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(
-                      width: kTvCanvasWidth,
-                      height: kTvCanvasHeight,
-                      child:
-                          BlocBuilder<
-                            SpectatorSessionCubit,
-                            SpectatorSessionState
-                          >(
-                            builder: (context, state) => SessionMediaAccess(
-                              baseUri: state.mediaBaseUri,
-                              preloader: context
-                                  .read<SpectatorSessionCubit>()
-                                  .preloader,
-                              child: MediaVolumeScope(
-                                volume: _volume,
-                                child: MediaBlockReporter(
-                                  onChanged: context
-                                      .read<SpectatorSessionCubit>()
-                                      .mediaBlocked,
-                                  child: TvSounds(
-                                    state: state,
-                                    player: widget.soundPlayer,
-                                    child: TvScreen(
+    return AppLook(
+      style: LookStyle.circus,
+      brightness: _brightness,
+      child: Theme(
+        data: theme,
+        child: Scaffold(
+          backgroundColor: scheme.surface,
+          body: Focus(
+            autofocus: true,
+            onKeyEvent: _onKey,
+            child: Stack(
+              // The Scaffold body is laid out with loose constraints, so a
+              // Stack sizes itself to its non-positioned children. Once the
+              // join code field below collapses to `SizedBox.shrink` (connected)
+              // that would be 0×0 and nothing of the TV screen would be painted.
+              fit: StackFit.expand,
+              children: [
+                // The light behind the stage.
+                const Positioned.fill(
+                  child: QuizmoBackdrop(child: SizedBox.expand()),
+                ),
+                Positioned.fill(
+                  child: MediaQuery(
+                    // Device text scaling would break the fixed canvas.
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.noScaling),
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizedBox(
+                        width: kTvCanvasWidth,
+                        height: kTvCanvasHeight,
+                        child:
+                            BlocBuilder<
+                              SpectatorSessionCubit,
+                              SpectatorSessionState
+                            >(
+                              builder: (context, state) => SessionMediaAccess(
+                                baseUri: state.mediaBaseUri,
+                                preloader: context
+                                    .read<SpectatorSessionCubit>()
+                                    .preloader,
+                                child: MediaVolumeScope(
+                                  volume: _volume,
+                                  child: MediaBlockReporter(
+                                    onChanged: context
+                                        .read<SpectatorSessionCubit>()
+                                        .mediaBlocked,
+                                    child: TvSounds(
                                       state: state,
-                                      joinUri: widget.joinUri,
-                                      reactions: context
-                                          .read<SpectatorSessionCubit>()
-                                          .reactions,
+                                      player: widget.soundPlayer,
+                                      child: TvScreen(
+                                        state: state,
+                                        joinUri: widget.joinUri,
+                                        reactions: context
+                                            .read<SpectatorSessionCubit>()
+                                            .reactions,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Positioned(
-                top: 12,
-                left: 12,
-                child: SafeArea(child: SettingsButton(hostSettings: false)),
-              ),
-              BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
-                builder: (context, state) => state.isConnected
-                    ? const SizedBox.shrink()
-                    : Align(
-                        alignment: Alignment.bottomCenter,
-                        child: SafeArea(
-                          child: SizedBox(
-                            width: 420,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: TextField(
-                                obscureText: true,
-                                enableSuggestions: false,
-                                autocorrect: false,
-                                maxLength: 64,
-                                decoration: InputDecoration(
-                                  labelText: context.tr('Join code'),
-                                  helperText: context.tr(
-                                    'Enter the code and press Enter to reconnect.',
+                const Positioned(
+                  top: 12,
+                  left: 12,
+                  child: SafeArea(child: SettingsButton(hostSettings: false)),
+                ),
+                BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
+                  builder: (context, state) => state.isConnected
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.bottomCenter,
+                          child: SafeArea(
+                            child: SizedBox(
+                              width: 420,
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: TextField(
+                                  obscureText: true,
+                                  enableSuggestions: false,
+                                  autocorrect: false,
+                                  maxLength: 64,
+                                  decoration: InputDecoration(
+                                    labelText: context.tr('Join code'),
+                                    helperText: context.tr(
+                                      'Enter the code and press Enter to reconnect.',
+                                    ),
                                   ),
+                                  onSubmitted: (code) => context
+                                      .read<SpectatorSessionCubit>()
+                                      .setJoinCode(code),
                                 ),
-                                onSubmitted: (code) => context
-                                    .read<SpectatorSessionCubit>()
-                                    .setJoinCode(code),
                               ),
                             ),
                           ),
                         ),
-                      ),
-              ),
-              if (Navigator.of(context).canPop())
-                // SafeArea keeps the button clear of the status bar and
-                // display cutouts, where it could not be tapped.
-                Positioned.fill(
-                  child: SafeArea(
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: IconButton.filledTonal(
-                          tooltip: context.tr("Close TV view"),
-                          iconSize: 28,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                if (Navigator.of(context).canPop())
+                  // SafeArea keeps the button clear of the status bar and
+                  // display cutouts, where it could not be tapped.
+                  Positioned.fill(
+                    child: SafeArea(
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: IconButton.filledTonal(
+                            tooltip: context.tr("Close TV view"),
+                            iconSize: 28,
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

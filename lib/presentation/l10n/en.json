@@ -2839,5 +2839,7 @@
   "Aufwärmen beenden": "End the warm-up",
   "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.": "Does not count. Tests buzzer, clock sync and connection of every device on the way.",
   "Durchgang {0}: {1} von {2} gedrückt": "Round {0}: {1} of {2} pressed",
-  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Clock not synchronised: {0}. The tech check shows more."
+  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Clock not synchronised: {0}. The tech check shows more.",
+  "Stil der App: {0}": "Style of the app: {0}",
+  "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Applies outside of the game: menu, library, editor and settings on this device."
 }

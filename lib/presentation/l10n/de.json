@@ -2839,5 +2839,7 @@
   "Aufwärmen beenden": "Aufwärmen beenden",
   "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.": "Zählt nicht zum Spiel. Testet nebenbei Buzzer, Uhrabgleich und Verbindung aller Geräte.",
   "Durchgang {0}: {1} von {2} gedrückt": "Durchgang {0}: {1} von {2} gedrückt",
-  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr."
+  "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.": "Uhr nicht abgeglichen: {0}. Der Technikcheck zeigt mehr.",
+  "Stil der App: {0}": "Stil der App: {0}",
+  "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät.": "Gilt außerhalb des Spiels: Menü, Bibliothek, Editor und Einstellungen auf diesem Gerät."
 }

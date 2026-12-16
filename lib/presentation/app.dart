@@ -17,9 +17,12 @@ import 'collab/collab_editor_page.dart' deferred as collab;
 import 'cohost/cohost_page.dart' deferred as cohost;
 import 'selfpaced/self_paced_page.dart' deferred as selfpaced;
 import '../core/net/self_paced_client.dart' show selfPacedRunOf;
+import '../core/models/models.dart';
+import 'common/app_look.dart';
 import 'common/quizmo_theme.dart';
 import 'common/role_selection_page.dart';
 import 'l10n/app_localizations.dart';
+import 'settings/app_look_settings.dart';
 import 'settings/locale_cubit.dart';
 import 'spectator/tv_page.dart';
 import 'player/player_page.dart';
@@ -61,12 +64,14 @@ class QuizmoApp extends StatefulWidget {
 }
 
 class _QuizmoAppState extends State<QuizmoApp> {
+  final _look = AppLookSettings.instance;
   late final LocaleCubit _localeCubit = widget.localeCubit ?? LocaleCubit();
 
   @override
   void initState() {
     super.initState();
     unawaited(_localeCubit.load());
+    unawaited(_look.load());
   }
 
   @override
@@ -76,7 +81,13 @@ class _QuizmoAppState extends State<QuizmoApp> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider.value(
+  Widget build(BuildContext context) => ValueListenableBuilder<LookStyle>(
+    valueListenable: _look.style,
+    builder: (context, style, _) =>
+        AppLook(style: style, brightness: Brightness.dark, child: _app(style)),
+  );
+
+  Widget _app(LookStyle style) => BlocProvider.value(
     value: _localeCubit,
     child: BlocBuilder<LocaleCubit, LocaleSettingsState>(
       builder: (context, state) => MaterialApp(
@@ -92,8 +103,11 @@ class _QuizmoAppState extends State<QuizmoApp> {
           GlobalCupertinoLocalizations.delegate,
         ],
         themeMode: ThemeMode.dark,
-        theme: QuizmoApp.buildTheme(Brightness.light),
-        darkTheme: QuizmoApp.buildTheme(Brightness.dark),
+        // Every page and dialog inherits the style of the app (#162). A
+        // style with one brightness only brings its own.
+        theme: appLookTheme(style, Brightness.light),
+        darkTheme: appLookTheme(style, Brightness.dark),
+        themeAnimationStyle: AnimationStyle.noAnimation,
         home: widget.startAsTv
             ? TvPage(launchUri: widget.launchUri)
             : collabTokenOf(widget.launchUri ?? Uri.base) != null

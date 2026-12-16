@@ -32,12 +32,17 @@ enum MemeFxKind {
 @immutable
 class MemeSkinData extends ThemeExtension<MemeSkinData> {
   /// Puts [skin] into a theme.
-  const MemeSkinData(this.skin);
+  const MemeSkinData(this.skin, {this.app = false});
 
   final MemeSkin skin;
 
+  /// Whether this is the look of the app around a game (#162): palette and
+  /// type only, and a session's look still replaces it.
+  final bool app;
+
   @override
-  MemeSkinData copyWith({MemeSkin? skin}) => MemeSkinData(skin ?? this.skin);
+  MemeSkinData copyWith({MemeSkin? skin}) =>
+      MemeSkinData(skin ?? this.skin, app: app);
 
   @override
   MemeSkinData lerp(MemeSkinData? other, double t) =>
@@ -286,7 +291,7 @@ ColorScheme memeScheme({
     onTertiary: onTertiary ?? onPrimary,
     tertiaryContainer: tertiaryContainer ?? primaryContainer,
     onTertiaryContainer: onTertiaryContainer ?? onPrimaryContainer,
-    error: dark ? const Color(0xFFFF8FA8) : const Color(0xFFC6283F),
+    error: dark ? const Color(0xFFFF8FA8) : const Color(0xFF9F1239),
     onError: dark ? const Color(0xFF3D0014) : const Color(0xFFFFFFFF),
     errorContainer: dark ? const Color(0xFF5E1230) : const Color(0xFFFFD9DF),
     onErrorContainer: dark ? const Color(0xFFFFD9E2) : const Color(0xFF40000F),

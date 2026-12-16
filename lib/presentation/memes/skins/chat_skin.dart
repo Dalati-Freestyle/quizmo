@@ -64,7 +64,7 @@ final class ChatSkin extends MemeSkin {
           quiet: const Color(0xFF4D5B6B),
           line: const Color(0xFF75859A),
           faintLine: const Color(0xFFD3DBE5),
-          primary: const Color(0xFF0B8F5C),
+          primary: const Color(0xFF08704A),
           onPrimary: const Color(0xFFFFFFFF),
           primaryContainer: const Color(0xFFCBF3E0),
           onPrimaryContainer: const Color(0xFF00301D),
