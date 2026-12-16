@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/game_protocol.dart';
 import '../l10n/app_localizations.dart';
+import '../common/awards_view.dart';
 import '../common/circus.dart';
 import '../common/elimination_label.dart';
 import '../common/quizmo_theme.dart';
@@ -48,6 +49,10 @@ class _TvFinalStageState extends State<TvFinalStage> {
   int _page = 0;
   Timer? _timer;
 
+  /// The awards (#165) open the finale, then the standings follow.
+  late bool _awards = widget.protocol.awards.isNotEmpty;
+  Timer? _awardsTimer;
+
   int get _pages => (widget.protocol.standings.length / widget.rowsPerPage)
       .ceil()
       .clamp(1, 1 << 20);
@@ -55,6 +60,15 @@ class _TvFinalStageState extends State<TvFinalStage> {
   @override
   void initState() {
     super.initState();
+    if (_awards) {
+      _awardsTimer = Timer(
+        TvAwardsStage.durationFor(widget.protocol.awards.length),
+        () => setState(() {
+          _awards = false;
+          _page = 0;
+        }),
+      );
+    }
     _timer = Timer.periodic(widget.pageDuration, (_) {
       if (_pages > 1) setState(() => _page = (_page + 1) % _pages);
     });
@@ -63,6 +77,7 @@ class _TvFinalStageState extends State<TvFinalStage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _awardsTimer?.cancel();
     super.dispose();
   }
 
@@ -71,6 +86,9 @@ class _TvFinalStageState extends State<TvFinalStage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final protocol = widget.protocol;
+    if (_awards && protocol.awards.isNotEmpty) {
+      return TvAwardsStage(awards: protocol.awards);
+    }
     final page = _page % _pages;
     final rows = protocol.standings
         .skip(page * widget.rowsPerPage)

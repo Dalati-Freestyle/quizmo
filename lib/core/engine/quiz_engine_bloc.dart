@@ -112,6 +112,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       chatEnabled: lobby.chatEnabled,
       chatOnTv: lobby.chatOnTv,
       teamChat: lobby.teamChat,
+      showAwards: lobby.showAwards,
       reactionPolicy: lobby.reactionPolicy,
       tvSounds: lobby.tvSounds,
       lookStyle: lobby.lookStyle,

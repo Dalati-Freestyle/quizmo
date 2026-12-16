@@ -9,6 +9,7 @@ library;
 
 import 'package:equatable/equatable.dart';
 
+import 'award.dart';
 import 'json.dart';
 import 'roster_change.dart';
 import 'score_chart.dart';
@@ -372,6 +373,7 @@ final class GameProtocol extends Equatable {
     required this.corrections,
     this.rosterChanges = const [],
     this.progress = const [],
+    this.awards = const [],
   });
 
   /// Restores a protocol from [json].
@@ -392,6 +394,9 @@ final class GameProtocol extends Equatable {
     progress: json['progress'] == null
         ? const []
         : json.readList('progress', ProgressSeries.fromJson),
+    awards: json['awards'] == null
+        ? const []
+        : json.readList('awards', Award.fromJson).nonNulls.toList(),
   );
 
   /// Quiz title.
@@ -423,6 +428,9 @@ final class GameProtocol extends Equatable {
   /// question, for the progress chart (#77).
   final List<ProgressSeries> progress;
 
+  /// Awards (#165); empty when the host switched them off.
+  final List<Award> awards;
+
   /// Whether scores are chips.
   bool get usesChips => format == ProtocolFormat.poker;
 
@@ -451,6 +459,8 @@ final class GameProtocol extends Equatable {
       'rosterChanges': rosterChanges.map((entry) => entry.toJson()).toList(),
     if (progress.isNotEmpty)
       'progress': progress.map((entry) => entry.toJson()).toList(),
+    if (awards.isNotEmpty)
+      'awards': [for (final award in awards) award.toJson()],
   };
 
   @override
@@ -464,6 +474,7 @@ final class GameProtocol extends Equatable {
     corrections,
     rosterChanges,
     progress,
+    awards,
   ];
 }
 

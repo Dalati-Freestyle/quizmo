@@ -128,6 +128,7 @@ final class GameState extends Equatable {
     this.chatOnTv = false,
     this.teamChat = true,
     this.questionRatings = const {},
+    this.showAwards = true,
     this.tvSounds = true,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
@@ -234,6 +235,7 @@ final class GameState extends Equatable {
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
     teamChat: json.readBool('teamChat', orElse: true),
+    showAwards: json.readBool('showAwards', orElse: true),
     questionRatings: switch (json.readObjectOrNull('questionRatings')) {
       null => const {},
       final ratings => {
@@ -399,6 +401,9 @@ final class GameState extends Equatable {
   /// Whether every team has a chat of its own that stays open while
   /// questions run (#189); host setting.
   final bool teamChat;
+
+  /// Whether the end of the game shows awards (#165); host setting, public.
+  final bool showAwards;
 
   /// Thumbs for the played questions after the quiz (#173): question →
   /// player → up. Host only; a player learns the own ones (`PlayerAnswers`),
@@ -1040,6 +1045,7 @@ final class GameState extends Equatable {
     bool? chatEnabled,
     bool? chatOnTv,
     bool? teamChat,
+    bool? showAwards,
     Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
     LookStyle? lookStyle,
@@ -1056,6 +1062,7 @@ final class GameState extends Equatable {
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
     teamChat: teamChat ?? this.teamChat,
+    showAwards: showAwards ?? this.showAwards,
     questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
     lookStyle: lookStyle ?? this.lookStyle,
@@ -1143,6 +1150,7 @@ final class GameState extends Equatable {
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
     if (!teamChat) 'teamChat': false,
+    if (!showAwards) 'showAwards': false,
     if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
@@ -1195,6 +1203,7 @@ final class GameState extends Equatable {
     chatEnabled,
     chatOnTv,
     teamChat,
+    showAwards,
     questionRatings,
     tvSounds,
     lookStyle,

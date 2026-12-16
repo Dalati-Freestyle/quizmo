@@ -130,6 +130,7 @@ final class LobbyCarry {
     this.chatEnabled = true,
     this.chatOnTv = false,
     this.teamChat = true,
+    this.showAwards = true,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.tvSounds = true,
     this.lookStyle = LookStyle.quizStandard,
@@ -164,6 +165,7 @@ final class LobbyCarry {
     chatEnabled: game.chatEnabled,
     chatOnTv: game.chatOnTv,
     teamChat: game.teamChat,
+    showAwards: game.showAwards,
     reactionPolicy: game.reactionPolicy,
     tvSounds: game.tvSounds,
     lookStyle: game.lookStyle,
@@ -181,6 +183,7 @@ final class LobbyCarry {
   final bool chatEnabled;
   final bool chatOnTv;
   final bool teamChat;
+  final bool showAwards;
   final ReactionPolicy reactionPolicy;
   final bool tvSounds;
   final LookStyle lookStyle;

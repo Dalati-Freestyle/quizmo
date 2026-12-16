@@ -120,6 +120,18 @@ class SocialHostControls extends StatelessWidget {
               value: game.tvSounds,
               onChanged: (value) => engine.add(SetTvSoundsEvent(value)),
             ),
+            SwitchListTile(
+              key: const ValueKey('show-awards'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.tr('Awards am Ende zeigen')),
+              subtitle: Text(
+                context.tr(
+                  'Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.',
+                ),
+              ),
+              value: game.showAwards,
+              onChanged: (value) => engine.add(SetShowAwardsEvent(value)),
+            ),
             // The style of the session (#149); a Meme-Party picks it in its
             // own settings, the same event either way.
             if (game.meme == null)

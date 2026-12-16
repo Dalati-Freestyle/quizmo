@@ -9,8 +9,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
 import '../../core/protocol/messages.dart';
+import '../common/awards_view.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
@@ -1275,6 +1277,10 @@ class _Finished extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ScoreboardView(game: game, highlightPlayerId: state.playerId),
+        if (memeAward(game) case final award? when game.showAwards) ...[
+          const SizedBox(height: QuizmoSpace.lg),
+          AwardsList(awards: [award], ownIds: {?state.playerId}),
+        ],
         const SizedBox(height: QuizmoSpace.lg),
         Align(
           alignment: Alignment.centerLeft,

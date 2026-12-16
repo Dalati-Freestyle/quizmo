@@ -79,6 +79,7 @@ const englishMessages = <String, String>{
   "Akzentfarbe": "Accent colour",
   "Akzentfarbe und Hintergrund unterscheiden sich kaum (Kontrast {0}:1, empfohlen mindestens 3:1). Knöpfe sind schwer zu erkennen.": "Accent and background hardly differ (contrast {0}:1, at least 3:1 recommended). Buttons are hard to see.",
   "Akzeptierte Antworten – eine pro Zeile": "Accepted answers — one per line",
+  "All-in mit {0} Chips gewonnen": "Won all-in with {0} chips",
   "Alle": "All",
   "Alle ({0})": "All ({0})",
   "Alle Antwortmöglichkeiten sind als richtig markiert.":
@@ -143,6 +144,7 @@ const englishMessages = <String, String>{
   "Am Quizende": "At the end of the quiz",
   "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.": "At the end: Solutions, verdicts and scores stay hidden from players and TVs until the quiz is over. The host can still see them.",
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "The easiest way is to customise the view right in the admin view (“Customise view”). Here you see the same grid with every section. Required sections cannot be hidden, but they can be minimised. The layout applies to this device; export and import transfer it.",
+  "Am nächsten dran: {0}": "Closest guess: {0}",
   "An option ID in question \"{0}\" must not be empty.":
       "An option ID in question \"{0}\" must not be empty.",
   "An · wartet (z. B. auf das Zeitlimit oder dich)":
@@ -251,6 +253,7 @@ const englishMessages = <String, String>{
   "Aufgelöst: Spieler sehen die Lösung.": "Revealed: players see the solution.",
   "Aufgeräumt: {0} gelöscht, {1} geändert.":
       "Tidied up: {0} deleted, {1} changed.",
+  "Aufholjagd des Abends": "Comeback of the evening",
   "Auflösung": "Solution reveal",
   "Aufräumen verwerfen?": "Discard the clean-up?",
   "Aufräummodus": "Clean-up mode",
@@ -288,6 +291,8 @@ const englishMessages = <String, String>{
   "Automatischer Reconnect nach Neustart konnte nicht gespeichert werden: {0}":
       "Could not save automatic reconnection after restart: {0}",
   "Autopilot": "Autopilot",
+  "Awards": "Awards",
+  "Awards am Ende zeigen": "Show awards at the end",
   "BUZZ": "BUZZ",
   "BUZZER: everyone may answer": "BUZZER: everyone may answer",
   "Back to the board": "Back to the board",
@@ -313,6 +318,7 @@ const englishMessages = <String, String>{
   "Bekanntes Set: {0} neue Bilder, {1} lokal überzählige.":
       "Known set: {0} new pictures, {1} only here.",
   "Beliebt": "Popular",
+  "Beliebtestes Meme": "Most popular meme",
   "Bereich entfernen": "Remove area",
   "Bereich {0} · {1}": "Area {0} · {1}",
   "Bereit": "Ready",
@@ -749,6 +755,7 @@ const englishMessages = <String, String>{
   "Die Arbeitsmappe hat {0} Blätter. Gelesen wird nur das erste.":
       "The workbook has {0} sheets. Only the first one is read.",
   "Die Arbeitsmappe ist zu groß für den Import. Bitte die Fragen in eine eigene, kleinere Datei kopieren.": "The workbook is too large for the import. Please copy the questions into a smaller file of their own.",
+  "Die Awards des Abends": "The awards of the evening",
   "Die Bearbeitung wurde beendet. Der Link gilt nicht mehr.":
       "The editing was ended. The link is no longer valid.",
   "Die Bilder konnten nicht verglichen werden.":
@@ -1347,6 +1354,7 @@ const englishMessages = <String, String>{
   "Größer ansehen": "View larger",
   "Größere Quizze werden nicht vorgeladen; ihre Medien laden erst im Quiz.":
       "Larger quizzes are not preloaded; their media load during the quiz.",
+  "Größte Schneeflocke": "Biggest snowflake",
   "Grün": "Green",
   "Guest Wi-Fi": "Guest Wi-Fi",
   "Guest Wi-Fi on the TV": "Guest Wi-Fi on the TV",
@@ -1579,6 +1587,7 @@ const englishMessages = <String, String>{
   "Kreativaufgabe": "Creative task",
   "Kredit-Joker": "Credit joker",
   "Kurzantwort": "Short answer",
+  "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Short honours from the game, for example for the fastest buzzer or the longest streak.",
   "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Short sounds on the TV at question start, countdown, reveal, buzzer and winner.",
   "Königsblau": "Royal blue",
   "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.": "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.",
@@ -1656,6 +1665,7 @@ const englishMessages = <String, String>{
   "Los geht’s": "Let’s go",
   "Lädt Bilder, Audio und Videos des Quiz vor dem Start verschlüsselt herunter, damit im Quiz nichts mehr nachlädt. Aus: erst bei Bedarf laden (spart mobile Daten und Speicher).": "Downloads the pictures, audio and videos of the quiz encrypted before the start, so nothing loads during the quiz. Off: load when needed (saves mobile data and memory).",
   "Längengrad": "Longitude",
+  "Längste Serie": "Longest streak",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Still running: {0} participants, {1} finished. The results are available after the end.",
   "Löschen": "Delete",
   "Lösung": "Solution",
@@ -1812,6 +1822,7 @@ const englishMessages = <String, String>{
       "Multiple-choice question \"{0}\" needs at least two options.",
   "Multiplikator": "Multiplier",
   "Musterlösung: {0}": "Model answer: {0}",
+  "Mutigster Einsatz": "Boldest stake",
   "MÜNDLICH ANTWORTEN": "ANSWER ALOUD",
   "Mündlich beantwortet": "Answered aloud",
   "Mündlich: Bewerte, was gesagt wurde. Auch ohne getippte Antwort.":
@@ -2301,6 +2312,8 @@ const englishMessages = <String, String>{
   "Runde {0}": "Round {0}",
   "Runde {0} starten": "Start round {0}",
   "Runde {0} von {1}": "Round {0} of {1}",
+  "Runde {0}: {1} Likes, {2} Meme Buddys":
+      "Round {0}: {1} likes, {2} meme buddies",
   "Runden": "Rounds",
   "Runden und Zeiten": "Rounds and times",
   "Runden: {0} bis 50 (gespielte Runden bleiben).":
@@ -2331,6 +2344,7 @@ const englishMessages = <String, String>{
   "Schlechte Frage": "Bad question",
   "Schließen": "Close",
   "Schmaler": "Narrower",
+  "Schnellster Buzzer": "Fastest buzzer",
   "Schon vorhanden, unverändert.": "Already here, unchanged.",
   "Schreibmaschine": "Typewriter",
   "Schrift": "Font",
@@ -2848,7 +2862,9 @@ const englishMessages = <String, String>{
   "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.": "Full points inside a target area, then fewer down to 0 points at a distance of {0} % of the picture size.",
   "Vollständige eindeutige Zuordnung angeben.":
       "Provide a complete, unique matching.",
+  "Volltreffer": "Bullseye",
   "Von": "By",
+  "Von Platz {0} auf Platz {1}": "From place {0} to place {1}",
   "Von der Spielleitung pausiert": "Paused by the host",
   "Von vorn beginnen": "Start over",
   "Von {0}, Runde {1}: {2} Textfelder": "By {0}, round {1}: {2} text boxes",
@@ -3123,6 +3139,7 @@ const englishMessages = <String, String>{
   "fastest buzzer": "fastest buzzer",
   "for example http://192.168.1.42:8080":
       "for example http://192.168.1.42:8080",
+  "für dich!": "for you!",
   "getrennt": "disconnected",
   "gut": "good",
   "idle": "Waiting",
@@ -3218,6 +3235,7 @@ const englishMessages = <String, String>{
   "{0} Pkt.": "{0} pts",
   "{0} Platz {1} mit {2} {3}!": "{0} place {1} with {2} {3}!",
   "{0} Punkte": "{0} points",
+  "{0} Sekunden": "{0} seconds",
   "{0} Spiele": "{0} games",
   "{0} Startchips pro Team · {1}": "{0} starting chips per team · {1}",
   "{0} Stimme(n)": "{0} vote(s)",
@@ -3300,6 +3318,7 @@ const englishMessages = <String, String>{
   "{0} pts, {1} on miss": "{0} pts, {1} on miss",
   "{0} pts{1}": "{0} pts{1}",
   "{0} richtig von {1} · {2} s": "{0} right of {1} · {2} s",
+  "{0} richtige Antworten am Stück": "{0} right answers in a row",
   "{0} schlecht": "{0} bad",
   "{0} schlecht bewertet · {1} Feldvorschläge":
       "{0} rated bad · {1} box suggestions",
@@ -3342,6 +3361,7 @@ const englishMessages = <String, String>{
   "{0}, nicht verbunden": "{0}, not connected",
   "{0}, online": "{0}, online",
   "{0}, place your wager!": "{0}, place your wager!",
+  "{0}-mal die seltenste Antwort": "The rarest answer {0} times",
   "{0}: {1} Chips · Einsatz: {2}": "{0}: {1} chips · Stake: {2}",
   "{0}: {1} Daumen hoch, {2} runter": "{0}: {1} thumbs up, {2} down",
   "{0}: {1} Felder": "{0}: {1} boxes",
@@ -3460,6 +3480,7 @@ const germanMessages = <String, String>{
   "Akzentfarbe und Hintergrund unterscheiden sich kaum (Kontrast {0}:1, empfohlen mindestens 3:1). Knöpfe sind schwer zu erkennen.": "Akzentfarbe und Hintergrund unterscheiden sich kaum (Kontrast {0}:1, empfohlen mindestens 3:1). Knöpfe sind schwer zu erkennen.",
   "Akzeptierte Antworten – eine pro Zeile":
       "Akzeptierte Antworten – eine pro Zeile",
+  "All-in mit {0} Chips gewonnen": "All-in mit {0} Chips gewonnen",
   "Alle": "Alle",
   "Alle ({0})": "Alle ({0})",
   "Alle Antwortmöglichkeiten sind als richtig markiert.":
@@ -3523,6 +3544,7 @@ const germanMessages = <String, String>{
   "Am Quizende": "Am Quizende",
   "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.": "Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.",
   "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.": "Am einfachsten passt du die Ansicht direkt in der Admin-Ansicht an („Ansicht anpassen“). Hier siehst du dasselbe Raster mit allen Bereichen. Pflichtbereiche lassen sich nicht ausblenden, aber minimieren. Die Anpassung gilt auf diesem Gerät; per Export und Import lässt sie sich übertragen.",
+  "Am nächsten dran: {0}": "Am nächsten dran: {0}",
   "An option ID in question \"{0}\" must not be empty.":
       "Eine Options-ID in Frage „{0}“ darf nicht leer sein.",
   "An · wartet (z. B. auf das Zeitlimit oder dich)":
@@ -3630,6 +3652,7 @@ const germanMessages = <String, String>{
       "Aufgelöst: Spieler sehen die Lösung.",
   "Aufgeräumt: {0} gelöscht, {1} geändert.":
       "Aufgeräumt: {0} gelöscht, {1} geändert.",
+  "Aufholjagd des Abends": "Aufholjagd des Abends",
   "Auflösung": "Auflösung",
   "Aufräumen verwerfen?": "Aufräumen verwerfen?",
   "Aufräummodus": "Aufräummodus",
@@ -3664,6 +3687,8 @@ const germanMessages = <String, String>{
   "Automatischen Wechsel pausieren": "Automatischen Wechsel pausieren",
   "Automatischer Reconnect nach Neustart konnte nicht gespeichert werden: {0}": "Automatischer Reconnect nach Neustart konnte nicht gespeichert werden: {0}",
   "Autopilot": "Autopilot",
+  "Awards": "Awards",
+  "Awards am Ende zeigen": "Awards am Ende zeigen",
   "BUZZ": "BUZZERN",
   "BUZZER: everyone may answer": "BUZZER: Alle dürfen antworten",
   "Back to the board": "Zurück zum Spielfeld",
@@ -3689,6 +3714,7 @@ const germanMessages = <String, String>{
   "Bekanntes Set: {0} neue Bilder, {1} lokal überzählige.":
       "Bekanntes Set: {0} neue Bilder, {1} lokal überzählige.",
   "Beliebt": "Beliebt",
+  "Beliebtestes Meme": "Beliebtestes Meme",
   "Bereich entfernen": "Bereich entfernen",
   "Bereich {0} · {1}": "Bereich {0} · {1}",
   "Bereit": "Bereit",
@@ -4119,6 +4145,7 @@ const germanMessages = <String, String>{
   "Die Arbeitsmappe hat {0} Blätter. Gelesen wird nur das erste.":
       "Die Arbeitsmappe hat {0} Blätter. Gelesen wird nur das erste.",
   "Die Arbeitsmappe ist zu groß für den Import. Bitte die Fragen in eine eigene, kleinere Datei kopieren.": "Die Arbeitsmappe ist zu groß für den Import. Bitte die Fragen in eine eigene, kleinere Datei kopieren.",
+  "Die Awards des Abends": "Die Awards des Abends",
   "Die Bearbeitung wurde beendet. Der Link gilt nicht mehr.":
       "Die Bearbeitung wurde beendet. Der Link gilt nicht mehr.",
   "Die Bilder konnten nicht verglichen werden.":
@@ -4719,6 +4746,7 @@ const germanMessages = <String, String>{
   "Größer ansehen": "Größer ansehen",
   "Größere Quizze werden nicht vorgeladen; ihre Medien laden erst im Quiz.":
       "Größere Quizze werden nicht vorgeladen; ihre Medien laden erst im Quiz.",
+  "Größte Schneeflocke": "Größte Schneeflocke",
   "Grün": "Grün",
   "Guest Wi-Fi": "Gäste-WLAN",
   "Guest Wi-Fi on the TV": "Gäste-WLAN auf dem TV",
@@ -4951,6 +4979,7 @@ const germanMessages = <String, String>{
   "Kreativaufgabe": "Kreativaufgabe",
   "Kredit-Joker": "Kredit-Joker",
   "Kurzantwort": "Kurzantwort",
+  "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.": "Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.",
   "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.": "Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.",
   "Königsblau": "Königsblau",
   "LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.": "Die LAN-Suche ist fehlgeschlagen. Prüfe WLAN, lokale Netzwerkberechtigungen und Firewall und aktualisiere die Suche. Der manuelle Beitritt bleibt verfügbar.",
@@ -5028,6 +5057,7 @@ const germanMessages = <String, String>{
   "Los geht’s": "Los geht’s",
   "Lädt Bilder, Audio und Videos des Quiz vor dem Start verschlüsselt herunter, damit im Quiz nichts mehr nachlädt. Aus: erst bei Bedarf laden (spart mobile Daten und Speicher).": "Lädt Bilder, Audio und Videos des Quiz vor dem Start verschlüsselt herunter, damit im Quiz nichts mehr nachlädt. Aus: erst bei Bedarf laden (spart mobile Daten und Speicher).",
   "Längengrad": "Längengrad",
+  "Längste Serie": "Längste Serie",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.",
   "Löschen": "Löschen",
   "Lösung": "Lösung",
@@ -5184,6 +5214,7 @@ const germanMessages = <String, String>{
       "Multiple-Choice-Frage „{0}“ benötigt mindestens zwei Optionen.",
   "Multiplikator": "Multiplikator",
   "Musterlösung: {0}": "Musterlösung: {0}",
+  "Mutigster Einsatz": "Mutigster Einsatz",
   "MÜNDLICH ANTWORTEN": "MÜNDLICH ANTWORTEN",
   "Mündlich beantwortet": "Mündlich beantwortet",
   "Mündlich: Bewerte, was gesagt wurde. Auch ohne getippte Antwort.":
@@ -5675,6 +5706,8 @@ const germanMessages = <String, String>{
   "Runde {0}": "Runde {0}",
   "Runde {0} starten": "Runde {0} starten",
   "Runde {0} von {1}": "Runde {0} von {1}",
+  "Runde {0}: {1} Likes, {2} Meme Buddys":
+      "Runde {0}: {1} Likes, {2} Meme Buddys",
   "Runden": "Runden",
   "Runden und Zeiten": "Runden und Zeiten",
   "Runden: {0} bis 50 (gespielte Runden bleiben).":
@@ -5705,6 +5738,7 @@ const germanMessages = <String, String>{
   "Schlechte Frage": "Schlechte Frage",
   "Schließen": "Schließen",
   "Schmaler": "Schmaler",
+  "Schnellster Buzzer": "Schnellster Buzzer",
   "Schon vorhanden, unverändert.": "Schon vorhanden, unverändert.",
   "Schreibmaschine": "Schreibmaschine",
   "Schrift": "Schrift",
@@ -6220,7 +6254,9 @@ const germanMessages = <String, String>{
   "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.": "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.",
   "Vollständige eindeutige Zuordnung angeben.":
       "Vollständige eindeutige Zuordnung angeben.",
+  "Volltreffer": "Volltreffer",
   "Von": "Von",
+  "Von Platz {0} auf Platz {1}": "Von Platz {0} auf Platz {1}",
   "Von der Spielleitung pausiert": "Von der Spielleitung pausiert",
   "Von vorn beginnen": "Von vorn beginnen",
   "Von {0}, Runde {1}: {2} Textfelder": "Von {0}, Runde {1}: {2} Textfelder",
@@ -6496,6 +6532,7 @@ const germanMessages = <String, String>{
   "fastest buzzer": "schnellster Buzzer",
   "for example http://192.168.1.42:8080":
       "zum Beispiel http://192.168.1.42:8080",
+  "für dich!": "für dich!",
   "getrennt": "getrennt",
   "gut": "gut",
   "idle": "Warten",
@@ -6591,6 +6628,7 @@ const germanMessages = <String, String>{
   "{0} Pkt.": "{0} Pkt.",
   "{0} Platz {1} mit {2} {3}!": "{0} Platz {1} mit {2} {3}!",
   "{0} Punkte": "{0} Punkte",
+  "{0} Sekunden": "{0} Sekunden",
   "{0} Spiele": "{0} Spiele",
   "{0} Startchips pro Team · {1}": "{0} Startchips pro Team · {1}",
   "{0} Stimme(n)": "{0} Stimme(n)",
@@ -6675,6 +6713,7 @@ const germanMessages = <String, String>{
   "{0} pts, {1} on miss": "{0} Punkte, {1} bei falscher Antwort",
   "{0} pts{1}": "{0} Pkt.{1}",
   "{0} richtig von {1} · {2} s": "{0} richtig von {1} · {2} s",
+  "{0} richtige Antworten am Stück": "{0} richtige Antworten am Stück",
   "{0} schlecht": "{0} schlecht",
   "{0} schlecht bewertet · {1} Feldvorschläge":
       "{0} schlecht bewertet · {1} Feldvorschläge",
@@ -6719,6 +6758,7 @@ const germanMessages = <String, String>{
   "{0}, nicht verbunden": "{0}, nicht verbunden",
   "{0}, online": "{0}, online",
   "{0}, place your wager!": "{0}, lege deinen Einsatz fest!",
+  "{0}-mal die seltenste Antwort": "{0}-mal die seltenste Antwort",
   "{0}: {1} Chips · Einsatz: {2}": "{0}: {1} Chips · Einsatz: {2}",
   "{0}: {1} Daumen hoch, {2} runter": "{0}: {1} Daumen hoch, {2} runter",
   "{0}: {1} Felder": "{0}: {1} Felder",

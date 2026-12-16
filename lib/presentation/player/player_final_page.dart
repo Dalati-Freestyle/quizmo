@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../common/awards_view.dart';
 import '../common/browser_exit_guard.dart';
 import '../common/circus.dart';
 import '../common/lobby_totals_view.dart';
@@ -223,6 +224,13 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
       ],
     ];
     final standings = <Widget>[
+      if (protocol.awards.isNotEmpty) ...[
+        AwardsList(
+          awards: protocol.awards,
+          ownIds: {?widget.playerId, ?own?.id},
+        ),
+        const SizedBox(height: QuizmoSpace.lg),
+      ],
       Text(context.tr('Platzierung'), style: theme.textTheme.titleLarge),
       const SizedBox(height: QuizmoSpace.sm),
       FinalStandingsList(protocol: protocol, highlightId: own?.id),

@@ -18,6 +18,7 @@ import '../../core/models/game_protocol.dart';
 import '../../core/models/media_attachment.dart';
 import '../../core/models/score_chart.dart';
 import 'protocol_chart_pdf.dart';
+import '../common/awards_view.dart';
 import '../common/protocol_labels.dart';
 import 'emoji_rasterizer.dart';
 import '../common/elimination_label.dart';
@@ -219,6 +220,14 @@ Future<Uint8List> buildProtocolPdf(
           },
           right: const {2},
         ),
+        if (protocol.awards.isNotEmpty) ...[
+          heading(tr('Awards')),
+          for (final award in protocol.awards)
+            text(
+              '${awardText(award, tr).title}: ${awardWinners(award)} '
+              '(${awardText(award, tr).detail})',
+            ),
+        ],
         if (protocol.progress.isNotEmpty &&
             ScoreChartWindow.phaseCount(protocol.progress) > 1) ...[
           heading(tr('Verlauf der {0}', [unit])),

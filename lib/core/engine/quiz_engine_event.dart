@@ -849,6 +849,14 @@ final class AdjustLivesEvent extends QuizEngineEvent {
   List<Object?> get props => [participantId, delta];
 }
 
+/// The host switches the awards at the end (#165).
+final class SetShowAwardsEvent extends QuizEngineEvent {
+  const SetShowAwardsEvent(this.value);
+  final bool value;
+  @override
+  List<Object?> get props => [value];
+}
+
 /// The host decides when players may send reactions (#106).
 final class SetReactionPolicyEvent extends QuizEngineEvent {
   const SetReactionPolicyEvent(this.policy);

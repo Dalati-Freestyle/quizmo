@@ -7,6 +7,7 @@ import '../../core/data/game_protocol_builder.dart';
 import '../../core/data/session_report.dart';
 import '../../core/data/question_stats_builder.dart';
 import '../../core/models/game_state.dart';
+import '../common/awards_view.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -65,6 +66,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
   @override
   Widget build(BuildContext context) {
     final report = SessionReport.fromGame(widget.game, title: widget.quizName);
+    final protocol = buildGameProtocol(widget.game, title: widget.quizName);
     String metric(num? value) => value == null
         ? context.tr('Not applicable / unavailable')
         : value.toStringAsFixed(2);
@@ -148,6 +150,10 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
               ]),
             ),
       ],
+      if (protocol.awards.isNotEmpty) ...[
+        const SizedBox(height: QuizmoSpace.lg),
+        AwardsList(awards: protocol.awards),
+      ],
       const SizedBox(height: QuizmoSpace.xl),
       Text(
         context.tr('Final standings'),
@@ -196,9 +202,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
           ),
         ),
       // The same chart as on the player final page and the TV (#77).
-      ScoreProgressChart(
-        protocol: buildGameProtocol(widget.game, title: widget.quizName),
-      ),
+      ScoreProgressChart(protocol: protocol),
       ExpansionTile(
         title: Text(context.tr('Score progression')),
         children: [
