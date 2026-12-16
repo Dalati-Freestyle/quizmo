@@ -84,7 +84,12 @@ class _HomeAssistantBridgeState extends State<HomeAssistantBridge> {
   void dispose() {
     _clock?.cancel();
     unawaited(_subscription?.cancel());
-    _sender?.close();
+    // The room must not stay in the light of a quiz nobody plays any more.
+    if (_last case final game? when quizmoGameLeft(game)) {
+      unawaited(_sender?.closeWith(quizmoAborted));
+    } else {
+      _sender?.close();
+    }
     super.dispose();
   }
 

@@ -282,6 +282,7 @@ const englishMessages = <String, String>{
       "Out · You may keep guessing for fun but lose no more lives.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Awarded chips have already been spent. Undo is blocked.",
+  "Ausprobieren": "Try it out",
   "Ausschnitt (Zoom)": "Section (zoom)",
   "Ausschnitt wählen": "Choose the section",
   "Auswahl aufheben": "Clear selection",
@@ -291,6 +292,9 @@ const englishMessages = <String, String>{
   "Automatic bot": "Automatic bot",
   "Automatic bots": "Automatic bots",
   "Automatic recovery save: {0}": "Automatic recovery save: {0}",
+  "Automation kopieren": "Copy automation",
+  "Automation „Quizmo – Lichter“ aus Home Assistant löschen?":
+      "Delete the automation “Quizmo – Lights” from Home Assistant?",
   "Automatisch": "Automatic",
   "Automatische Prüfung: nicht ganz richtig.":
       "Automatic check: not fully correct.",
@@ -596,6 +600,8 @@ const englishMessages = <String, String>{
   "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.":
       "Revealing step by step needs 2 to 20 steps.",
   "Das schrittweise Aufdecken dauert {0} s, die Frage endet aber schon nach {1} s: Das Bild wird nie ganz sichtbar.": "The step by step reveal takes {0} s, but the question already ends after {1} s: the picture never becomes fully visible.",
+  "Das war’s. Danach leuchtet alles wieder wie vorher.":
+      "That’s it. Everything goes back to how it was.",
   "Datei": "File",
   "Datei wird gelesen": "Reading the file",
   "Datei wird geschrieben": "Writing the file",
@@ -767,6 +773,7 @@ const englishMessages = <String, String>{
   "Details der Fragen-Medien": "Details of the question media",
   "Details der Lösungs-Medien": "Details of the solution media",
   "Deuteranopie (Grün)": "Deuteranopia (green)",
+  "Dezent": "Subtle",
   "Dicker Stift": "Thick pen",
   "Die Anleitung konnte nicht gespeichert werden.":
       "The guide could not be saved.",
@@ -781,6 +788,9 @@ const englishMessages = <String, String>{
   "Die Arbeitsmappe hat {0} Blätter. Gelesen wird nur das erste.":
       "The workbook has {0} sheets. Only the first one is read.",
   "Die Arbeitsmappe ist zu groß für den Import. Bitte die Fragen in eine eigene, kleinere Datei kopieren.": "The workbook is too large for the import. Please copy the questions into a smaller file of their own.",
+  "Die Automation ist gespeichert, aber Home Assistant hat sie nicht geladen.":
+      "The automation is saved, but Home Assistant did not load it.",
+  "Die Automation wurde in Home Assistant von Hand geändert. Sollen deine Änderungen dort überschrieben werden?": "The automation was changed by hand in Home Assistant. Overwrite your changes there?",
   "Die Awards des Abends": "The awards of the evening",
   "Die Bearbeitung wurde beendet. Der Link gilt nicht mehr.":
       "The editing was ended. The link is no longer valid.",
@@ -837,6 +847,10 @@ const englishMessages = <String, String>{
       "The correction would result in negative chips.",
   "Die Layout-Bibliothek konnte nicht gespeichert werden.":
       "The layout library could not be saved.",
+  "Die Lichter pulsieren in den letzten zehn Sekunden und am Ende.":
+      "The lights pulse in the last ten seconds and at the end.",
+  "Die Lichter zeigen jetzt Start, Buzzer, Countdown, richtige Antwort und Ende.":
+      "The lights now show start, buzzer, countdown, correct answer and end.",
   "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.":
       "The lobby is locked. Unlock it to admit players.",
   "Die Logo-Datei fehlt im Quiz.": "The logo file is missing from the quiz.",
@@ -981,6 +995,8 @@ const englishMessages = <String, String>{
   "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.":
       "This link no longer works. Ask the other device for a new one.",
   "Dieser Name ist schon vergeben.": "This name is already taken.",
+  "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
+      "This Home Assistant does not let Quizmo create an automation.",
   "Dieses Quiz gibt es nicht (mehr).": "This quiz does not exist (any more).",
   "Dieses Team ist in dieser Frage schon von einem Joker betroffen.":
       "This team is already covered by a joker in this question.",
@@ -1093,6 +1109,7 @@ const englishMessages = <String, String>{
   "Eingaben prüfen: {0}": "Check your input: {0}",
   "Einheit (optional)": "Unit (optional)",
   "Einheit: {0}": "Unit: {0}",
+  "Einrichten": "Set up",
   "Einsatz (0–{0})": "Stake (0–{0})",
   "Einsatz ({0}–{1})": "Stake ({0}–{1})",
   "Einsatz bestätigen & Frage öffnen": "Confirm wager & open question",
@@ -1165,6 +1182,8 @@ const englishMessages = <String, String>{
       "Enter the join code supplied by the host.",
   "Enter the password manually.": "Enter the password manually.",
   "Entfernen": "Remove",
+  "Entfernt. Die Lichter reagieren nicht mehr.":
+      "Removed. The lights no longer react.",
   "Entwurf": "Draft",
   "Ereignisse senden": "Send events",
   "Erfolgreich": "Passed",
@@ -1232,6 +1251,8 @@ const englishMessages = <String, String>{
   "Farbe von {0}": "Colour of {0}",
   "Farbe wählen": "Choose colour",
   "Farbe ändern": "Change colour",
+  "Farblampen zeigen beim Buzzer die Teamfarbe.":
+      "Colour lights show the team colour at the buzzer.",
   "Farbsehen": "Colour vision",
   "Farbsehen auf dem TV": "Colour vision on the TV",
   "Fast buzzer": "Fast buzzer",
@@ -1253,6 +1274,8 @@ const englishMessages = <String, String>{
   "Feldvorschläge": "Box suggestions",
   "Feldvorschläge ({0})": "Box suggestions ({0})",
   "Fertig": "Done",
+  "Fertig! Die Lichter reagieren ab dem nächsten Quiz.":
+      "Done! The lights react from the next quiz on.",
   "Feste Punkte": "Fixed points",
   "Field \"{0}\" expected {1} but received {2}.":
       "Field \"{0}\" expected {1} but received {2}.",
@@ -1432,8 +1455,14 @@ const englishMessages = <String, String>{
       "Hint or default text of a text box is too long.",
   "Hinweise: {0}. Das Quiz kann gestartet werden; die Hinweise werden vor dem Start noch einmal gezeigt.": "Notes: {0}. The quiz can be started; the notes are shown once more before the start.",
   "Hinzufügen": "Add",
+  "Home Assistant hat die Automation abgelehnt: {0}":
+      "Home Assistant refused the automation: {0}",
   "Home Assistant hat „quizmo_test“ empfangen.":
       "Home Assistant received “quizmo_test”.",
+  "Home Assistant ist nicht erreichbar. Prüfe die Adresse und ob dieses Gerät im selben Netz ist.": "Home Assistant cannot be reached. Check the address and whether this device is on the same network.",
+  "Home Assistant kennt noch keine Lichter.":
+      "Home Assistant has no lights yet.",
+  "Home Assistant lehnt das Token ab. Erstelle es mit einem Administrator-Konto und füge es vollständig ein.": "Home Assistant rejects the token. Create it with an administrator account and paste all of it.",
   "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken":
       "Home Assistant → Profile → Security → Long-lived access tokens",
   "Host": "Host",
@@ -1626,6 +1655,7 @@ const englishMessages = <String, String>{
   "Knock-out": "Knock-out",
   "Komma": "Comma",
   "Kopieren": "Copy",
+  "Kopiert. Öffne in Home Assistant eine neue Automation, wähle im Menü ⋮ „In YAML bearbeiten“, ersetze alles und speichere.": "Copied. Open a new automation in Home Assistant, choose “Edit in YAML” in the ⋮ menu, replace everything and save.",
   "Korrekte Zahl": "Correct number",
   "Korrekte Zeit ({0})": "Correct time ({0})",
   "Korrektur als Gegenkorrektur zurückgenommen.":
@@ -1651,6 +1681,7 @@ const englishMessages = <String, String>{
   "Language settings could not be loaded. Select your language again.":
       "Language settings could not be loaded. Select your language again.",
   "Language settings could not be saved. Check browser storage or device permissions and try again.": "Language settings could not be saved. Check browser storage or device permissions and try again.",
+  "Lass Licht und Geräte auf das Quiz reagieren. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Let lights and devices react to the quiz. Only what the TV shows is sent, and only from this device in the LAN.",
   "Last confirmed: the host accepted your submission.":
       "Last confirmed: the host accepted your submission.",
   "Latency": "Latency",
@@ -1682,6 +1713,7 @@ const englishMessages = <String, String>{
   "Letzten Tipp zurücknehmen": "Take back last hint",
   "Licht und Geräte reagieren auf das Quiz":
       "Lights and devices react to the quiz",
+  "Lichter einrichten": "Set up lights",
   "Liegt nicht in dieser Bibliothek (Server-Set).":
       "Not in this library (server set).",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.",
@@ -1943,6 +1975,7 @@ const englishMessages = <String, String>{
   "Nicht ausgewählt: bleibt unverändert.": "Not selected: stays unchanged.",
   "Nicht berechtigt": "Not eligible",
   "Nicht erforderlich": "Not required",
+  "Nicht erreichbar": "Not reachable",
   "Nicht festgelegt": "Not set",
   "Nicht importieren.": "Do not import.",
   "Nicht in der Datei": "Not in the file",
@@ -2033,10 +2066,12 @@ const englishMessages = <String, String>{
   "Nur Bilder ohne Textfelder": "Only pictures without text boxes",
   "Nur Fragen, die noch in keinem Quiz waren":
       "Only questions that were in no quiz yet",
+  "Nur Helligkeit": "Brightness only",
   "Nur Spielleiter (bis zum Aufdecken)": "Host only (until revealed)",
   "Nur Toleranz (richtig/falsch)": "Tolerance only (right/wrong)",
   "Nur Video-Vorlagen haben ein Vorschaubild.":
       "Only video templates have a poster.",
+  "Nur an und aus, keine Effekte": "On and off only, no effects",
   "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
   "Nur die seltenste Antwort": "Only the rarest answer",
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
@@ -2045,6 +2080,7 @@ const englishMessages = <String, String>{
   "Nur mein Team": "My team only",
   "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.":
       "Only open while nobody has to answer, buzz, pick a cell or bet.",
+  "Nur sanfte Übergänge, kein Blinken.": "Gentle changes only, no flashing.",
   "Nur unbenutzte": "Unused only",
   "Nur zwischen den Fragen": "Only between questions",
   "Nur {0} s pro Bewertung sind sehr knapp (empfohlen: mindestens {1} s).":
@@ -2130,6 +2166,7 @@ const englishMessages = <String, String>{
   "Paare – pro Zeile: links = rechts": "Pairs — one per line: left = right",
   "Papierkorb": "Trash",
   "Papierkorb leeren": "Empty trash",
+  "Party": "Party",
   "Password: {0}": "Password: {0}",
   "Pause": "Pause",
   "Pause simulation": "Pause simulation",
@@ -2263,10 +2300,10 @@ const englishMessages = <String, String>{
   "Quizmo logo": "Quizmo logo",
   "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo downloads the update from GitHub and verifies its checksum. Android then asks whether the update may be installed; quizzes and settings are kept.",
   "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo downloads the update from GitHub, verifies its checksum and installs it. The app closes for this and a running game ends. Windows asks for administrator rights; Quizmo starts again afterwards.",
-  "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Quizmo sends events (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) to Home Assistant; automations there control lights and devices. Only what the TV shows is sent, and only from this device in the LAN.",
   "Quizmo {0} installieren?": "Install Quizmo {0}?",
   "Quizmo {0} ist aktuell.": "Quizmo {0} is up to date.",
   "Quizmo {0} ist verfügbar": "Quizmo {0} is available",
+  "Quizmo – Lichter": "Quizmo – Lights",
   "Quizmo-Server": "Quizmo server",
   "Quizze": "Quizzes",
   "Quizze, die die Frage schon enthalten, behalten ihre Kopie.":
@@ -2814,6 +2851,7 @@ const englishMessages = <String, String>{
   "Tipps: {0} von {1}": "Hints: {0} of {1}",
   "Titel": "Title",
   "Titelseite": "Front page",
+  "Token in Home Assistant erstellen": "Create a token in Home Assistant",
   "Toleranz": "Tolerance",
   "Toleranz (optional)": "Tolerance (optional)",
   "Toleranzbereich": "Accepted range",
@@ -2930,6 +2968,8 @@ const englishMessages = <String, String>{
       "Video cannot be played on this device.",
   "Video konnte nicht geladen werden.": "Video could not be loaded.",
   "Videokassette": "Video tape",
+  "Viel Blinken, auch bei Jokern, Daily Double und ausgeschiedenen Teams.":
+      "Lots of flashing, also for jokers, Daily Doubles and teams that go out.",
   "Volle Punkte bis (km)": "Full points up to (km)",
   "Volle Punkte gibt es nur bei 0 km Abstand: Praktisch niemand erreicht die volle Punktzahl.": "Full points need a distance of 0 km: practically nobody will get the full score.",
   "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.": "Full points inside a target area, then fewer down to 0 points at a distance of {0} % of the picture size.",
@@ -2938,6 +2978,7 @@ const englishMessages = <String, String>{
   "Volltreffer": "Bullseye",
   "Von": "By",
   "Von Platz {0} auf Platz {1}": "From place {0} to place {1}",
+  "Von Quizmo angelegt. Lichter und Wirkung änderst du am einfachsten in Quizmo unter Einstellungen → Home Assistant.": "Created by Quizmo. The easiest way to change lights and effects is in Quizmo under Settings → Home Assistant.",
   "Von der Spielleitung pausiert": "Paused by the host",
   "Von einem Gerät empfangen": "Receive from a device",
   "Von vorn beginnen": "Start over",
@@ -3033,7 +3074,9 @@ const englishMessages = <String, String>{
   "Weiß mit Rand": "White with outline",
   "Weißer Hintergrund": "White background",
   "Weißer Kasten hinter dem Text": "White box behind the text",
+  "Weißton und Helligkeit": "White tone and brightness",
   "Welche Fragen": "Which questions",
+  "Welche Lichter sollen mitspielen?": "Which lights should join in?",
   "Weltkarte": "World map",
   "Weltkarte (verrät nichts)": "World map (tells nothing)",
   "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Players who lack a set see these addresses with a QR code and can download the ZIP there. Only for this session.",
@@ -3054,6 +3097,7 @@ const englishMessages = <String, String>{
   "Wie die Spielleitung": "Like the host",
   "Wie fandest du die Fragen?": "How did you like the questions?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "As in the quiz. A change is only for this session, from the next drawn template on.",
+  "Wie lebhaft?": "How lively?",
   "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.": "How many devices a room hosted by this device takes: players, TVs and co-hosts together. Default: {0}. Applies from the next room you open.",
   "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.": "How likely a drawn template (also when redrawing) comes from which set, no matter how many templates it has.",
   "Wieder erlauben": "Allow again",
@@ -3460,6 +3504,8 @@ const englishMessages = <String, String>{
   "Ändern": "Change",
   "Änderung": "Change",
   "Änderung (+/-)": "Adjustment (+/-)",
+  "Öffne diese Adresse im Browser: {0}":
+      "Open this address in the browser: {0}",
   "Öffnen": "Open",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
       "Opens the browser; the host's pause has no effect there.",
@@ -3472,6 +3518,7 @@ const englishMessages = <String, String>{
   "Übergabe-Link": "Handover link",
   "Übernehmen": "Apply",
   "Übernehmen und {0} endgültig löschen": "Apply and delete {0} for good",
+  "Überschreiben": "Overwrite",
   "Überspringen": "Skip",
   "„Gerätetest starten“ wählen: Alle Spieler tippen einmal auf ihrem Gerät, verbundene TVs zeigen den Test an.": "Choose “Start device test”: every player taps once on their device, connected TVs show the test.",
   "„Keine Punkte ab“ darf höchstens 20000 km sein.":
@@ -3780,6 +3827,7 @@ const germanMessages = <String, String>{
   "Ausgeschieden · Ihr könnt zum Spaß weiterraten, verliert aber keine Leben mehr.": "Ausgeschieden · Ihr könnt zum Spaß weiterraten, verliert aber keine Leben mehr.",
   "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.":
       "Ausgezahlte Chips wurden bereits eingesetzt. Rücknahme gesperrt.",
+  "Ausprobieren": "Ausprobieren",
   "Ausschnitt (Zoom)": "Ausschnitt (Zoom)",
   "Ausschnitt wählen": "Ausschnitt wählen",
   "Auswahl aufheben": "Auswahl aufheben",
@@ -3789,6 +3837,9 @@ const germanMessages = <String, String>{
   "Automatic bot": "Automatischer Bot",
   "Automatic bots": "Automatische Bots",
   "Automatic recovery save: {0}": "Automatisch gesicherter Spielstand: {0}",
+  "Automation kopieren": "Automation kopieren",
+  "Automation „Quizmo – Lichter“ aus Home Assistant löschen?":
+      "Automation „Quizmo – Lichter“ aus Home Assistant löschen?",
   "Automatisch": "Automatisch",
   "Automatische Prüfung: nicht ganz richtig.":
       "Automatische Prüfung: nicht ganz richtig.",
@@ -4091,6 +4142,8 @@ const germanMessages = <String, String>{
   "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.":
       "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.",
   "Das schrittweise Aufdecken dauert {0} s, die Frage endet aber schon nach {1} s: Das Bild wird nie ganz sichtbar.": "Das schrittweise Aufdecken dauert {0} s, die Frage endet aber schon nach {1} s: Das Bild wird nie ganz sichtbar.",
+  "Das war’s. Danach leuchtet alles wieder wie vorher.":
+      "Das war’s. Danach leuchtet alles wieder wie vorher.",
   "Datei": "Datei",
   "Datei wird gelesen": "Datei wird gelesen",
   "Datei wird geschrieben": "Datei wird geschrieben",
@@ -4258,6 +4311,7 @@ const germanMessages = <String, String>{
   "Details der Fragen-Medien": "Details der Fragen-Medien",
   "Details der Lösungs-Medien": "Details der Lösungs-Medien",
   "Deuteranopie (Grün)": "Deuteranopie (Grün)",
+  "Dezent": "Dezent",
   "Dicker Stift": "Dicker Stift",
   "Die Anleitung konnte nicht gespeichert werden.":
       "Die Anleitung konnte nicht gespeichert werden.",
@@ -4271,6 +4325,8 @@ const germanMessages = <String, String>{
   "Die Arbeitsmappe hat {0} Blätter. Gelesen wird nur das erste.":
       "Die Arbeitsmappe hat {0} Blätter. Gelesen wird nur das erste.",
   "Die Arbeitsmappe ist zu groß für den Import. Bitte die Fragen in eine eigene, kleinere Datei kopieren.": "Die Arbeitsmappe ist zu groß für den Import. Bitte die Fragen in eine eigene, kleinere Datei kopieren.",
+  "Die Automation ist gespeichert, aber Home Assistant hat sie nicht geladen.": "Die Automation ist gespeichert, aber Home Assistant hat sie nicht geladen.",
+  "Die Automation wurde in Home Assistant von Hand geändert. Sollen deine Änderungen dort überschrieben werden?": "Die Automation wurde in Home Assistant von Hand geändert. Sollen deine Änderungen dort überschrieben werden?",
   "Die Awards des Abends": "Die Awards des Abends",
   "Die Bearbeitung wurde beendet. Der Link gilt nicht mehr.":
       "Die Bearbeitung wurde beendet. Der Link gilt nicht mehr.",
@@ -4328,6 +4384,9 @@ const germanMessages = <String, String>{
       "Die Korrektur würde negative Chips erzeugen.",
   "Die Layout-Bibliothek konnte nicht gespeichert werden.":
       "Die Layout-Bibliothek konnte nicht gespeichert werden.",
+  "Die Lichter pulsieren in den letzten zehn Sekunden und am Ende.":
+      "Die Lichter pulsieren in den letzten zehn Sekunden und am Ende.",
+  "Die Lichter zeigen jetzt Start, Buzzer, Countdown, richtige Antwort und Ende.": "Die Lichter zeigen jetzt Start, Buzzer, Countdown, richtige Antwort und Ende.",
   "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.":
       "Die Lobby ist gesperrt. Entsperre sie, um Spieler zuzulassen.",
   "Die Logo-Datei fehlt im Quiz.": "Die Logo-Datei fehlt im Quiz.",
@@ -4466,6 +4525,8 @@ const germanMessages = <String, String>{
       "Dieser Link gilt nicht (mehr). Bitte um einen neuen.",
   "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.": "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.",
   "Dieser Name ist schon vergeben.": "Dieser Name ist schon vergeben.",
+  "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
+      "Dieses Home Assistant lässt Quizmo keine Automation anlegen.",
   "Dieses Quiz gibt es nicht (mehr).": "Dieses Quiz gibt es nicht (mehr).",
   "Dieses Team ist in dieser Frage schon von einem Joker betroffen.":
       "Dieses Team ist in dieser Frage schon von einem Joker betroffen.",
@@ -4583,6 +4644,7 @@ const germanMessages = <String, String>{
   "Eingaben prüfen: {0}": "Eingaben prüfen: {0}",
   "Einheit (optional)": "Einheit (optional)",
   "Einheit: {0}": "Einheit: {0}",
+  "Einrichten": "Einrichten",
   "Einsatz (0–{0})": "Einsatz (0–{0})",
   "Einsatz ({0}–{1})": "Einsatz ({0}–{1})",
   "Einsatz bestätigen & Frage öffnen": "Einsatz bestätigen & Frage öffnen",
@@ -4659,6 +4721,8 @@ const germanMessages = <String, String>{
       "Bitte den Beitrittscode des Hosts eingeben.",
   "Enter the password manually.": "Bitte das Passwort von Hand eingeben.",
   "Entfernen": "Entfernen",
+  "Entfernt. Die Lichter reagieren nicht mehr.":
+      "Entfernt. Die Lichter reagieren nicht mehr.",
   "Entwurf": "Entwurf",
   "Ereignisse senden": "Ereignisse senden",
   "Erfolgreich": "Erfolgreich",
@@ -4725,6 +4789,8 @@ const germanMessages = <String, String>{
   "Farbe von {0}": "Farbe von {0}",
   "Farbe wählen": "Farbe wählen",
   "Farbe ändern": "Farbe ändern",
+  "Farblampen zeigen beim Buzzer die Teamfarbe.":
+      "Farblampen zeigen beim Buzzer die Teamfarbe.",
   "Farbsehen": "Farbsehen",
   "Farbsehen auf dem TV": "Farbsehen auf dem TV",
   "Fast buzzer": "Schneller Buzzer",
@@ -4746,6 +4812,8 @@ const germanMessages = <String, String>{
   "Feldvorschläge": "Feldvorschläge",
   "Feldvorschläge ({0})": "Feldvorschläge ({0})",
   "Fertig": "Fertig",
+  "Fertig! Die Lichter reagieren ab dem nächsten Quiz.":
+      "Fertig! Die Lichter reagieren ab dem nächsten Quiz.",
   "Feste Punkte": "Feste Punkte",
   "Field \"{0}\" expected {1} but received {2}.":
       "Feld „{0}“ erwartet {1}, enthält aber {2}.",
@@ -4925,8 +4993,14 @@ const germanMessages = <String, String>{
       "Hinweis oder Standardtext eines Textfelds ist zu lang.",
   "Hinweise: {0}. Das Quiz kann gestartet werden; die Hinweise werden vor dem Start noch einmal gezeigt.": "Hinweise: {0}. Das Quiz kann gestartet werden; die Hinweise werden vor dem Start noch einmal gezeigt.",
   "Hinzufügen": "Hinzufügen",
+  "Home Assistant hat die Automation abgelehnt: {0}":
+      "Home Assistant hat die Automation abgelehnt: {0}",
   "Home Assistant hat „quizmo_test“ empfangen.":
       "Home Assistant hat „quizmo_test“ empfangen.",
+  "Home Assistant ist nicht erreichbar. Prüfe die Adresse und ob dieses Gerät im selben Netz ist.": "Home Assistant ist nicht erreichbar. Prüfe die Adresse und ob dieses Gerät im selben Netz ist.",
+  "Home Assistant kennt noch keine Lichter.":
+      "Home Assistant kennt noch keine Lichter.",
+  "Home Assistant lehnt das Token ab. Erstelle es mit einem Administrator-Konto und füge es vollständig ein.": "Home Assistant lehnt das Token ab. Erstelle es mit einem Administrator-Konto und füge es vollständig ein.",
   "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken":
       "Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken",
   "Host": "Host",
@@ -5118,6 +5192,7 @@ const germanMessages = <String, String>{
   "Knock-out": "Knock-out",
   "Komma": "Komma",
   "Kopieren": "Kopieren",
+  "Kopiert. Öffne in Home Assistant eine neue Automation, wähle im Menü ⋮ „In YAML bearbeiten“, ersetze alles und speichere.": "Kopiert. Öffne in Home Assistant eine neue Automation, wähle im Menü ⋮ „In YAML bearbeiten“, ersetze alles und speichere.",
   "Korrekte Zahl": "Korrekte Zahl",
   "Korrekte Zeit ({0})": "Korrekte Zeit ({0})",
   "Korrektur als Gegenkorrektur zurückgenommen.":
@@ -5142,6 +5217,7 @@ const germanMessages = <String, String>{
   "Language": "Sprache",
   "Language settings could not be loaded. Select your language again.": "Spracheinstellungen konnten nicht geladen werden. Wähle deine Sprache erneut.",
   "Language settings could not be saved. Check browser storage or device permissions and try again.": "Spracheinstellungen konnten nicht gespeichert werden. Prüfe den Browserspeicher oder die Geräteberechtigungen und versuche es erneut.",
+  "Lass Licht und Geräte auf das Quiz reagieren. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Lass Licht und Geräte auf das Quiz reagieren. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.",
   "Last confirmed: the host accepted your submission.":
       "Zuletzt bestätigt: Der Host hat deine Eingabe angenommen.",
   "Latency": "Latenz",
@@ -5173,6 +5249,7 @@ const germanMessages = <String, String>{
   "Letzten Tipp zurücknehmen": "Letzten Tipp zurücknehmen",
   "Licht und Geräte reagieren auf das Quiz":
       "Licht und Geräte reagieren auf das Quiz",
+  "Lichter einrichten": "Lichter einrichten",
   "Liegt nicht in dieser Bibliothek (Server-Set).":
       "Liegt nicht in dieser Bibliothek (Server-Set).",
   "Lifts the 20 MiB limit per file when adding media to a quiz. Large files make quizzes, exports and downloads on player devices slow and need a lot of memory.": "Hebt die Grenze von 20 MiB pro Datei beim Hinzufügen von Medien zu einem Quiz auf. Große Dateien machen Quizze, Exporte und Downloads auf den Geräten der Spieler langsam und brauchen viel Arbeitsspeicher.",
@@ -5437,6 +5514,7 @@ const germanMessages = <String, String>{
       "Nicht ausgewählt: bleibt unverändert.",
   "Nicht berechtigt": "Nicht berechtigt",
   "Nicht erforderlich": "Nicht erforderlich",
+  "Nicht erreichbar": "Nicht erreichbar",
   "Nicht festgelegt": "Nicht festgelegt",
   "Nicht importieren.": "Nicht importieren.",
   "Nicht in der Datei": "Nicht in der Datei",
@@ -5527,10 +5605,12 @@ const germanMessages = <String, String>{
   "Nur Bilder ohne Textfelder": "Nur Bilder ohne Textfelder",
   "Nur Fragen, die noch in keinem Quiz waren":
       "Nur Fragen, die noch in keinem Quiz waren",
+  "Nur Helligkeit": "Nur Helligkeit",
   "Nur Spielleiter (bis zum Aufdecken)": "Nur Spielleiter (bis zum Aufdecken)",
   "Nur Toleranz (richtig/falsch)": "Nur Toleranz (richtig/falsch)",
   "Nur Video-Vorlagen haben ein Vorschaubild.":
       "Nur Video-Vorlagen haben ein Vorschaubild.",
+  "Nur an und aus, keine Effekte": "Nur an und aus, keine Effekte",
   "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
   "Nur die seltenste Antwort": "Nur die seltenste Antwort",
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
@@ -5538,6 +5618,7 @@ const germanMessages = <String, String>{
   "Nur für dich sichtbar": "Nur für dich sichtbar",
   "Nur mein Team": "Nur mein Team",
   "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.": "Nur offen, wenn niemand antworten, buzzern, ein Feld wählen oder setzen muss.",
+  "Nur sanfte Übergänge, kein Blinken.": "Nur sanfte Übergänge, kein Blinken.",
   "Nur unbenutzte": "Nur unbenutzte",
   "Nur zwischen den Fragen": "Nur zwischen den Fragen",
   "Nur {0} s pro Bewertung sind sehr knapp (empfohlen: mindestens {1} s).":
@@ -5624,6 +5705,7 @@ const germanMessages = <String, String>{
   "Paare – pro Zeile: links = rechts": "Paare – pro Zeile: links = rechts",
   "Papierkorb": "Papierkorb",
   "Papierkorb leeren": "Papierkorb leeren",
+  "Party": "Party",
   "Password: {0}": "Passwort: {0}",
   "Pause": "Pause",
   "Pause simulation": "Simulation pausieren",
@@ -5759,10 +5841,10 @@ const germanMessages = <String, String>{
   "Quizmo logo": "Quizmo-Logo",
   "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.",
   "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.",
-  "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.": "Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.",
   "Quizmo {0} installieren?": "Quizmo {0} installieren?",
   "Quizmo {0} ist aktuell.": "Quizmo {0} ist aktuell.",
   "Quizmo {0} ist verfügbar": "Quizmo {0} ist verfügbar",
+  "Quizmo – Lichter": "Quizmo – Lichter",
   "Quizmo-Server": "Quizmo-Server",
   "Quizze": "Quizze",
   "Quizze, die die Frage schon enthalten, behalten ihre Kopie.":
@@ -6302,6 +6384,7 @@ const germanMessages = <String, String>{
   "Tipps: {0} von {1}": "Tipps: {0} von {1}",
   "Titel": "Titel",
   "Titelseite": "Titelseite",
+  "Token in Home Assistant erstellen": "Token in Home Assistant erstellen",
   "Toleranz": "Toleranz",
   "Toleranz (optional)": "Toleranz (optional)",
   "Toleranzbereich": "Toleranzbereich",
@@ -6422,6 +6505,8 @@ const germanMessages = <String, String>{
       "Video kann auf diesem Gerät nicht abgespielt werden.",
   "Video konnte nicht geladen werden.": "Video konnte nicht geladen werden.",
   "Videokassette": "Videokassette",
+  "Viel Blinken, auch bei Jokern, Daily Double und ausgeschiedenen Teams.":
+      "Viel Blinken, auch bei Jokern, Daily Double und ausgeschiedenen Teams.",
   "Volle Punkte bis (km)": "Volle Punkte bis (km)",
   "Volle Punkte gibt es nur bei 0 km Abstand: Praktisch niemand erreicht die volle Punktzahl.": "Volle Punkte gibt es nur bei 0 km Abstand: Praktisch niemand erreicht die volle Punktzahl.",
   "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.": "Volle Punkte im Zielbereich, danach weniger bis 0 Punkte bei {0} % der Bildgröße Abstand.",
@@ -6430,6 +6515,7 @@ const germanMessages = <String, String>{
   "Volltreffer": "Volltreffer",
   "Von": "Von",
   "Von Platz {0} auf Platz {1}": "Von Platz {0} auf Platz {1}",
+  "Von Quizmo angelegt. Lichter und Wirkung änderst du am einfachsten in Quizmo unter Einstellungen → Home Assistant.": "Von Quizmo angelegt. Lichter und Wirkung änderst du am einfachsten in Quizmo unter Einstellungen → Home Assistant.",
   "Von der Spielleitung pausiert": "Von der Spielleitung pausiert",
   "Von einem Gerät empfangen": "Von einem Gerät empfangen",
   "Von vorn beginnen": "Von vorn beginnen",
@@ -6526,7 +6612,9 @@ const germanMessages = <String, String>{
   "Weiß mit Rand": "Weiß mit Rand",
   "Weißer Hintergrund": "Weißer Hintergrund",
   "Weißer Kasten hinter dem Text": "Weißer Kasten hinter dem Text",
+  "Weißton und Helligkeit": "Weißton und Helligkeit",
   "Welche Fragen": "Welche Fragen",
+  "Welche Lichter sollen mitspielen?": "Welche Lichter sollen mitspielen?",
   "Weltkarte": "Weltkarte",
   "Weltkarte (verrät nichts)": "Weltkarte (verrät nichts)",
   "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.",
@@ -6547,6 +6635,7 @@ const germanMessages = <String, String>{
   "Wie die Spielleitung": "Wie die Spielleitung",
   "Wie fandest du die Fragen?": "Wie fandest du die Fragen?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",
+  "Wie lebhaft?": "Wie lebhaft?",
   "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.": "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.",
   "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.": "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.",
   "Wieder erlauben": "Wieder erlauben",
@@ -6957,6 +7046,7 @@ const germanMessages = <String, String>{
   "Ändern": "Ändern",
   "Änderung": "Änderung",
   "Änderung (+/-)": "Änderung (+/-)",
+  "Öffne diese Adresse im Browser: {0}": "Öffne diese Adresse im Browser: {0}",
   "Öffnen": "Öffnen",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":
       "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.",
@@ -6970,6 +7060,7 @@ const germanMessages = <String, String>{
   "Übernehmen": "Übernehmen",
   "Übernehmen und {0} endgültig löschen":
       "Übernehmen und {0} endgültig löschen",
+  "Überschreiben": "Überschreiben",
   "Überspringen": "Überspringen",
   "„Gerätetest starten“ wählen: Alle Spieler tippen einmal auf ihrem Gerät, verbundene TVs zeigen den Test an.": "„Gerätetest starten“ wählen: Alle Spieler tippen einmal auf ihrem Gerät, verbundene TVs zeigen den Test an.",
   "„Keine Punkte ab“ darf höchstens 20000 km sein.":

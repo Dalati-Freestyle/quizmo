@@ -6,10 +6,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/home_assistant.dart';
 import '../l10n/app_localizations.dart';
+import 'home_assistant_lights_dialog.dart';
 
 class HomeAssistantStore {
   HomeAssistantStore([FlutterSecureStorage? storage])
@@ -99,6 +101,44 @@ class _HomeAssistantDialogState extends State<HomeAssistantDialog> {
     );
   }
 
+  /// Address and token look complete (the server decides whether they work).
+  bool get _complete => HomeAssistantConfig(
+    baseUri: _config.baseUri,
+    token: _config.token,
+  ).isUsable;
+
+  Future<void> _openTokenPage() async {
+    final page = _config.baseUri.resolve('/profile/security');
+    var opened = false;
+    try {
+      opened = await launchUrl(page, mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (opened || !mounted) return;
+    setState(
+      () => _status = context.tr('Öffne diese Adresse im Browser: {0}', [page]),
+    );
+  }
+
+  Future<void> _setUpLights() async {
+    final config = HomeAssistantConfig(
+      baseUri: _config.baseUri,
+      token: _config.token,
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (_) => HomeAssistantLightsDialog(
+        config: config,
+        // Lights without events would never do anything.
+        onStored: () async {
+          await _store.save(config);
+          if (mounted) setState(() => _enabled = true);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Home Assistant'),
@@ -111,7 +151,7 @@ class _HomeAssistantDialogState extends State<HomeAssistantDialog> {
           children: [
             Text(
               context.tr(
-                'Quizmo sendet Ereignisse (quizmo_question_started, quizmo_answers_open, quizmo_final_countdown, quizmo_buzzer, quizmo_revealed, quizmo_game_over …) an Home Assistant; Automationen dort steuern Licht und Geräte. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.',
+                'Lass Licht und Geräte auf das Quiz reagieren. Gesendet wird nur, was auch der TV zeigt, und nur von diesem Gerät im LAN.',
               ),
             ),
             SwitchListTile(
@@ -124,6 +164,7 @@ class _HomeAssistantDialogState extends State<HomeAssistantDialog> {
             TextField(
               key: const ValueKey('ha-url'),
               controller: _url,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: context.tr('Adresse von Home Assistant'),
               ),
@@ -131,6 +172,7 @@ class _HomeAssistantDialogState extends State<HomeAssistantDialog> {
             TextField(
               key: const ValueKey('ha-token'),
               controller: _token,
+              onChanged: (_) => setState(() {}),
               obscureText: true,
               decoration: InputDecoration(
                 labelText: context.tr('Langlebiges Zugriffstoken'),
@@ -138,6 +180,22 @@ class _HomeAssistantDialogState extends State<HomeAssistantDialog> {
                   'Home Assistant → Profil → Sicherheit → Langlebige Zugriffstoken',
                 ),
               ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('ha-token-page'),
+                onPressed: _config.baseUri.host.isEmpty ? null : _openTokenPage,
+                icon: const Icon(Icons.open_in_new),
+                label: Text(context.tr('Token in Home Assistant erstellen')),
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('ha-lights'),
+              onPressed: _complete ? _setUpLights : null,
+              icon: const Icon(Icons.lightbulb_outline),
+              label: Text(context.tr('Lichter einrichten')),
             ),
             const SizedBox(height: 8),
             if (_status case final status?) Text(status),

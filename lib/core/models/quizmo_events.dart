@@ -56,6 +56,9 @@ List<QuizmoEvent> quizmoEvents(GameState? before, GameState after) {
   if (before == null || (!before.isStarted && after.isStarted)) {
     if (after.isStarted) events.add(const QuizmoEvent('quizmo_game_started'));
   }
+  if (before != null && quizmoGameLeft(before) && !after.isStarted) {
+    events.add(quizmoAborted);
+  }
   if (after.activeSlide case final slide?
       when after.showsSlide && before?.activeSlide?.id != slide.id) {
     events.add(
@@ -180,6 +183,13 @@ List<QuizmoEvent> quizmoEvents(GameState? before, GameState after) {
   }
   return events;
 }
+
+/// A started quiz that ends without a winner: played again from the lobby or
+/// left by the host. The room can go back to normal.
+const quizmoAborted = QuizmoEvent('quizmo_game_aborted');
+
+/// Whether leaving [game] now would end it early.
+bool quizmoGameLeft(GameState game) => game.isStarted && !game.isFinished;
 
 /// Seconds left at which `quizmo_time_remaining` is sent; the last one also
 /// starts the final countdown.
