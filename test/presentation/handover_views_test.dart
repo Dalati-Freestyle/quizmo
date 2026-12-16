@@ -84,11 +84,12 @@ void main() {
     }),
   );
 
-  Future<InMemoryQuizRepository> receive(
+  Future<QuizRepository> receive(
     WidgetTester tester,
-    Uint8List file,
-  ) async {
-    final repository = InMemoryQuizRepository();
+    Uint8List file, {
+    QuizRepository? repository,
+  }) async {
+    repository ??= InMemoryQuizRepository();
     final library = QuizLibraryCubit(repository: repository);
     addTearDown(library.close);
     await tester.pumpWidget(
@@ -151,4 +152,65 @@ void main() {
     expect(find.byKey(const ValueKey('handover-done')), findsNothing);
     expect(await repository.loadAll(), isEmpty);
   });
+
+  testWidgets('a failed import is repeated without a new transfer', (
+    tester,
+  ) async {
+    final quiz = Quiz(
+      id: 'q',
+      name: 'Party quiz',
+      description: 'x',
+      category: 'x',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    final repository = await receive(
+      tester,
+      utf8.encode(exportQuizJson(quiz)),
+      repository: _FailsOnce(),
+    );
+    expect(find.byKey(const ValueKey('handover-retry-note')), findsOneWidget);
+    expect(find.byKey(const ValueKey('handover-error')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('handover-retry')));
+    for (
+      var i = 0;
+      i < 100 && find.byKey(const ValueKey('handover-done')).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.byKey(const ValueKey('handover-done')), findsOneWidget);
+    expect(await repository.loadAll(), hasLength(1));
+  });
+}
+
+/// Storage that is full once.
+class _FailsOnce implements QuizRepository {
+  final _inner = InMemoryQuizRepository();
+  bool _failed = false;
+
+  @override
+  Future<List<Quiz>> loadAll() => _inner.loadAll();
+
+  @override
+  Future<int?> newerSchemaVersion() => _inner.newerSchemaVersion();
+
+  @override
+  Future<void> delete(String quizId) => _inner.delete(quizId);
+
+  @override
+  Future<void> recreateExamples(DateTime timestamp) =>
+      _inner.recreateExamples(timestamp);
+
+  @override
+  Future<void> save(Quiz quiz) async {
+    if (!_failed) {
+      _failed = true;
+      throw const QuizRepositoryException('full');
+    }
+    return _inner.save(quiz);
+  }
 }

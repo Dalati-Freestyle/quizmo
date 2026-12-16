@@ -87,12 +87,12 @@ void main() {
       final ids = MediaDocuments.referencedIds(jsonDecode(encoded.document));
       expect(ids, encoded.media.keys.toSet());
       final back = MediaAsset.provideFrom(
-        (id) => encoded.media[id],
+        (id) => encoded.media[id]?.bytes,
         () => Quiz.fromJson(jsonDecode(encoded.document) as JsonMap),
       );
       expect(back, quiz);
       final image = back.questions.first.media.first as ImageAttachment;
-      expect(image.asset.bytes, encoded.media[image.asset.id]);
+      expect(image.asset.bytes, encoded.media[image.asset.id]!.bytes);
     });
   });
 

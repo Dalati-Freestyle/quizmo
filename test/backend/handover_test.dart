@@ -85,8 +85,8 @@ void main() {
     setUp(() async {
       logs.clear();
       server = await HandoverServer.start(
-        file: _file,
-        offer: _offer,
+        file: (_) async => _file,
+        offer: (hash, _) => _offer(hash),
         port: 0,
         log: logs.add,
       );

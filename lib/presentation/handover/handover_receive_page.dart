@@ -43,7 +43,7 @@ class HandoverReceivePage extends StatefulWidget {
   State<HandoverReceivePage> createState() => _HandoverReceivePageState();
 }
 
-enum _Step { link, loading, offer, waiting, receiving, done }
+enum _Step { link, loading, offer, waiting, receiving, importing, retry, done }
 
 class _HandoverReceivePageState extends State<HandoverReceivePage> {
   final _linkText = TextEditingController();
@@ -61,6 +61,10 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
   HandoverOffer? _offer;
   int _received = 0;
 
+  /// The received file until it is in the library: a failed or cancelled
+  /// import may be repeated without sending gigabytes again.
+  ({String? path, Uint8List? bytes})? _file;
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +74,8 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
   @override
   void dispose() {
     unawaited(_client?.cancel());
+    // A running import still reads it and deletes it afterwards.
+    if (_step != _Step.importing) unawaited(_dropFile());
     if (widget.library == null) unawaited(_library.close());
     _linkText.dispose();
     _device.dispose();
@@ -136,17 +142,39 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
         if (mounted) setState(() => _received = received);
       },
     );
+    _file = file;
     await client.close();
     _client = null;
-    try {
-      if (!mounted) return;
-      final taken = await _import(offer, file);
-      if (!mounted) return;
-      setState(() => _step = taken ? _Step.done : _Step.link);
-    } finally {
-      if (file.path case final path?) await deleteHandoverFile(path);
-    }
+    if (!mounted) return _dropFile();
+    await _importFile();
   });
+
+  Future<void> _dropFile() async {
+    final path = _file?.path;
+    _file = null;
+    if (path != null) await deleteHandoverFile(path);
+  }
+
+  /// Imports the received file; without success it stays for another try.
+  Future<void> _importFile() async {
+    setState(() {
+      _error = null;
+      _step = _Step.importing;
+    });
+    var taken = false;
+    String? error;
+    try {
+      taken = await _import(_offer!, _file!);
+    } on Object catch (problem) {
+      error = problem is HandoverException ? problem.message : '$problem';
+    }
+    if (taken || !mounted) await _dropFile();
+    if (!mounted) return;
+    setState(() {
+      _error = error;
+      _step = taken ? _Step.done : _Step.retry;
+    });
+  }
 
   /// The same checks and questions as importing the file.
   Future<bool> _import(
@@ -236,6 +264,29 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
                     value: _offer!.bytes == 0
                         ? null
                         : _received / _offer!.bytes,
+                  ),
+                ],
+                _Step.importing => [
+                  const Center(child: CircularProgressIndicator()),
+                  const SizedBox(height: QuizmoSpace.lg),
+                  Text(
+                    context.tr('Wird in die Bibliothek übernommen …'),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                _Step.retry => [
+                  Text(
+                    context.tr(
+                      '„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.',
+                      [_offer!.title],
+                    ),
+                    key: const ValueKey('handover-retry-note'),
+                  ),
+                  const SizedBox(height: QuizmoSpace.lg),
+                  FilledButton(
+                    key: const ValueKey('handover-retry'),
+                    onPressed: _importFile,
+                    child: Text(context.tr('Import wiederholen')),
                   ),
                 ],
                 _Step.done => [

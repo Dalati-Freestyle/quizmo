@@ -12,7 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../backend/handover/handover_platform.dart';
-import '../../core/data/meme_archive.dart';
+import '../../core/data/background.dart';
+import '../../core/data/meme_archive_file.dart';
 import '../../core/data/quiz_import_export.dart';
 import '../../core/handover/handover_session.dart';
 import '../../core/models/models.dart';
@@ -41,7 +42,7 @@ Future<void> sendQuizToDevice(BuildContext context, Quiz quiz) async {
     title: quiz.name,
     kind: HandoverKind.quiz,
     items: quiz.questions.length,
-    file: () async => utf8.encode(exportQuizJson(quiz)),
+    file: (_) async => utf8.encode(exportQuizJson(quiz)),
   );
 }
 
@@ -75,16 +76,35 @@ Future<void> sendMemeSetsToDevice(
     title: quiz?.name ?? current.map((set) => set.name).join(', '),
     kind: HandoverKind.memes,
     items: {for (final set in current) ...set.imageIds}.length,
-    file: () async => encodeMemeArchive(library, current, quiz: quiz),
+    file: (path) async {
+      // Only what is sent goes to the background.
+      await computeInBackground(_writeArchive, (
+        path: path,
+        library: MemeLibrary(
+          images: {
+            for (final set in current)
+              for (final image in library.imagesOf(set)) image.id: image,
+          },
+        ),
+        sets: current,
+        quiz: quiz,
+      ));
+      return null;
+    },
   );
 }
+
+// Top level: takes nothing along but its arguments (#159).
+void _writeArchive(
+  ({String path, MemeLibrary library, List<MemeSet> sets, Quiz? quiz}) job,
+) => encodeMemeArchiveFile(job.path, job.library, job.sets, quiz: job.quiz);
 
 Future<void> _send(
   BuildContext context, {
   required String title,
   required HandoverKind kind,
   required int items,
-  required Future<Uint8List> Function() file,
+  required Future<Uint8List?> Function(String path) file,
 }) async {
   final HandoverServer server;
   try {
@@ -95,16 +115,15 @@ Future<void> _send(
         step('Datei wird geschrieben');
         // One frame, so the dialog shows before the work starts.
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        final bytes = await file();
         return HandoverServer.start(
-          file: bytes,
+          file: file,
           webClient: bundledWebClient(),
           log: debugPrint,
-          offer: (hash) => HandoverOffer(
+          offer: (hash, bytes) => HandoverOffer(
             title: title,
             kind: kind,
             items: items,
-            bytes: bytes.length,
+            bytes: bytes,
             sha256: hash,
           ),
         );

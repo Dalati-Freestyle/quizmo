@@ -2903,5 +2903,8 @@
   "Auf dem anderen Gerät wurde die Übergabe abgelehnt.": "The other device declined the handover.",
   "Die Übertragung war unvollständig. Es wurde nichts übernommen.": "The transfer was incomplete. Nothing was taken over.",
   "Gib dem neuen Set einen Namen.": "Give the new set a name.",
-  "„{0}“ steckt schon komplett in „{1}“.": "“{0}” is already completely in “{1}”."
+  "„{0}“ steckt schon komplett in „{1}“.": "“{0}” is already completely in “{1}”.",
+  "Wird in die Bibliothek übernommen …": "Taking it into the library …",
+  "„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.": "“{0}” has arrived but is not in your library yet. The file stays until you leave this page.",
+  "Import wiederholen": "Repeat the import"
 }

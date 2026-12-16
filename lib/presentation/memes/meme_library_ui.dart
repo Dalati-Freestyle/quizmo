@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';
+import '../../core/data/media_store.dart';
 import '../../core/data/meme_archive_file.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
@@ -509,9 +510,13 @@ MemeArchive _setsFromFolder(
 ) => memeSetsFromFiles(job.files, fallbackName: job.name);
 
 MemeArchive _archiveFromZip(
-  ({String? path, Uint8List? bytes, String name}) job,
+  ({String? path, Uint8List? bytes, String name, MediaStaging? staging}) job,
 ) => switch (job.path) {
-  final path? => decodeMemeArchiveFile(path, fallbackName: job.name),
+  final path? => decodeMemeArchiveFile(
+    path,
+    fallbackName: job.name,
+    staging: job.staging,
+  ),
   null => decodeMemeArchive(job.bytes!, fallbackName: job.name),
 };
 
@@ -595,7 +600,12 @@ Future<bool> importMemeZip(
   required List<Quiz> quizzes,
   SaveQuizzes? saveQuizzes,
 }) async {
+  MediaStaging? staging;
   try {
+    staging = picked.path == null
+        ? null
+        : await MemeLibraryAccess.instance.createStaging();
+    if (!context.mounted) return false;
     final fallback = picked.name.replaceAll(
       RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
       '',
@@ -614,6 +624,7 @@ Future<bool> importMemeZip(
           path: picked.path,
           bytes: picked.bytes,
           name: fallback,
+          staging: staging,
         ));
       },
     );
@@ -648,6 +659,9 @@ Future<bool> importMemeZip(
       );
     }
     return false;
+  } finally {
+    // What the save took over has moved into the store.
+    await staging?.dispose();
   }
 }
 

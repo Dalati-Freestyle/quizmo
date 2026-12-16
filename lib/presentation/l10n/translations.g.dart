@@ -1482,6 +1482,7 @@ const englishMessages = <String, String>{
   "Import Quizmo quiz (including media)":
       "Import Quizmo quiz (including media)",
   "Import fehlgeschlagen: {0}": "Import failed: {0}",
+  "Import wiederholen": "Repeat the import",
   "Imported \"{0}\".": "Imported \"{0}\".",
   "Importiere einen Ordner oder ein ZIP mit Meme-Bildern (Menü mit dem Smiley). Jeder Unterordner wird ein Set.": "Import a folder or a ZIP with meme pictures (menu with the smiley). Every subfolder becomes a set.",
   "Importieren": "Import",
@@ -3074,6 +3075,7 @@ const englishMessages = <String, String>{
   "Wird an „{0}“ gesendet …": "Sending to “{0}” …",
   "Wird empfangen …": "Receiving …",
   "Wird entfernt": "Will be removed",
+  "Wird in die Bibliothek übernommen …": "Taking it into the library …",
   "Wird in die Bibliothek übernommen; ein vorhandenes Quiz mit derselben ID bekommt eine neue Version.": "Is added to the library; an existing quiz with the same id gets a new version.",
   "Wird vorbereitet": "Preparing",
   "Wrong": "Wrong",
@@ -3480,6 +3482,7 @@ const englishMessages = <String, String>{
   "„{0}“ hat alles erhalten. Dort geht es jetzt mit dem Import weiter.":
       "“{0}” has received everything. The import continues there.",
   "„{0}“ in den Papierkorb verschieben?": "Move “{0}” to the trash?",
+  "„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.": "“{0}” has arrived but is not in your library yet. The file stays until you leave this page.",
   "„{0}“ ist beendet.": "“{0}” has ended.",
   "„{0}“ ist jetzt in deiner Bibliothek.": "“{0}” is now in your library.",
   "„{0}“ löschen": "Delete “{0}”",
@@ -4973,6 +4976,7 @@ const germanMessages = <String, String>{
   "Import Quizmo quiz (including media)":
       "Quizmo-Quiz importieren (einschließlich Medien)",
   "Import fehlgeschlagen: {0}": "Import fehlgeschlagen: {0}",
+  "Import wiederholen": "Import wiederholen",
   "Imported \"{0}\".": "„{0}“ importiert.",
   "Importiere einen Ordner oder ein ZIP mit Meme-Bildern (Menü mit dem Smiley). Jeder Unterordner wird ein Set.": "Importiere einen Ordner oder ein ZIP mit Meme-Bildern (Menü mit dem Smiley). Jeder Unterordner wird ein Set.",
   "Importieren": "Importieren",
@@ -6565,6 +6569,7 @@ const germanMessages = <String, String>{
   "Wird an „{0}“ gesendet …": "Wird an „{0}“ gesendet …",
   "Wird empfangen …": "Wird empfangen …",
   "Wird entfernt": "Wird entfernt",
+  "Wird in die Bibliothek übernommen …": "Wird in die Bibliothek übernommen …",
   "Wird in die Bibliothek übernommen; ein vorhandenes Quiz mit derselben ID bekommt eine neue Version.": "Wird in die Bibliothek übernommen; ein vorhandenes Quiz mit derselben ID bekommt eine neue Version.",
   "Wird vorbereitet": "Wird vorbereitet",
   "Wrong": "Falsch",
@@ -6976,6 +6981,7 @@ const germanMessages = <String, String>{
       "„{0}“ hat alles erhalten. Dort geht es jetzt mit dem Import weiter.",
   "„{0}“ in den Papierkorb verschieben?":
       "„{0}“ in den Papierkorb verschieben?",
+  "„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.": "„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.",
   "„{0}“ ist beendet.": "„{0}“ ist beendet.",
   "„{0}“ ist jetzt in deiner Bibliothek.":
       "„{0}“ ist jetzt in deiner Bibliothek.",

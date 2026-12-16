@@ -2903,5 +2903,8 @@
   "Auf dem anderen Gerät wurde die Übergabe abgelehnt.": "Auf dem anderen Gerät wurde die Übergabe abgelehnt.",
   "Die Übertragung war unvollständig. Es wurde nichts übernommen.": "Die Übertragung war unvollständig. Es wurde nichts übernommen.",
   "Gib dem neuen Set einen Namen.": "Gib dem neuen Set einen Namen.",
-  "„{0}“ steckt schon komplett in „{1}“.": "„{0}“ steckt schon komplett in „{1}“."
+  "„{0}“ steckt schon komplett in „{1}“.": "„{0}“ steckt schon komplett in „{1}“.",
+  "Wird in die Bibliothek übernommen …": "Wird in die Bibliothek übernommen …",
+  "„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.": "„{0}“ ist angekommen, aber noch nicht in deiner Bibliothek. Die Datei bleibt, bis du diese Seite verlässt.",
+  "Import wiederholen": "Import wiederholen"
 }

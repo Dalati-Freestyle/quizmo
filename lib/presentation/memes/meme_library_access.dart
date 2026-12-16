@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/data/media_store.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/data/meme_library_repository.dart';
 import '../../core/models/models.dart';
@@ -46,6 +47,9 @@ class MemeLibraryAccess {
     library.value ??= loaded;
     return library.value!;
   }
+
+  /// A place on the storage for an import, `null` in browsers.
+  Future<MediaStaging?> createStaging() => _repository.createStaging();
 
   /// Changes and saves the library. [quizzes] (the quiz library) lets local
   /// Meme-Party quizzes follow set versions ([follow] decides how); it

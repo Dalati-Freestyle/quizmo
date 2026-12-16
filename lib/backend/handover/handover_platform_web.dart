@@ -39,8 +39,8 @@ final class HandoverServer {
   HandoverServer._();
 
   static Future<HandoverServer> start({
-    required Uint8List file,
-    required HandoverOffer Function(String sha256) offer,
+    required Future<Uint8List?> Function(String path) file,
+    required HandoverOffer Function(String sha256, int bytes) offer,
     WebClientBundle? webClient,
     int port = 0,
     void Function(String message)? log,

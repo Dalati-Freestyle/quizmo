@@ -156,18 +156,21 @@ MemeLibrary applyMemeImport(
       for (final image in plan.incoming.images)
         if (!excluded.contains(image.id)) image,
     ];
+    // In one step: a set may hold thousands of pictures.
+    final changed = <MemeImage>[];
     for (final image in images) {
       final known = result.images[image.id];
       if (known == null) {
-        result = result.withImage(image);
+        changed.add(image);
       } else {
         var kept = known.withPosterOf(image);
         if (boxChoices[image.id] == MemeBoxChoice.imported) {
           kept = kept.copyWith(boxes: image.boxes);
         }
-        if (kept != known) result = result.withImage(kept);
+        if (kept != known) changed.add(kept);
       }
     }
+    if (changed.isNotEmpty) result = result.withImages(changed);
     final incoming = plan.incoming.set;
     final ids = [for (final image in images) image.id];
     final existing = result.sets[incoming.id];

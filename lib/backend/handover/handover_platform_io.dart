@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
+import '../../core/data/background.dart';
 import '../../core/handover/handover_client.dart';
 import '../../core/handover/handover_session.dart';
 import '../handlers/static_handlers.dart';
@@ -73,6 +74,34 @@ Future<Uint8List> readHandoverFile(String path) => File(path).readAsBytes();
 /// Throws the received file at [path] away.
 Future<void> deleteHandoverFile(String path) => _delete(File(path).parent);
 
+/// SHA-256 of the file at [path], read piece by piece.
+String _hashOf(String path) {
+  final digest = _DigestSink();
+  final hasher = sha256.startChunkedConversion(digest);
+  final file = File(path).openSync();
+  try {
+    while (true) {
+      final piece = file.readSync(1024 * 1024);
+      if (piece.isEmpty) break;
+      hasher.add(piece);
+    }
+  } finally {
+    file.closeSync();
+  }
+  hasher.close();
+  return '${digest.value}';
+}
+
+final class _DigestSink implements Sink<Digest> {
+  late Digest value;
+
+  @override
+  void add(Digest data) => value = data;
+
+  @override
+  void close() {}
+}
+
 /// A small server for one handover: the web app and the routes of
 /// [handleHandover]. Never behind the internet relay.
 final class HandoverServer {
@@ -97,18 +126,29 @@ final class HandoverServer {
   /// Next to the ports of a game and of shared editing.
   static const preferredPort = 8091;
 
-  /// Offers [file], which leaves the memory for a temporary file first.
+  /// Offers what [file] makes: it writes to the given path and returns
+  /// `null`, or returns the bytes, which then leave the memory for that file.
   static Future<HandoverServer> start({
-    required Uint8List file,
-    required HandoverOffer Function(String sha256) offer,
+    required Future<Uint8List?> Function(String path) file,
+    required HandoverOffer Function(String sha256, int bytes) offer,
     WebClientBundle? webClient,
     int port = preferredPort,
     void Function(String message)? log,
   }) async {
     final folder = await Directory.systemTemp.createTemp('quizmo-handover');
     final source = File('${folder.path}/outgoing');
-    await source.writeAsBytes(file, flush: true);
-    final session = HandoverSession(offer('${sha256.convert(file)}'));
+    final HandoverSession session;
+    try {
+      if (await file(source.path) case final bytes?) {
+        await source.writeAsBytes(bytes, flush: true);
+      }
+      final path = source.path;
+      final hash = await runInBackground(() => _hashOf(path));
+      session = HandoverSession(offer(hash, await source.length()));
+    } on Object {
+      await _delete(folder);
+      rethrow;
+    }
     final static = webClient != null && await webClient.prepare() > 0
         ? createWebClientHandler(webClient)
         : (Request _) => Response.notFound('Web app unavailable');

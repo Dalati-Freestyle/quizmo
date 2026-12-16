@@ -657,6 +657,10 @@ final class MemeLibrary extends Equatable {
   MemeLibrary withImage(MemeImage image) =>
       _copy(images: {...images, image.id: image});
 
+  /// Stores or replaces [added] in one step (an import of thousands).
+  MemeLibrary withImages(Iterable<MemeImage> added) =>
+      _copy(images: {...images, for (final image in added) image.id: image});
+
   /// Stores or replaces [set].
   MemeLibrary withSet(MemeSet set) => _copy(sets: {...sets, set.id: set});
 

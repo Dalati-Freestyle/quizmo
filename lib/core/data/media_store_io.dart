@@ -14,7 +14,73 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../models/media_attachment.dart';
 import 'media_store.dart';
+
+/// Bytes in the file [path]; after an import moved it, in [movedTo].
+final class FileMediaSource implements MediaSource {
+  const FileMediaSource(this.path, [this.movedTo]);
+
+  final String path;
+  final String? movedTo;
+
+  @override
+  Uint8List? readSync({int? max}) {
+    for (final path in [path, ?movedTo]) {
+      try {
+        if (max == null) return File(path).readAsBytesSync();
+        final file = File(path).openSync();
+        try {
+          return file.readSync(max);
+        } finally {
+          file.closeSync();
+        }
+      } on FileSystemException {
+        // Moved meanwhile, or gone.
+      }
+    }
+    return null;
+  }
+}
+
+/// Files of a running import in [folder], on their way to the store below
+/// [root].
+final class FileMediaStaging implements MediaStaging {
+  const FileMediaStaging(this.folder, this.root);
+
+  final String folder;
+  final String root;
+
+  @override
+  MediaAsset keep(MediaAsset asset) {
+    final target = p.join(root, asset.id.substring(0, 2), asset.id);
+    final FileMediaSource source;
+    if (File(target).existsSync()) {
+      source = FileMediaSource(target);
+    } else {
+      final path = p.join(folder, asset.id);
+      if (!File(path).existsSync()) {
+        File(path).writeAsBytesSync(asset.bytes!, flush: true);
+      }
+      source = FileMediaSource(path, target);
+    }
+    return MediaAsset.stored(
+      id: asset.id,
+      mimeType: asset.mimeType,
+      source: source,
+      sentAspectRatio: asset.sentAspectRatio,
+    );
+  }
+
+  @override
+  Future<void> dispose() async {
+    try {
+      await Directory(folder).delete(recursive: true);
+    } on FileSystemException {
+      // Removed with the next start.
+    }
+  }
+}
 
 final class FileMediaStore extends MediaStore {
   /// Creates a store in [directory], resolved on first use.
@@ -29,6 +95,46 @@ final class FileMediaStore extends MediaStore {
 
   Future<File> _file(String id) async =>
       File(p.join((await _root).path, id.substring(0, 2), id));
+
+  /// Next to the store, so taking a file over is a rename.
+  Future<Directory> get _incoming async =>
+      Directory('${(await _root).path}-incoming');
+
+  @override
+  Future<Map<String, MediaSource>?> sourcesOf(Iterable<String> ids) async {
+    final root = (await _root).path;
+    return {
+      for (final id in ids)
+        if (_id.hasMatch(id) && await contains(id))
+          id: FileMediaSource(p.join(root, id.substring(0, 2), id)),
+    };
+  }
+
+  @override
+  Future<MediaStaging?> createStaging() async {
+    // Listing the store first also clears what a crash left behind.
+    await contains('');
+    final folder = p.join(
+      (await _incoming).path,
+      '${DateTime.now().microsecondsSinceEpoch}',
+    );
+    await Directory(folder).create(recursive: true);
+    return FileMediaStaging(folder, (await _root).path);
+  }
+
+  @override
+  Future<bool> adopt(String id, MediaSource source) async {
+    if (source is! FileMediaSource || !_id.hasMatch(id)) return false;
+    final file = await _file(id);
+    try {
+      if (await file.exists()) return true;
+      await file.parent.create(recursive: true);
+      await File(source.path).rename(file.path);
+      return true;
+    } on FileSystemException {
+      return false;
+    }
+  }
 
   @override
   Future<Uint8List?> readRaw(String id) async {
@@ -53,6 +159,11 @@ final class FileMediaStore extends MediaStore {
   @override
   Future<Set<String>> listIds() async {
     final root = await _root;
+    try {
+      await (await _incoming).delete(recursive: true);
+    } on FileSystemException {
+      // The usual case: no import was interrupted.
+    }
     if (!await root.exists()) return {};
     final ids = <String>{};
     await for (final entity in root.list(recursive: true)) {

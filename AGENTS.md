@@ -148,6 +148,13 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   (`QuizHistoryRepository.restoreVersion` / `restoreTrashed`). `sweepSharedMedia` removes unreferenced media (from the
   main screen, half a minute after the start). An old document with embedded media moves over on first load; the
   old document stays as `library.before-media.json` (IndexedDB key `library-before-media`).
+* **The meme library never holds its pictures in memory** (apps): its assets are `MediaAsset.stored` with a
+  `FileMediaSource` (`MediaDocuments.decode(onDemand: true)`, `MediaStore.sourcesOf`); `bytes` reads the file when
+  somebody looks and keeps it only weakly, so never store `asset.bytes` of many templates, and ask `aspectRatio` (reads
+  the first 64 KB) instead of the bytes. Imports put every checked picture aside at once (`MediaStaging.keep`, folder
+  `media-incoming/` next to the store, cleared with the next start) and the save renames it into the store
+  (`MediaStore.writeAssets` / `adopt`); archives are written one picture after the other (`writeMemeArchive`). Browsers
+  have no synchronous storage and keep everything in memory. `tool/bench/meme_import_bench.dart --stage` measures it.
 * Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
   `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
   runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`. Views call
