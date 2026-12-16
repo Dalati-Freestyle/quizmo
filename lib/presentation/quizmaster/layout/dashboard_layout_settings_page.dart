@@ -14,6 +14,7 @@ import '../../common/palette_color_picker.dart';
 import 'dashboard_layout.dart';
 import 'dashboard_layout_store.dart';
 import 'dashboard_section_view.dart';
+import '../../common/save_file.dart';
 
 /// Edits order (drag and drop), colour, visibility and default expansion of
 /// every admin view section.
@@ -40,12 +41,11 @@ class DashboardLayoutSettingsPage extends StatefulWidget {
     return utf8.decode(await file.readAsBytes(), allowMalformed: true);
   }
 
-  static Future<bool> _saveLayoutFile(String contents) async =>
-      await FilePicker.saveFile(
-        fileName: DashboardLayout.fileName,
-        bytes: utf8.encode(contents),
-      ) !=
-      null;
+  static Future<bool> _saveLayoutFile(String contents) => saveFile(
+    DashboardLayout.fileName,
+    utf8.encode(contents),
+    mimeType: 'application/json',
+  );
 
   @override
   State<DashboardLayoutSettingsPage> createState() =>
@@ -80,7 +80,12 @@ class _DashboardLayoutSettingsPageState
 
   Future<void> _exportFile(String contents) async {
     try {
-      await widget.saveLayoutFile(contents);
+      final saved = await widget.saveLayoutFile(contents);
+      if (saved && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.tr('Layout exportiert.'))),
+        );
+      }
     } on Object {
       if (mounted) {
         setState(() => _error = 'Das Layout konnte nicht exportiert werden.');

@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../../core/data/quiz_import_export.dart';
 import '../../../core/models/models.dart';
+import '../../common/save_file.dart';
 
 /// Opens a picker and returns a quiz document, or `null` on cancel.
 Future<String?> pickQuizJson({
@@ -44,13 +45,12 @@ Future<bool> exportQuizFile(
   Quiz quiz, {
   String dialogTitle = 'Export Quizmo quiz (including media)',
 }) async {
-  final saved = await FilePicker.saveFile(
-    dialogTitle: dialogTitle,
-    fileName: '${_fileStem(quiz.name)}.quizmo.json',
-    bytes: utf8.encode(exportQuizJson(quiz)),
+  return saveFile(
+    '${_fileStem(quiz.name)}.quizmo.json',
+    utf8.encode(exportQuizJson(quiz)),
     mimeType: 'application/json',
+    dialogTitle: dialogTitle,
   );
-  return saved != null;
 }
 
 /// Saves or downloads [contents] as [fileName] (e.g. the question pool),
@@ -60,13 +60,12 @@ Future<bool> exportJsonFile(
   String contents, {
   required String dialogTitle,
 }) async {
-  final saved = await FilePicker.saveFile(
-    dialogTitle: dialogTitle,
-    fileName: fileName,
-    bytes: utf8.encode(contents),
+  return saveFile(
+    fileName,
+    utf8.encode(contents),
     mimeType: 'application/json',
+    dialogTitle: dialogTitle,
   );
-  return saved != null;
 }
 
 /// Opens a picker for a table (CSV or Excel, #105); the bytes are read only
@@ -90,13 +89,12 @@ Future<bool> exportBytesFile(
   required String dialogTitle,
   required String mimeType,
 }) async {
-  final saved = await FilePicker.saveFile(
-    dialogTitle: dialogTitle,
-    fileName: fileName,
-    bytes: bytes,
+  return saveFile(
+    fileName,
+    bytes,
     mimeType: mimeType,
+    dialogTitle: dialogTitle,
   );
-  return saved != null;
 }
 
 String _fileStem(String name) {

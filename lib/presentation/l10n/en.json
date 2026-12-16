@@ -2976,5 +2976,8 @@
   "Teilen hat nicht geklappt. Speichere das Meme.": "Sharing did not work. Save the meme instead.",
   "Textfelder kannst du auf dem Bild verschieben und an der Ecke größer ziehen. Leere Felder fehlen im fertigen Meme.": "Move text boxes on the picture and drag the corner to resize them. Empty boxes are left out of the finished meme.",
   "Vorlagen vom Server werden geladen …": "Loading templates from the server …",
-  "Weiter bearbeiten": "Keep editing"
+  "Weiter bearbeiten": "Keep editing",
+  "Layout exportiert.": "Layout exported.",
+  "Fragenpool exportiert.": "Question pool exported.",
+  "Tabelle gespeichert.": "Table saved."
 }

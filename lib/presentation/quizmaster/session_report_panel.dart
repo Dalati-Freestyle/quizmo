@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/data/game_protocol_builder.dart';
@@ -13,6 +12,7 @@ import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../common/elimination_label.dart';
 import '../common/score_progress_chart.dart';
+import '../common/save_file.dart';
 
 class SessionReportPanel extends StatefulWidget {
   const SessionReportPanel({
@@ -38,13 +38,12 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
     try {
       final saved = widget.saveCsv != null
           ? await widget.saveCsv!(report)
-          : await FilePicker.saveFile(
-                  dialogTitle: context.tr('CSV export'),
-                  fileName: 'quizmo-results.csv',
-                  bytes: utf8.encode(report.toCsv()),
-                  mimeType: 'text/csv',
-                ) !=
-                null;
+          : await saveFile(
+              'quizmo-results.csv',
+              utf8.encode(report.toCsv()),
+              mimeType: 'text/csv',
+              dialogTitle: context.tr('CSV export'),
+            );
       if (mounted && saved) {
         ScaffoldMessenger.of(
           context,

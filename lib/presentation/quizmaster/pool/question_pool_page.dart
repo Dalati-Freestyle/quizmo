@@ -515,11 +515,16 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
         : false;
     if (withStats == null || !mounted) return;
     try {
-      await exportJsonFile(
+      final saved = await exportJsonFile(
         'fragenpool.quizmo-pool.json',
         (withStats ? _pool : _pool.withoutStats()).encode(),
         dialogTitle: context.tr('Fragenpool exportieren'),
       );
+      if (saved && mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.tr('Fragenpool exportiert.'))),
+        );
+      }
     } on Object catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('$error')));
     }

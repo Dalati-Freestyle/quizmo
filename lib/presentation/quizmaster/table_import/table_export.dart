@@ -31,12 +31,14 @@ Future<bool> exportQuestionsAsTable(
     if (proceed != true) return false;
   }
   if (export.exported == 0) return false;
-  return tableFileSaver(
+  final saved = await tableFileSaver(
     timestampedFileName(stem, '.csv'),
     encodeCsv(export.rows, delimiter: german ? ';' : ','),
     dialogTitle: title,
     mimeType: kCsvMimeType,
   );
+  if (saved && context.mounted) tellTableSaved(context);
+  return saved;
 }
 
 class _ExportNotesDialog extends StatelessWidget {

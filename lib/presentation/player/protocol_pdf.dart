@@ -9,7 +9,6 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -23,6 +22,7 @@ import '../common/protocol_labels.dart';
 import 'emoji_rasterizer.dart';
 import '../common/elimination_label.dart';
 import '../../core/models/markdown_text.dart';
+import '../common/save_file.dart';
 
 /// Matches emoji (incl. ZWJ sequences, flags and keycaps).
 final _emoji = RegExp(
@@ -383,13 +383,12 @@ Future<bool> downloadProtocolPdf(
     accentColor: accentColor,
     logo: logo,
   );
-  final saved = await FilePicker.saveFile(
-    dialogTitle: tr('Protokoll als PDF speichern'),
-    fileName: protocolFileName(protocol),
-    bytes: bytes,
+  return saveFile(
+    protocolFileName(protocol),
+    bytes,
     mimeType: 'application/pdf',
+    dialogTitle: tr('Protokoll als PDF speichern'),
   );
-  return saved != null;
 }
 
 /// File name of the protocol PDF, e.g. `Quizabend-protokoll.pdf`.

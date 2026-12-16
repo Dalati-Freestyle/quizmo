@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/data/session_checkpoint.dart';
@@ -10,6 +9,7 @@ import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../host_dashboard_page.dart' deferred as host;
 import 'recovery_store.dart';
+import '../../common/save_file.dart';
 
 class RecoveryGate extends StatefulWidget {
   const RecoveryGate({required this.child, this.store, super.key});
@@ -94,12 +94,17 @@ class _RecoveryGateState extends State<RecoveryGate> {
       _busy = true;
     });
     try {
-      await FilePicker.saveFile(
-        dialogTitle: context.tr('Export private session report'),
-        fileName: 'session.quizmo-report.json',
-        bytes: utf8.encode(_checkpoint!.exportReport()),
+      final saved = await saveFile(
+        'session.quizmo-report.json',
+        utf8.encode(_checkpoint!.exportReport()),
         mimeType: 'application/json',
+        dialogTitle: context.tr('Export private session report'),
       );
+      if (saved && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.tr('Report exported.'))),
+        );
+      }
     } on Object {
       if (mounted) {
         setState(() {

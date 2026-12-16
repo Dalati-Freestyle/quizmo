@@ -220,6 +220,11 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
   counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
 
+### Saving files
+* Every export goes through `saveFile` (`presentation/common/save_file.dart`), never through `FilePicker.saveFile`: a
+  browser downloads without a dialog and names no path, which looked like a cancelled export, so nobody was told that
+  the file was saved (`test/core/save_file_test.dart` guards this). Every export tells its success.
+
 ### Table import (CSV / Excel, #105)
 * Format and rules for users: `docs/table-import.md` (table format version `kQuestionTableVersion`; independent of the
   quiz `schemaVersion`). Everything that reads or writes tables is pure Dart in `core/data/table/` and web safe:
