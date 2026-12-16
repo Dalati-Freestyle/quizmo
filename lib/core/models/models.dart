@@ -38,6 +38,7 @@ export 'question_stats.dart';
 export 'quiz.dart';
 export 'quiz_design.dart';
 export 'quiz_format.dart';
+export 'quiz_part.dart';
 export 'quizmo_events.dart';
 export 'report_round.dart';
 export 'roster_change.dart';

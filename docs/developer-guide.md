@@ -247,6 +247,22 @@ push or **Actions → Release → Run workflow** also works. Existing releases a
 skipped and are never overwritten; use a new version for changed downloads.
 Adjust the workflow's branch filter if your default branch has another name.
 
+**Patch notes for users.** Every version has `release-notes/<version>.md`
+(German) and `release-notes/<version>.en.md` (English): a small head
+(`version`, `approved: true|false`, optional `approvedBy`) and short sections
+"Neu / Verbessert / Behoben" ("New / Improved / Fixed") in everyday language,
+without ticket numbers, class names or file paths. Agents and scripts write
+drafts with `approved: false`; a human reviews both languages and sets
+`approved: true` in both. A production release without approved notes in both
+languages fails in the first job, before anything is built or published
+(`tool/release_notes.cjs`). The release text starts with the notes (German,
+English folded below), followed by the download block and the
+`<!-- quizmo-build: N -->` marker of the update check; the automatic commit
+list is no longer added. A beta publishes a draft labelled "Vorabversion der
+Patchnotes", or a short hint when the files are missing. The same files ship
+in the app (settings → "Neuigkeiten"): production builds show approved notes
+only, beta builds also show drafts, marked as drafts.
+
 Every push to `develop` (including a merged pull request, even without a
 `pubspec.yaml` change) runs **Beta release** via `.github/workflows/beta.yml`.
 It reuses the production pipeline, checks, signing secrets and downloads.

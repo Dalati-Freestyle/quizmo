@@ -427,61 +427,63 @@ class _WritingState extends State<_Writing> {
       );
     }
     final handedIn = meme.entries[playerId]?.imageId == template.id;
-    final rerollsLeft = meme.rerolls - (meme.rerollsUsed[playerId] ?? 0);
+    // A host may lower the limit below what was used (#160): none left.
+    final rerollsLeft = math.max(
+      0,
+      meme.rerolls - (meme.rerollsUsed[playerId] ?? 0),
+    );
     final boxes = template.effectiveBoxes;
     final entry = _entry();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Deadline(meme: meme),
+        // The reroll stands above the template (#145): next to the picture,
+        // far from "Meme abgeben", and it never covers a part of it.
+        if (!handedIn && meme.rerolls > 0) ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: _RerollButton(rerollsLeft: rerollsLeft),
+          ),
+          // Room for the tape of the frame, which reaches above the picture.
+          const SizedBox(height: QuizmoSpace.md),
+        ],
+        // A new template (the first one, a reroll) arrives in the style of
+        // the party.
         _Stage(
-          // The reroll sits on the picture (#145): right where the format of
-          // the template shows, and far from "Meme abgeben".
-          child: Stack(
-            children: [
-              // A new template (the first one, a reroll) arrives in the style
-              // of the party.
-              MemeEntrance(
-                trigger: template.id,
-                child: MemeFrame(
-                  seed: meme.round,
-                  child: MemeView(
-                    key: const ValueKey('meme-editor-preview'),
-                    imageId: template.id,
-                    // What the game knows about the picture (type, poster), for
-                    // a template that is loaded from the server.
-                    template: template,
-                    boxes: boxes,
-                    texts: entry.texts,
-                    removedBoxes: removed,
-                    extras: [
-                      for (final (box, controller) in extras)
-                        // An empty own text is not handed in.
-                        if (!handedIn || controller.text.trim().isNotEmpty)
-                          MemeExtraText(box: box, text: controller.text),
-                    ],
-                    // A meme that is handed in shows what the others will see.
-                    showHints: !handedIn,
-                    overlay: handedIn
-                        ? null
-                        : (context, size) => _ExtraBoxesOverlay(
-                            size: size,
-                            boxes: [for (final (box, _) in extras) box],
-                            selected: selectedExtra,
-                            onSelect: (index) =>
-                                setState(() => selectedExtra = index),
-                            onChanged: _setExtra,
-                          ),
-                  ),
-                ),
+          child: MemeEntrance(
+            trigger: template.id,
+            child: MemeFrame(
+              seed: meme.round,
+              child: MemeView(
+                key: const ValueKey('meme-editor-preview'),
+                imageId: template.id,
+                // What the game knows about the picture (type, poster), for
+                // a template that is loaded from the server.
+                template: template,
+                boxes: boxes,
+                texts: entry.texts,
+                removedBoxes: removed,
+                extras: [
+                  for (final (box, controller) in extras)
+                    // An empty own text is not handed in.
+                    if (!handedIn || controller.text.trim().isNotEmpty)
+                      MemeExtraText(box: box, text: controller.text),
+                ],
+                // A meme that is handed in shows what the others will see.
+                showHints: !handedIn,
+                overlay: handedIn
+                    ? null
+                    : (context, size) => _ExtraBoxesOverlay(
+                        size: size,
+                        boxes: [for (final (box, _) in extras) box],
+                        selected: selectedExtra,
+                        onSelect: (index) =>
+                            setState(() => selectedExtra = index),
+                        onChanged: _setExtra,
+                      ),
               ),
-              if (!handedIn && meme.rerolls > 0)
-                Positioned(
-                  top: QuizmoSpace.sm,
-                  right: QuizmoSpace.sm,
-                  child: _RerollButton(rerollsLeft: rerollsLeft),
-                ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: QuizmoSpace.md),
@@ -758,8 +760,8 @@ class _ExtraBoxesOverlayState extends State<_ExtraBoxesOverlay> {
   }
 }
 
-/// "Neu ziehen" on the corner of the template (#145): a solid chip that
-/// reads on any picture and states how many rerolls are left.
+/// "Neu ziehen" above the template (#145), stating how many rerolls are
+/// left.
 class _RerollButton extends StatelessWidget {
   const _RerollButton({required this.rerollsLeft});
 
@@ -771,12 +773,11 @@ class _RerollButton extends StatelessWidget {
     return FilledButton.tonalIcon(
       key: const ValueKey('meme-reroll'),
       style: FilledButton.styleFrom(
-        backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.92),
+        backgroundColor: scheme.surfaceContainerHighest,
         foregroundColor: scheme.onSurface,
         visualDensity: VisualDensity.compact,
-        elevation: 2,
-        // The theme stretches buttons to the full width; on the picture it
-        // is only as wide as its label.
+        // The theme stretches buttons to the full width; this one is only as
+        // wide as its label.
         minimumSize: const Size(0, 40),
       ),
       onPressed: rerollsLeft > 0

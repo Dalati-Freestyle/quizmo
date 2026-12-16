@@ -282,6 +282,31 @@ final class QuestionPool extends Equatable {
     ]);
   }
 
+  /// Adds copies of [questions], each with its own tags and difficulty (a
+  /// table import, #105), with ids new to the pool ([createId]).
+  QuestionPool addEntries(
+    Iterable<
+      ({Question question, List<String> tags, PoolDifficulty? difficulty})
+    >
+    questions, {
+    required String Function() createId,
+    required DateTime now,
+    String? source,
+  }) {
+    final used = {for (final entry in entries) entry.id};
+    return QuestionPool([
+      ...entries,
+      for (final item in questions)
+        PoolEntry(
+          question: questionWithId(item.question, _fresh(used, createId)),
+          tags: item.tags,
+          difficulty: item.difficulty,
+          source: source,
+          addedAt: now,
+        ),
+    ]);
+  }
+
   /// All categories of the pool's questions, sorted, each once.
   List<String> get categories {
     final byKey = <String, String>{};

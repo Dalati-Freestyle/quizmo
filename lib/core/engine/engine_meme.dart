@@ -131,6 +131,7 @@ extension _MemeRules on QuizEngineBloc {
             deadlineMicros: _memeDeadline(meme, MemePhase.writing),
             votesCompleteAtMicros: null,
             phaseStartedAtMicros: _now(),
+            extraTextsThisRound: null,
           ),
         ),
         notice: 'Meme-Runde ${meme.round + 1} gestartet.',
@@ -206,7 +207,7 @@ extension _MemeRules on QuizEngineBloc {
         event.entry.imageId != assigned ||
         meme.entries.containsKey(event.playerId) ||
         event.entry
-            .problems(template.effectiveBoxes.length, meme.extraTexts)
+            .problems(template.effectiveBoxes.length, meme.allowedExtraTexts)
             .isNotEmpty) {
       if (event.done) {
         emit(state.copyWith(notice: 'Das Meme wurde nicht angenommen.'));
@@ -534,6 +535,75 @@ extension _MemeRules on QuizEngineBloc {
           state.game,
           _withMemeClock(meme.copyWith(manualVoting: event.value)),
         ),
+      ),
+    );
+  }
+
+  /// Rounds, times, rerolls and extra texts for the running party (#160):
+  /// host settings that override the quiz's values for this session. They
+  /// apply at once: a changed time counts from the start of the phase on
+  /// stage (the meme being rated), a time already over closes the phase like
+  /// any expiry, rerolls and extra texts already used stay.
+  void _onSetMemeRoundSettings(
+    SetMemeRoundSettingsEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final meme = state.game.meme;
+    if (meme == null) return;
+    final rounds = event.rounds ?? meme.rounds;
+    final writeSeconds = event.writeSeconds ?? meme.writeSeconds;
+    final voteSeconds = event.voteSeconds ?? meme.voteSeconds;
+    final rerolls = event.rerolls ?? meme.rerolls;
+    final extraTexts = event.extraTexts ?? meme.extraTexts;
+    final playedRounds = meme.round < 1 ? 1 : meme.round;
+    final problem = rounds < playedRounds || rounds > 50
+        ? 'Runden: $playedRounds bis 50 (gespielte Runden bleiben).'
+        : writeSeconds < 0 || writeSeconds > 3600
+        ? 'Zeit zum Beschriften: 0 bis 3600 Sekunden.'
+        : voteSeconds < 0 || voteSeconds > 600
+        ? 'Zeit pro Bewertung: 0 bis 600 Sekunden.'
+        : rerolls < 0 || rerolls > 999
+        ? 'Neu ziehen: 0 bis 999 Mal pro Runde.'
+        : extraTexts < 0 || extraTexts > 5
+        ? 'Eigene Zusatztexte: 0 bis 5.'
+        : null;
+    if (problem != null) {
+      emit(state.copyWith(notice: problem));
+      return;
+    }
+    var changed = meme.copyWith(
+      rounds: rounds,
+      writeSeconds: writeSeconds,
+      voteSeconds: voteSeconds,
+      rerolls: rerolls,
+      extraTexts: extraTexts,
+      extraTextsThisRound:
+          meme.phase == MemePhase.writing && extraTexts < meme.allowedExtraTexts
+          ? meme.allowedExtraTexts
+          : meme.extraTextsThisRound,
+    );
+    final timesChanged =
+        writeSeconds != meme.writeSeconds || voteSeconds != meme.voteSeconds;
+    final clocked = switch (meme.phase) {
+      MemePhase.writing => true,
+      MemePhase.voting => !meme.votesComplete,
+      _ => false,
+    };
+    if (timesChanged && clocked) {
+      final seconds = changed.noTimeLimits
+          ? 0
+          : meme.phase == MemePhase.writing
+          ? writeSeconds
+          : (changed.manualVoting ? 0 : voteSeconds);
+      final start = meme.phaseStartedAtMicros ?? _now();
+      changed = changed.copyWith(
+        deadlineMicros: seconds == 0 ? null : start + seconds * 1000000,
+      );
+    }
+    emit(
+      _publish(
+        _withMeme(state.game, changed),
+        notice: 'Einstellungen der Meme-Party geändert.',
       ),
     );
   }

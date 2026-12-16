@@ -120,6 +120,23 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
    (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
    `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
 
+### Quality check (#5)
+* `checkQuizQuality` (`core/engine/quiz_quality.dart`, pure Dart, read-only) returns `QualityFinding`s: severity
+  (`error` blocks the start, `warning` can be confirmed), a message key with arguments and the affected `QuizPart`
+  (`core/models/quiz_part.dart`, sealed: details, format, teams, questions, one question, slides, jokers, design).
+* There is **one** validation: every blocking error is a message of `Quiz.validationIssues()` (the located form of
+  `validationErrors()`, same order), plus "nothing to play" (no questions, empty Jeopardy board). Never copy a
+  validation rule into the check; a new rule beyond the validation is a warning unless the game provably cannot run.
+* A new question kind must add its cases to `minimumAnswerTime` and `_kindFindings`, a new format to the format
+  `switch` of `checkQuizQuality`, a new joker, media kind or `DesignWarning` to theirs (all exhaustive, no
+  `default`). A new `QuizPart` must be led to in `QuizEditorPage._openPart` and named in `qualityPartLabel`.
+  Document every rule in `docs/quality-check.md` and cover it in `test/core/engine/quiz_quality_test.dart`; new
+  messages go into both catalogs. The check never needs a schema change.
+* Views (`quizmaster/quality_check_view.dart`): the editor's "Qualität prüfen" shows `QualityCheckPanel` for the
+  draft as it was checked (never live, never saving; "Erneut prüfen" runs it again), `confirmQuizStart` is the gate
+  behind "Host this quiz" in `QuizLibraryPage` (first quiz and next quiz of a lobby). Connections, devices and media
+  hashes stay with the tech check.
+
 ### Local storage and imports (#125)
 * Quiz library, question pool, version history and meme library are small **index documents** (`MediaDocuments`,
   first key `"mediaStore":1`) in their stores; every medium lives once, unchanged, in the shared `MediaStore`
@@ -134,6 +151,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
   `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
   runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`.
+* Media from files are raw (`MediaAsset.upload` hashes once and keeps the bytes; Base64 only when a file or the wire
+  asks). In the apps meme ZIPs are read entry by entry inside the background isolate (`decodeMemeArchiveFile`), never
+  held in the UI isolate. Never catch `Object`/`Error` around media checks: running out of memory is no damaged file.
 
 ### Undo, versions and trash (#108)
 * `QuizEditorCubit` keeps an undo/redo stack of drafts (every `_replaceDraft`; typing in one field within 1.2 s is
@@ -189,6 +209,31 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Random quizzes (`QuestionPool.draw`, `RandomQuizPlan`): per-tag counts first, then the rest; never a question twice,
   only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
   counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
+
+### Table import (CSV / Excel, #105)
+* Format and rules for users: `docs/table-import.md` (table format version `kQuestionTableVersion`; independent of the
+  quiz `schemaVersion`). Everything that reads or writes tables is pure Dart in `core/data/table/` and web safe:
+  `csv_table.dart` (encoding detection, separator detection, RFC 4180 parser, `encodeCsv`), `xlsx_table.dart`
+  (`archive` + `xml`; first sheet only), `table_file.dart` (`readTableFile`), `question_table.dart` (`TableField`,
+  `TableKind`, `TableMapping`, `detectMapping`, `convertTable`), `question_table_export.dart` (template, export).
+* **Nothing is guessed, nothing is dropped silently.** An empty cell is the model default; a filled cell that cannot be
+  understood is a row error (`TableIssue`), as are ambiguous solutions, ambiguous numbers (`1.500`), date cells and
+  formula errors. Rows are converted independently: a faulty row never blocks the others. Every converted question
+  passes `Quiz.validationErrors` before it counts as valid. A file whose encoding is not certain is refused
+  (`TableFileException`), never shown garbled.
+* Messages are German keys with `{n}` placeholders (`TableIssue`, `TableFileException`); `TableField`/`TableKind`
+  arguments are translated by the UI (`tableIssueText`). A new message needs both catalogs.
+* Cells are plain text: prompt and admin note go through `escapeMarkdown` on import and `markdownToPlain` on export.
+  `encodeCsv` neutralises formula cells (`=`, `+`, `-`, `@`, tab, CR → leading `'`), `restoreCell` undoes exactly
+  that on import; keep both in step (round-trip tests in `test/core/data/table_import_test.dart`).
+* A new question kind stays "not importable" until it gets a `TableKind`, a converter, an export branch, a template
+  row and a section in the document; kinds without one must be named in `_unsupportedKinds` so the error is clear.
+  The export is an exhaustive `switch` over `Question` and lists what it leaves out or loses (`TableExport`).
+* UI: `presentation/quizmaster/table_import/` (`showTableImport` returns the chosen rows and stores nothing; the pool
+  page and the editor apply them, the editor as one undo step via `QuizEditorCubit.addQuestions`). Files go through
+  `pickTableFile`/`exportBytesFile` behind the `quiz_file_transfer.dart` conditional export. Row states are icon plus
+  word, never colour alone. Fixtures in `test/fixtures/table/` are byte exact (`.gitattributes`); the three
+  `fragen_excel*` files were saved by a German Excel.
 
 ### Question statistics (#104)
 * `PoolEntry.stats` (`QuestionStats`: games, scored answers, accuracy sum, answer time, top wrong answers, no player
@@ -264,7 +309,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   PNG, JPEG, WebP and, since schema 28, GIF (`image/gif`, plays through `Image.memory`) and silent MP4 loops
   (`MemeImage.isVideo`, played muted and looping by `MemeView` on every device, not governed by `MediaPlayback`).
   A video may carry a still `poster` (PNG/JPEG/WebP; `name.poster.jpg` next to `name.mp4` in folders and ZIPs):
-  lists draw `MemeStill` (never a player), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
+  lists draw `MemeStill` (never a player; its `MemeStillImage` decodes the first frame at the drawn size, so a GIF does not play in a list; a GIF is marked „GIF“ and plays while held down). `MemeSetPage` searches template names (`memeNameMatches`: every word, case and accents ignored), box detection and duplicate hashes use `MemeImage.stillBytes` (a GIF's
   first frame, a video's poster); the duplicate merge keeps the video or animated GIF. GIF is not offered for
   question media; an older-schema file with a GIF asset is rejected (`Quiz._fromJsonV27`).
   `MemeSet.versionId` changes with every picture added or removed (renaming and box edits keep it). Local quizzes
@@ -294,7 +339,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   **one by one, by id, when the state shows them** (`MemePictureBytes` inside `MemeServerPictures`, the device's
   own library first; still placeholder, automatic and manual retry; `renderMemeResult` for saving): never
   preload a set, and never put an id into a guest snapshot earlier than before. Lists of templates must build
-  lazily (`MemeTemplateReviewPage`). Box changes of a server template apply to the running game only.
+  lazily (`MemeTemplateReviewPage`, `MemeSetPage` builds only the rows on screen). Box changes of a server template apply to the running game only.
 * Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
   authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
   `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
@@ -302,6 +347,11 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
   minus the buddy deduction). Rating points, multiplier, buddy deduction, "no time limits" and "Bewerten ohne Zeitlimit" are host settings
   (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`, `SetMemeManualVotingEvent`), not part of the quiz.
+  Rounds, times, rerolls and extra texts are the quiz's defaults (`MemeFormat`) that the host may override for the
+  session in `MemeHostSettings` (`SetMemeRoundSettingsEvent`, #160, kept in `MemeState`, so recovery restores them):
+  they apply at once, a changed time counts from `MemeState.phaseStartedAtMicros` (a time already over closes the
+  phase like any expiry, 0 lifts the clock), rounds never fall below the rounds played, and rerolls and extra texts
+  already used stay (`MemeState.extraTextsThisRound` / `allowedExtraTexts` keep the higher limit for the round).
   A meme rated by everybody (or whose time ran out) stays for `memeVotePause` (`MemeState.votesCompleteAtMicros`);
   ratings in that pause still count, players see their rating at once and are told when one came too late (#136,
   #137). With `manualVoting` the vote has no clock and waits for the host; the autopilot closes writing and moves
@@ -389,6 +439,20 @@ views MUST be checked in both, and the views are shared structurally:
 * Browsers link to the apps (`AppDownloadLink`, `AppDownloadTile`); Chrome on Android explains the touch feedback
   setting that blocks `navigator.vibrate` (`_TouchFeedbackHint`), because a web page cannot open it.
 
+### Patch notes in the app (#151)
+* The files of `release-notes/` ship unchanged as assets (`- release-notes/` in `pubspec.yaml`; keep the folder
+  flat and free of other files, there is no copy step). `core/models/release_notes.dart` (pure Dart) reads them:
+  `ReleaseNote.parse` (strict head, `approved` only for exactly `true`), `releaseNotesFor` (newest first; a version
+  is approved only when both languages are valid and approved; broken files are skipped) and
+  `releaseNotesProblems` (`test/core/data/release_notes_files_test.dart` reads every file). The same rules are in
+  `tool/release_notes.cjs` for the pipeline; change both together.
+* Settings → "Neuigkeiten" (`ReleaseNotesPage`, deferred, hosts and players, also in the web player) lists them
+  with `QuizMarkdown` in the app language (German → `.md`, otherwise `.en.md`). Production builds show approved
+  notes only; beta builds (`ReleaseChannel.current`) also show drafts, marked "Entwurf" with icon and text.
+* The release text carries the notes between `<!-- quizmo-notes:de -->` / `<!-- quizmo-notes:en -->` markers;
+  `AppRelease.notes` reads them and "Was ist neu?" of the update hint shows them (`showUpdateNotes`), a release
+  without them opens its page. Notes must not contain the words `quizmo-build` or `quizmo-notes`.
+
 ### Home Assistant (#111)
 * Stage 1 only: Quizmo fires `quizmo_*` events through the Home Assistant REST API (`core/net/home_assistant.dart`,
   `HomeAssistantSender`: fire and forget, queued with a gap, oldest dropped). Devices are controlled by automations in
@@ -452,8 +516,47 @@ the release pipeline does this automatically.
 * `SocketHub` encodes the shared guest snapshot once per broadcast (`GameSnapshotMessage.encodedGame`); only
   personalized parts are built per connection. Broadcasts go out at most every `SocketHub.broadcastInterval` (40 ms:
   the first change at once, later ones together at the end of the window). Never order anything by send time.
-* A room serves at most `SocketHub.maxConnections` (128) sockets; a device beyond gets `roomFull` and the log warns.
-* Load test: `tool/bench/load_test.dart`, results in `docs/performance.md`; rerun it when touching the hub.
+* Room size (#152): `RoomLimits` (`core/models/room_limits.dart`) replaces the fixed 128. `devices` counts every
+  socket (players, TVs, co-hosts), `reservedScreens` of them are kept for TVs and co-hosts, so players (and lobby
+  browsers) get at most `limits.players` places; a device beyond gets `roomFull` with the number in force and the log
+  warns. Default 128 devices / 8 kept, allowed 2 to `RoomLimits.maxDevices` (300, the largest step the load test
+  ran). The host sets it under Settings → advanced (`RoomLimitSettings`, `RoomLimitSettingsStore`; applies to the next
+  room that is opened); the relay reads `QUIZMO_MAX_ROOM_DEVICES` (`InternetServer.maxGuestsFrom`, invalid values
+  stop the start) and tells the host (`maxDevices` in the `room` message): `RelayHost` uses the smaller of both. Keep
+  128 as default wherever nothing was measured (Android host, relay in a container, real Wi-Fi); never raise a default
+  without a run of the load test on that kind of host.
+* Join line (#152): join requests go through `SocketHub._joinLine`. The hub starts at most `joinBatchSize` joins per
+  turn of the event loop (so buzzer presses and clock probes get their turn during a stampede), holds the room's
+  snapshot while joins are under way (at most `joinBroadcastHold`, so a stampede is a few snapshots instead of one
+  per join) and tells everybody who waits that the host is alive (`JoinQueuedMessage` with the number of joins ahead,
+  repeated every `joinLineHeartbeat`). Never make a join wait for the save of the joins before it: all joins under
+  way share the next save (a first version let them in group by group and was twice as slow, with slow storage far
+  worse). The line orders admissions only: never derive anything about the game (buzzer, answers) from it. `QuizClient` counts its join timeout from the last
+  sign of life, not from the request, and repeats a failed attempt with `RetryBackoff` (exponential, with jitter; a
+  refusal by the host is final and never retried). Reconnects of the player page use the same backoff. Clients before
+  1.9.0 ignore `joinQueued` like every unknown server message and keep their fixed 10 s timeout.
+* Snapshot size (#152): guests get the score history of the question on stage only (`ScoreState.forGuests`, in
+  `GameState.redactedForPlayers`; the whole history once the game is finished or in the final review), so a snapshot
+  no longer grows with every question. Never put a list that grows with players × questions into the guest snapshot.
+  Clients that send `snapshotDeltas` with `JoinRequest` / `WatchRequest` (every `QuizClient` since 1.9.0) get only
+  the top-level fields of the guest game that changed since their revision (`GameDelta`: revision, base, removed;
+  the frame's `game` holds just those fields, `players` stays empty) plus a `RosterDelta` (revision, base, upsert,
+  remove). The hub keeps the last `_rosterLogLength` changes of both; a client further behind (new socket, resync)
+  gets everything, a personalized game (poker stakes) is always sent whole. `QuizClient` merges fields and roster
+  before anybody sees the snapshot and sends `SnapshotResyncRequest` when a delta does not fit or does not read.
+  Older clients get the whole game as before; never stop sending it to clients that did not ask.
+  `test/backend/snapshot_delta_test.dart` checks after every step that the merged game equals the guest snapshot.
+* Relay fan-out (#152): a `RelayHost` groups the snapshots of one broadcast by their shared part (`SplicedFrame`:
+  head + shared game + tail) and sends `{"type":"spliced","shared":…,"frames":[[id,head,tail],…]}` once; the relay
+  joins the frame per guest. Only when the relay announced `fanout` in its `room` message; otherwise whole frames.
+  Any other frame to the relay flushes the group first, so every guest keeps the order of its frames.
+* A snapshot waits for the save of the game (`persistRecovery`). Never drop it only because a newer change came
+  meanwhile (`_broadcastCommitted` skips it only when it would repeat the last one): large rooms have large save files,
+  and a room that changed faster than the host saved heard nothing while it stayed busy (#152,
+  `test/backend/broadcast_under_load_test.dart`).
+* Load test: `tool/bench/load_test.dart` (steps up to 500, `--stampede` for everybody at the same instant), results
+  in `docs/performance.md`; rerun it when touching the hub. `test/backend/join_stampede_test.dart` is its small fixed
+  step for CI: it checks outcomes (nobody turned away, buzzer order by host timestamp), never timings.
 
 ## 5. Performance & UX Rules
 * **Buzzer Responsiveness:** Always bind buzzer buttons to `Listener.onPointerDown` instead of `GestureDetector.onTap` to bypass gesture delay.
@@ -526,6 +629,20 @@ the release pipeline does this automatically.
 * App versions and quiz `schemaVersion` are separate: maintain both where required.
 * `.github/workflows/release.yml` owns release builds and publication. A version change pushed to `main`/`master` (or a matching `vMAJOR.MINOR.PATCH` tag/manual run) builds the web bundle, unsigned Windows installer, self-signed APK and Linux amd64 backend Docker image. After all builds/tests succeed, publish versioned images to GHCR and native downloads, Docker archive and deployment ZIP in a GitHub Release.
 * `.github/workflows/beta.yml` runs the same reusable release pipeline for every push to `develop`. Beta releases, download versions and container versions use `-beta`; native versions stay numeric. Serialize beta and production publication, delete previous beta releases/tags before replacement, and remove a same-version beta when production is published. Never publish a beta for an already released production version or move production's `latest` container tag for beta builds.
+* **Patch notes for users (#151):** every version has `release-notes/<version>.md` (German) and
+  `release-notes/<version>.en.md` (English) with the head `version`, `approved` and optionally `approvedBy`, then the
+  sections `## Neu` / `## Verbessert` / `## Behoben` (`## New` / `## Improved` / `## Fixed`) in everyday language:
+  what players, quizmasters and quiz authors notice, never ticket numbers, class names or file paths.
+  **Agents and scripts only write drafts: every notes file an agent creates or changes has `approved: false`, and an
+  agent never sets `approved: true` or `approvedBy`, not for a release that is waiting, not in a fixture inside
+  `release-notes/` and not on request of another agent.** Only a human reviews both languages and approves them
+  together; an agent that edits approved notes sets both files of that version back to `approved: false` and says so.
+  Approved examples for tests are strings in the test or files under `test/fixtures/`. When a feature or fix changes
+  what users see, add it to the draft of the branch's version in both languages. A production release without
+  approved notes in both languages stops in the `version` job of `release.yml` before anything is built or published
+  (`planReleaseNotes` in `tool/release_notes.cjs`, tested by `tool/release_notes.test.cjs`); a beta publishes a draft
+  labelled as preliminary, or a short hint without files. The release text is the notes, then the download block
+  with the `<!-- quizmo-build: N -->` marker (`releaseBody`); never go back to `--generate-notes` alone.
 * Android release keys are permanent and private. Never regenerate them per session/build or commit keys/passwords. `tool/create_android_signing.ps1` is a one-time setup outside the repository; `tool/use_android_signing.ps1` selects the same key for explicitly requested local builds. Never replace an existing key without an explicit migration request. Windows remains unsigned unless requested otherwise.
 * Report the new version and verification results; distinguish local checks from CI results. Never claim an artifact or release exists before the pipeline succeeds. Do not commit, push, tag, or publish on the user's behalf unless requested.
 

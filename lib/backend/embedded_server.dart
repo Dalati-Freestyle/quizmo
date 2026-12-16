@@ -28,6 +28,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
+import '../core/models/room_limits.dart';
 import '../core/sync/clock.dart';
 import 'handlers/api_handlers.dart';
 import 'handlers/cors_middleware.dart';
@@ -52,10 +53,27 @@ class EmbeddedServer implements EmbeddedQuizServer {
     NowMicros now = systemNowMicros,
     WebClientBundle? webClient,
     GuestWifiCubit? guestWifi,
+    RoomLimits limits = const RoomLimits(),
+    this.joinLine = true,
   }) : _engine = engine,
        _now = now,
        _webClient = webClient,
-       _guestWifi = guestWifi;
+       _guestWifi = guestWifi,
+       _limits = limits;
+
+  /// See `SocketHub.joinLine`: off only in the load test.
+  final bool joinLine;
+
+  RoomLimits _limits;
+
+  @override
+  RoomLimits get limits => _hub?.limits ?? _limits;
+
+  @override
+  set limits(RoomLimits value) {
+    _limits = value;
+    _hub?.limits = value;
+  }
 
   /// Friendly name announced to clients.
   String serverName;
@@ -117,6 +135,8 @@ class EmbeddedServer implements EmbeddedQuizServer {
       now: _now,
       onLog: _emitLog,
       guestWifi: _guestWifi,
+      limits: _limits,
+      joinLine: joinLine,
     );
     _hub = hub;
 

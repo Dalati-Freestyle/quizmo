@@ -1,11 +1,30 @@
-/// Load test of the embedded host (#121): a real `EmbeddedServer` with a
-/// real engine, the players in separate processes (`load_clients.dart`, 25
+/// Load test of the embedded host (#121, #152): a real `EmbeddedServer` with
+/// a real engine, the players in separate processes (`load_clients.dart`, 25
 /// each), so the memory measured is the host's and the generator keeps up.
 ///
 /// ```text
-/// dart run tool/bench/load_test.dart [players ...]   (default 10 25 50 100 200)
+/// dart run tool/bench/load_test.dart [options] [players ...]
+///     players          default 10 25 50 100 150 200 300 500
+///     --stampede       every player joins at the same instant (otherwise 10
+///                      per second, like a room filling up)
+///     --attempts=N     how often a device tries to join (1 = no retry;
+///                      default: the client's own)
+///     --no-recovery    without saving the game (the app always saves; this
+///                      is the setup of the #121 measurements)
+///     --no-join-line   joins are handled as they arrive, as before #152 (for
+///                      the before/after comparison)
+///     --save-delay-ms=N  adds N ms to every save: a simulated slow storage
+///                      (to see what a slow host does to a stampede; not a
+///                      measurement of any real device)
+///     --questions=N    multiple-choice questions per step (default 5); the
+///                      score history guests receive grew with every one
+///                      before 1.9.0
+///     --per-process=N  simulated players per process (default 25); fewer
+///                      spread the generator over more cores
+///     --repeat=N       run every step N times (default 1)
+///     --out=NAME       writes docs/benchmarks/NAME.json (default load)
 /// ```
-/// Writes `docs/benchmarks/load.json`.
+/// `QUIZMO_LOAD_LOG=1` prints the host's log.
 library;
 
 import 'dart:async';
@@ -13,14 +32,95 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:quizmo/backend/embedded_server.dart';
+import 'package:quizmo/backend/server_contract.dart';
 import 'package:quizmo/core/data/game_protocol_builder.dart';
+import 'package:quizmo/core/data/session_checkpoint.dart';
+import 'package:quizmo/core/data/session_recovery.dart';
+import 'package:quizmo/core/data/session_recovery_store_io.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
+import 'package:quizmo/core/models/room_limits.dart';
 import 'package:quizmo/core/protocol/messages.dart';
 
-const _questions = 5;
+/// Multiple-choice questions per step (`--questions`).
+var _questions = 5;
 
-Future<Map<String, Object?>> stage(int players) async {
+/// Simulated players per process (`--per-process`).
+var _perProcess = 25;
+
+/// The test looks beyond the largest room the app accepts
+/// (`RoomLimits.maxDevices`) to find out where that limit belongs.
+const _largestStep = 1000;
+
+/// Old generation limit of every player process in MB.
+const _clientHeapMb = 1024;
+
+/// A host beyond this resident size ends the run (the step failed): an
+/// overloaded host queues snapshots without limit, and the test must not
+/// take the machine down with it.
+const _hostRssLimitMb = 6144;
+
+/// The player processes start from one compiled kernel file: twenty
+/// `dart run` at once would spend the first minute compiling.
+Future<List<String>> _clientCommand() async {
+  final directory = await Directory.systemTemp.createTemp('quizmo-load');
+  final kernel = '${directory.path}${Platform.pathSeparator}load_clients.dill';
+  final compiled = await Process.run(Platform.resolvedExecutable, [
+    'compile',
+    'kernel',
+    'tool/bench/load_clients.dart',
+    '-o',
+    kernel,
+  ]);
+  if (compiled.exitCode == 0 && File(kernel).existsSync()) return [kernel];
+  stderr.writeln('Kernel compilation failed, using dart run.');
+  return ['run', 'tool/bench/load_clients.dart'];
+}
+
+/// Measures every save of the real store.
+final class _TimedStore implements SessionRecoveryStore {
+  _TimedStore(this._store, this._delay, this._onWrite);
+  final SessionRecoveryStore _store;
+
+  /// Added to every save: a *simulated* slow storage, not a measured device.
+  final Duration _delay;
+  final void Function(int micros) _onWrite;
+
+  @override
+  Future<void> acquire() => _store.acquire();
+  @override
+  Future<void> delete() => _store.delete();
+  @override
+  Future<RecoveryRecord?> read() => _store.read();
+  @override
+  Future<void> release() => _store.release();
+  @override
+  Future<void> write(String contents, String quizDocument) async {
+    final watch = Stopwatch()..start();
+    try {
+      if (_delay > Duration.zero) await Future<void>.delayed(_delay);
+      await _store.write(contents, quizDocument);
+    } finally {
+      _onWrite(watch.elapsedMicroseconds);
+    }
+  }
+}
+
+int _percentile(List<int> values, double p) {
+  if (values.isEmpty) return -1;
+  final sorted = [...values]..sort();
+  return sorted[((sorted.length - 1) * p).round()];
+}
+
+Future<Map<String, Object?>> stage(
+  int players, {
+  required List<String> clientCommand,
+  required bool stampede,
+  required bool recovery,
+  bool joinLine = true,
+  Duration saveDelay = Duration.zero,
+  int? attempts,
+}) async {
   final bank = <Question>[
     for (var i = 0; i < _questions; i++)
       MultipleChoiceQuestion(
@@ -37,32 +137,132 @@ Future<Map<String, Object?>> stage(int players) async {
       ),
     const BuzzerQuestion(id: 'buzz', prompt: 'Buzzer', hostEndsRound: true),
   ];
-  final engine = QuizEngineBloc(questionBank: bank, autoContinueBuzzer: false);
-  final server = EmbeddedServer(engine: engine, serverName: 'Lasttest');
+  final engine = QuizEngineBloc(
+    questionBank: bank,
+    autoContinueBuzzer: false,
+    recoverySessionId: recovery ? 'load-test-session-0123456789' : null,
+  );
+  // Like the app: every join and every broadcast waits until the game is
+  // saved (`SessionRecovery`, the same file store as the desktop host).
+  Directory? recoveryDirectory;
+  SessionRecovery? saving;
+  var saves = 0;
+  var saveMicros = 0;
+  var slowestSaveMicros = 0;
+  if (recovery) {
+    recoveryDirectory = await Directory.systemTemp.createTemp('quizmo-save');
+    final now = DateTime.now().toUtc();
+    saving = SessionRecovery(
+      engine: engine,
+      quiz: Quiz(
+        id: 'load-test',
+        name: 'Lasttest',
+        description: '',
+        category: '',
+        createdAt: now,
+        updatedAt: now,
+        questions: bank,
+      ),
+      store: _TimedStore(
+        FileSessionRecoveryStore(recoveryDirectory),
+        saveDelay,
+        (micros) {
+          saves++;
+          saveMicros += micros;
+          if (micros > slowestSaveMicros) slowestSaveMicros = micros;
+        },
+      ),
+    );
+    await saving.start();
+  }
+  final server = EmbeddedServer(
+    engine: engine,
+    serverName: 'Lasttest',
+    joinLine: joinLine,
+    // The step decides the size of the room; the test has no TVs.
+    limits: RoomLimits(
+      devices: players < RoomLimits.defaultDevices
+          ? RoomLimits.defaultDevices
+          : players,
+      reservedScreens: 0,
+    ),
+  );
+  // Host side view of the join phase, from the server log.
+  int? firstSocketAt;
+  int? lastJoinAt;
+  var roomFull = 0;
   final logs = server.logs.listen((entry) {
-    if (Platform.environment['QUIZMO_LOAD_LOG'] == '1') {
+    if (entry.message.endsWith(' connected.')) {
+      firstSocketAt ??= entry.atMicros;
+    } else if (entry.message.endsWith(' joined.')) {
+      lastJoinAt = entry.atMicros;
+    } else if (entry.message.startsWith('Room full')) {
+      roomFull++;
+    }
+    if (Platform.environment['QUIZMO_LOAD_LOG'] == '1' ||
+        entry.level != ServerLogLevel.info) {
       stderr.writeln('host: ${entry.message}');
     }
   });
   final endpoint = await server.start(port: 0);
   final uri = Uri.parse('http://127.0.0.1:${endpoint.port}');
   var maxRss = ProcessInfo.currentRss;
+  final processes = <Process>[];
   final sampler = Timer.periodic(const Duration(milliseconds: 100), (_) {
     if (ProcessInfo.currentRss > maxRss) maxRss = ProcessInfo.currentRss;
+    if (maxRss > _hostRssLimitMb * 1024 * 1024) {
+      stdout.writeln(
+        jsonEncode({
+          'players': players,
+          'failed': 'host memory above $_hostRssLimitMb MB, run stopped',
+          'hostMaxRssMb': maxRss ~/ (1024 * 1024),
+        }),
+      );
+      for (final process in processes) {
+        process.kill();
+      }
+      exit(3);
+    }
   });
-  const perProcess = 25;
-  final processes = <Process>[];
+  // How long the host's event loop was busy in one piece: a timer due every
+  // 5 ms that fires late shows what every socket had to wait for.
+  final lags = <int>[];
+  var lagWatch = Stopwatch()..start();
+  final lagTimer = Timer.periodic(const Duration(milliseconds: 5), (_) {
+    lags.add(lagWatch.elapsedMicroseconds - 5000);
+    lagWatch = Stopwatch()..start();
+  });
   final events = StreamController<Map<String, Object?>>.broadcast();
-  for (var first = 0; first < players; first += perProcess) {
+  for (var first = 0; first < players; first += _perProcess) {
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'tool/bench/load_clients.dart',
+      // A generator that falls behind must fail, not eat the machine.
+      '--old_gen_heap_size=$_clientHeapMb',
+      ...clientCommand,
       '$uri',
-      '${players - first < perProcess ? players - first : perProcess}',
+      '${players - first < _perProcess ? players - first : _perProcess}',
       '$first',
       Platform.environment['QUIZMO_JOIN_GAP_MS'] ?? '100',
+      stampede ? '1' : '0',
+      ?attempts?.toString(),
     ]);
     processes.add(process);
+    unawaited(
+      process.exitCode.then((code) {
+        if (code == 0) return;
+        // A generator died (out of memory, lost host): the step failed.
+        stdout.writeln(
+          jsonEncode({
+            'players': players,
+            'failed': 'a player process ended with exit code $code',
+            'hostMaxRssMb': maxRss ~/ (1024 * 1024),
+          }),
+        );
+        for (final other in processes) {
+          other.kill();
+        }
+        exit(4);
+      }),
+    );
     process.stdout
         .transform(utf8.decoder)
         .transform(const LineSplitter())
@@ -74,19 +274,46 @@ Future<Map<String, Object?>> stage(int players) async {
   final joined = events.stream
       .where((m) => m['event'] == 'joined')
       .take(processes.length)
-      .drain<void>();
+      .toList();
   final results = events.stream
       .where((m) => m['event'] == 'result')
       .take(processes.length)
       .toList();
+  if (stampede) {
+    await events.stream
+        .where((m) => m['event'] == 'ready')
+        .take(processes.length)
+        .drain<void>()
+        .timeout(const Duration(minutes: 5));
+    // One instant for every process, far enough ahead to reach them all.
+    final go = DateTime.now().microsecondsSinceEpoch + 1000000;
+    for (final process in processes) {
+      process.stdin.writeln('go $go');
+      await process.stdin.flush();
+    }
+    final wait = go - DateTime.now().microsecondsSinceEpoch;
+    if (wait > 0) await Future<void>.delayed(Duration(microseconds: wait));
+  }
+  lags.clear();
   final joinWatch = Stopwatch()..start();
-  await joined.timeout(const Duration(minutes: 3));
+  final joinReports = await joined.timeout(const Duration(minutes: 5));
   final joinAllMs = joinWatch.elapsedMilliseconds;
+  final joinLags = [...lags];
+  final joinSaves = saves;
+  final joinSaveMs = saveMicros ~/ 1000;
+  final present = joinReports.fold<int>(0, (n, r) => n + (r['count']! as int));
+  final failures = <String, int>{};
+  for (final report in joinReports) {
+    for (final failure in (report['failures']! as List).cast<String>()) {
+      failures[failure] = (failures[failure] ?? 0) + 1;
+    }
+  }
   final emits = <String, int>{};
   var messages = 0;
   final counter = engine.stream.listen((_) => messages++);
 
   engine.add(const StartGameEvent());
+  lags.clear();
   for (var i = 0; i < _questions; i++) {
     emits['q$i'] = DateTime.now().microsecondsSinceEpoch;
     engine.add(StartRoundEvent('q$i'));
@@ -95,7 +322,7 @@ Future<Map<String, Object?>> stage(int players) async {
       throw StateError('q$i did not start: ${engine.state.notice}');
     }
     final deadline = DateTime.now().add(const Duration(seconds: 8));
-    while (engine.state.game.round.answers.length < players &&
+    while (engine.state.game.round.answers.length < present &&
         DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
@@ -110,6 +337,7 @@ Future<Map<String, Object?>> stage(int players) async {
   emits['buzz'] = DateTime.now().microsecondsSinceEpoch;
   engine.add(const StartRoundEvent('buzz'));
   await Future<void>.delayed(Duration(milliseconds: 2500 + players * 10));
+  final gameLags = [...lags];
   final queue = [
     for (final press in engine.state.game.round.buzzerQueue)
       engine.state.game.players[press.playerId]!.name,
@@ -134,12 +362,20 @@ Future<Map<String, Object?>> stage(int players) async {
               plannedOffset(press.playerId)),
   ]..sort();
   engine.add(const FinishQuizEvent(early: true));
-  final parts = await results.timeout(const Duration(minutes: 3));
+  final parts = await results.timeout(const Duration(minutes: 5));
   final result = {
-    'joinMs': [for (final part in parts) ...(part['joinMs']! as List)],
-    'arrivals': [for (final part in parts) ...(part['arrivals']! as List)],
+    for (final key in const [
+      'joinMs',
+      'joinAttempts',
+      'queued',
+      'dropped',
+      'arrivals',
+      'seenOnlyClosed',
+    ])
+      key: [for (final part in parts) ...((part[key] ?? const []) as List)],
   };
   sampler.cancel();
+  lagTimer.cancel();
   await counter.cancel();
   for (final process in processes) {
     await process.exitCode;
@@ -147,39 +383,76 @@ Future<Map<String, Object?>> stage(int players) async {
   await events.close();
   await server.stop();
   await logs.cancel();
+  await saving?.close();
   await engine.close();
+  try {
+    await recoveryDirectory?.delete(recursive: true);
+  } on FileSystemException {
+    // A leftover in the temporary folder is harmless.
+  }
 
   final latencies = <int>[];
   final buzzLatencies = <int>[];
+  // The last question carries the longest history: where growth shows.
+  final lastLatencies = <int>[];
   for (final arrival in result['arrivals']!.cast<Map>()) {
     final emitted = emits[arrival['question']];
     if (emitted == null) continue;
     final ms = ((arrival['atMicros']! as int) - emitted) ~/ 1000;
     (arrival['question'] == 'buzz' ? buzzLatencies : latencies).add(ms);
-  }
-  int pct(List<int> values, double p) {
-    if (values.isEmpty) return -1;
-    final sorted = [...values]..sort();
-    return sorted[((sorted.length - 1) * p).round()];
+    if (arrival['question'] == 'q${_questions - 1}') lastLatencies.add(ms);
   }
 
   final joins = result['joinMs']!.cast<int>();
+  final tries = result['joinAttempts']!.cast<int>();
   final perQuestion = <String, int>{};
   for (final arrival in result['arrivals']!.cast<Map>()) {
     final id = arrival['question']! as String;
     perQuestion[id] = (perQuestion[id] ?? 0) + 1;
   }
   return {
-    'arrivalsPerQuestion': perQuestion,
     'players': players,
+    'mode': stampede ? 'stampede' : 'ramp',
+    'joinAttemptsAllowed': attempts ?? 'client default',
+    'joined': present,
+    'joinFailed': players - present,
+    'joinFailures': failures,
+    'roomFullRefusals': roomFull,
     'joinAllMs': joinAllMs,
-    'joinP50Ms': pct(joins, .5),
-    'joinP95Ms': pct(joins, .95),
-    'snapshotP50Ms': pct(latencies, .5),
-    'snapshotP95Ms': pct(latencies, .95),
-    'snapshotP99Ms': pct(latencies, .99),
-    'snapshotMaxMs': pct(latencies, 1),
-    'snapshotsMissing': players * _questions - latencies.length,
+    'joinP50Ms': _percentile(joins, .5),
+    'joinP95Ms': _percentile(joins, .95),
+    'joinMaxMs': _percentile(joins, 1),
+    'joinsWithRetry': tries.where((n) => n > 1).length,
+    'joinsQueued': result['queued']!.cast<int>().where((n) => n > 0).length,
+    'hostJoinSpanMs': firstSocketAt == null || lastJoinAt == null
+        ? -1
+        : (lastJoinAt! - firstSocketAt!) ~/ 1000,
+    'recovery': recovery,
+    'joinLine': joinLine,
+    'simulatedSaveDelayMs': saveDelay.inMilliseconds,
+    'savesWhileJoining': joinSaves,
+    'saveMsWhileJoining': joinSaveMs,
+    'saves': saves,
+    'saveMeanMs': saves == 0 ? -1 : saveMicros ~/ saves ~/ 1000,
+    'saveMaxMs': slowestSaveMicros ~/ 1000,
+    'hostLoopLagJoinP99Ms': _percentile(joinLags, .99) ~/ 1000,
+    'hostLoopLagJoinMaxMs': _percentile(joinLags, 1) ~/ 1000,
+    'hostLoopLagGameMaxMs': _percentile(gameLags, 1) ~/ 1000,
+    'droppedDuringGame': result['dropped']!.length,
+    'droppedExamples': result['dropped']!.take(3).toList(),
+    'questionsSeenOnlyClosed': {
+      for (final id in result['seenOnlyClosed']!.toSet())
+        id: result['seenOnlyClosed']!.where((other) => other == id).length,
+    },
+    'arrivalsPerQuestion': perQuestion,
+    'snapshotP50Ms': _percentile(latencies, .5),
+    'snapshotP95Ms': _percentile(latencies, .95),
+    'snapshotP99Ms': _percentile(latencies, .99),
+    'snapshotMaxMs': _percentile(latencies, 1),
+    'questions': _questions,
+    'lastQuestionP50Ms': _percentile(lastLatencies, .5),
+    'lastQuestionMaxMs': _percentile(lastLatencies, 1),
+    'snapshotsMissing': present * _questions - latencies.length,
     'snapshotBytes': snapshotBytes,
     'engineStates': messages,
     'buzzerPresses': queue.length,
@@ -193,18 +466,56 @@ Future<Map<String, Object?>> stage(int players) async {
 }
 
 Future<void> main(List<String> args) async {
-  final sizes = args.isEmpty ? [10, 25, 50, 100, 200] : args.map(int.parse);
+  String? option(String name) {
+    for (final arg in args) {
+      if (arg.startsWith('--$name=')) return arg.substring(name.length + 3);
+    }
+    return null;
+  }
+
+  final stampede = args.contains('--stampede');
+  final recovery = !args.contains('--no-recovery');
+  final joinLine = !args.contains('--no-join-line');
+  final attempts = int.tryParse(option('attempts') ?? '');
+  final repeat = int.tryParse(option('repeat') ?? '') ?? 1;
+  final saveDelay = Duration(
+    milliseconds: int.tryParse(option('save-delay-ms') ?? '') ?? 0,
+  );
+  final out = option('out') ?? 'load';
+  _questions = int.tryParse(option('questions') ?? '') ?? _questions;
+  _perProcess = int.tryParse(option('per-process') ?? '') ?? _perProcess;
+  final numbers = args.where((a) => !a.startsWith('--')).map(int.parse);
+  final sizes = numbers.isEmpty
+      ? [10, 25, 50, 100, 150, 200, 300, 500]
+      : numbers.toList();
+  if (sizes.any((n) => n < 1 || n > _largestStep)) {
+    stderr.writeln('Players must be 1..$_largestStep.');
+    exit(64);
+  }
+  final clientCommand = await _clientCommand();
   final results = <Object?>[];
   for (final players in sizes) {
-    stdout.writeln('$players players …');
-    final result = await stage(players);
-    stdout.writeln(jsonEncode(result));
-    results.add(result);
+    for (var run = 1; run <= repeat; run++) {
+      stdout.writeln(
+        '$players players${stampede ? ' (stampede)' : ''}, run $run …',
+      );
+      final result = await stage(
+        players,
+        clientCommand: clientCommand,
+        stampede: stampede,
+        recovery: recovery,
+        joinLine: joinLine,
+        saveDelay: saveDelay,
+        attempts: attempts,
+      );
+      stdout.writeln(jsonEncode(result));
+      results.add({'run': run, ...result});
+    }
   }
-  File('docs/benchmarks/load.json')
+  File('docs/benchmarks/$out.json')
     ..createSync(recursive: true)
     ..writeAsStringSync(
-      '${const JsonEncoder.withIndent('  ').convert({'date': DateTime.now().toIso8601String(), 'machine': '${Platform.operatingSystemVersion}, ${Platform.numberOfProcessors} threads', 'setup': 'Host (EmbeddedServer + engine) and players in two processes on the same machine, loopback network', 'results': results})}\n',
+      '${const JsonEncoder.withIndent('  ').convert({'date': DateTime.now().toIso8601String(), 'machine': '${Platform.operatingSystemVersion}, ${Platform.numberOfProcessors} threads', 'dart': Platform.version, 'setup': 'Host (EmbeddedServer + engine) in this process, players in processes of $_perProcess on the same machine, loopback network', 'results': results})}\n',
     );
   exit(0);
 }

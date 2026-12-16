@@ -3,6 +3,7 @@ library;
 
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
+import '../core/models/room_limits.dart';
 import 'embedded_server.dart';
 import 'server_contract.dart';
 import 'web_client_bundle.dart';
@@ -22,9 +23,11 @@ EmbeddedQuizServer createEmbeddedServer({
   String serverName = 'Quizmo Host',
   WebClientBundle? webClient,
   GuestWifiCubit? guestWifi,
+  RoomLimits limits = const RoomLimits(),
 }) => EmbeddedServer(
   engine: engine,
   serverName: serverName,
   webClient: webClient,
   guestWifi: guestWifi,
+  limits: limits,
 );

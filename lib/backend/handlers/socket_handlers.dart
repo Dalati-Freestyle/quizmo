@@ -19,6 +19,7 @@ import '../../core/engine/session_access.dart';
 import '../../core/data/game_protocol_builder.dart';
 import '../../core/data/session_recovery.dart';
 import '../../core/models/models.dart';
+import '../../core/models/room_limits.dart';
 import '../../core/protocol/messages.dart';
 import '../../core/sync/clock.dart';
 import '../server_contract.dart';
@@ -30,10 +31,16 @@ final class _Connection {
     required this.id,
     required this.sendFrame,
     required this.closeSocket,
+    this.sendSpliced,
   });
 
   final String id;
   final void Function(String) sendFrame;
+
+  /// Sends a frame that is `head + shared + tail`, where `shared` is the
+  /// same string for many connections (a relay fans it out, #152); `null`
+  /// sends the joined frame.
+  final void Function(SplicedFrame frame)? sendSpliced;
   final Future<void> Function() closeSocket;
   StreamSubscription<dynamic>? subscription;
   int windowStart = 0;
@@ -64,13 +71,28 @@ final class _Connection {
 
   /// Whether this socket only watches (TV screen); it never owns a player.
   bool isSpectator = false;
+
+  /// Whether the client applies roster deltas, and the roster revision it
+  /// holds (`null`: none yet, the next snapshot carries the whole roster).
+  bool snapshotDeltas = false;
+  int? rosterRevision;
+  int? gameRevision;
   bool isLobby = false;
   JoinRequest? pendingJoin;
+
+  /// Whether a join request of this socket waits in the join line (#152).
+  bool queuedJoin = false;
   int failedCodes = 0;
   String? spectatorCodeHash;
 
   void send(ServerMessage message) {
     try {
+      if (sendSpliced != null && message is GameSnapshotMessage) {
+        if (message.encodeSpliced() case final frame?) {
+          sendSpliced!(frame);
+          return;
+        }
+      }
       sendFrame(message.encode());
     } on Object {
       // Losing a frame on a dying socket is not worth tearing the hub down.
@@ -87,6 +109,40 @@ final class _SharedSnapshot {
   final GameState _game;
   final List<MediaPreloadKey> mediaKeys;
   late final String encodedGame = jsonEncode(_game.toJson());
+
+  /// The top-level fields of the game without its players, each encoded
+  /// once, for clients that take deltas (#152).
+  late final Map<String, String> fields = _encodedFields(
+    _game.copyWith(players: const {}),
+  );
+
+  /// The game fields sent for each base revision in this broadcast: most
+  /// connections share one, so its frame is built (and relayed) once.
+  final Map<int?, ({String encoded, GameDelta delta})> deltas = {};
+}
+
+/// The top-level fields of [game] as JSON, each encoded once.
+Map<String, String> _encodedFields(GameState game) => {
+  for (final MapEntry(:key, :value) in game.toJson().entries)
+    key: jsonEncode(value),
+};
+
+/// A JSON object of [keys] out of [fields].
+String _joinFields(Map<String, String> fields, Iterable<String> keys) {
+  final buffer = StringBuffer('{');
+  var first = true;
+  for (final key in keys) {
+    final value = fields[key];
+    if (value == null) continue;
+    if (!first) buffer.write(',');
+    first = false;
+    buffer
+      ..write(jsonEncode(key))
+      ..write(':')
+      ..write(value);
+  }
+  buffer.write('}');
+  return buffer.toString();
 }
 
 /// Bridges web socket traffic and the [QuizEngineBloc].
@@ -98,6 +154,8 @@ class SocketHub {
     NowMicros now = systemNowMicros,
     void Function(ServerLogEntry entry)? onLog,
     GuestWifiCubit? guestWifi,
+    this.limits = const RoomLimits(),
+    this.joinLine = true,
   }) : _engine = engine,
        _now = now,
        _onLog = onLog,
@@ -220,10 +278,243 @@ class SocketHub {
   Timer? _reactionTimer;
   static const reactionInterval = Duration(milliseconds: 300);
 
-  /// Most sockets one room serves (players, TVs and co-hosts together): a
-  /// guard against floods. The load test (#121, `docs/performance.md`)
-  /// shows the host far from its limits below it.
-  static const maxConnections = 128;
+  /// The size of the room (#152): most sockets (players, TVs and co-hosts
+  /// together, a guard against floods) and the places kept for TVs and
+  /// co-hosts. A host setting; the load test (`docs/performance.md`) shows
+  /// what a host carries.
+  RoomLimits limits;
+
+  // ------------------------------------------------------- join line (#152) ---
+
+  /// Joins that wait for their turn, oldest first. The order is the order
+  /// of the requests; it decides nothing in the game (Rule 3 is about game
+  /// events, which keep their host timestamps).
+  final List<
+    ({_Connection connection, String frame, bool approved, int queuedAt})
+  >
+  _joinLine = [];
+  bool _admitting = false;
+
+  /// Joins that were let in and wait for the host's answer (the engine, the
+  /// save of the game).
+  final Set<_Connection> _joining = {};
+
+  /// Joins started before the event loop gets a turn for everything else
+  /// (buzzer presses, answers, clock probes). The joins of several turns
+  /// still share one save: nobody waits for the save of the turn before.
+  static const joinBatchSize = 32;
+
+  /// Whether joins wait in the line. Only the load test turns it off, to
+  /// measure the join path as it was before #152.
+  final bool joinLine;
+
+  /// After this long a join that still hangs no longer counts as under way.
+  static const joinStallLimit = Duration(seconds: 30);
+
+  /// How long the room waits for its snapshot while joins are under way: a
+  /// stampede changes the roster with every join, the room hears of it a few
+  /// times per second instead. Bounded, so a room that keeps filling never
+  /// goes without news.
+  static const joinBroadcastHold = Duration(milliseconds: 250);
+
+  /// How often waiting devices hear from the host while it is busy (a slow
+  /// save): a client only gives up on silence, never on a slow host.
+  static const joinLineHeartbeat = Duration(seconds: 2);
+
+  /// What a join took lately in microseconds, from the request to the
+  /// answer, for the estimate told to waiting devices; `null` before the
+  /// first answer.
+  int? _joinMicros;
+
+  /// Joins that have not been answered yet (tests, diagnostics).
+  int get waitingJoins => _joinLine.length + _joining.length;
+
+  bool get _joinsUnderWay => _joinLine.isNotEmpty || _joining.isNotEmpty;
+
+  Timer? _joinHeartbeat;
+
+  void _queueJoin(
+    _Connection connection,
+    String frame, {
+    required bool approved,
+  }) {
+    if (_joining.contains(connection)) {
+      // Asked again while being let in: the answer is on its way.
+      _sendJoinPlace(connection, 0);
+      return;
+    }
+    final place = _joinLine.indexWhere(
+      (entry) => identical(entry.connection, connection),
+    );
+    if (place >= 0) {
+      // Asked again while waiting: the place stays.
+      _sendJoinPlace(connection, _joining.length + place);
+      return;
+    }
+    // The first of a quiet moment is let in at once and hears nothing.
+    final ahead = waitingJoins;
+    _joinLine.add((
+      connection: connection,
+      frame: frame,
+      approved: approved,
+      queuedAt: _now(),
+    ));
+    connection.queuedJoin = true;
+    if (ahead > 0) _sendJoinPlace(connection, ahead);
+    _joinHeartbeat ??= Timer.periodic(
+      joinLineHeartbeat,
+      (_) => _sendJoinPlaces(),
+    );
+    if (!_admitting) unawaited(_admitJoins());
+  }
+
+  /// Tells a waiting device how many joins are [ahead] of it and what a join
+  /// takes at the moment.
+  void _sendJoinPlace(_Connection connection, int ahead) {
+    final took = _joinMicros;
+    connection.send(
+      JoinQueuedMessage(
+        position: ahead + 1,
+        waitMillis: took == null ? null : took ~/ 1000,
+      ),
+    );
+  }
+
+  /// Everybody who waits hears that the host is alive.
+  void _sendJoinPlaces() {
+    var ahead = 0;
+    for (final connection in _joining) {
+      if (_connections.containsKey(connection.id)) {
+        _sendJoinPlace(connection, ahead++);
+      }
+    }
+    // Gone meanwhile: no place in the line.
+    _joinLine.removeWhere(
+      (entry) => !_connections.containsKey(entry.connection.id),
+    );
+    for (final entry in _joinLine) {
+      _sendJoinPlace(entry.connection, ahead++);
+    }
+  }
+
+  /// Lets the waiting joins in, a few per turn of the event loop, until the
+  /// line is empty.
+  Future<void> _admitJoins() async {
+    if (_admitting) return;
+    _admitting = true;
+    try {
+      while (_joinLine.isNotEmpty) {
+        final count = _joinLine.length < joinBatchSize
+            ? _joinLine.length
+            : joinBatchSize;
+        final batch = _joinLine.sublist(0, count);
+        _joinLine.removeRange(0, count);
+        for (final entry in batch) {
+          unawaited(_admitJoin(entry));
+        }
+        // Everything else that arrived meanwhile goes first.
+        await Future<void>.delayed(Duration.zero);
+      }
+    } finally {
+      _admitting = false;
+    }
+  }
+
+  Future<void> _admitJoin(
+    ({_Connection connection, String frame, bool approved, int queuedAt}) entry,
+  ) async {
+    final connection = entry.connection;
+    _joining.add(connection);
+    try {
+      // A join that hangs (an engine that never answers) must not count as
+      // under way for good.
+      await _onFrame(
+        connection,
+        entry.frame,
+        approved: entry.approved,
+        admitted: true,
+      ).timeout(joinStallLimit);
+      final took = _now() - entry.queuedAt;
+      final known = _joinMicros;
+      // Smoothed: one slow save should not scare everybody who waits.
+      _joinMicros = known == null ? took : (known * 3 + took) ~/ 4;
+    } on Object {
+      // One broken join never stops the others.
+      _log(ServerLogLevel.warning, 'Socket ${connection.id}: join failed.');
+    } finally {
+      _joining.remove(connection);
+      connection.queuedJoin = false;
+      if (!_joinsUnderWay) {
+        _joinHeartbeat?.cancel();
+        _joinHeartbeat = null;
+        _releaseBroadcast();
+      }
+    }
+  }
+
+  /// A change of the state while joins are under way: sent when they are
+  /// answered, at the latest after [joinBroadcastHold].
+  Timer? _broadcastHold;
+
+  /// Whether a change waits for [_broadcastHold].
+  bool _broadcastHeld = false;
+
+  /// When the last held snapshot was released.
+  int _broadcastReleasedAt = -1 << 62;
+
+  void _releaseBroadcast() {
+    _broadcastHold?.cancel();
+    _broadcastHold = null;
+    if (!_broadcastHeld) return;
+    _broadcastHeld = false;
+    _broadcastReleasedAt = _now();
+    if (_connections.isNotEmpty) _scheduleBroadcast();
+  }
+
+  /// Sockets that are or may become a player device: joined, waiting for
+  /// the host's admission or browsing the lobby. [except] is left out.
+  int _playerSockets({_Connection? except}) {
+    var count = 0;
+    for (final connection in _connections.values) {
+      if (identical(connection, except)) continue;
+      if (connection.playerId != null ||
+          connection.isLobby ||
+          connection.pendingJoin != null) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /// Whether [connection] may take a player place now. A device that
+  /// already holds one keeps it, and a returning player takes over the
+  /// place of the own stale socket ([resumePlayerId]).
+  bool _hasPlayerPlace(_Connection connection, {String? resumePlayerId}) {
+    var taken = _playerSockets(except: connection);
+    if (resumePlayerId != null &&
+        _connections.values.any(
+          (other) =>
+              !identical(other, connection) && other.playerId == resumePlayerId,
+        )) {
+      taken--;
+    }
+    return taken < limits.players;
+  }
+
+  String get _roomFullMessage =>
+      'Der Raum ist voll (höchstens ${limits.devices} Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.';
+
+  /// Tells a player device that every player place is taken; the places
+  /// left are kept for TVs and co-hosts.
+  void _refusePlayerPlace(_Connection connection) {
+    _log(
+      ServerLogLevel.warning,
+      'Room full: refused a player beyond ${limits.players} player devices '
+      '(${limits.reservedScreens} of ${limits.devices} places are kept for TVs and co-hosts).',
+    );
+    _reject(connection, 'roomFull', _roomFullMessage, close: true);
+  }
+
   bool _chatOnTv = false;
 
   /// Players whose team still has to learn about a changed draft.
@@ -345,11 +636,14 @@ class SocketHub {
   );
 
   /// Attaches an isolated transport, including a virtual relay connection.
+  /// With [sendSpliced] snapshots whose game is shared by many connections
+  /// arrive in parts (see [SplicedFrame]).
   void attach({
     required Stream<dynamic> stream,
     required void Function(String) send,
     required Future<void> Function() close,
-  }) => _attach(stream, send, close);
+    void Function(SplicedFrame frame)? sendSpliced,
+  }) => _attach(stream, send, close, sendSpliced: sendSpliced);
 
   /// Closes every socket and stops listening to the engine.
   Future<void> close() async {
@@ -359,6 +653,10 @@ class SocketHub {
     await _stopListeningToEngine();
     _draftTimer?.cancel();
     _reactionTimer?.cancel();
+    _joinLine.clear();
+    _joining.clear();
+    _joinHeartbeat?.cancel();
+    _broadcastHold?.cancel();
     final connections = _connections.values.toList(growable: false);
     _connections.clear();
     for (final connection in connections) {
@@ -389,21 +687,21 @@ class SocketHub {
   void _attach(
     Stream<dynamic> stream,
     void Function(String) send,
-    Future<void> Function() close,
-  ) {
-    if (_connections.length >= maxConnections) {
+    Future<void> Function() close, {
+    void Function(SplicedFrame frame)? sendSpliced,
+  }) {
+    if (_connections.length >= limits.devices) {
       // Said out loud: a guest otherwise only sees a dropped connection, the
       // host nothing at all (#121).
       _log(
         ServerLogLevel.warning,
-        'Room full: refused a device beyond $maxConnections connections.',
+        'Room full: refused a device beyond ${limits.devices} connections.',
       );
       try {
         send(
-          const ProtocolErrorMessage(
+          ProtocolErrorMessage(
             code: 'roomFull',
-            message:
-                'Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.',
+            message: _roomFullMessage,
           ).encode(),
         );
       } on Object {
@@ -416,6 +714,7 @@ class SocketHub {
       id: 'conn-${_nextConnectionId++}',
       sendFrame: send,
       closeSocket: close,
+      sendSpliced: sendSpliced,
     );
     connection.lastFrameAt = _now();
     _connections[connection.id] = connection;
@@ -446,6 +745,7 @@ class SocketHub {
           !connection.isSpectator &&
           !connection.isCoHost &&
           !connection.isLobby &&
+          !connection.queuedJoin &&
           connection.pendingJoin == null) {
         _onDisconnected(connection, reason: 'no join within 15 s');
         connection.closeSocket();
@@ -457,6 +757,7 @@ class SocketHub {
     _Connection connection,
     Object? frame, {
     bool approved = false,
+    bool admitted = false,
   }) async {
     if (!_connections.containsKey(connection.id)) return;
     final identity = connection.playerId;
@@ -526,6 +827,13 @@ class SocketHub {
           connection.send(const AdmissionPendingMessage());
           return;
         }
+        connection.snapshotDeltas = message.snapshotDeltas;
+        // One after the other (#152): a join that is not its turn yet waits
+        // in the line and is replayed by `_admitJoins`.
+        if (!admitted && joinLine) {
+          _queueJoin(connection, frame, approved: approved);
+          return;
+        }
         final game = _engine.state.game;
         final policy = _engine.access.state;
         if (resumePlayerId == null && resumeToken != null) {
@@ -558,7 +866,8 @@ class SocketHub {
           return;
         }
         if ((resumePlayerId == null &&
-                game.players.length + _pendingPlayerIds.length >= 256) ||
+                game.players.length + _pendingPlayerIds.length >=
+                    limits.roster) ||
             roundTripMicros < 0 ||
             roundTripMicros > 30000000) {
           connection.send(
@@ -634,6 +943,14 @@ class SocketHub {
               message: 'Choose an available team or create a new one.',
             ),
           );
+          return;
+        }
+        // Players never take the places kept for TVs and co-hosts (#152).
+        if (!_hasPlayerPlace(
+          connection,
+          resumePlayerId: returning == null ? null : resumePlayerId,
+        )) {
+          _refusePlayerPlace(connection);
           return;
         }
         final createdTeam = newTeamName == null
@@ -753,6 +1070,10 @@ class SocketHub {
         if (connection.playerId != null || connection.isSpectator) return;
         if (connection.pendingJoin != null) {
           connection.send(const AdmissionPendingMessage());
+          return;
+        }
+        if (!connection.isLobby && !_hasPlayerPlace(connection)) {
+          _refusePlayerPlace(connection);
           return;
         }
         connection.isLobby = true;
@@ -889,6 +1210,7 @@ class SocketHub {
             connection.pendingJoin != null) {
           return;
         }
+        connection.snapshotDeltas = message.snapshotDeltas;
         if (!_engine.access.state.allowSpectators) {
           _reject(
             connection,
@@ -1090,6 +1412,18 @@ class SocketHub {
       case LeaveNotice():
         _onDisconnected(connection, reason: 'kicked');
         connection.closeSocket();
+
+      case SnapshotResyncRequest():
+        if (!connection.snapshotDeltas) return;
+        connection.rosterRevision = null;
+        connection.gameRevision = null;
+        _log(
+          ServerLogLevel.warning,
+          'Socket ${connection.id} asked for the whole game again.',
+        );
+        if (connection.playerId != null || connection.isSpectator) {
+          connection.send(_snapshotFor(connection));
+        }
     }
   }
 
@@ -1198,8 +1532,27 @@ class SocketHub {
       }
     }
     if (_connections.isEmpty) return;
+    if (_joinsUnderWay) {
+      // A stampede of joins changes the roster with every join; the room
+      // hears of it a few times per second instead (#152). Order and
+      // fairness never depend on when a snapshot leaves.
+      final wait =
+          _broadcastReleasedAt + joinBroadcastHold.inMicroseconds - _now();
+      if (wait > 0) {
+        _broadcastHeld = true;
+        _broadcastHold ??= Timer(
+          Duration(microseconds: wait),
+          _releaseBroadcast,
+        );
+        return;
+      }
+      _broadcastReleasedAt = _now();
+    }
     _scheduleBroadcast();
   }
+
+  /// The game of the last snapshot sent to the room.
+  GameState? _lastBroadcastGame;
 
   Future<void> _broadcastCommitted(int revision) async {
     try {
@@ -1220,8 +1573,16 @@ class SocketHub {
       }
       return;
     }
-    if (revision != _broadcastRevision || _connections.isEmpty) return;
+    if (_connections.isEmpty) return;
     final game = _engine.publishedGame;
+    // A newer change is already on its way with its own save. This snapshot
+    // is only skipped when it would repeat the last one: a room that changes
+    // faster than the host saves (large rooms have large save files) would
+    // otherwise hear nothing as long as it stays busy (#152).
+    if (revision != _broadcastRevision && identical(game, _lastBroadcastGame)) {
+      return;
+    }
+    _lastBroadcastGame = game;
     final redacted = guestSnapshotOf(game, title: serverName);
     final shared = _SharedSnapshot(
       redacted,
@@ -1299,6 +1660,35 @@ class SocketHub {
     final guest = redacted ?? guestSnapshotOf(game, title: serverName);
     // The own team sees its stake, nobody else's (#81).
     final personal = game.personalizedFor(guest, id);
+    if (connection.snapshotDeltas) {
+      _syncRoster(guest.players);
+      final common = shared ?? _SharedSnapshot(guest, const []);
+      _syncGameFields(common.fields);
+      final ({String encoded, GameDelta delta}) fields;
+      if (identical(personal, guest)) {
+        final base = connection.gameRevision;
+        fields = common.deltas[base] ??= _gameDeltaFrom(base, common.fields);
+        connection.gameRevision = _gameRevision;
+      } else {
+        // A game of its own (a poker team's stake): whole, and the next one
+        // is whole again.
+        final own = _encodedFields(personal.copyWith(players: const {}));
+        fields = (
+          encoded: _joinFields(own, own.keys),
+          delta: GameDelta(revision: _gameRevision),
+        );
+        connection.gameRevision = null;
+      }
+      return GameSnapshotMessage(
+        personal.copyWith(players: const {}),
+        ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
+        answers: id == null ? null : _answersOf(game, id),
+        mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
+        encodedGame: fields.encoded,
+        gameDelta: fields.delta,
+        roster: _rosterDeltaFor(connection),
+      );
+    }
     return GameSnapshotMessage(
       personal,
       ownSubmissionAccepted: id == null ? null : game.round.hasSubmitted(id),
@@ -1307,6 +1697,119 @@ class SocketHub {
       mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
       // Most players see the very same game: encoded once per broadcast.
       encodedGame: identical(personal, guest) ? shared?.encodedGame : null,
+    );
+  }
+
+  /// The guest game (without players) as clients with deltas know it
+  /// (#152), field by field, with the fields of the last
+  /// [_rosterLogLength] changes.
+  Map<String, String> _gameFields = const {};
+  int _gameRevision = 0;
+  final List<({int revision, Set<String> keys})> _gameChanges = [];
+
+  void _syncGameFields(Map<String, String> fields) {
+    if (identical(fields, _gameFields)) return;
+    final changed = {
+      for (final entry in fields.entries)
+        if (_gameFields[entry.key] != entry.value) entry.key,
+      for (final key in _gameFields.keys)
+        if (!fields.containsKey(key)) key,
+    };
+    _gameFields = fields;
+    if (changed.isEmpty) return;
+    _gameRevision++;
+    _gameChanges.add((revision: _gameRevision, keys: changed));
+    if (_gameChanges.length > _rosterLogLength) _gameChanges.removeAt(0);
+  }
+
+  /// The fields a client at [base] lacks, encoded.
+  ({String encoded, GameDelta delta}) _gameDeltaFrom(
+    int? base,
+    Map<String, String> fields,
+  ) {
+    final covered =
+        base != null &&
+        base <= _gameRevision &&
+        (base == _gameRevision ||
+            (_gameChanges.isNotEmpty &&
+                _gameChanges.first.revision <= base + 1));
+    if (!covered) {
+      return (
+        encoded: _joinFields(fields, fields.keys),
+        delta: GameDelta(revision: _gameRevision),
+      );
+    }
+    final keys = {
+      for (final change in _gameChanges)
+        if (change.revision > base) ...change.keys,
+    };
+    return (
+      encoded: _joinFields(fields, keys),
+      delta: GameDelta(
+        revision: _gameRevision,
+        base: base,
+        removed: [
+          for (final key in keys)
+            if (!fields.containsKey(key)) key,
+        ],
+      ),
+    );
+  }
+
+  /// The roster as clients with roster deltas know it (#152): every change
+  /// gets a revision, the last [_rosterLogLength] changes are kept so that a
+  /// client a few revisions behind still gets a small delta.
+  Map<String, Player> _roster = const {};
+  int _rosterRevision = 0;
+  final List<({int revision, Set<String> ids})> _rosterChanges = [];
+  static const _rosterLogLength = 64;
+
+  void _syncRoster(Map<String, Player> players) {
+    if (identical(players, _roster)) return;
+    final changed = {
+      for (final entry in players.entries)
+        if (_roster[entry.key] != entry.value) entry.key,
+      for (final id in _roster.keys)
+        if (!players.containsKey(id)) id,
+    };
+    _roster = players;
+    if (changed.isEmpty) return;
+    _rosterRevision++;
+    _rosterChanges.add((revision: _rosterRevision, ids: changed));
+    if (_rosterChanges.length > _rosterLogLength) _rosterChanges.removeAt(0);
+  }
+
+  /// What [connection] needs to reach the current roster; afterwards it holds
+  /// it.
+  RosterDelta _rosterDeltaFor(_Connection connection) {
+    final base = connection.rosterRevision;
+    connection.rosterRevision = _rosterRevision;
+    if (base == _rosterRevision) {
+      return RosterDelta(revision: _rosterRevision, base: base);
+    }
+    final covered =
+        base != null &&
+        base < _rosterRevision &&
+        (_rosterChanges.isNotEmpty &&
+            _rosterChanges.first.revision <= base + 1);
+    if (!covered) {
+      return RosterDelta(
+        revision: _rosterRevision,
+        upsert: _roster.values.toList(growable: false),
+      );
+    }
+    final ids = {
+      for (final change in _rosterChanges)
+        if (change.revision > base) ...change.ids,
+    };
+    return RosterDelta(
+      revision: _rosterRevision,
+      base: base,
+      upsert: [for (final id in ids) ?_roster[id]],
+      remove: [
+        for (final id in ids)
+          if (!_roster.containsKey(id)) id,
+      ],
     );
   }
 

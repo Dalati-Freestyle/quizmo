@@ -9,6 +9,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import '../core/engine/quiz_engine_bloc.dart';
+import '../core/models/room_limits.dart';
 import 'lan_addresses.dart';
 
 /// Severity of a [ServerLogEntry].
@@ -209,6 +210,14 @@ abstract interface class EmbeddedQuizServer {
 
   /// Number of open web socket connections.
   int get connectionCount;
+
+  /// The size of the room in force (#152); behind an internet relay never
+  /// more devices than the relay allows.
+  RoomLimits get limits;
+
+  /// Changes the size of the room, also while it is open: devices already
+  /// connected stay, the new size holds for every later one.
+  set limits(RoomLimits value);
 
   /// Open sockets with the time since their last frame (technical check).
   List<ConnectionHealth> get connectionHealth;

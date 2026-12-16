@@ -27,8 +27,14 @@ Future<void> main() async {
   if (dataDir == null || dataDir.isEmpty) {
     stdout.writeln('QUIZMO_DATA_DIR not set: self-paced runs live in memory.');
   }
+  // Most devices per room (#152); a value that is no valid number stops
+  // the start with a message.
+  final maxGuests = InternetServer.maxGuestsFrom(
+    Platform.environment['QUIZMO_MAX_ROOM_DEVICES'],
+  );
   final server = InternetServer(
     publicOrigin: Uri.parse(origin),
+    maxGuests: maxGuests,
     accessKey: accessKey == null || accessKey.isEmpty ? null : accessKey,
     selfPaced: selfPaced,
     // Server-hosted meme sets, filled by tool/import_meme_store.dart.
@@ -43,7 +49,10 @@ Future<void> main() async {
     port: int.parse(Platform.environment['PORT'] ?? '8080'),
     address: Platform.environment['BIND_ADDRESS'] ?? '127.0.0.1',
   );
-  stdout.writeln('Quizmo relay listening on port $port for $origin');
+  stdout.writeln(
+    'Quizmo relay listening on port $port for $origin '
+    '(at most $maxGuests devices per room)',
+  );
   final subscriptions = <StreamSubscription<ProcessSignal>>[];
   Future<void> shutdown(ProcessSignal _) async {
     for (final subscription in subscriptions) {

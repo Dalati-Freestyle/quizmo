@@ -790,7 +790,12 @@ final class GameState extends Equatable {
       jeopardy: jeopardy?.redacted(),
       poker: pokerForGuests(),
       jokers: jokers?.forGuests(),
-      scores: resultsHidden ? const ScoreState() : scores,
+      scores: resultsHidden
+          ? const ScoreState()
+          : scores.forGuests(
+              questionId: question?.id,
+              complete: isFinished || showFinalReview,
+            ),
       roundHistory: showFinalReview
           ? [
               for (final completed in roundHistory)

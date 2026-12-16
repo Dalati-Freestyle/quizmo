@@ -8,6 +8,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../core/models/room_limits.dart';
 import 'handlers/static_handlers.dart';
 import 'meme_store_routes.dart';
 import 'self_paced_host.dart';
@@ -32,7 +33,7 @@ final class InternetServer {
     required this.publicOrigin,
     required this.webClient,
     this.maxRooms = 128,
-    this.maxGuests = 128,
+    this.maxGuests = RoomLimits.defaultDevices,
     this.roomLifetime = const Duration(hours: 12),
     this.accessKey,
     this.selfPaced,
@@ -49,7 +50,39 @@ final class InternetServer {
   final Uri publicOrigin;
   final WebClientBundle webClient;
   final int maxRooms;
+
+  /// Most devices per room (players, TVs and co-hosts together, #152):
+  /// `QUIZMO_MAX_ROOM_DEVICES`, default 128. The host learns it with the
+  /// room and never promises more places.
   final int maxGuests;
+
+  /// Reads `QUIZMO_MAX_ROOM_DEVICES`: unset or empty is the default, anything
+  /// else must be a whole number from [RoomLimits.minDevices] to
+  /// [RoomLimits.maxDevices]. A typo stops the start instead of silently
+  /// running with another limit.
+  static int maxGuestsFrom(String? value) {
+    if (value == null || value.trim().isEmpty) return RoomLimits.defaultDevices;
+    return RoomLimits.parseDevices(value) ??
+        (throw ArgumentError(
+          'QUIZMO_MAX_ROOM_DEVICES must be a whole number from '
+          '${RoomLimits.minDevices} to ${RoomLimits.maxDevices} '
+          '(default ${RoomLimits.defaultDevices}).',
+        ));
+  }
+
+  /// Socket upgrades of guests per minute and address. A flood guard that
+  /// must let a whole room in at once, retries included: behind a reverse
+  /// proxy every guest has the proxy's address. 300 for the default room,
+  /// in proportion for larger ones.
+  int get guestUpgradesPerMinute => maxGuests <= RoomLimits.defaultDevices
+      ? 300
+      : maxGuests * 300 ~/ RoomLimits.defaultDevices;
+
+  /// Frames per second a host may send before its room is closed (flood
+  /// guard). The hub sends every guest at most one snapshot per 40 ms
+  /// (`SocketHub.broadcastInterval`), so a room in full swing needs 25 per
+  /// guest and second, plus chat, reactions and drafts.
+  int get hostFramesPerSecond => maxGuests * 32 < 2048 ? 2048 : maxGuests * 32;
   final Duration roomLifetime;
 
   /// Access key of the reverse proxy in front of this relay (optional).
@@ -89,7 +122,8 @@ final class InternetServer {
       }
       window = (start: now, hosts: 0, guests: 0);
     }
-    if (host && window.hosts >= 20 || !host && window.guests >= 300) {
+    if (host && window.hosts >= 20 ||
+        !host && window.guests >= guestUpgradesPerMinute) {
       return false;
     }
     _upgradeWindows[address] = (
@@ -198,7 +232,9 @@ final class InternetServer {
             when request.method == 'GET') {
           final room = _rooms[id];
           if (room == null) return Response.notFound('Room unavailable');
-          if (room.guests.length >= maxGuests) return Response(503);
+          // A full room is told to the device over its socket
+          // (`_guestConnected`); a refused upgrade would look like a host
+          // that cannot be reached.
           if (!_allowUpgrade(request, host: false)) {
             return Response(429, headers: {'retry-after': '60'});
           }
@@ -271,6 +307,9 @@ final class InternetServer {
     _send(host, {
       'type': 'room',
       'room': id,
+      'maxDevices': maxGuests,
+      // The relay joins spliced snapshots (#152).
+      'fanout': true,
       if (accessKey != null) 'accessKey': accessKey,
     });
     int frames = 0;
@@ -284,7 +323,7 @@ final class InternetServer {
           }
           if (frame is! String ||
               frame.length > 64 * 1024 * 1024 ||
-              ++frames > 2048) {
+              ++frames > hostFramesPerSecond) {
             unawaited(_closeRoom(id));
             return;
           }
@@ -300,6 +339,22 @@ final class InternetServer {
                 'data': final String data,
               }:
                 room.guests[guest]?.sink.add(data);
+              // One snapshot for many guests: the shared guest game once,
+              // the personal head and tail per guest (#152).
+              case {
+                'type': 'spliced',
+                'shared': final String shared,
+                'frames': final List<dynamic> frames,
+              }:
+                for (final frame in frames) {
+                  if (frame case [
+                    final String guest,
+                    final String head,
+                    final String tail,
+                  ]) {
+                    room.guests[guest]?.sink.add('$head$shared$tail');
+                  }
+                }
               case {'type': 'close', 'id': final String guest}:
                 room.guests[guest]?.sink.close(1000);
               case {
@@ -386,7 +441,21 @@ final class InternetServer {
   }
 
   void _guestConnected(String roomId, _Room room, WebSocketChannel channel) {
-    if (_rooms[roomId] != room || room.guests.length >= maxGuests) {
+    if (_rooms[roomId] != room) {
+      channel.sink.close(3013);
+      return;
+    }
+    if (room.guests.length >= maxGuests) {
+      // The same refusal as the hub's (`roomFull`), so the device shows
+      // "the room is full" instead of "host unreachable" (#152).
+      channel.sink.add(
+        jsonEncode({
+          'type': 'error',
+          'code': 'roomFull',
+          'message':
+              'Der Raum ist voll (höchstens $maxGuests Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.',
+        }),
+      );
       channel.sink.close(3013);
       return;
     }

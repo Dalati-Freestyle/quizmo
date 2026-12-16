@@ -71,8 +71,31 @@ Messwerkzeug erzeugten Daten). „Vorher“ ist der Stand vor dem Umbau (Commit 
 
 ### Import
 Quiz-, Pool- und Meme-Importe parsen im Hintergrund und zeigen einen Fortschrittsdialog (Schritt, gespeicherte Medien
-„n von m“). Der Meme-ZIP-Import liest das Archiv weiterhin vollständig in den Speicher; ein echtes Streaming (Eintrag
-für Eintrag in den Medienspeicher) steht unter „Offen“.
+„n von m“).
+
+**Meme-ZIP auf Android (1.8.1+143).** Ein großes Archiv (`public-memes`, aus OneDrive) brach auf einem Android-Handy
+mit „Bild … ist beschädigt“ ab. Zwei Ursachen:
+* Jedes Bild wurde in Base64 umgewandelt und zur Prüfung wieder dekodiert. Das kostete ein Vielfaches der
+  Archivgröße an Speicher.
+* Ein Speicherfehler beim Prüfen wurde abgefangen und als beschädigtes Bild gemeldet.
+
+Jetzt behält `MediaAsset.upload` die Rohbytes und hasht einmal. Nur echte Formatfehler gelten als „kein gültiges Bild“,
+und eine falsche Prüfsumme hat eine eigene Meldung. In den Apps liest der Hintergrund-Isolate das Archiv Eintrag für
+Eintrag von der Platte (`decodeMemeArchiveFile`), statt es im UI-Isolate zu halten und hinüberzukopieren.
+
+Messung: `dart run tool/bench/meme_import_bench.dart <zip>` mit einem Archiv von 656 MB und 4.729 Bildern, auf dem
+Messrechner.
+
+| | Zeit | Speicherspitze |
+| --- | --- | --- |
+| vorher (Base64, Bytes in den Isolate kopiert) | 17,5 s | 4,1 GB |
+| Rohbytes, Bytes in den Isolate kopiert (so bleibt es im Browser) | 7,5 s | 3,1 GB |
+| Rohbytes, Datei im Isolate eintragsweise gelesen (Apps) | 7,6 s | 1,8 GB |
+
+Der Rest sind im Wesentlichen die Bilder selbst: Der Import hält alle Bilder, bis er entschieden hat (Abgleich,
+Duplikate), und schreibt sie erst danach in den Medienspeicher. Sie direkt beim Lesen zu speichern, steht unter „Offen“.
+Ein Archiv, das wirklich unvollständig kopiert wurde, meldet weiterhin „beschädigt: Inhalt passt nicht zur
+Prüfsumme“.
 
 ## 2. Lasttest des Hosts (#121)
 
@@ -99,6 +122,8 @@ enthalten, die Rechenarbeit des Hosts schon.
    bekommt es die Meldung „Der Raum ist voll“, und das Log warnt. Die Grenze selbst ist unverändert.
 4. **Ansturm:** Wenn über 100 Geräte gleichzeitig (nicht nacheinander) beitreten, kommen Beitrittsantworten so spät,
    dass Clients nach ihren Zeitlimits aufgeben. Mit 10 Beitritten pro Sekunde tritt das nicht auf.
+   *Nachtrag (#152):* Das ließ sich auf dem Messrechner nicht nachstellen; Ursache und Abhilfe stehen unter
+   „Mehr als 128 Geräte und Ansturm“.
 
 ### Ergebnisse (vorher → nachher)
 
@@ -122,6 +147,207 @@ enthalten, die Rechenarbeit des Hosts schon.
   werden (120 Spieler, vorher). Nach den Änderungen stimmt die Reihenfolge in jeder Stufe.
 * **Empfehlung:** Desktop-Host bis zur Raumgrenze von 128 Geräten. Die Werte für Android-Hosts, Relay (VPS) und echtes
   WLAN fehlen noch (siehe „Offen“).
+
+### Mehr als 128 Geräte und Ansturm (#152)
+
+Die Raumgrenze ist seit 1.9.0 einstellbar (`RoomLimits`: Einstellungen → Erweitert → „Geräte pro Raum“, beim Relay
+`QUIZMO_MAX_ROOM_DEVICES`). Dafür wurde der Lasttest erweitert und neu gemessen.
+
+**Messaufbau.** Wie oben, mit vier Unterschieden: (1) Der Host speichert den Spielstand wie die App
+(`SessionRecovery` in eine echte Datei); die Messungen von #121 liefen ohne Speichern (`--no-recovery`). Das ist
+wichtig, weil jede Beitrittsantwort und jeder Snapshot auf das Speichern wartet. (2) Stufen 100, 150, 200, 300, 500.
+(3) Zwei Arten beizutreten: „Raum füllt sich“ (10 Beitritte pro Sekunde, wie bisher) und „Ansturm“ (`--stampede`: alle
+Geräte im selben Augenblick). (4) Jede Stufe zweimal (`--repeat=2`); die Tabellen zeigen beide Läufe als `a / b`.
+Rechner: AMD Ryzen 7 3700X (8 Kerne, 16 Threads), 32 GB RAM, Windows 11 Pro, Dart 3.13.4, 13.12.2026. Host und alle
+simulierten Spieler laufen auf demselben Rechner über Loopback und teilen sich die Kerne; 16–22 GB RAM waren frei, auf
+dem Rechner liefen zeitweise andere Aufträge. Die Zahlen streuen deshalb (siehe die Abstände zwischen `a` und `b`) und
+enthalten weder Netzwerk noch ein echtes Endgerät. Rohdaten: `docs/benchmarks/load-stampede-before.json`,
+`load-stampede-after.json`, `load-ramp.json`.
+
+**Der Ansturm ließ sich nicht nachstellen.** Mit dem Beitrittsweg von 1.8.1 (`--no-join-line --attempts=1`) traten
+100 bis 500 Geräte im selben Augenblick ohne einen einzigen Abbruch bei (zehn Läufe). Woher die Beobachtung aus #121
+stammt, ist nicht belegt; nahe liegt, dass die Stufe damals über der festen Grenze von 128 lag.
+
+**Was einen Ansturm tatsächlich scheitern lässt,** zeigt eine Simulation (`--save-delay-ms`, kein echtes Gerät): Ein
+Beitritt wird erst beantwortet, wenn der Spielstand gespeichert ist; alle Beitritte eines Ansturms warten auf dieselben
+ein bis zwei Speichervorgänge. Der Client gab bisher 10 s nach seiner Anfrage auf, egal was der Host gerade tat.
+
+| 200 Geräte im selben Augenblick | Beitrittsweg 1.8.1 | 1.9.0 |
+| --- | --- | --- |
+| Speichern dauert 3 s (simuliert) | 200 von 200 nach 7,9 s | 200 von 200 nach 7,9 s |
+| Speichern dauert 6 s (simuliert) | **0 von 200**, alle geben nach 10 s auf | 200 von 200 nach 13,3 s |
+
+Ob ein echtes Android-Gerät je so langsam speichert, ist nicht gemessen.
+
+**Änderungen.**
+1. *Warteschlange mit Rückmeldung:* Der Host meldet jedem wartenden Gerät, wie viele Beitritte vor ihm sind
+   (`JoinQueuedMessage`, alle 2 s wiederholt). Der Client zählt sein Zeitlimit ab dem letzten Lebenszeichen statt ab
+   der Anfrage und zeigt „Du bist Nummer n in der Reihe“ statt eines Fehlers. Ältere Clients ignorieren die Nachricht
+   und verhalten sich wie bisher.
+2. *Wiederholung mit Pause:* Ein gescheiterter Beitrittsversuch (Host nicht erreichbar, keine Antwort) wird bis zu
+   zweimal wiederholt, mit wachsender, zufällig gestreuter Pause (`RetryBackoff`), damit Geräte, die gemeinsam
+   scheitern, nicht gemeinsam wiederkommen. Eine Ablehnung durch den Host (voll, gesperrt) wird nie wiederholt. In den
+   Messungen brauchte kein Gerät einen zweiten Versuch.
+3. *Snapshots während eines Ansturms gebündelt:* Solange Beitritte laufen, erfährt der Raum höchstens alle 250 ms
+   davon statt bei jedem Beitritt.
+4. *Verworfen:* Eine erste Fassung ließ Beitritte gruppenweise nacheinander ein (32 je Gruppe, jede wartete auf ihr
+   eigenes Speichern). Gemessen brauchte der Host für 200 Beitritte damit 1,1–1,3 s statt 0,6 s, mit simuliert
+   langsamem Speicher (3 s) 45 s; sie wurde ersetzt. Jetzt teilen sich alle laufenden Beitritte das nächste Speichern.
+5. *Snapshots verhungerten in großen Räumen:* Ein Snapshot wartet auf das Speichern und wurde verworfen, wenn
+   inzwischen eine neuere Änderung kam. Solange ein Raum schneller Änderungen erzeugte, als der Host speichern konnte
+   (große Räume haben große Speicherstände), sah niemand etwas. Im Lasttest erreichte bei 300 Spielern in einem von
+   zwei Läufen die Buzzer-Frage kein einziges Gerät. Jetzt wird ein Snapshot nur noch ausgelassen, wenn er den zuletzt
+   gesendeten wiederholen würde (`test/backend/broadcast_under_load_test.dart`).
+6. *Plätze für TVs und Co-Hosts:* Von den Geräten eines Raums bleiben standardmäßig 8 für TVs und Co-Hosts frei;
+   Spieler können sie nicht belegen.
+
+**Ansturm: Beitritt (vorher → nachher, je zwei Läufe).** „Vorher“ ist der Beitrittsweg von 1.8.1 ohne die Änderungen
+1–5.
+
+| Geräte | beigetreten | Host: erster Socket bis letzter Beitritt | langsamstes Gerät (mit Verbindungsaufbau und Uhrenabgleich) | längste Blockade des Hosts |
+| --- | --- | --- | --- | --- |
+| 100 | alle → alle | 483 / 266 → **246 / 179** ms | 1412 / 820 → **792 / 591** ms | 100 / 59 → **51 / 34** ms |
+| 150 | alle → alle | 432 / 344 → **236 / 227** ms | 1078 / 947 → **636 / 657** ms | 103 / 79 → **68 / 65** ms |
+| 200 | alle → alle | 595 / 555 → **369 / 326** ms | 1460 / 1355 → **1042 / 862** ms | 145 / 145 → **114 / 132** ms |
+| 300 | alle → alle | 909 / 765 → **591 / 561** ms | 1829 / 1820 → **1337 / 1370** ms | 284 / 274 → **252 / 239** ms |
+| 500 | alle → alle | 2139 / 2571 → **1243 / 1298** ms | 3687 / 4001 → **2535 / 3099** ms | 835 / 799 → **675 / 742** ms |
+
+Die beiden Reihen liefen nacheinander, nicht abwechselnd; ein Teil des Unterschieds kann Tagesform des Rechners sein.
+Belegt ist: kein Abbruch in beiden Reihen, und die Warteschlange macht den Beitritt nicht langsamer.
+
+**Spiel nach dem Ansturm (1.9.0, je zwei Läufe).**
+
+| Spieler | Snapshot Median | p95 | langsamstes Gerät | Speicher Host | Snapshot-Größe | Buzzer nach Zeitstempel |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | 46 / 40 ms | 59 / 57 ms | 63 / 61 ms | 532 / 500 MB | 33 KB | ja / ja |
+| 150 | 77 / 76 ms | 187 / 194 ms | 195 / 201 ms | 501 / 518 MB | 49 KB | ja / ja |
+| 200 | 107 / 89 ms | 127 / 129 ms | 136 / 138 ms | 539 / 537 MB | 66 KB | ja / ja |
+| 300 | 471 / 440 ms | 694 / 711 ms | 711 / 729 ms | 671 / 571 MB | 101 KB | ja / ja |
+| 500 | 1489 / 1560 ms | 2197 / 2184 ms | 2244 / 2226 ms | 1116 / 1120 MB | 167 KB | ja / ja |
+
+**Raum füllt sich (10 Beitritte pro Sekunde, 1.9.0, je zwei Läufe).**
+
+| Spieler | Beitritt Median | langsamster Beitritt | Snapshot Median | p95 | langsamstes Gerät | Speicher Host | Buzzer nach Zeitstempel |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 239 / 237 ms | 471 / 378 ms | 51 / 52 ms | 104 / 63 ms | 109 / 67 ms | 499 / 496 MB | ja / ja |
+| 150 | 243 / 250 ms | 409 / 431 ms | 83 / 97 ms | 140 / 130 ms | 150 / 137 ms | 516 / 454 MB | ja / ja |
+| 200 | 246 / 257 ms | 439 / 439 ms | 118 / 91 ms | 217 / 216 ms | 230 / 227 ms | 530 / 535 MB | ja / ja |
+| 300 | 287 / 307 ms | 1022 / 1049 ms | 402 / 335 ms | 721 / 2289 ms | 742 / 2307 ms | 677 / 676 MB | ja / ja |
+| 500 | **nicht durchgelaufen** (zwei Versuche, jeweils nach 5 Minuten abgebrochen) | | | | | | |
+
+Vor Änderung 5 lagen dieselben Stufen bei 200 Spielern bei p95 1351 / 665 ms und bei 300 Spielern bei 997 / 2429 ms;
+in einem der beiden Läufe mit 300 kam die Buzzer-Frage nirgends an.
+
+**Bewertung.**
+* Die Buzzer-Reihenfolge folgte in jedem durchgelaufenen Lauf den berechneten Host-Zeitstempeln (Regel 3).
+* **Bis 200 Geräte** bleibt der Desktop-Host flüssig (Median um 0,1 s, langsamstes Gerät unter 0,25 s, rund 540 MB).
+* **300 Geräte** funktionieren, aber spürbar träger: Median 0,3–0,5 s, einzelne Übertragungen über 2 s.
+* **500 Geräte** treten als Ansturm bei und spielen (Median 1,5 s), füllt sich der Raum aber nach und nach, läuft der
+  Test nicht durch: Jeder Beitritt schickt den ganzen Spielstand (167 KB) an alle, der Aufwand wächst quadratisch.
+  Hier bremst auch der Lastgenerator, weil die 500 simulierten Geräte denselben Rechner belasten; getrennt gemessen
+  ist das nicht. Die Einstellung nimmt deshalb **höchstens 300** an (`RoomLimits.maxDevices`).
+* Ohne Speichern (`--no-recovery`, so lief #121) bricht der Lasttest bei 300 Geräten im Ansturm mit Speichermangel der
+  Prozesse ab: Nichts bremst dann die Übertragungen. Die App speichert immer; der Wert taugt nicht als Vergleich.
+* **Standard bleibt 128 auf jeder Plattform.** Gemessen ist nur der Desktop-Host auf einem Rechner ohne Netz. Nicht
+  gemessen: Android als Host, das Relay im Container auf einem VPS (dort läuft jeder Snapshot zusätzlich durch das
+  Relay), echtes WLAN (bei 200 Geräten gehen pro Übertragung 13 MB über das Funknetz). Die Einstellungen weisen auf
+  Geräten, die nicht gemessen wurden, darauf hin, sobald mehr als 128 eingetragen wird.
+* Die feste kleine Stufe für CI ist `test/backend/join_stampede_test.dart` (60 Geräte im selben Augenblick): Sie prüft
+  Ergebnisse (niemand abgewiesen, kein zweiter Versuch, Buzzer nach Zeitstempel), keine Zeiten, weil Zeitschwellen auf
+  geteilten CI-Rechnern nicht stabil wären.
+
+### Snapshots großer Räume verkleinern (#152, Aufgaben 3 bis 5)
+
+**Messaufbau.** Zwei Werkzeuge: `dart run tool/bench/snapshot_parts.dart --questions=20 100 200 300 500` baut mit der
+echten Engine einen Raum mit 20 beantworteten Multiple-Choice-Fragen und misst den Snapshot eines Gastes bei der
+Auflösung der letzten Frage (Größe je Feld, Kodieren und Dekodieren, Kompression, Upload eines Relay-Hosts);
+Rohdaten `docs/benchmarks/snapshot-costs.json`. Dazu der Lasttest wie oben, aber mit `--questions=20` statt 5:
+Die bisherigen Messungen spielten nur 5 Fragen und sahen deshalb nicht, was mit der Länge des Spiels wächst.
+Rohdaten `load-history-before.json` (Stand vorher), `load-history-step1.json` (Schritt 1 und 2),
+`load-history-after.json` und `load-history-after-200.json` (alles). Rechner wie oben, 15.12.2026.
+
+**Befund.** Bei 300 Spielern wog der Snapshot jedes Gastes nach 20 Fragen 467 KB, davon zwei Drittel der
+Punkteverlauf (jede Buchung jedes Spielers jeder Frage). Er wuchs mit Spielern × Fragen, und jede Änderung ging an
+jedes Gerät. Im Lasttest mit 200 Spielern und 20 Fragen lag p95 bei 5,8 s, eine ganze Frage und die Buzzer-Frage
+kamen nirgends an; 300 Spieler liefen nicht durch.
+
+**Änderungen.**
+1. *Punkteverlauf nur für die laufende Frage* (`ScoreState.forGuests`): Gäste brauchen ihn nur für das Ergebnis der
+   Frage auf der Bühne; die Summen stehen in `byPlayer`. Am Spielende (Schlussauflösung, Protokoll) bekommen sie ihn
+   ganz. Kein Protokollwechsel, ältere Clients merken nichts.
+2. *Spielerliste als Änderung* (`RosterDelta`): Jeder Beitritt schickte bisher die ganze Liste an alle Geräte.
+3. *Nur geänderte Felder* (`GameDelta`): Ein Client, der `snapshotDeltas` meldet (jeder `QuizClient` ab 1.9.0),
+   bekommt nur die Felder des Spielstands, die sich seit seinem letzten Stand geändert haben, und setzt sie zusammen.
+   Passt eine Änderung nicht, fordert er den ganzen Stand an (`SnapshotResyncRequest`). Ältere Clients bekommen den
+   ganzen Spielstand wie bisher.
+4. *Fan-out am Relay:* Ein Host im Browser schickt jeden Snapshot über seine eine Verbindung zum Relay, bisher für
+   jeden Gast einzeln und als JSON in JSON verpackt. Jetzt schickt er den gemeinsamen Teil einmal
+   (`SplicedFrame`, Nachricht `spliced`), das Relay setzt ihn pro Gast mit dessen eigenem Teil zusammen. Ältere
+   Relays (ohne `fanout` in der Raum-Nachricht) bekommen weiter ganze Frames.
+
+**Größe und Kosten je Snapshot (vorher → nachher).**
+
+| Spieler | Snapshot bei der Auflösung | ohne Spielerliste | während Antworten eingehen, je Änderung | Upload Relay-Host je Übertragung | Kodieren dafür |
+| --- | --- | --- | --- | --- | --- |
+| 100 | 154 → **48** KB | 32 KB | 19 KB → **0,9 KB** | 17,5 MB → **48 KB** | 258 → **0,7** ms |
+| 200 | 311 → **96** KB | 64 KB | 37 KB → **0,9 KB** | 70 MB → **94 KB** | 1012 → **1,3** ms |
+| 300 | 468 → **144** KB | 96 KB | 56 KB → **0,9 KB** | 159 MB → **141 KB** | 2252 → **1,9** ms |
+| 500 | 781 → **240** KB | 160 KB | 92 KB → **0,9 KB** | 442 MB → **236 KB** | 6185 → **3,3** ms |
+
+Während Antworten eingehen, ändern sich nur `round` und die Host-Uhrzeit. Ein Relay-Host konnte große Räume vorher
+praktisch nicht bedienen: Bei 100 Gästen gingen pro Übertragung 17,5 MB durch seinen Upload.
+
+**Lasttest mit 20 Fragen (Raum füllt sich, 10 Beitritte pro Sekunde).**
+
+| Spieler | | Snapshot Median | p95 | langsamstes Gerät | ganz fehlende Fragen | Buzzer-Drücke angekommen | Speicher Host |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | vorher | 69 ms | 184 ms | 280 ms | 0 | 35 von 100 | 521 MB |
+| 100 | nachher | 61 ms | 78 ms | 99 ms | 0 | 38 von 100 | 449 MB |
+| 200 | vorher | 308 ms | 5781 ms | 5808 ms | 1 | 0 | 757 MB |
+| 200 | nachher (drei Läufe) | 209 / 130 / 179 ms | 3064 / 2741 / 2849 ms | bis 3070 ms | 2 / 2 / 1 | 200 / 0 / 56 | 583 MB |
+| 300 | vorher und nachher | läuft nicht durch (ein Spielerprozess bricht nach 5 Minuten ab) | | | | | |
+
+„Buzzer-Drücke angekommen“ zählt, wie viele Geräte vor dem Ende der Buzzer-Frage drückten; jedes Gerät drückt zu
+seinem eigenen Host-Zeitpunkt (bis 1,5 s + Index × 10 ms), bei 100 Spielern liegt das zum Teil nach dem Ende. In
+jedem Lauf folgte die Reihenfolge den Host-Zeitstempeln (Regel 3).
+
+**Bewertung.**
+* Bis 100 Spieler wurde es deutlich ruhiger (p95 184 → 78 ms, langsamstes Gerät 280 → 99 ms).
+* Bei 200 Spielern ist der **Host nicht mehr der Engpass**: seine Event-Loop wartete höchstens 72–83 ms, Speichern
+  dauerte im Mittel 5 ms. Die simulierten Geräte hingen dagegen bis zu 3 s hinterher: 200 Clients auf einem Rechner
+  (in 8 Prozessen, auch mit 20 Prozessen zu je 10) teilen sich die Kerne mit dem Host. Echte Geräte haben je einen
+  eigenen Prozessor; gemessen ist das nicht.
+* **Offen, nicht geklärt:** In manchen Läufen mit 200 Spielern sah *kein* Gerät eine ganze Frage, auch nicht nach
+  ihrem Ende, während der Host sie startete und das Spielende überall ankam. Das trat vorher wie nachher auf (vorher
+  einmal, nachher in zwei von vier Läufen), bei 100 Spielern nie, und ließ sich mit einem Mitschnitt nicht
+  nachstellen. Der Test `snapshot_delta_test.dart` spielt Runden durch und prüft nach jedem Schritt, dass der
+  zusammengesetzte Stand des Geräts genau dem Gast-Snapshot entspricht; die Feld-Änderungen sind also nicht die
+  Ursache. Der Lasttest meldet solche Fragen jetzt getrennt (`questionsSeenOnlyClosed`).
+* **Standard bleibt 128 Geräte**, die Obergrenze 300 (`RoomLimits.maxDevices`): Über 200 fehlt weiter ein Lauf, der
+  durchgeht, und alles Ungemessene von oben (Android-Host, Relay im Container, WLAN) bleibt ungemessen.
+
+**Geprüft und nicht übernommen.**
+* *Kompression (`permessage-deflate`):* Der Snapshot bei der Auflösung schrumpft auf ein Neuntel (300 Spieler:
+  144 → 16 KB), kostet aber pro Verbindung und Übertragung 0,3 ms (Stufe 1) bzw. 1,1 ms (Stufe 6), bei 300 Geräten
+  also 85–330 ms Rechenzeit des Hosts je Übertragung, und eine Verbindung komprimiert für sich. Auf Loopback
+  lässt sich der Nutzen nicht messen; mit den Feld-Änderungen sind die häufigen Übertragungen ohnehin unter 1 KB.
+  Sinnvoll wäre sie höchstens für die großen Auflösungs-Snapshots über echtes WLAN; dafür zuerst dort messen.
+* *Kodieren in einem eigenen Isolate:* Der Spielstand wird einmal pro Übertragung kodiert, 0,4–1,4 ms (100–500
+  Spieler); die Kopie in ein Isolate würde ähnlich viel kosten. Die Buzzer-Zeitstempel hängen ohnehin am Client.
+* *Dekodieren auf dem Gerät:* 0,5–1,1 ms auf dem Messrechner (Abschnitt 3: ein langsames Android-Gerät ist etwa
+  6-mal langsamer). Es setzt den ganzen Spielstand bei jeder Änderung neu zusammen; erst über 300 Spielern wäre ein
+  feineres Zusammensetzen ein Thema.
+
+**Horizontal skalieren (Aufgabe 4, bewertet, nicht umgesetzt).**
+* *Mehrere Relays:* Ein Raum lebt in einem einzigen Relay-Prozess (Host-Verbindung, Gäste, Medienanfragen). Mehrere
+  Instanzen bräuchten eine feste Zuordnung nach Raum-ID im Proxy (die Raum-ID steht in jeder Einladung) und einen
+  gemeinsamen Speicher für Selbstlern-Läufe in `/data` (heute eine Datei pro Lauf, nur ein Schreiber). Für die
+  Zahl der Räume ist das noch nicht nötig: das Relay leitet nur Frames weiter und kodiert nichts; der Engpass großer
+  Räume war der Upload des Hosts, und den behebt das Fan-out.
+* *Fan-out-Knoten:* Umgesetzt als Fan-out im bestehenden Relay (Änderung 4); ein eigener Verteiler für LAN-Hosts
+  lohnt erst, wenn ein LAN-Host mit echtem WLAN an seiner Sendeleistung scheitert. Antworten und Buzzer gehen weiter
+  mit Zeitstempel direkt an die Engine.
+* *VPS:* Der Container hat `mem_limit 1g`, `cpus: 2`. Gemessen ist dort nichts (kein Zugang in dieser Messung).
 
 ## 3. Web-Player als WebAssembly (#120)
 
@@ -238,11 +464,15 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
   (`load_test.dart`, `serve_web.dart`) lassen sich darauf richten.
 * **Meme-Bibliothek lazy laden:** Vorschaubilder erst laden, wenn sie sichtbar sind (statt aller Bytes beim Start),
   um bei 3.000 Bildern sicher unter 1 s zu bleiben.
-* **ZIP-Import streamen:** Einträge einzeln in den Medienspeicher schreiben, damit sehr große Sets (Public GIFs, 2,3 GB)
-  auf Android nicht den Speicher sprengen.
+* **ZIP-Import direkt in den Medienspeicher:** Die Apps lesen Archive schon eintragsweise (1.8.1+143), halten die
+  Bilder aber bis zur Entscheidung im Speicher (1,8 GB bei 656 MB). Sie gleich beim Lesen in den Medienspeicher zu
+  schreiben, würde sehr große Sets (Public GIFs, 2,3 GB) auf Android sicher machen.
 * **Browser-Speicher:** Kontingent und belegten Platz in den Einstellungen anzeigen, einen Import, der nicht passt,
   vorher ablehnen.
-* **Lasttest in CI:** eine feste kleine Stufe mit Schwellwert.
+* **Große Räume (#152):** Seit 1.9.0 gehen nur Änderungen über die Leitung („Snapshots großer Räume verkleinern“).
+  Offen: Räume über 200 Geräte mit echten Geräten messen, die sporadisch ganz fehlende Frage bei 200 simulierten
+  Spielern klären, Kompression über echtes WLAN bewerten, Gegendruck je Verbindung. Die Grafiken zu Abschnitt 2 zeigen
+  noch die Stufen von #121.
 
 ## Zusammenfassung
 
@@ -253,4 +483,8 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
 | 52 Quizze speichern | 151 s → 3,7 s |
 | Host mit 120 Spielern, langsamstes Gerät | 6,8 s → 57 ms |
 | Host-Speicher bei 120 Spielern | 2,7 GB → 472 MB |
+| Raumgrenze (Desktop-Host, Loopback) | fest 128 → einstellbar bis 300; flüssig bis 200 |
+| Snapshot je Gast nach 20 Fragen, 300 Spieler | 467 KB → 144 KB; während Antworten eingehen 56 KB → 0,9 KB |
+| Upload eines Relay-Hosts je Übertragung, 300 Gäste | 159 MB → 141 KB |
+| 200 Geräte treten im selben Augenblick bei | kein Abbruch, Host fertig nach 0,3–0,4 s |
 | Web-Player als Wasm (umgestellt), langsames Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |

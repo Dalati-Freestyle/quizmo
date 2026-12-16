@@ -219,8 +219,11 @@ class MemeServerPictures extends InheritedWidget {
   });
 
   /// The scope for the party [meme].
-  MemeServerPictures.forParty(MemeState? meme, {required super.child, super.key})
-    : enabled = meme?.usesServerSets ?? false;
+  MemeServerPictures.forParty(
+    MemeState? meme, {
+    required super.child,
+    super.key,
+  }) : enabled = meme?.usesServerSets ?? false;
 
   final bool enabled;
 

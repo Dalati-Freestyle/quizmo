@@ -13,6 +13,7 @@ import 'question.dart';
 import 'question_hint.dart';
 import 'quiz_design.dart';
 import 'quiz_format.dart';
+import 'quiz_part.dart';
 import 'team.dart';
 import 'team_color.dart';
 import 'markdown_text.dart';
@@ -531,38 +532,61 @@ final class Quiz extends Equatable {
   }
 
   /// Reports every content violation that prevents a safe save or import.
-  List<String> validationErrors() {
-    final errors = <String>[];
+  List<String> validationErrors() => List.unmodifiable([
+    for (final issue in validationIssues()) issue.message,
+  ]);
+
+  /// The violations of [validationErrors], in the same order, each with the
+  /// part of the quiz it concerns (the quality check leads the host there).
+  List<QuizIssue> validationIssues() {
+    final issues = <QuizIssue>[];
+    void add(QuizPart part, String message) =>
+        issues.add(QuizIssue(part, message));
+    void addAll(QuizPart part, Iterable<String> messages) {
+      for (final message in messages) {
+        add(part, message);
+      }
+    }
+
+    const details = QuizDetailsPart();
+    const teamsPart = QuizTeamsPart();
+    const formatPart = QuizFormatPart();
     if (schemaVersion != currentSchemaVersion) {
-      errors.add(
+      add(
+        details,
         'Unsupported quiz schemaVersion $schemaVersion. '
         'Expected $currentSchemaVersion.',
       );
     }
-    if (id.trim().isEmpty) errors.add('Quiz ID must not be empty.');
-    if (name.trim().isEmpty) errors.add('Quiz name must not be empty.');
+    if (id.trim().isEmpty) add(details, 'Quiz ID must not be empty.');
+    if (name.trim().isEmpty) add(details, 'Quiz name must not be empty.');
     if (description.trim().isEmpty) {
-      errors.add('Quiz description must not be empty.');
+      add(details, 'Quiz description must not be empty.');
     }
-    if (category.trim().isEmpty) errors.add('Quiz category must not be empty.');
+    if (category.trim().isEmpty) {
+      add(details, 'Quiz category must not be empty.');
+    }
     if (updatedAt.isBefore(createdAt)) {
-      errors.add('Quiz updatedAt must not be before createdAt.');
+      add(details, 'Quiz updatedAt must not be before createdAt.');
     }
-    _addDuplicateIdError(errors, teams.map((team) => team.id), 'team');
-    _addDuplicateIdError(
-      errors,
-      questions.map((question) => question.id),
-      'question',
-    );
+    for (final id in _duplicateIds(teams.map((team) => team.id))) {
+      add(teamsPart, 'Duplicate team ID "$id".');
+    }
+    for (final id in _duplicateIds(questions.map((question) => question.id))) {
+      add(QuizQuestionPart(id), 'Duplicate question ID "$id".');
+    }
 
     for (final team in teams) {
-      if (team.id.trim().isEmpty) errors.add('A team ID must not be empty.');
+      if (team.id.trim().isEmpty) {
+        add(teamsPart, 'A team ID must not be empty.');
+      }
       if (team.name.trim().isEmpty) {
-        errors.add('Team "${team.id}" needs a name.');
+        add(teamsPart, 'Team "${team.id}" needs a name.');
       }
     }
     for (final question in questions) {
-      errors.addAll(
+      addAll(
+        QuizQuestionPart(question.id),
         _questionValidationErrors(
           question,
           needsSolution: format is! SnowflakeFormat,
@@ -572,16 +596,18 @@ final class Quiz extends Equatable {
     switch (format) {
       case PokerFormat(:final startingChips, :final minStake, :final maxStake):
         if (startingChips < 1 || startingChips > 1000000) {
-          errors.add('Startchips müssen zwischen 1 und 1000000 liegen.');
+          add(formatPart, 'Startchips müssen zwischen 1 und 1000000 liegen.');
         }
         if (minStake < 0 || minStake > startingChips) {
-          errors.add(
+          add(
+            formatPart,
             'Der Mindesteinsatz muss zwischen 0 und den Startchips liegen.',
           );
         }
         if (maxStake != null &&
             (maxStake < 1 || maxStake < minStake || maxStake > startingChips)) {
-          errors.add(
+          add(
+            formatPart,
             'Der Höchsteinsatz muss zwischen dem Mindesteinsatz (mindestens 1) '
             'und den Startchips liegen.',
           );
@@ -590,51 +616,57 @@ final class Quiz extends Equatable {
         break;
       case KnockoutFormat(:final lives):
         if (lives < 1 || lives > 99) {
-          errors.add('Ein Team braucht 1 bis 99 Leben.');
+          add(formatPart, 'Ein Team braucht 1 bis 99 Leben.');
         }
       case SnowflakeFormat():
         for (final question in questions) {
           if (!question.supportsUniqueness) {
-            errors.add(
+            add(
+              QuizQuestionPart(question.id),
               'Biggest Snowflake unterstützt die Frage "${question.id}" '
               'nicht: nur Multiple Choice, Wahr/Falsch, Reihenfolge und '
               'Zuordnung sind möglich.',
             );
           } else if (question.hasSolution) {
-            errors.add(
+            add(
+              QuizQuestionPart(question.id),
               'Biggest Snowflake speichert keine Lösung: Frage '
               '"${question.id}" enthält eine.',
             );
           }
         }
       case JeopardyFormat(:final board):
-        errors.addAll(_jeopardyValidationErrors(board, questions));
+        addAll(formatPart, _jeopardyValidationErrors(board, questions));
       case final MemeFormat meme:
-        errors.addAll(meme.validationErrors);
+        addAll(formatPart, meme.validationErrors);
         if (questions.isNotEmpty) {
-          errors.add('Eine Meme-Party hat keine Fragen.');
+          add(formatPart, 'Eine Meme-Party hat keine Fragen.');
         }
         if (teams.isNotEmpty) {
-          errors.add('Eine Meme-Party wird ohne Teams gespielt.');
+          add(teamsPart, 'Eine Meme-Party wird ohne Teams gespielt.');
         }
         if (jokers.isNotEmpty || slides.isNotEmpty) {
-          errors.add(
+          add(
+            formatPart,
             'Eine Meme-Party hat keine Joker und keine Zwischenfolien.',
           );
         }
     }
     for (final joker in jokers) {
-      errors.addAll(joker.validationErrors(format));
+      addAll(QuizJokersPart(joker.id), joker.validationErrors(format));
     }
     if (jokers.map((joker) => joker.id).toSet().length != jokers.length) {
-      errors.add('Jeder Joker darf nur einmal pro Quiz vorkommen.');
+      add(
+        const QuizJokersPart(),
+        'Jeder Joker darf nur einmal pro Quiz vorkommen.',
+      );
     }
     final questionIds = questions.map((question) => question.id).toSet();
     for (final slide in slides) {
-      errors.addAll(slide.validationErrors(questionIds));
+      addAll(QuizSlidesPart(slide.id), slide.validationErrors(questionIds));
     }
     if (slides.map((slide) => slide.id).toSet().length != slides.length) {
-      errors.add('Jede Zwischenfolie braucht eine eigene ID.');
+      add(const QuizSlidesPart(), 'Jede Zwischenfolie braucht eine eigene ID.');
     }
     final introduced = [
       for (final slide in slides)
@@ -642,13 +674,17 @@ final class Quiz extends Equatable {
           category.toLowerCase(),
     ];
     if (introduced.toSet().length != introduced.length) {
-      errors.add('Jede Kategorie kann nur eine Kategorie-Folie haben.');
+      add(
+        const QuizSlidesPart(),
+        'Jede Kategorie kann nur eine Kategorie-Folie haben.',
+      );
     }
-    errors.addAll(design.validationErrors);
+    const designPart = QuizDesignPart();
+    addAll(designPart, design.validationErrors);
     if (design.logo case final logo? when !logo.hasData) {
-      errors.add('Die Logo-Datei fehlt im Quiz.');
+      add(designPart, 'Die Logo-Datei fehlt im Quiz.');
     }
-    return List.unmodifiable(errors);
+    return List.unmodifiable(issues);
   }
 
   /// Throws a [QuizValidationException] when this quiz cannot be persisted.
@@ -768,14 +804,22 @@ final class QuizSchemaUpdateRequiredException extends JsonContractException {
   final int supportedVersion;
 }
 
+/// Every id of [ids] that was seen before, once per repetition.
+List<String> _duplicateIds(Iterable<String> ids) {
+  final seen = <String>{};
+  return [
+    for (final id in ids)
+      if (!seen.add(id)) id,
+  ];
+}
+
 void _addDuplicateIdError(
   List<String> errors,
   Iterable<String> ids,
   String itemLabel,
 ) {
-  final seen = <String>{};
-  for (final id in ids) {
-    if (!seen.add(id)) errors.add('Duplicate $itemLabel ID "$id".');
+  for (final id in _duplicateIds(ids)) {
+    errors.add('Duplicate $itemLabel ID "$id".');
   }
 }
 

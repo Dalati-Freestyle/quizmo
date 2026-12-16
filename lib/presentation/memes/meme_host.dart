@@ -568,6 +568,26 @@ class MemeHostSettings extends StatelessWidget {
       multiplier: multiplier ?? scoring.multiplier,
       buddyMalusPercent: malus ?? scoring.buddyMalusPercent,
     );
+    // Rounds, times, rerolls and extra texts of this session (#160).
+    Widget setting(
+      String key,
+      String label,
+      int value,
+      SetMemeRoundSettingsEvent Function(int) change,
+    ) => SizedBox(
+      width: 220,
+      child: TextFormField(
+        key: ValueKey('meme-setting-$key-$value'),
+        initialValue: '$value',
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(labelText: label),
+        onFieldSubmitted: (text) {
+          final parsed = int.tryParse(text.trim());
+          if (parsed == null || parsed == value) return;
+          engine.add(change(parsed));
+        },
+      ),
+    );
     final players = game.orderedPlayerIds;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -649,6 +669,59 @@ class MemeHostSettings extends StatelessWidget {
                 'Kein Countdown beim Bewerten, und es geht nicht von selbst weiter: Haben alle bewertet, schaltest du (oder der Autopilot) zum nächsten Meme.',
               ),
             ),
+          ),
+          const Divider(height: QuizmoSpace.xl),
+          Text(
+            context.tr('Runden und Zeiten'),
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: QuizmoSpace.xs),
+          Text(
+            context.tr(
+              'Gilt sofort und nur für diese Sitzung, das Quiz behält seine Werte. Eine geänderte Zeit zählt ab dem Beginn der laufenden Phase; schon genutztes Neu ziehen und Zusatztexte bleiben.',
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          Wrap(
+            key: const ValueKey('meme-round-settings'),
+            spacing: QuizmoSpace.md,
+            runSpacing: QuizmoSpace.md,
+            children: [
+              setting(
+                'rounds',
+                context.tr('Runden'),
+                meme.rounds,
+                (v) => SetMemeRoundSettingsEvent(rounds: v),
+              ),
+              setting(
+                'write',
+                context.tr('Zeit zum Beschriften (s, 0 = ohne)'),
+                meme.writeSeconds,
+                (v) => SetMemeRoundSettingsEvent(writeSeconds: v),
+              ),
+              setting(
+                'vote',
+                context.tr('Zeit pro Bewertung (s, 0 = ohne)'),
+                meme.voteSeconds,
+                (v) => SetMemeRoundSettingsEvent(voteSeconds: v),
+              ),
+              setting(
+                'rerolls',
+                context.tr('Neu ziehen pro Runde'),
+                meme.rerolls,
+                (v) => SetMemeRoundSettingsEvent(rerolls: v),
+              ),
+              setting(
+                'extras',
+                context.tr('Eigene Zusatztexte'),
+                meme.extraTexts,
+                (v) => SetMemeRoundSettingsEvent(extraTexts: v),
+              ),
+            ],
           ),
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Stil der Party'), style: theme.textTheme.titleSmall),

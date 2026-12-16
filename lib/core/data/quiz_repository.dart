@@ -111,11 +111,12 @@ final class PersistentQuizRepository implements QuizRepository {
   /// Ids of the stored quizzes, without reading any media (#125).
   Future<Set<String>> quizIds() async {
     final contents = await _store.read();
-    if (_media != null && contents != null && MediaDocuments.isIndex(contents)) {
+    if (_media != null &&
+        contents != null &&
+        MediaDocuments.isIndex(contents)) {
       final raw = jsonDecode(contents) as Map<String, Object?>;
       return {
-        for (final entry in raw['quizzes'] as List? ?? const [])
-          ?_idOf(entry),
+        for (final entry in raw['quizzes'] as List? ?? const []) ?_idOf(entry),
       };
     }
     return {for (final quiz in await loadAll()) quiz.id};
@@ -201,9 +202,7 @@ final class PersistentQuizRepository implements QuizRepository {
     await media.exclusive(() async {
       final raw = await _rawIndex();
       final quizzes = [...(raw['quizzes'] as List? ?? const [])];
-      final defaults = {
-        ...?(raw['defaultQuizIds'] as List?)?.cast<String>(),
-      };
+      final defaults = {...?(raw['defaultQuizIds'] as List?)?.cast<String>()};
       final id = quiz?.id ?? removeId!;
       final index = quizzes.indexWhere((entry) => _idOf(entry) == id);
       if (quiz != null) {

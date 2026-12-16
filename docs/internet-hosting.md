@@ -114,13 +114,22 @@ YouTube embed require that origin and fail with `no-referrer`. TLS, CSP,
 anti-framing, MIME sniffing protection and restrictive device permissions are
 provided by the deployment configuration without disabling supported media.
 
-Application limits: 128 rooms, 128 connections per room, 256 registered players
-per game (including offline players; existing participants can resume), a
+Application limits: 128 rooms, 128 connections per room (players, TVs and
+co-hosts together; `QUIZMO_MAX_ROOM_DEVICES`, a whole number from 2 to 300,
+changes it, and the relay refuses to start with an invalid value), at least 256
+registered players per game (twice the player places of a larger room;
+including offline players; existing participants can resume), a
 15-second timeout for sockets that never join/watch/request a lobby, 60 guest frames/second,
-64 KiB guest frames, 2048 host frames/second and 64 MiB host envelopes. Excessive
+64 KiB guest frames, 4096 host frames/second (32 per device of the room limit)
+and 64 MiB host envelopes. Excessive
 or binary frames close the connection. HTTP traffic has a global 1000 requests/
 second limit. Upgrade quotas are 20 host attempts and 300 guest attempts/minute
-per direct peer, with bounded quota bookkeeping. Behind the included proxy,
+per direct peer (more in proportion when the room limit is above 128), with
+bounded quota bookkeeping. The relay tells the host its room limit; the host's
+own setting (by default 128 devices, 8 of them kept for TVs and co-hosts)
+applies up to it. A device beyond the limit is told that the room is full.
+Room sizes above 128 are unmeasured on a relay: the load test in
+`docs/performance.md` covers a desktop host over loopback only. Behind the included proxy,
 these quotas apply to its shared address; the app deliberately does not trust
 client-supplied forwarding headers. Tune capacity only after measuring memory,
 media sizes, concurrent users and outbound bandwidth. Each room allows at most

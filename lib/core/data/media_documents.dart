@@ -24,8 +24,7 @@ abstract final class MediaDocuments {
   static const version = 1;
 
   /// Whether [contents] is an index document (media in the store).
-  static bool isIndex(String contents) =>
-      contents.startsWith('{"$marker":');
+  static bool isIndex(String contents) => contents.startsWith('{"$marker":');
 
   /// The index document of [toJson] and the media it references.
   static ({String document, Map<String, Uint8List> media}) encode(
@@ -36,10 +35,7 @@ abstract final class MediaDocuments {
       (asset) => media[asset.id] = asset.bytes!,
       toJson,
     );
-    return (
-      document: jsonEncode({marker: version, ...json}),
-      media: media,
-    );
+    return (document: jsonEncode({marker: version, ...json}), media: media);
   }
 
   /// Ids of every asset referenced in the decoded JSON [value]: maps with a
