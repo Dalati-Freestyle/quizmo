@@ -21,7 +21,6 @@ import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
-import '../../backend/server_launcher.dart' show defaultServerPort;
 import '../common/quiz_design_theme.dart';
 import '../memes/meme_player_view.dart' deferred as meme_player;
 import '../common/hint_views.dart';
@@ -511,7 +510,24 @@ class _JoinFormState extends State<_JoinForm> {
     if (kIsWeb) {
       return sessionUri(Uri.base).toString();
     }
-    return 'http://127.0.0.1:$defaultServerPort';
+    // An app knows no host yet. Never guess this device's own loopback
+    // address: on a guest device it points at the guest itself and the join
+    // fails with "no connection". The LAN search fills in a single host.
+    _autoFilled = true;
+    return '';
+  }
+
+  /// Whether the host field still holds a value nobody chose (empty, or the
+  /// one host the LAN search found); only then may the search replace it.
+  bool _autoFilled = false;
+
+  void _reachableHostsChanged(List<Uri> hosts) {
+    if (!_autoFilled) return;
+    final next = lanAutoFill(
+      current: _hostController.text.trim(),
+      hosts: hosts,
+    );
+    if (next != null) _hostController.text = next;
   }
 
   @override
@@ -643,14 +659,17 @@ class _JoinFormState extends State<_JoinForm> {
                           LanHostList(
                             busy: isBusy,
                             onSelected: (uri) {
+                              _autoFilled = false;
                               _hostController.text = uri.toString();
                               _hostKey.currentState?.validate();
                             },
+                            onReachableHosts: _reachableHostsChanged,
                           ),
                           TextFormField(
                             key: _hostKey,
                             controller: _hostController,
                             keyboardType: TextInputType.url,
+                            onChanged: (_) => _autoFilled = false,
                             decoration: InputDecoration(
                               labelText: context.tr("Host address"),
                               prefixIcon: const Icon(Icons.lan_outlined),

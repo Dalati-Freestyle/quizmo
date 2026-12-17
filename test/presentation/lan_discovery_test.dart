@@ -302,4 +302,55 @@ void main() {
       await backend.close();
     },
   );
+
+  group('lanAutoFill', () {
+    final a = Uri.parse('http://192.168.2.188:8080');
+    final b = Uri.parse('http://192.168.2.20:8080');
+
+    test('fills in the only reachable host', () {
+      expect(lanAutoFill(current: '', hosts: [a]), a.toString());
+    });
+
+    test('leaves the choice to the guest when there are several', () {
+      expect(lanAutoFill(current: '', hosts: [a, b]), isNull);
+      expect(lanAutoFill(current: a.toString(), hosts: [a, b]), isNull);
+    });
+
+    test('clears a host that went away and repeats nothing', () {
+      expect(lanAutoFill(current: a.toString(), hosts: []), '');
+      expect(lanAutoFill(current: a.toString(), hosts: [a]), isNull);
+      expect(lanAutoFill(current: '', hosts: []), isNull);
+    });
+  });
+
+  testWidgets('host list reports its reachable hosts', (tester) async {
+    final backend = FakeBackend();
+    final discovery = LanDiscoveryCubit(
+      backend: backend,
+      probe: (uri) async => uri.host == '192.168.1.2',
+    );
+    final reported = <List<Uri>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LanHostList(
+            discovery: discovery,
+            onSelected: (_) {},
+            onReachableHosts: reported.add,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    backend.browsers.single.update([
+      service('a', 'http://192.168.1.2:8080'),
+      service('b', 'http://192.168.1.3:8080'),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(reported.last, [Uri.parse('http://192.168.1.2:8080')]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await backend.close();
+  });
 }
