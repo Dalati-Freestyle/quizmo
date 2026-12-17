@@ -111,6 +111,7 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
         pointsAtStake: record.pointsAtStake,
         isSteal: record.isSteal,
         isDailyDouble: record.isDailyDouble,
+        numeric: question is EstimationQuestion,
         answers: [
           for (final answer in report.answers.where((a) => a.phase == phase))
             ProtocolAnswer(

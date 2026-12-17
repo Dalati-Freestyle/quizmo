@@ -98,6 +98,61 @@ void main() {
     expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
   });
 
+  testWidgets('an emptied chat marks its next message as unread', (
+    tester,
+  ) async {
+    const game = GameState(hostTimeMicros: _start, players: players);
+    ChatEntry entry(int i) => ChatEntry(
+      id: 'c$i',
+      playerId: 'b',
+      name: 'Bob',
+      text: 'Nr. $i',
+      atMicros: _start + i,
+    );
+    final chat = StreamController<List<ChatEntry>>.broadcast();
+    addTearDown(chat.close);
+    ChatSettings.useSettings(ChatSettings(initial: false));
+    final cubit = PlayerSessionCubit.local(
+      playerId: 'p',
+      initialGame: game,
+      snapshots: const Stream.empty(),
+      send: (_) {},
+      now: () => _start,
+      chat: chat.stream,
+      initialChat: [for (var i = 0; i < 4; i++) entry(i)],
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BlocProvider.value(
+            value: cubit,
+            child: BlocBuilder<PlayerSessionCubit, PlayerSessionState>(
+              builder: (context, state) => PlayerGameColumn(state: state),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    bool unread() => tester
+        .widget<Badge>(
+          find.descendant(
+            of: find.byKey(const ValueKey('chat-toggle')),
+            matching: find.byType(Badge),
+          ),
+        )
+        .isLabelVisible;
+    expect(unread(), isFalse);
+    // The lobby moves on to the next quiz.
+    chat.add(const []);
+    await tester.pumpAndSettle();
+    expect(unread(), isFalse);
+    chat.add([entry(9)]);
+    await tester.pumpAndSettle();
+    expect(unread(), isTrue);
+  });
+
   testWidgets('links ask before they open and show the address (#130)', (
     tester,
   ) async {

@@ -59,7 +59,7 @@ class QuestionRatingsView extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${question.number}. ${question.prompt}',
+                    '${question.number}. ${markdownToPlain(question.prompt)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -71,7 +71,7 @@ class QuestionRatingsView extends StatelessWidget {
                     ),
                     up: up,
                     selected: ratings[question.questionId] == up,
-                    prompt: question.prompt,
+                    prompt: markdownToPlain(question.prompt),
                     onPressed: onRate == null
                         ? null
                         : () => onRate!(

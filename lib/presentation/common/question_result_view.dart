@@ -54,10 +54,11 @@ class QuestionResultView extends StatelessWidget {
               '${revealed && solutionOptionIds.contains(option.id) ? '✓ ' : '• '}${option.label}',
               style: const TextStyle(fontSize: 24),
             ),
-        if (question case final OrderingQuestion ordering)
+        // Once the solution is there the mixed lists only take its room.
+        if (question case final OrderingQuestion ordering when !tv || !revealed)
           for (final item in ordering.displayItems)
             Text('• ${item.label}', style: const TextStyle(fontSize: 24)),
-        if (question case final MatchingQuestion matching)
+        if (question case final MatchingQuestion matching when !tv || !revealed)
           if (tv)
             Row(
               key: const ValueKey('tv-matching-lists'),
@@ -107,9 +108,7 @@ class QuestionResultView extends StatelessWidget {
           const SizedBox(height: 12),
           // The solution stands apart from the answers (#56).
           RevealedSolution(
-            label: question is TrueFalseQuestion
-                ? context.tr(question.solutionLabel)
-                : question.solutionLabel,
+            label: solutionText(context, question),
             fontSize: 26,
           ),
           if (game.round.answers.isNotEmpty) ...[
@@ -179,6 +178,17 @@ String choiceLabel(MultipleChoiceQuestion question, String optionId) {
       : '${String.fromCharCode(0x41 + index)} · ${question.options[index].label}';
 }
 
+String _decimals(BuildContext? context, String text) =>
+    context?.decimals(text) ?? text;
+
+/// The solution of [question] in the language of the app.
+String solutionText(BuildContext context, Question question) =>
+    switch (question) {
+      TrueFalseQuestion() => context.tr(question.solutionLabel),
+      EstimationQuestion() => context.decimals(question.solutionLabel),
+      _ => question.solutionLabel,
+    };
+
 String answerLabel(
   AnswerSubmission answer,
   Question question, {
@@ -187,16 +197,20 @@ String answerLabel(
   ShortAnswer(:final text) => text,
   EstimationAnswer(:final value) =>
     question is EstimationQuestion
-        ? [
-            question.valueLabel(value),
-            // Only known after the reveal, like the distance on a map.
-            ?question.deviationLabel(value),
-          ].join(' · ')
-        : formatNumber(value),
+        ? _decimals(
+            context,
+            [
+              question.valueLabel(value),
+              // Only known after the reveal, like the distance on a map.
+              ?question.deviationLabel(value),
+            ].join(' · '),
+          )
+        : _decimals(context, formatNumber(value)),
   LocationAnswer(:final latitude, :final longitude) => [
     GeoPoint(latitude, longitude).label,
     if (question case final LocationQuestion location)
-      if (location.distanceOf(answer) case final km?) formatDistance(km),
+      if (location.distanceOf(answer) case final km?)
+        _decimals(context, formatDistance(km)),
   ].join(' · '),
   CreativeAnswer(:final assetId, :final text) =>
     text.isNotEmpty

@@ -113,10 +113,109 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(store.locked, isFalse);
-      expect(find.text('Continue saved game'), findsOneWidget);
+      // The arrow leads to the main menu; the game is kept for later.
+      expect(find.text('New game menu'), findsOneWidget);
+      expect(store.record, isNotNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('the main menu opens despite a saved or unreadable game', (
+    tester,
+  ) async {
+    for (final record in [_record(), const RecoveryRecord('broken', '{}')]) {
+      final store = MemoryRecoveryStore()..record = record;
+      SavedGame? saved;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: RecoveryGate(
+            store: store,
+            child: Builder(
+              builder: (context) {
+                saved = SavedGame.maybeOf(context);
+                return const Text('New game menu');
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('recovery-menu')));
+      await tester.pumpAndSettle();
+      expect(find.text('New game menu'), findsOneWidget);
+      expect(saved, isNotNull);
+      expect(store.record, same(record));
+      saved!.open();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('recovery-menu')), findsOneWidget);
+      // Even something unreadable can be thrown away.
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard').last);
+      await tester.pumpAndSettle();
+      expect(store.record, isNull);
+      expect(find.text('New game menu'), findsOneWidget);
+      expect(saved, isNull);
+    }
+  });
+
+  for (final failing in [false, true]) {
+    testWidgets(
+      'the back arrow of the host leaves ${failing ? 'without a save' : 'an empty lobby'}',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1400, 1000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final store = MemoryRecoveryStore();
+        final quiz = _record().decode().quiz;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        HostDashboardPage(quiz: quiz, recoveryStore: store),
+                  ),
+                ),
+                child: const Text('Menu'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Menu'));
+        await tester.pumpAndSettle();
+        expect(store.record, isNotNull);
+        if (failing) {
+          tester
+              .element(find.byType(Scaffold).last)
+              .read<QuizEngineBloc>()
+              .add(const StartGameEvent());
+          await tester.pumpAndSettle();
+          store.failWrites = true;
+        }
+        await tester.pageBack();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+        if (failing) {
+          await tester.tap(find.byKey(const ValueKey('leave-unsaved')));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pumpAndSettle();
+        } else {
+          // Nobody joined: nothing to resume later.
+          expect(store.record, isNull);
+        }
+        expect(find.byType(HostDashboardPage), findsNothing);
+        expect(find.text('Menu'), findsOneWidget);
+        expect(store.locked, isFalse);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets(
     'corrupt record is visible and cannot resume or overwrite itself',

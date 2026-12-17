@@ -2177,6 +2177,10 @@ class _QuestionStage extends StatelessWidget {
                     EstimationQuestion() ||
                     LocationQuestion() ||
                     TrueFalseQuestion() => _FitDown(
+                      // Read from the sofa: a few lines may be large.
+                      grow: hasMedia || _resultLines(current, game) > 6
+                          ? 1
+                          : 1.4,
                       child: QuestionResultView(
                         question: current,
                         game: game,
@@ -2213,6 +2217,19 @@ class _QuestionStage extends StatelessWidget {
       ],
     );
   }
+
+  /// About how many lines `QuestionResultView` shows on the TV.
+  static int _resultLines(Question question, GameState game) =>
+      game.round.status == RoundStatus.revealed
+      ? 2 + game.round.answers.length
+      : switch (question) {
+          OrderingQuestion(:final items) => items.length,
+          MatchingQuestion(:final leftItems, :final rightItems) => math.max(
+            leftItems.length,
+            rightItems.length,
+          ),
+          _ => 1,
+        };
 
   /// Picks the largest type size that still lets the prompt fit.
   static double _promptSize(int length) => switch (length) {
@@ -2251,16 +2268,19 @@ class _ShrinkToFit extends StatelessWidget {
 
 /// Scales text content down until all of it is visible without scrolling.
 class _FitDown extends StatelessWidget {
-  const _FitDown({required this.child});
+  const _FitDown({required this.child, this.grow = 1});
 
   final Widget child;
+
+  /// Up to how much larger short content gets when there is room for it.
+  final double grow;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: grow > 1 ? BoxFit.contain : BoxFit.scaleDown,
       alignment: Alignment.topLeft,
-      child: SizedBox(width: constraints.maxWidth, child: child),
+      child: SizedBox(width: constraints.maxWidth / grow, child: child),
     ),
   );
 }
@@ -2691,6 +2711,20 @@ class _OnTurnAnswerBanner extends StatelessWidget {
   ].join(', ');
 }
 
+/// Width of the longest word of [text] in [style].
+double _longestWord(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(textDirection: Directionality.of(context));
+  var widest = 0.0;
+  for (final word in text.split(RegExp(r'[\s-]+'))) {
+    painter
+      ..text = TextSpan(text: '$word-', style: style)
+      ..layout();
+    widest = math.max(widest, painter.width);
+  }
+  painter.dispose();
+  return widest.ceilToDouble();
+}
+
 class _ChoiceTile extends StatelessWidget {
   const _ChoiceTile({
     required this.letter,
@@ -2738,6 +2772,12 @@ class _ChoiceTile extends StatelessWidget {
       ),
     };
     final chosen = chosenColor;
+    final style = theme.textTheme.titleMedium!.copyWith(
+      fontSize: 44,
+      fontWeight: FontWeight.w700,
+      height: 1.15,
+      color: text,
+    );
 
     return AnimatedContainer(
       duration: QuizmoMotion.of(context, QuizmoMotion.slow),
@@ -2792,17 +2832,19 @@ class _ChoiceTile extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth),
+                      // Never narrower than the longest word: it shrinks
+                      // with the rest instead of breaking in the middle.
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          box.maxWidth,
+                          _longestWord(context, label, style),
+                        ),
+                      ),
                       child: Text(
                         label,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: 44,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                          color: text,
-                        ),
+                        style: style,
                       ),
                     ),
                   ),

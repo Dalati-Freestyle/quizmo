@@ -883,7 +883,8 @@ class MemeResultsList extends StatelessWidget {
     final scheme = theme.colorScheme;
     final colors = QuizmoColors.of(context);
     Widget card(int index, MemeResult result) {
-      final wins = index == 0;
+      final place = memeResultPlace(results, result);
+      final wins = place == 1;
       final notes = [
         if (result.ratedShare < 1)
           context.tr('{0} % bewertet', [(result.ratedShare * 100).round()]),
@@ -945,7 +946,7 @@ class MemeResultsList extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                      '$place. ${game.players[result.authorId]?.name ?? result.authorId}',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -968,7 +969,7 @@ class MemeResultsList extends StatelessWidget {
                       result: result,
                       game: game,
                       round: round ?? meme?.round ?? 1,
-                      place: index + 1,
+                      place: place,
                     ),
                     icon: const Icon(Icons.download_outlined),
                   ),

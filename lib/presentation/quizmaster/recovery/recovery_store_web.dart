@@ -139,14 +139,17 @@ final class BrowserSessionRecoveryStore implements SessionRecoveryStore {
       } else if (!writing) {
         final quizRequest = store.get('quiz'.toJS);
         quizRequest.onsuccess = ((web.Event _) {
-          if (quizRequest.result != null && !quizRequest.result.isUndefined) {
-            quiz = (quizRequest.result as JSString).toDart;
+          // JavaScript's undefined is null here in both builds; asking for
+          // `isUndefined` throws in WebAssembly and aborts the transaction.
+          if (quizRequest.result case final value?) {
+            quiz = (value as JSString).toDart;
           }
         }).toJS;
       }
       request.onsuccess = ((web.Event _) {
-        if (!writing && request.result != null && !request.result.isUndefined) {
-          result = (request.result as JSString).toDart;
+        if (writing) return;
+        if (request.result case final value?) {
+          result = (value as JSString).toDart;
         }
       }).toJS;
       transaction.oncomplete = ((web.Event _) {

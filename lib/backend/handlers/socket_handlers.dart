@@ -261,6 +261,8 @@ class SocketHub {
         );
         continue;
       }
+      // Every device shows the name of the quiz on stage.
+      connection.send(_welcome(connection));
       if (connection.isCoHost) continue;
       if (id == null && !connection.isSpectator) continue;
       connection.send(_snapshotFor(connection));
@@ -742,13 +744,7 @@ class SocketHub {
     _connections[connection.id] = connection;
     _log(ServerLogLevel.info, 'Socket ${connection.id} connected.');
 
-    connection.send(
-      WelcomeMessage(
-        connectionId: connection.id,
-        hostTimeMicros: _now(),
-        serverName: serverName,
-      ),
-    );
+    connection.send(_welcome(connection));
 
     connection.subscription = stream.listen(
       (Object? frame) => _onFrame(connection, frame),
@@ -921,7 +917,7 @@ class SocketHub {
           return;
         }
         if (teamName != null &&
-            !game.allowTeamCreation &&
+            (!game.allowTeamCreation || game.meme != null) &&
             !game.players.containsKey(resumePlayerId)) {
           connection.send(
             const ProtocolErrorMessage(
@@ -1978,13 +1974,22 @@ class SocketHub {
     }
   }
 
+  WelcomeMessage _welcome(_Connection connection) => WelcomeMessage(
+    connectionId: connection.id,
+    hostTimeMicros: _now(),
+    serverName: serverName,
+  );
+
   LobbySnapshotMessage _lobbySnapshot() => LobbySnapshotMessage(
     teams: _engine.publishedGame.teams,
     requiresTeam: _engine.publishedGame.poker != null,
     codeRequired: _engine.access.state.codeHash != null,
     locked: _engine.access.state.locked,
     requireApproval: _engine.access.state.requireApproval,
-    allowTeamCreation: _engine.publishedGame.allowTeamCreation,
+    allowTeamCreation:
+        _engine.publishedGame.allowTeamCreation &&
+        _engine.publishedGame.meme == null,
+    solo: _engine.publishedGame.meme != null,
   );
 
   bool _checkCode(_Connection connection, String? code) {

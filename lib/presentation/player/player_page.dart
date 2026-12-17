@@ -78,7 +78,11 @@ import '../common/location_map.dart';
 /// not tear down the navigation stack.
 class PlayerPage extends StatelessWidget {
   /// Creates the player screen, optionally pre-filled with [initialHostUri].
-  const PlayerPage({this.initialHostUri, super.key});
+  const PlayerPage({this.initialHostUri, this.onHome, super.key});
+
+  /// Opens the main menu when this is the first page (an invitation link);
+  /// otherwise the back arrow leads there.
+  final VoidCallback? onHome;
 
   /// Host address to pre-fill, for example when joining the local host.
   final Uri? initialHostUri;
@@ -87,15 +91,16 @@ class PlayerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<PlayerSessionCubit>(
       create: (_) => PlayerSessionCubit()..restore(host: initialHostUri),
-      child: _PlayerView(initialHostUri: initialHostUri),
+      child: _PlayerView(initialHostUri: initialHostUri, onHome: onHome),
     );
   }
 }
 
 class _PlayerView extends StatefulWidget {
-  const _PlayerView({this.initialHostUri});
+  const _PlayerView({this.initialHostUri, this.onHome});
 
   final Uri? initialHostUri;
+  final VoidCallback? onHome;
 
   @override
   State<_PlayerView> createState() => _PlayerViewState();
@@ -140,6 +145,39 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
     );
   }
 
+  /// Opens the main menu; somebody who plays is asked first.
+  Future<void> _goHome(BuildContext context, PlayerSessionState state) async {
+    final playing =
+        state.playerId != null && !(state.game?.isFinished ?? false);
+    if (playing) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Zum Hauptmenü?')),
+          content: Text(
+            context.tr(
+              'Du verlässt das laufende Spiel. Über „Als Spieler beitreten“ oder den Link kommst du zurück.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Cancel')),
+            ),
+            FilledButton(
+              key: const ValueKey('player-home-confirm'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Hauptmenü')),
+            ),
+          ],
+        ),
+      );
+      if (leave != true) return;
+    }
+    if (mounted) widget.onHome?.call();
+  }
+
   Widget _page(BuildContext context, PlayerSessionState state) {
     final scheme = Theme.of(context).colorScheme;
     // Gold while the host waits for this device.
@@ -158,6 +196,14 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             ? Colors.transparent
             : null,
         foregroundColor: yourTurn ? marquee.onMarquee : null,
+        leading: widget.onHome == null || Navigator.of(context).canPop()
+            ? null
+            : IconButton(
+                key: const ValueKey('player-home'),
+                tooltip: context.tr('Hauptmenü'),
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => _goHome(context, state),
+              ),
         // On a narrow phone with many actions only the logo stays.
         title: LayoutBuilder(
           builder: (context, constraints) {
@@ -1624,7 +1670,7 @@ class _QuestionStage extends StatelessWidget {
                     child: RevealedSolution(
                       label: question is TrueFalseQuestion
                           ? context.tr(question.solutionLabel)
-                          : question.solutionLabel,
+                          : solutionText(context, question),
                       fontSize: 20,
                     ),
                   ),
@@ -1775,7 +1821,9 @@ class AwaitingHostCard extends StatelessWidget {
       true => (
         Icons.check_circle,
         context.tr('Antwort eingeloggt'),
-        round.manualGrading
+        round.voting
+            ? context.tr('Stimmt jetzt für den besten fremden Beitrag.')
+            : round.manualGrading
             ? context.tr('Warte auf die Bewertung durch den Spielleiter…')
             : round.status.acceptsInput
             ? context.tr('Warte, bis der Spielleiter die Frage auflöst…')

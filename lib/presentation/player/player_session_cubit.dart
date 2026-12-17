@@ -1345,6 +1345,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       baseline.copyWith(
         game: game,
         playerId: id,
+        // Changes when the lobby moves on to the next quiz.
+        serverName: client?.serverName,
         clockOffsetMicros: client?.clock.clockOffsetMicros,
         roundTripMicros: client?.clock.roundTripMicros,
         answers: answers,

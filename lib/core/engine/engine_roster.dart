@@ -819,8 +819,22 @@ extension _RosterRules on QuizEngineBloc {
         refunds[play.teamId] = (refunds[play.teamId] ?? 0) + play.paidChips;
       }
     }
+    final round = game.round;
     return game.copyWith(
-      round: running ? RoundState.idle : game.round,
+      round: running ? RoundState.idle : round,
+      // A cancelled question was never scored, so report, protocol and
+      // awards do not judge its answers. Verdicts at the buzzer already gave
+      // their points and stay.
+      reportRounds: running && round.buzzerVerdicts.isEmpty
+          ? [
+              for (final record in game.reportRounds)
+                if (record.round.question?.id != round.question?.id ||
+                    record.round.startedAtHostMicros !=
+                        round.startedAtHostMicros ||
+                    record.round.status == RoundStatus.revealed)
+                  record,
+            ]
+          : game.reportRounds,
       jokers: jokers,
       poker: poker == null || game.round.status == RoundStatus.revealed
           ? poker

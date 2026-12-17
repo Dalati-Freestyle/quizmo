@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -55,7 +56,25 @@ class _SocialBarState extends State<SocialBar> {
     super.didUpdateWidget(old);
     _announce(widget.state.chat, old.state.chat, 'Chat: {0}: {1}');
     _announce(widget.state.teamChat, old.state.teamChat, 'Team-Chat: {0}: {1}');
-    if (_settings.visible.value) _seen = _count(widget.state);
+    final count = _count(widget.state);
+    if (_settings.visible.value) {
+      _seen = count;
+      return;
+    }
+    // A full history drops its oldest message for a new one: same length,
+    // still something to read.
+    for (final (now, before) in [
+      (widget.state.chat, old.state.chat),
+      (widget.state.teamChat, old.state.teamChat),
+    ]) {
+      if (now.isNotEmpty &&
+          now.length == before.length &&
+          now.last != before.last) {
+        _seen--;
+      }
+    }
+    // The next quiz or another team starts with an empty chat.
+    _seen = _seen.clamp(0, count);
   }
 
   /// Screen readers learn about new messages without moving the focus.
@@ -87,7 +106,17 @@ class _SocialBarState extends State<SocialBar> {
     cubit.postChat(field.text, toTeam: toTeam);
     field.clear();
     // Keep typing without clicking into the field again (#130, #133).
-    _focus.requestFocus();
+    if (kIsWeb && SemanticsBinding.instance.semanticsEnabled) {
+      // With a screen reader Enter cuts the browser's field off although it
+      // keeps the focus. It only connects again when it is focused anew a
+      // moment later; the next frame is too early.
+      _focus.unfocus();
+      Future<void>.delayed(const Duration(milliseconds: 50), () {
+        if (mounted) _focus.requestFocus();
+      });
+    } else {
+      _focus.requestFocus();
+    }
   }
 
   String? _refusal(BuildContext context, String? code) => switch (code) {

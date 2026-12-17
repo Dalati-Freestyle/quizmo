@@ -423,6 +423,32 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
     }
   }
 
+  Future<bool> _leaveUnsaved(BuildContext context) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Spiel ohne Speichern verlassen?')),
+          content: Text(
+            context.tr(
+              'Der Spielstand ließ sich nicht speichern. Wenn du gehst, lässt sich nur der letzte gespeicherte Stand fortsetzen.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Cancel')),
+            ),
+            FilledButton(
+              key: const ValueKey('leave-unsaved'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Leave')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
   bool _switching = false;
 
   /// Saves and closes the recovery of the quiz on stage, then hands the
@@ -499,20 +525,42 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop || _leaving) return;
         _leaving = true;
+        final game = context.read<QuizEngineBloc>().state.game;
         try {
           await context.read<HostServerCubit>().stop();
-          await _recovery!.checkpoint();
-          await _recovery!.close();
-          if (!mounted) return;
-          setState(() {
-            _canLeave = true;
-          });
-          await WidgetsBinding.instance.endOfFrame;
-          if (context.mounted) Navigator.of(context).pop();
-        } on RecoveryException {
-          _leaving = false;
-          if (mounted) setState(() {});
+        } on Object {
+          // The room is given up in any case.
         }
+        try {
+          if (widget.checkpoint == null &&
+              !widget.continuesLobby &&
+              !game.isStarted &&
+              !game.isFinished &&
+              game.round.question == null &&
+              game.reportRounds.isEmpty &&
+              game.players.isEmpty) {
+            // Nobody joined and nothing was played: no game to resume.
+            await _recovery!.discard();
+          } else {
+            await _recovery!.checkpoint();
+            await _recovery!.close();
+          }
+        } on Object {
+          // Never trapped on this page: without a save the host decides.
+          if (!context.mounted) return;
+          if (!await _leaveUnsaved(context)) {
+            _leaving = false;
+            if (mounted) setState(() {});
+            return;
+          }
+          await _recovery!.close();
+        }
+        if (!mounted) return;
+        setState(() {
+          _canLeave = true;
+        });
+        await WidgetsBinding.instance.endOfFrame;
+        if (context.mounted) Navigator.of(context).pop();
       },
       child: BlocListener<QuizEngineBloc, QuizEngineState>(
         // Every finished game feeds the question statistics (#104).

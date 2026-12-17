@@ -73,12 +73,16 @@ class _TeamJoinViewState extends State<TeamJoinView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                context.tr("Team auswählen"),
+                lobby.solo
+                    ? context.tr("Mitspielen")
+                    : context.tr("Team auswählen"),
                 style: theme.textTheme.displaySmall,
               ),
               const SizedBox(height: QuizmoSpace.sm),
               Text(
-                lobby.allowTeamCreation
+                lobby.solo
+                    ? context.tr("Hier spielen alle für sich, ohne Teams.")
+                    : lobby.allowTeamCreation
                     ? context.tr(
                         "Tritt einem bestehenden Team bei oder erstelle dein eigenes.",
                       )
@@ -122,7 +126,7 @@ class _TeamJoinViewState extends State<TeamJoinView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (lobby.teams.isEmpty)
+                      if (lobby.teams.isEmpty && !lobby.solo)
                         Padding(
                           padding: const EdgeInsets.only(
                             bottom: QuizmoSpace.md,
@@ -138,51 +142,52 @@ class _TeamJoinViewState extends State<TeamJoinView> {
                             ),
                           ),
                         ),
-                      DropdownButtonFormField<String>(
-                        key: ValueKey(selected),
-                        initialValue: selected,
-                        isExpanded: true,
-                        style: inputStyle,
-                        decoration: InputDecoration(
-                          labelText: context.tr("Team"),
-                          isDense: false,
-                          contentPadding: roomy,
-                        ),
-                        hint: Text(
-                          lobby.requiresTeam
-                              ? context.tr("Team wählen")
-                              : context.tr("Solo"),
-                        ),
-                        items: [
-                          if (!lobby.requiresTeam)
-                            DropdownMenuItem(
-                              value: '',
-                              child: Text(context.tr("Solo")),
-                            ),
-                          for (final team in lobby.teams.values)
-                            DropdownMenuItem(
-                              value: team.id,
-                              child: Row(
-                                children: [
-                                  dot(team),
-                                  const SizedBox(width: QuizmoSpace.md),
-                                  Expanded(
-                                    child: Text(
-                                      team.name,
-                                      overflow: TextOverflow.ellipsis,
+                      if (!lobby.solo)
+                        DropdownButtonFormField<String>(
+                          key: ValueKey(selected),
+                          initialValue: selected,
+                          isExpanded: true,
+                          style: inputStyle,
+                          decoration: InputDecoration(
+                            labelText: context.tr("Team"),
+                            isDense: false,
+                            contentPadding: roomy,
+                          ),
+                          hint: Text(
+                            lobby.requiresTeam
+                                ? context.tr("Team wählen")
+                                : context.tr("Solo"),
+                          ),
+                          items: [
+                            if (!lobby.requiresTeam)
+                              DropdownMenuItem(
+                                value: '',
+                                child: Text(context.tr("Solo")),
+                              ),
+                            for (final team in lobby.teams.values)
+                              DropdownMenuItem(
+                                value: team.id,
+                                child: Row(
+                                  children: [
+                                    dot(team),
+                                    const SizedBox(width: QuizmoSpace.md),
+                                    Expanded(
+                                      child: Text(
+                                        team.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                        ],
-                        onChanged: widget.busy
-                            ? null
-                            : (id) => setState(
-                                () => _teamId = id == '' ? null : id,
-                              ),
-                      ),
-                      const SizedBox(height: QuizmoSpace.lg),
+                          ],
+                          onChanged: widget.busy
+                              ? null
+                              : (id) => setState(
+                                  () => _teamId = id == '' ? null : id,
+                                ),
+                        ),
+                      if (!lobby.solo) const SizedBox(height: QuizmoSpace.lg),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(56),
@@ -200,7 +205,9 @@ class _TeamJoinViewState extends State<TeamJoinView> {
                 ),
               ),
               const SizedBox(height: QuizmoSpace.xl),
-              if (!lobby.allowTeamCreation)
+              if (lobby.solo)
+                const SizedBox.shrink()
+              else if (!lobby.allowTeamCreation)
                 Text(
                   key: const ValueKey('team-creation-disabled'),
                   context.tr(

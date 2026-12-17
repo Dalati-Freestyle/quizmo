@@ -16,12 +16,12 @@ import 'quizmo_theme.dart';
       FastestBuzzerAward(:final elapsedMicros) => (
         title: tr('Schnellster Buzzer'),
         detail: tr('{0} Sekunden', [
-          (elapsedMicros / 1000000).toStringAsFixed(2),
+          DecimalText((elapsedMicros / 1000000).toStringAsFixed(2)),
         ]),
       ),
       BullseyeAward(:final answer) => (
         title: tr('Volltreffer'),
-        detail: tr('Am nächsten dran: {0}', [answer]),
+        detail: tr('Am nächsten dran: {0}', [DecimalText(answer)]),
       ),
       ComebackAward(:final from, :final to) => (
         title: tr('Aufholjagd des Abends'),

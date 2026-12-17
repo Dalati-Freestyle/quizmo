@@ -73,7 +73,8 @@ class _LocationMapState extends State<LocationMap> {
     if (points.length == 1) return null;
     return CameraFit.coordinates(
       coordinates: points,
-      padding: const EdgeInsets.all(48),
+      // Room for the pins above and the names below their places.
+      padding: EdgeInsets.fromLTRB(64, 60, 64, 24 + widget.labelSize * 2),
       maxZoom: 12,
     );
   }
@@ -121,13 +122,24 @@ class _LocationMapState extends State<LocationMap> {
             ),
             MarkerLayer(
               markers: [
+                // The name hangs below the place, the pin stands on it: one
+                // marker for both would lift the tip by the name's height.
+                for (final pin in widget.pins)
+                  if (pin.label case final label?)
+                    Marker(
+                      point: LatLng(pin.point.latitude, pin.point.longitude),
+                      width: 220,
+                      height: widget.labelSize * 2,
+                      alignment: Alignment.bottomCenter,
+                      child: _PinLabel(label: label, size: widget.labelSize),
+                    ),
                 for (final pin in widget.pins)
                   Marker(
                     point: LatLng(pin.point.latitude, pin.point.longitude),
-                    width: pin.label == null ? 44 : 220,
-                    height: 44 + (pin.label == null ? 0 : widget.labelSize * 2),
+                    width: 44,
+                    height: 44,
                     alignment: Alignment.topCenter,
-                    child: _PinView(pin: pin, labelSize: widget.labelSize),
+                    child: _PinView(pin: pin),
                   ),
               ],
             ),
@@ -175,40 +187,45 @@ class _LocationMapState extends State<LocationMap> {
 }
 
 class _PinView extends StatelessWidget {
-  const _PinView({required this.pin, required this.labelSize});
+  const _PinView({required this.pin});
 
   final LocationPin pin;
-  final double labelSize;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(
-        pin.isTarget ? Icons.flag : Icons.location_on,
-        size: 44,
-        color: pin.color,
-        shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
+  Widget build(BuildContext context) => Icon(
+    pin.isTarget ? Icons.flag : Icons.location_on,
+    size: 44,
+    color: pin.color,
+    shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
+  );
+}
+
+class _PinLabel extends StatelessWidget {
+  const _PinLabel({required this.label, required this.size});
+
+  final String label;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(6),
       ),
-      if (pin.label case final label?)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: labelSize,
-              color: Colors.black,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: size,
+          color: Colors.black,
+          fontWeight: FontWeight.w600,
         ),
-    ],
+      ),
+    ),
   );
 }
 
@@ -284,7 +301,7 @@ class LocationResultView extends StatelessWidget {
       children: [
         for (final (index, guess) in guesses.take(maxRows).indexed)
           Text(
-            '${index + 1}. ${nameOf(guess.playerId)}: ${formatDistance(guess.km)}',
+            '${index + 1}. ${nameOf(guess.playerId)}: ${context.decimals(formatDistance(guess.km))}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

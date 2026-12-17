@@ -384,6 +384,7 @@ sealed class ServerMessage extends Equatable {
       locked: json['locked'] == true,
       requireApproval: json['requireApproval'] == true,
       allowTeamCreation: json['allowTeamCreation'] != false,
+      solo: json['solo'] == true,
     ),
     'admissionPending' => AdmissionPendingMessage(
       avatars: json.readBool('avatars'),
@@ -938,7 +939,11 @@ final class LobbySnapshotMessage extends ServerMessage {
     this.locked = false,
     this.requireApproval = false,
     this.allowTeamCreation = true,
+    this.solo = false,
   });
+
+  /// Whether everybody plays alone (Meme-Party): there is no team to choose.
+  final bool solo;
   final Map<String, Team> teams;
   final bool requiresTeam;
   final bool codeRequired;
@@ -956,9 +961,11 @@ final class LobbySnapshotMessage extends ServerMessage {
     'locked': locked,
     'requireApproval': requireApproval,
     'allowTeamCreation': allowTeamCreation,
+    if (solo) 'solo': true,
   };
   @override
   List<Object?> get props => [
+    solo,
     teams,
     requiresTeam,
     codeRequired,

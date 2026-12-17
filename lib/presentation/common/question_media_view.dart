@@ -667,17 +667,35 @@ class _ReadyMediaView extends QuestionMediaView {
       slot == null ? child : SizedBox(height: slot! + extra, child: child);
 
   Widget _code(String code, String language) {
-    final view = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: HighlightView(
-        code,
-        language: language,
-        theme: githubTheme,
-        padding: const EdgeInsets.all(16),
-        textStyle: const TextStyle(fontFamily: 'monospace', fontSize: 22),
-      ),
+    final view = HighlightView(
+      code,
+      language: language,
+      theme: githubTheme,
+      padding: const EdgeInsets.all(16),
+      textStyle: const TextStyle(fontFamily: 'monospace', fontSize: 22),
     );
-    return fill ? SingleChildScrollView(primary: false, child: view) : view;
+    // The TV cannot scroll: all of it is visible, short code up to twice as
+    // large.
+    if (fill) {
+      return LayoutBuilder(
+        builder: (context, box) => FittedBox(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: box.maxWidth.isFinite ? box.maxWidth / 2 : 0,
+              minHeight: box.maxHeight.isFinite ? box.maxHeight / 2 : 0,
+            ),
+            child: Align(
+              alignment: Alignment.topLeft,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: view,
+            ),
+          ),
+        ),
+      );
+    }
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: view);
   }
 
   Widget _image(BuildContext context, ImageAttachment image) => SizedBox.expand(

@@ -211,6 +211,11 @@ class _SessionHome extends StatefulWidget {
 }
 
 class _SessionHomeState extends State<_SessionHome> {
+  /// The player went to the main menu (an invitation link or a saved session
+  /// opened the player view as the first page).
+  bool _menu = false;
+  void _openMenu() => setState(() => _menu = true);
+
   late final Uri? _invitedRoom =
       kIsWeb &&
           (isInternetSession(widget.launchUri ?? Uri.base) ||
@@ -231,12 +236,15 @@ class _SessionHomeState extends State<_SessionHome> {
   @override
   Widget build(BuildContext context) => FutureBuilder<SavedPlayerSession?>(
     future: _saved,
-    builder: (context, snapshot) => _invitedRoom != null
-        ? PlayerPage(initialHostUri: _invitedRoom)
+    builder: (context, snapshot) => _invitedRoom != null && !_menu
+        ? PlayerPage(initialHostUri: _invitedRoom, onHome: _openMenu)
         : RecoveryGate(
             store: widget.recoveryStore,
-            child: snapshot.data != null
-                ? PlayerPage(initialHostUri: snapshot.data!.host)
+            child: snapshot.data != null && !_menu
+                ? PlayerPage(
+                    initialHostUri: snapshot.data!.host,
+                    onHome: _openMenu,
+                  )
                 : const RoleSelectionPage(),
           ),
   );

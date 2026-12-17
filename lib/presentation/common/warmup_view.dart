@@ -12,8 +12,9 @@ import 'buzzer_button.dart';
 import 'host_clock.dart';
 import 'quizmo_theme.dart';
 
-/// `0.312 s` for a reaction in microseconds.
-String warmupTime(int micros) => '${(micros / 1000000).toStringAsFixed(3)} s';
+/// `0.312 s` (German `0,312 s`) for a reaction in microseconds.
+String warmupTime(BuildContext context, int micros) =>
+    context.decimals('${(micros / 1000000).toStringAsFixed(3)} s');
 
 /// Rebuilds [builder] exactly when the phase of [warmup] changes on the host
 /// clock, so the signal comes at the same instant on every device.
@@ -101,7 +102,7 @@ class WarmupPlayerView extends StatelessWidget {
         ),
         _ when time != null => (
           Icons.check_circle_outline,
-          context.tr('Deine Zeit: {0}', [warmupTime(time)]),
+          context.tr('Deine Zeit: {0}', [warmupTime(context, time)]),
         ),
         WarmupPhase.waiting => (
           Icons.hourglass_empty,
@@ -243,7 +244,7 @@ class WarmupRanking extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text(warmupTime(best)),
+                  Text(warmupTime(context, best)),
                 ],
               ),
             ),

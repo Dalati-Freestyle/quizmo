@@ -238,28 +238,31 @@ class _BuzzerButtonState extends State<BuzzerButton>
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 200),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon, size: ready ? 32 : 36, color: foreground),
-                          const SizedBox(height: QuizmoSpace.xs),
-                          Text(
-                            context.tr(widget.label),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: QuizmoFonts.display,
-                              color: foreground,
-                              fontSize: ready ? 44 : 26,
-                              height: 1,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: ready ? 1 : 2,
-                            ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: ready ? 32 : 36, color: foreground),
+                        const SizedBox(height: QuizmoSpace.xs),
+                        Text(
+                          context.tr(widget.label),
+                          // One word on one line: it shrinks, never wraps.
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: QuizmoFonts.display,
+                            color: foreground,
+                            fontSize: ready ? 44 : 26,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: ready ? 1 : 2,
                           ),
-                          if (widget.hint case final hint?) ...[
-                            const SizedBox(height: QuizmoSpace.sm),
-                            Text(
+                        ),
+                        if (widget.hint case final hint?) ...[
+                          const SizedBox(height: QuizmoSpace.sm),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 200),
+                            child: Text(
                               hint,
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -269,9 +272,9 @@ class _BuzzerButtonState extends State<BuzzerButton>
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 ),

@@ -152,12 +152,16 @@ class ProtocolView extends StatelessWidget {
                       when tags.isNotEmpty)
                     Text(tags.join(' · '), style: theme.textTheme.bodySmall),
                   const SizedBox(height: 4),
-                  Text(
-                    tr('Lösung: {0}', [tr(question.solution)]),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  // A creative task has none.
+                  if (question.solution.isNotEmpty)
+                    Text(
+                      tr('Lösung: {0}', [
+                        protocolValue(question, question.solution, tr),
+                      ]),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
                   const Divider(),
                   for (final answer in question.answers)
                     Padding(
@@ -179,7 +183,11 @@ class ProtocolView extends StatelessWidget {
                               [
                                 answer.answer == null
                                     ? '—'
-                                    : tr(answer.answer!),
+                                    : protocolValue(
+                                        question,
+                                        answer.answer!,
+                                        tr,
+                                      ),
                                 tr(protocolStatusKey(answer.status)),
                                 if (answer.wager case final wager?)
                                   tr('Einsatz: {0}', [wager]),

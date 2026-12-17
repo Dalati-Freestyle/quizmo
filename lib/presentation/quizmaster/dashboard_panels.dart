@@ -554,7 +554,8 @@ class PlayersPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (onSetTeamPolicy case final setPolicy?) ...[
+          // A Meme-Party has no teams.
+          if (onSetTeamPolicy case final setPolicy? when game.meme == null) ...[
             SwitchListTile(
               key: const ValueKey('allow-team-rename'),
               contentPadding: EdgeInsets.zero,
@@ -587,7 +588,8 @@ class PlayersPanel extends StatelessWidget {
               value: game.allowAvatars,
               onChanged: setPolicy,
             ),
-          if (teamAdmin case final admin?) ...[
+          if (teamAdmin case final admin?
+              when game.meme == null || game.teams.isNotEmpty) ...[
             TeamAdminList(game: game, actions: admin),
             const Divider(),
           ],
@@ -2278,6 +2280,16 @@ class _RoundActionsState extends State<_RoundActions> {
               icon: Icons.stop,
               label: context.tr("Runde beenden"),
             ),
+        ],
+        // The vote of a creative task (#101) runs while the answers are
+        // closed; only revealing ends it.
+        RoundStatus.locked when round.voting => [
+          _RoundStep(
+            key: const ValueKey('end-vote'),
+            onPressed: onReveal,
+            icon: Icons.how_to_vote_outlined,
+            label: context.tr('Abstimmung beenden & auflösen'),
+          ),
         ],
         RoundStatus.locked => [
           // After the clock ran out the picking team missed: the others

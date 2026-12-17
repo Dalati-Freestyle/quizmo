@@ -316,6 +316,11 @@ List<(MemeTextBox, String)> memeShownTexts(
     if (extra.text.trim().isNotEmpty) (extra.box, extra.text),
 ];
 
+/// The place of [result] among the [results] of its round: equal points
+/// share one, like in every other ranking.
+int memeResultPlace(List<MemeResult> results, MemeResult result) =>
+    1 + results.where((other) => other.points > result.points).length;
+
 /// The ratings of one meme and what its author got.
 final class MemeResult extends Equatable {
   /// Creates a result.

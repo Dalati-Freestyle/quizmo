@@ -74,7 +74,9 @@ Future<Uint8List> buildProtocolPdf(
   final base = pw.TextStyle(font: regular, fontSize: 10);
   final strong = pw.TextStyle(font: bold, fontSize: 10);
 
-  pw.Widget text(String value, [pw.TextStyle? style]) {
+  pw.Widget text(String content, [pw.TextStyle? style]) {
+    // Roboto has no arrows; an empty box would stand in their place.
+    final value = content.replaceAll('→', '->');
     final textStyle = style ?? base;
     final size = textStyle.fontSize ?? 10;
     final spans = <pw.InlineSpan>[];
@@ -263,7 +265,13 @@ Future<Uint8List> buildProtocolPdf(
                 color: PdfColors.grey700,
               ),
             ),
-          text(tr('Lösung: {0}', [tr(question.solution)]), strong),
+          if (question.solution.isNotEmpty)
+            text(
+              tr('Lösung: {0}', [
+                protocolValue(question, question.solution, tr),
+              ]),
+              strong,
+            ),
           pw.SizedBox(height: 4),
           table(
             [tr('Spieler'), tr('Antwort'), tr('Ergebnis'), unit],
@@ -273,7 +281,9 @@ Future<Uint8List> buildProtocolPdf(
                   answer.team == null
                       ? answer.player
                       : '${answer.player} (${answer.team})',
-                  answer.answer == null ? '—' : tr(answer.answer!),
+                  answer.answer == null
+                      ? '—'
+                      : protocolValue(question, answer.answer!, tr),
                   [
                     tr(protocolStatusKey(answer.status)),
                     if (answer.wager case final wager?)

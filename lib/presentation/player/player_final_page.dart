@@ -140,9 +140,6 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
     final gold = QuizmoColors.of(context).marquee;
     final onGold = QuizmoColors.of(context).onMarquee;
     final ownColor = won ? onGold : scheme.onSurface;
-    final unit = protocol.usesChips
-        ? context.tr('Chips')
-        : context.tr('Punkte');
     // The show: title, podium and the own result.
     final show = <Widget>[
       Text(context.tr('Quiz beendet'), style: theme.textTheme.displaySmall),
@@ -201,14 +198,17 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
                     child: Text(
                       context.tr(
                         own.isTeam
-                            ? 'Dein Team {0} belegt Platz {1} von {2} mit {3} {4}.'
-                            : 'Du belegst Platz {1} von {2} mit {3} {4}.',
+                            ? protocol.usesChips
+                                  ? 'Dein Team {0} belegt Platz {1} von {2} mit {3} Chips.'
+                                  : 'Dein Team {0} belegt Platz {1} von {2} mit {3} Punkten.'
+                            : protocol.usesChips
+                            ? 'Du belegst Platz {1} von {2} mit {3} Chips.'
+                            : 'Du belegst Platz {1} von {2} mit {3} Punkten.',
                         [
                           own.name,
                           own.place,
                           protocol.standings.length,
                           own.score,
-                          unit,
                         ],
                       ),
                       style: theme.textTheme.titleMedium?.copyWith(

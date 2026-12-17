@@ -60,12 +60,12 @@ class _CreativeQuestionViewState extends State<CreativeQuestionView> {
   static const _canvas = Size(600, 450);
 
   static const _colors = [
-    Colors.black,
-    Colors.red,
-    Colors.blue,
-    Colors.green,
-    Colors.orange,
-    Colors.purple,
+    ('Schwarz', Colors.black),
+    ('Rot', Colors.red),
+    ('Blau', Colors.blue),
+    ('Grün', Colors.green),
+    ('Orange', Colors.orange),
+    ('Lila', Colors.purple),
   ];
 
   void _startStroke(int pointer, Offset point) {
@@ -206,9 +206,9 @@ class _CreativeQuestionViewState extends State<CreativeQuestionView> {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final color in _colors)
+              for (final (name, color) in _colors)
                 IconButton(
-                  tooltip: context.tr('Farbe'),
+                  tooltip: context.tr(name),
                   isSelected: _color == color,
                   onPressed: () => setState(() => _color = color),
                   icon: Icon(Icons.circle_outlined, color: color),

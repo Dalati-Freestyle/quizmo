@@ -37,6 +37,8 @@ class RoleSelectionPage extends StatelessWidget {
     final theme = Theme.of(context);
     final isWide = formFactorOf(context).isWide;
 
+    final saved = SavedGame.maybeOf(context);
+
     final cards = <Widget>[
       _RoleCard(
         icon: Icons.record_voice_over_outlined,
@@ -165,6 +167,25 @@ class RoleSelectionPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // A game that was left waits here instead of barring the menu.
+        if (saved != null) ...[
+          FilledButton.tonalIcon(
+            key: const ValueKey('open-saved-game'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            onPressed: saved.open,
+            icon: const Icon(Icons.restore),
+            label: Text(
+              saved.name == null
+                  ? context.tr('Gespeichertes Spiel')
+                  : context.tr('Gespeichertes Spiel: {0}', [saved.name]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.lg),
+        ],
         _Reveal(order: 1, child: cards[0]),
         const SizedBox(height: QuizmoSpace.lg),
         _Reveal(order: 2, child: cards[1]),
@@ -242,7 +263,46 @@ class RoleSelectionPage extends StatelessWidget {
     );
   }
 
+  /// Only one game is kept: an older one is continued or discarded before a
+  /// new one starts. Whether a new one may start now.
+  Future<bool> _settleSavedGame(BuildContext context) async {
+    final saved = SavedGame.maybeOf(context);
+    if (saved == null) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('Es gibt noch ein gespeichertes Spiel')),
+        content: Text(
+          context.tr(
+            'Bevor du ein neues Spiel veranstaltest, setze das gespeicherte fort oder verwirf es.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.tr('Cancel')),
+          ),
+          TextButton(
+            key: const ValueKey('saved-game-discard'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.tr('Discard')),
+          ),
+          FilledButton(
+            key: const ValueKey('saved-game-open'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.tr('Ansehen')),
+          ),
+        ],
+      ),
+    );
+    if (discard == false) saved.open();
+    return discard == true && await saved.discard();
+  }
+
   Future<void> _chooseQuizAndHost(BuildContext context) async {
+    if (!await _settleSavedGame(context)) return;
+    if (!context.mounted) return;
     final chosen = await _openQuizLibrary(context, selectForHosting: true);
     if (!context.mounted || chosen == null) return;
     // A Meme-Party needs its sets on this device (#116).

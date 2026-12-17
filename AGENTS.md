@@ -1017,6 +1017,17 @@ the release pipeline does this automatically.
   preview), the TV end stage (alternating with the solution overview, no slider) and `protocolChart` in the PDF (range
   chosen on the final page). Window, gaps, axis and tooltip values are pure Dart (`core/models/score_chart.dart`).
 
+### Ways to the main menu
+* Leaving a game always leads to the main menu, never to the recovery page: `RecoveryGate` keeps the saved game and offers it
+  there (`SavedGame`, button "Gespeichertes Spiel"); its page opens by itself only at the start of the app and has a "Hauptmenü"
+  button, also when the save cannot be read. Before a new game is hosted the saved one is continued or discarded. A lobby
+  nobody joined leaves no save (`SessionRecovery.discard`). The back arrow of the host must never be a dead end: without a
+  save it asks.
+* A player view that is the first page (invitation link, saved session) has no back arrow; it gets `PlayerPage.onHome`.
+* Browser code never asks `isUndefined` / `isNull` of `dart:js_interop`: both throw in WebAssembly
+  (`test/core/conditional_imports_test.dart`).
+* The vote of a creative task is ended by `RevealRoundEvent` only (`RoundState.voting`); `EndRoundEvent` is ignored there.
+
 ### Admin view sections
 * `DashboardSection.required` marks sections the game cannot run without. The recovery status is optional and hidden by default: saving runs in `SessionRecovery` regardless of the section. `DashboardSectionGrid.forceVisible` still shows it first while a recovered game waits to be resumed or saving fails; never make resuming depend on a hidden section.
 * `DashboardLayout.defaultOrder` (not the enum order) is the default position. It keeps the scoreboard and the corrections side by side in a running game; sections that only exist at times follow them. `dashboard_layout_test.dart` guards this.

@@ -314,7 +314,7 @@ class _TvRoundResult extends StatelessWidget {
                         seed: index,
                         delay: after(index),
                         title:
-                            '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                            '${memeResultPlace(results, result)}. ${game.players[result.authorId]?.name ?? result.authorId}',
                       ),
                     ),
                   ),

@@ -92,7 +92,7 @@ void main() {
     expect(find.text('3.'), findsOneWidget);
     expect(find.text('Grün (Dein Team)'), findsOneWidget);
     expect(
-      find.text('Dein Team Grün belegt Platz 3 von 3 mit 5 Punkte.'),
+      find.text('Dein Team Grün belegt Platz 3 von 3 mit 5 Punkten.'),
       findsOneWidget,
     );
     expect(find.textContaining('nach dem Neuladen'), findsOneWidget);

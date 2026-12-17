@@ -203,6 +203,7 @@ final class ProtocolQuestion extends Equatable {
     this.pointsAtStake,
     this.isSteal = false,
     this.isDailyDouble = false,
+    this.numeric = false,
   });
 
   /// Restores an entry from [json].
@@ -215,6 +216,7 @@ final class ProtocolQuestion extends Equatable {
     pointsAtStake: json.readIntOrNull('pointsAtStake'),
     isSteal: json.readBool('isSteal'),
     isDailyDouble: json.readBool('isDailyDouble'),
+    numeric: json.readBool('numeric', orElse: false),
     answers: json.readList('answers', ProtocolAnswer.fromJson),
   );
 
@@ -242,6 +244,10 @@ final class ProtocolQuestion extends Equatable {
   /// Whether the question was a Daily Double.
   final bool isDailyDouble;
 
+  /// Whether solution and answers are numbers, which are shown with the
+  /// decimal separator of the reader's language.
+  final bool numeric;
+
   /// Answers of all players.
   final List<ProtocolAnswer> answers;
 
@@ -255,6 +261,7 @@ final class ProtocolQuestion extends Equatable {
     'pointsAtStake': pointsAtStake,
     'isSteal': isSteal,
     'isDailyDouble': isDailyDouble,
+    if (numeric) 'numeric': true,
     'answers': answers.map((answer) => answer.toJson()).toList(),
   };
 
