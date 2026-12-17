@@ -20,6 +20,7 @@ import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/progress_dialog.dart';
 import '../common/quizmo_theme.dart';
+import '../common/save_file_path.dart';
 import '../handover/handover_send_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
@@ -485,14 +486,50 @@ Future<void> exportMemeSets(
       }
       return;
     }
-    final bytes = encodeMemeArchive(library, current, quiz: quiz);
-    final stem = quiz?.name ?? current.map((s) => s.name).join('-');
     if (!context.mounted) return;
-    final saved = await saveMemeZip(
-      timestampedFileName(stem, memeArchiveExtension, fallback: 'memes'),
-      bytes,
-      dialogTitle: context.tr('Meme-Sets als ZIP exportieren'),
+    final stem = quiz?.name ?? current.map((s) => s.name).join('-');
+    final fileName = timestampedFileName(
+      stem,
+      memeArchiveExtension,
+      fallback: 'memes',
     );
+    final dialogTitle = context.tr('Meme-Sets als ZIP exportieren');
+    final bool saved;
+    if (savesFromFiles) {
+      // Apps (#210): picture after picture into a file, in the background;
+      // the archive is never in memory as a whole.
+      final path = await newExportFilePath(fileName);
+      try {
+        if (!context.mounted) return;
+        await runWithProgress(
+          context,
+          title: context.tr('Meme-Sets werden exportiert'),
+          work: (step) async {
+            step('Datei wird geschrieben');
+            await computeInBackground(_writeArchive, (
+              path: path,
+              library: _onlyImagesOf(library, current),
+              sets: current,
+              quiz: quiz,
+            ));
+          },
+        );
+        saved = await saveFileFromPath(
+          fileName,
+          path,
+          mimeType: 'application/zip',
+          dialogTitle: dialogTitle,
+        );
+      } finally {
+        await deleteExportFile(path);
+      }
+    } else {
+      saved = await saveMemeZip(
+        fileName,
+        encodeMemeArchive(library, current, quiz: quiz),
+        dialogTitle: dialogTitle,
+      );
+    }
     if (saved && context.mounted) {
       _snack(context, context.tr('Meme-Sets exportiert.'));
     }
@@ -505,6 +542,19 @@ Future<void> exportMemeSets(
 
 // Top level jobs for the background: they take nothing along but their
 // arguments (#159).
+void _writeArchive(
+  ({String path, MemeLibrary library, List<MemeSet> sets, Quiz? quiz}) job,
+) => encodeMemeArchiveFile(job.path, job.library, job.sets, quiz: job.quiz);
+
+/// Only the templates of [sets] go into the background isolate.
+MemeLibrary _onlyImagesOf(MemeLibrary library, List<MemeSet> sets) =>
+    MemeLibrary(
+      images: {
+        for (final set in sets)
+          for (final image in library.imagesOf(set)) image.id: image,
+      },
+    );
+
 MemeArchive _setsFromFolder(
   ({Map<String, Uint8List> files, String name}) job,
 ) => memeSetsFromFiles(job.files, fallbackName: job.name);

@@ -11,6 +11,10 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileInputStream
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,6 +22,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     /** Tells Dart about quizmo:// links (#176). */
     private var links: MethodChannel? = null
+
+    /** The export waiting for its save dialog (#210): source, then result. */
+    private var pendingSave: Pair<File, MethodChannel.Result>? = null
 
     /** The link that started the app, until Dart takes it. */
     private var startLink: String? = null
@@ -72,9 +79,75 @@ class MainActivity : FlutterActivity() {
                         val path = call.argument<String>("path")
                         result.success(if (path == null) "missing" else installApk(File(path)))
                     }
+                    // Large exports (#210): the file lies on the disk and is
+                    // copied as a stream into the place the person picks, so
+                    // it never has to be in memory as a whole.
+                    "saveFileFromPath" -> saveFileFromPath(
+                        File(call.argument<String>("path") ?: ""),
+                        call.argument<String>("name") ?: "export",
+                        call.argument<String>("mimeType") ?: "application/octet-stream",
+                        result,
+                    )
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun saveFileFromPath(
+        source: File,
+        name: String,
+        mimeType: String,
+        result: MethodChannel.Result,
+    ) {
+        if (!source.isFile) {
+            result.error("missing", "The file to save does not exist.", null)
+            return
+        }
+        if (pendingSave != null) {
+            result.error("busy", "Another file is being saved.", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(mimeType)
+            .putExtra(Intent.EXTRA_TITLE, name)
+        pendingSave = source to result
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, SAVE_FILE_REQUEST)
+        } catch (_: ActivityNotFoundException) {
+            pendingSave = null
+            result.error("unavailable", "No app can save files here.", null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != SAVE_FILE_REQUEST) return
+        val (source, result) = pendingSave ?: return
+        pendingSave = null
+        val target = data?.data
+        if (resultCode != Activity.RESULT_OK || target == null) {
+            result.success(false)
+            return
+        }
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            try {
+                val output = contentResolver.openOutputStream(target, "w")
+                    ?: throw IllegalStateException("The place cannot be written.")
+                output.use { out -> FileInputStream(source).use { it.copyTo(out, 1 shl 16) } }
+                main.post { result.success(true) }
+            } catch (error: Exception) {
+                main.post { result.error("failed", error.message, null) }
+            }
+        }.start()
+    }
+
+    companion object {
+        private const val SAVE_FILE_REQUEST = 4711
     }
 
     private fun installApk(apk: File): String {
