@@ -37,6 +37,7 @@ MemeImage _meme(int width) => MemeImage(
 void main() {
   late MemeLibrary library;
   late MemeSet set;
+  late MemeSet other;
   late GameState game;
   late FileMemeArchiveOffer offer;
   late HttpServer server;
@@ -69,9 +70,12 @@ void main() {
   setUp(() {
     final (empty, created) = const MemeLibrary().createSet('Klassiker');
     library = empty.addToSet(created.id, [_meme(20), _meme(30), _meme(40)]);
+    final (withSecond, second) = library.createSet('Neu');
+    library = withSecond.addToSet(second.id, [_meme(50)]);
     set = library.sets[created.id]!;
+    other = library.sets[second.id]!;
     game = GameState(
-      meme: memePartyState(MemeFormat(sets: [set.ref]), library),
+      meme: memePartyState(MemeFormat(sets: [set.ref, other.ref]), library),
     );
     libraryLoads = 0;
     offer = FileMemeArchiveOffer(
@@ -88,10 +92,12 @@ void main() {
     await offer.dispose();
   });
 
-  test('a player fetches, checks and reads the sets of the party', () async {
+  test('a player fetches, checks and reads a set of the party', () async {
     await serve(offer);
-    final client = MemeArchiveClient(host, pieceBytes: 100);
+    final client = MemeArchiveClient(host, set.id, pieceBytes: 100);
     expect(await client.offered(), isTrue);
+    // Asking whether a set is offered writes nothing.
+    expect(libraryLoads, 0);
     final info = (await client.info())!;
     expect(info.name, 'Klassiker');
     final progress = <int>[];
@@ -110,10 +116,26 @@ void main() {
     expect(archive.sets.single.set.versionId, set.versionId);
     expect(archive.sets.single.images, hasLength(3));
     // Written once for every player.
-    final again = MemeArchiveClient(host);
+    final again = MemeArchiveClient(host, set.id);
     expect((await again.info())!.sha256, info.sha256);
     again.close();
     expect(libraryLoads, 1);
+    // Every set has an archive of its own.
+    final second = MemeArchiveClient(host, other.id);
+    final secondInfo = (await second.info())!;
+    expect(secondInfo.name, 'Neu');
+    final secondFile = await second.fetch(
+      secondInfo,
+      await createHandoverSink(),
+    );
+    second.close();
+    final secondBytes =
+        secondFile.bytes ?? await File(secondFile.path!).readAsBytes();
+    if (secondFile.path case final path?) await deleteHandoverFile(path);
+    final secondArchive = decodeMemeArchive(Uint8List.fromList(secondBytes));
+    expect(secondArchive.sets.single.set.id, other.id);
+    expect(secondArchive.sets.single.images, hasLength(1));
+    expect(libraryLoads, 2);
   });
 
   test('the host answers 202 while it still writes the archive', () async {
@@ -122,6 +144,7 @@ void main() {
     await serve(offer, wait: Duration.zero);
     final client = MemeArchiveClient(
       host,
+      set.id,
       pollInterval: const Duration(milliseconds: 20),
     );
     expect(await client.offered(), isTrue);
@@ -137,15 +160,19 @@ void main() {
   test(
     'nothing is offered without sets, by an older host or a relay',
     () async {
-      game = const GameState();
       await serve(offer);
-      final client = MemeArchiveClient(host);
+      final unknown = MemeArchiveClient(host, 'unknown');
+      expect(await unknown.offered(), isFalse);
+      expect(await unknown.info(), isNull);
+      unknown.close();
+      game = const GameState();
+      final client = MemeArchiveClient(host, set.id);
       expect(await client.offered(), isFalse);
       expect(await client.info(), isNull);
       client.close();
       await server.close(force: true);
       await serve(null);
-      final none = MemeArchiveClient(host);
+      final none = MemeArchiveClient(host, set.id);
       expect(await none.offered(), isFalse);
       none.close();
     },
@@ -161,17 +188,18 @@ void main() {
       ),
     );
     await serve(offer);
-    final client = MemeArchiveClient(host);
+    final client = MemeArchiveClient(host, set.id);
+    expect(await client.offered(), isTrue);
     expect(await client.info(), isNull);
     client.close();
   });
 
   test('ranges are checked and a wrong file is refused', () async {
     await serve(offer);
-    final client = MemeArchiveClient(host);
+    final client = MemeArchiveClient(host, set.id);
     final info = (await client.info())!;
     final file = Uri.parse(
-      'http://127.0.0.1:${server.port}/api/memes/archive/file',
+      'http://127.0.0.1:${server.port}/api/memes/archive/file?set=${set.id}',
     );
     final http = HttpClient();
     Future<int> status(String range) async {

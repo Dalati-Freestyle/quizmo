@@ -51,27 +51,27 @@ final class MemeArchiveInfo {
   final String sha256;
 }
 
-/// The meme sets of the host at [host].
+/// One meme set of the party, from the host at [host].
 final class MemeArchiveClient {
-  /// Creates the client for the host's address (the player's base address).
+  /// Creates the client for the set [setId] of the host's address (the
+  /// player's base address).
   MemeArchiveClient(
-    Uri host, {
+    Uri host,
+    String setId, {
     http.Client? client,
     this.pollInterval = const Duration(seconds: 1),
     this.pieceBytes = 4 * 1024 * 1024,
-  }) : _info = Uri(
-         scheme: host.scheme,
-         host: host.host,
-         port: host.port,
-         path: '/api/memes/archive',
-       ),
-       _file = Uri(
-         scheme: host.scheme,
-         host: host.host,
-         port: host.port,
-         path: '/api/memes/archive/file',
-       ),
+  }) : _info = _address(host, '/api/memes/archive', setId),
+       _file = _address(host, '/api/memes/archive/file', setId),
        _http = client ?? http.Client();
+
+  static Uri _address(Uri host, String path, String setId) => Uri(
+    scheme: host.scheme,
+    host: host.host,
+    port: host.port,
+    path: path,
+    queryParameters: {'set': setId},
+  );
 
   final Uri _info;
   final Uri _file;
@@ -85,16 +85,20 @@ final class MemeArchiveClient {
 
   bool _closed = false;
 
-  /// Whether the host offers the sets at all; answers at once and never
-  /// waits for the archive to be written. Failures mean "no".
+  /// Whether the host offers the set at all; asks without letting the host
+  /// write anything. Failures mean "no".
   Future<bool> offered() async {
     try {
       final response = await _http
-          .get(_info)
+          .get(
+            _info.replace(
+              queryParameters: {..._info.queryParameters, 'check': '1'},
+            ),
+          )
           .timeout(const Duration(seconds: 5));
-      return response.statusCode == 202 ||
-          (response.statusCode == 200 &&
-              MemeArchiveInfo.tryParse(response.body) != null);
+      if (response.statusCode != 200) return false;
+      final json = jsonDecode(response.body);
+      return json is JsonMap && json['offered'] == true;
     } on Object {
       return false;
     }

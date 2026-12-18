@@ -1,9 +1,10 @@
 /// The meme sets of a party for players in the LAN (#209): a player who lacks
 /// sets downloads their archive straight from the host, in pieces.
 ///
-/// `GET /api/memes/archive` says what is offered (`202` while the host still
-/// writes the file, `404` when there is nothing), `GET /api/memes/archive/file`
-/// answers one `range` of at most [mediaChunkBytes]. Only the embedded LAN host
+/// One archive per set (`?set=<id>`): `GET /api/memes/archive` says what is
+/// offered (`202` while the host still writes the file, `404` when there is
+/// nothing), `GET /api/memes/archive/file` answers one `range` of at most
+/// [mediaChunkBytes]. Only the embedded LAN host
 /// offers this; the internet relay never does.
 library;
 
@@ -37,11 +38,15 @@ final class MemeArchiveFile {
   final Stream<List<int>> Function(int start, int end) read;
 }
 
-/// Writes the archive on demand and keeps it for every player who asks.
+/// Writes the archives on demand and keeps them for every player who asks.
 abstract interface class MemeArchiveOffer {
-  /// The archive, written on the first call (and again when the sets of the
-  /// party changed); `null` when the party has no sets this host can give.
-  Future<MemeArchiveFile?> archive();
+  /// The archive of the party's set [setId], written on the first call;
+  /// `null` when the party has no such set this host can give.
+  Future<MemeArchiveFile?> archive(String setId);
+
+  /// Whether the party plays the set [setId] from this host; cheap, writes
+  /// nothing (asked before the button is shown).
+  bool offers(String setId);
 }
 
 /// How long the info request waits for the file before it answers `202`.
@@ -54,13 +59,24 @@ Future<Response> handleMemeArchive(
   required bool file,
   Duration wait = memeArchiveInfoWait,
 }) async {
-  if (offer == null) return Response.notFound('Not found');
+  final setId = request.url.queryParameters['set'];
+  if (offer == null || setId == null || setId.isEmpty) {
+    return Response.notFound('Not found');
+  }
   const noStore = {'cache-control': 'no-store'};
+  if (!file && request.url.queryParameters.containsKey('check')) {
+    return offer.offers(setId)
+        ? Response.ok(
+            jsonEncode({'offered': true}),
+            headers: {...noStore, 'content-type': 'application/json'},
+          )
+        : Response.notFound('Not found');
+  }
   final MemeArchiveFile? archive;
   if (file) {
-    archive = await offer.archive();
+    archive = await offer.archive(setId);
   } else {
-    final pending = offer.archive();
+    final pending = offer.archive(setId);
     final ready = await Future.any<Object?>([
       pending,
       Future<Object?>.delayed(wait, () => _waiting),

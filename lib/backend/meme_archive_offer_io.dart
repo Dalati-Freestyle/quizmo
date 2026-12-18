@@ -1,7 +1,7 @@
-/// The host's archive of the party's meme sets for players in the LAN (#209),
-/// written picture after picture into a temporary file in the background (the
-/// archive is never in memory as a whole) and kept until the sets change or
-/// the server stops.
+/// The host's archives of the party's meme sets for players in the LAN (#209):
+/// one per set (a browser holds a download in memory, and all sets together
+/// may be several gigabytes), written picture after picture into a temporary
+/// file in the background and kept until the server stops.
 library;
 
 import 'dart:async';
@@ -30,58 +30,57 @@ final class FileMemeArchiveOffer implements MemeArchiveOffer {
   /// The host's library, read when an archive is written.
   final MemeLibraryLoader library;
 
-  String? _key;
-  Future<MemeArchiveFile?>? _archive;
+  /// The archive of every set in the version it was written for.
+  final _archives = <String, Future<MemeArchiveFile?>>{};
+
+  /// One archive is written at a time, however many players ask.
+  Future<void> _queue = Future.value();
   final _folders = <Directory>[];
 
   @override
-  Future<MemeArchiveFile?> archive() {
-    final meme = game().meme;
-    final sets = meme?.localSets ?? const <MemeSetRef>[];
-    if (sets.isEmpty) return Future.value();
-    final key = [for (final ref in sets) '${ref.id}@${ref.versionId}']
-        .join(',');
-    if (key != _key || _archive == null) {
-      _key = key;
-      _archive = _write(sets).then<MemeArchiveFile?>(
+  bool offers(String setId) =>
+      game().meme?.localSets.any((ref) => ref.id == setId) ?? false;
+
+  @override
+  Future<MemeArchiveFile?> archive(String setId) {
+    final ref = game().meme?.localSets
+        .where((ref) => ref.id == setId)
+        .firstOrNull;
+    if (ref == null) return Future.value();
+    final key = '${ref.id}@${ref.versionId}';
+    return _archives[key] ??= () {
+      final written = _queue.then((_) => _write(ref));
+      _queue = written.then<void>((_) {}, onError: (_) {});
+      return written.then<MemeArchiveFile?>(
         (archive) => archive,
         onError: (Object error) {
           // The next request tries again.
-          if (_key == key) _archive = null;
+          _archives.remove(key);
           throw error;
         },
       );
-    }
-    return _archive!;
+    }();
   }
 
-  Future<MemeArchiveFile?> _write(List<MemeSetRef> refs) async {
+  Future<MemeArchiveFile?> _write(MemeSetRef ref) async {
     final library = await this.library();
-    // Only sets in the party's version: an older or newer set would not let
-    // the player in after the import either.
-    final sets = [
-      for (final ref in refs)
-        if (library.sets[ref.id] case final set?
-            when set.versionId == ref.versionId)
-          set,
-    ];
-    if (sets.isEmpty) return null;
+    // Only the set in the party's version: an older or newer set would not
+    // let the player in after the import either.
+    final set = library.sets[ref.id];
+    if (set == null || set.versionId != ref.versionId) return null;
     final folder = await Directory.systemTemp.createTemp('quizmo-meme-offer-');
     _folders.add(folder);
     final path = p.join(folder.path, 'memes.quizmo-memes.zip');
     final hash = await computeInBackground(_writeArchive, (
       path: path,
       library: MemeLibrary(
-        images: {
-          for (final set in sets)
-            for (final image in library.imagesOf(set)) image.id: image,
-        },
+        images: {for (final image in library.imagesOf(set)) image.id: image},
       ),
-      sets: sets,
+      sets: [set],
     ));
     final file = File(path);
     return MemeArchiveFile(
-      name: sets.map((set) => set.name).join(', '),
+      name: set.name,
       bytes: await file.length(),
       sha256: hash,
       read: (start, end) => file.openRead(start, end),
@@ -90,8 +89,7 @@ final class FileMemeArchiveOffer implements MemeArchiveOffer {
 
   /// Removes every written archive.
   Future<void> dispose() async {
-    _archive = null;
-    _key = null;
+    _archives.clear();
     for (final folder in _folders) {
       try {
         await folder.delete(recursive: true);

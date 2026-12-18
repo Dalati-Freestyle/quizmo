@@ -347,12 +347,16 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * **Pictures never travel through the game.** Every device (players, the TV as a tab/window on the host device)
   renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
   report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
-* **Sets from the host in the LAN** (#209): the embedded LAN host (never the relay or the preview) offers the
-  party's local sets as one archive beside the game (`GET /api/memes/archive`, `202` while it is written, then
-  `/api/memes/archive/file` in ranges of at most `mediaChunkBytes`; `backend/handlers/meme_archive_handler.dart`,
-  `FileMemeArchiveOffer` writes it once per set versions into a temporary file in the background). The player's
-  card offers "Vom Host herunterladen" only when the host answers (`MemeHostDownload`, `MemeArchiveClient`,
-  `fetchInRanges` with SHA-256 check) and imports it through `importMemeZip`. Nothing of it goes over the socket.
+* **Sets from the host in the LAN** (#209): the embedded LAN host (never the relay or the preview) offers each of
+  the party's local sets as an archive of its own beside the game (`?set=<id>`: `GET /api/memes/archive?check=1`
+  only says whether the party plays it and writes nothing, `GET /api/memes/archive` answers `202` while the file is
+  written, then `/api/memes/archive/file` in ranges of at most `mediaChunkBytes`; `meme_archive_handler.dart`,
+  `FileMemeArchiveOffer` writes one archive at a time, once per set version, into a temporary file in the
+  background). Never offer all sets as one archive: a browser holds a download in memory, and a party's sets
+  together reached 3 GB. The player's card offers "Vom Host herunterladen" only when the host answers
+  (`MemeHostDownload`, `MemeArchiveClient`, `fetchInRanges` with SHA-256 check), fetches and imports the missing sets
+  one by one through `importMemeZip`, and a browser refuses a set above `memeHostDownloadBrowserLimit` with a hint to
+  use the app or the ZIP import. Nothing of it goes over the socket.
 * Large exports in the apps are written into a temporary file and saved with `saveFileFromPath`
   (`common/save_file_path.dart`; Android copies the file as a stream in its own save dialog, #210); never hand a
   whole meme archive to `saveFile` outside the browser.

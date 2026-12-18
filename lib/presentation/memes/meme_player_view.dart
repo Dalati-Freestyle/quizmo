@@ -277,7 +277,7 @@ class _MissingSets extends StatelessWidget {
               ),
             ),
             // Straight from the host in the LAN (#209).
-            const MemeHostDownload(),
+            MemeHostDownload(missing: missing),
             for (final (:setName, :uri) in links) ...[
               const SizedBox(height: QuizmoSpace.lg),
               MemeDownloadLinkRow(uri: uri, setName: setName),

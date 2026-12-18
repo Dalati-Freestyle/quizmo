@@ -2210,6 +2210,8 @@
   "Meme-Sets exportiert.": "Meme-Sets exportiert.",
   "Meme-Sets werden exportiert": "Meme-Sets werden exportiert",
   "Vom Host herunterladen": "Vom Host herunterladen",
+  "{0} ist mit {1} MB zu groß für den Browser. Nutze die Quizmo-App oder importiere die ZIP-Datei.": "{0} ist mit {1} MB zu groß für den Browser. Nutze die Quizmo-App oder importiere die ZIP-Datei.",
+  "Set {0} von {1}: {2}": "Set {0} von {1}: {2}",
   "Die Spielleitung bereitet die Sets vor …": "Die Spielleitung bereitet die Sets vor …",
   "{0} von {1} MB geladen": "{0} von {1} MB geladen",
   "Die Spielleitung bietet die Sets gerade nicht an.": "Die Spielleitung bietet die Sets gerade nicht an.",
