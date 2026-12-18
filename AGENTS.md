@@ -347,6 +347,15 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * **Pictures never travel through the game.** Every device (players, the TV as a tab/window on the host device)
   renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
   report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
+* **Sets from the host in the LAN** (#209): the embedded LAN host (never the relay or the preview) offers the
+  party's local sets as one archive beside the game (`GET /api/memes/archive`, `202` while it is written, then
+  `/api/memes/archive/file` in ranges of at most `mediaChunkBytes`; `backend/handlers/meme_archive_handler.dart`,
+  `FileMemeArchiveOffer` writes it once per set versions into a temporary file in the background). The player's
+  card offers "Vom Host herunterladen" only when the host answers (`MemeHostDownload`, `MemeArchiveClient`,
+  `fetchInRanges` with SHA-256 check) and imports it through `importMemeZip`. Nothing of it goes over the socket.
+* Large exports in the apps are written into a temporary file and saved with `saveFileFromPath`
+  (`common/save_file_path.dart`; Android copies the file as a stream in its own save dialog, #210); never hand a
+  whole meme archive to `saveFile` outside the browser.
 * **Server sets** (hosted website only) are the one exception to "every device holds the set": the server that
   delivers the web client offers sets below its own origin (`/memes/catalog`, `/memes/sets/<id>` with templates
   as `MemeImage.toJson(includeData: false)`, `/memes/i/<sha256>`; client `core/net/meme_server_store.dart`,

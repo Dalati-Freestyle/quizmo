@@ -11,6 +11,7 @@ import '../../backend/server_launcher.dart';
 import '../../backend/web_client_bundle.dart';
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
+import '../../core/models/meme.dart' show MemeLibrary;
 import '../../core/models/room_limits.dart';
 import '../../core/net/lan_discovery.dart';
 import '../discovery/lan_discovery_backend.dart';
@@ -123,8 +124,10 @@ class HostServerCubit extends Cubit<HostServerState> {
     GuestWifiCubit? guestWifi,
     HostVersionLoader? appVersion,
     Future<RoomLimits> Function()? roomLimits,
+    Future<MemeLibrary> Function()? memeLibrary,
   }) : _engine = engine,
        _roomLimits = roomLimits,
+       _memeLibrary = memeLibrary,
        _webClient = webClient,
        _appVersion = appVersion,
        _guestWifi = guestWifi,
@@ -176,11 +179,16 @@ class HostServerCubit extends Cubit<HostServerState> {
       }
     });
   }
+
   final GuestWifiCubit? _guestWifi;
 
   /// Reads the host's room size (#152) before every start; without it a
   /// room has the default size.
   final Future<RoomLimits> Function()? _roomLimits;
+
+  /// The host's meme library: the LAN server offers the party's sets from it
+  /// to players who lack them (#209).
+  final Future<MemeLibrary> Function()? _memeLibrary;
 
   /// The size of the open room, or `null` while no room is open. Behind an
   /// internet relay never more than the relay serves.
@@ -236,6 +244,7 @@ class HostServerCubit extends Cubit<HostServerState> {
         webClient: _webClient,
         guestWifi: _guestWifi,
         limits: limits,
+        memeLibrary: _memeLibrary,
       );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);

@@ -180,6 +180,8 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     appVersion: hostAppVersion,
     // The room size of this host device (#152).
     roomLimits: () => RoomLimitSettingsStore.instance.load(),
+    // Players in the LAN who lack sets download them from here (#209).
+    memeLibrary: () => MemeLibraryAccess.instance.load(),
   );
 
   /// Whether the quiz on stage continues the lobby of an earlier one.

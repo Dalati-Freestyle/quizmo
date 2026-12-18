@@ -20,6 +20,7 @@ import '../player/player_session_cubit.dart';
 import 'meme_box_controls.dart';
 import 'meme_download_links.dart';
 import 'meme_host.dart';
+import 'meme_host_download.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
@@ -275,6 +276,8 @@ class _MissingSets extends StatelessWidget {
                 height: 1.4,
               ),
             ),
+            // Straight from the host in the LAN (#209).
+            const MemeHostDownload(),
             for (final (:setName, :uri) in links) ...[
               const SizedBox(height: QuizmoSpace.lg),
               MemeDownloadLinkRow(uri: uri, setName: setName),

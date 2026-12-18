@@ -32,9 +32,11 @@ import '../core/models/room_limits.dart';
 import '../core/sync/clock.dart';
 import 'handlers/api_handlers.dart';
 import 'handlers/cors_middleware.dart';
+import 'handlers/meme_archive_handler.dart';
 import 'handlers/socket_handlers.dart';
 import 'handlers/static_handlers.dart';
 import 'lan_addresses.dart';
+import 'meme_archive_offer_io.dart';
 import 'server_contract.dart';
 import 'web_client_bundle.dart';
 
@@ -55,11 +57,22 @@ class EmbeddedServer implements EmbeddedQuizServer {
     GuestWifiCubit? guestWifi,
     RoomLimits limits = const RoomLimits(),
     this.joinLine = true,
+    MemeLibraryLoader? memeLibrary,
   }) : _engine = engine,
        _now = now,
        _webClient = webClient,
        _guestWifi = guestWifi,
-       _limits = limits;
+       _limits = limits {
+    if (memeLibrary != null) {
+      _memeOffer = FileMemeArchiveOffer(
+        game: () => _engine.state.game,
+        library: memeLibrary,
+      );
+    }
+  }
+
+  /// The meme sets of the party on stage for players in the LAN (#209).
+  FileMemeArchiveOffer? _memeOffer;
 
   /// See `SocketHub.joinLine`: off only in the load test.
   final bool joinLine;
@@ -186,6 +199,16 @@ class EmbeddedServer implements EmbeddedQuizServer {
       serverName: serverName,
       now: _now,
     )..get('/ws', hub.handler);
+    router
+      ..get(
+        '/api/memes/archive',
+        (Request request) =>
+            handleMemeArchive(request, _memeOffer, file: false),
+      )
+      ..get(
+        '/api/memes/archive/file',
+        (Request request) => handleMemeArchive(request, _memeOffer, file: true),
+      );
     // Registered last so that `/api/**` and `/ws` keep priority over the
     // single page application fallback inside the static handler.
     router.all('/<path|.*>', webClient);
@@ -214,6 +237,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
     _httpServer = null;
     _endpoint = null;
     _servesWebClient = false;
+    await _memeOffer?.dispose();
     _log(ServerLogLevel.info, 'Server stopped.');
   }
 

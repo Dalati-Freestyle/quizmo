@@ -6,7 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 
 import '../models/json.dart';
@@ -125,38 +125,20 @@ final class HandoverClient {
     HandoverSink sink, {
     void Function(int received)? onProgress,
   }) async {
-    final digest = _Digest();
-    final hasher = sha256.startChunkedConversion(digest);
-    var received = 0;
     try {
-      while (received < offer.bytes) {
-        if (_closed) throw HandoverException.gone;
-        final end = received + pieceBytes < offer.bytes
-            ? received + pieceBytes
-            : offer.bytes;
-        final piece = await _reach(() async {
-          final response = await _http.get(
-            _uri('file'),
-            headers: {'range': 'bytes=$received-${end - 1}'},
-          );
-          if (response.statusCode != 206) throw HandoverException.gone;
-          return response.bodyBytes;
-        });
-        if (piece.length != end - received) throw HandoverException.damaged;
-        hasher.add(piece);
-        await sink.add(piece);
-        received = end;
-        onProgress?.call(received);
-      }
-      hasher.close();
-      if (digest.value.toString() != offer.sha256) {
-        throw HandoverException.damaged;
-      }
-      final file = await sink.finish();
+      final file = await fetchInRanges(
+        _http,
+        _uri('file'),
+        bytes: offer.bytes,
+        sha256: offer.sha256,
+        sink: sink,
+        pieceBytes: pieceBytes,
+        onProgress: onProgress,
+        cancelled: () => _closed,
+      );
       await _tell(ok: true);
       return file;
     } on Object {
-      await sink.discard();
       await _tell(ok: false);
       rethrow;
     }
@@ -187,11 +169,60 @@ final class HandoverClient {
   }
 }
 
-final class _Digest implements Sink<Digest> {
-  late Digest value;
+/// Fetches [bytes] bytes from [uri] in `range` requests of [pieceBytes] into
+/// [sink] and checks their [sha256] (hex). On any failure the sink is
+/// emptied and a [HandoverException] tells what went wrong. Used by the
+/// handover (#176) and the meme sets of a host (#209).
+Future<({String? path, Uint8List? bytes})> fetchInRanges(
+  http.Client client,
+  Uri uri, {
+  required int bytes,
+  required String sha256,
+  required HandoverSink sink,
+  int pieceBytes = 1024 * 1024,
+  Duration timeout = const Duration(seconds: 15),
+  void Function(int received)? onProgress,
+  bool Function()? cancelled,
+}) async {
+  final digest = _Digest();
+  final hasher = crypto.sha256.startChunkedConversion(digest);
+  var received = 0;
+  try {
+    while (received < bytes) {
+      if (cancelled?.call() ?? false) throw HandoverException.gone;
+      final end = received + pieceBytes < bytes ? received + pieceBytes : bytes;
+      final Uint8List piece;
+      try {
+        final response = await client
+            .get(uri, headers: {'range': 'bytes=$received-${end - 1}'})
+            .timeout(timeout);
+        if (response.statusCode != 206) throw HandoverException.gone;
+        piece = response.bodyBytes;
+      } on HandoverException {
+        rethrow;
+      } on Object {
+        throw HandoverException.unreachable;
+      }
+      if (piece.length != end - received) throw HandoverException.damaged;
+      hasher.add(piece);
+      await sink.add(piece);
+      received = end;
+      onProgress?.call(received);
+    }
+    hasher.close();
+    if (digest.value.toString() != sha256) throw HandoverException.damaged;
+    return await sink.finish();
+  } on Object {
+    await sink.discard();
+    rethrow;
+  }
+}
+
+final class _Digest implements Sink<crypto.Digest> {
+  late crypto.Digest value;
 
   @override
-  void add(Digest data) => value = data;
+  void add(crypto.Digest data) => value = data;
 
   @override
   void close() {}
