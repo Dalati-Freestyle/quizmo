@@ -58,6 +58,7 @@ final class MemeArchiveClient {
   MemeArchiveClient(
     Uri host,
     String setId, {
+    this.credential,
     http.Client? client,
     this.pollInterval = const Duration(seconds: 1),
     this.pieceBytes = 4 * 1024 * 1024,
@@ -77,6 +78,11 @@ final class MemeArchiveClient {
   final Uri _file;
   final http.Client _http;
 
+  /// `<playerId>:<resume token>`: the host serves joined players only.
+  final String? credential;
+
+  Map<String, String> get _headers => {'x-quizmo-player': ?credential};
+
   /// How long to wait before asking again while the host writes the archive.
   final Duration pollInterval;
 
@@ -94,6 +100,7 @@ final class MemeArchiveClient {
             _info.replace(
               queryParameters: {..._info.queryParameters, 'check': '1'},
             ),
+            headers: _headers,
           )
           .timeout(const Duration(seconds: 5));
       if (response.statusCode != 200) return false;
@@ -110,7 +117,9 @@ final class MemeArchiveClient {
     while (!_closed) {
       final http.Response response;
       try {
-        response = await _http.get(_info).timeout(const Duration(seconds: 15));
+        response = await _http
+            .get(_info, headers: _headers)
+            .timeout(const Duration(seconds: 15));
       } on Object {
         throw HandoverException.unreachable;
       }
@@ -140,6 +149,7 @@ final class MemeArchiveClient {
     sha256: info.sha256,
     sink: sink,
     pieceBytes: pieceBytes,
+    headers: _headers,
     timeout: const Duration(seconds: 60),
     onProgress: onProgress,
     cancelled: () => _closed,

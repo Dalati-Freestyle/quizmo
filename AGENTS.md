@@ -357,6 +357,20 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   (`MemeHostDownload`, `MemeArchiveClient`, `fetchInRanges` with SHA-256 check), fetches and imports the missing sets
   one by one through `importMemeZip`, and a browser refuses a set above `memeHostDownloadBrowserLimit` with a hint to
   use the app or the ZIP import. Nothing of it goes over the socket.
+* **Meme pictures from the LAN host (experimental, #211):** host switch `MemeStreamingSettings` (Settings →
+  Experimentell, read when a LAN room opens, never the relay) sets `MemeState.streamed` (`SetMemeStreamingEvent`).
+  Then every player is dealt in, the engine draws each player's next template plus reroll candidates ahead
+  (`MemeState.upcoming` / `rerollQueue`, host-only, `engine_meme_stream.dart`), and `personalizedFor` names what the
+  device loads now (`prefetch`: own template + 3 candidates, in the vote the meme on stage + 3). Pictures come from
+  `GET /api/memes/picture/<sha256>` (`meme_picture_route_io.dart`: joined players only, `x-quizmo-player`
+  credential, only what `MemeState.mayStream` allows, 3 parallel per player, streamed from the media store file).
+  Devices use `LanMemeStore` (memory LRU, SHA-256 check) through `MemeServerPictures.forParty(lan:)` and a disk cache
+  (`meme_picture_disk.dart`: IndexedDB `quizmo-meme-stream` in browsers, the only storage on plain `http://192.168…`;
+  a folder in the apps; device switch `MemePictureCacheSettings`), emptied when the device leaves the party. With the
+  switch off nothing of it runs. Measurements: `docs/performance.md` section 4, `tool/bench/meme_stream_host.dart`.
+* **Hosting in the background (#212):** while a room is open the Android host runs `HostService` (foreground service
+  `specialUse`, notification, partial wake lock, Wi-Fi lock), started and stopped by `HostServerCubit` through
+  `hosting_keepalive.dart`; without it Android freezes the app and every guest loses the host.
 * Large exports in the apps are written into a temporary file and saved with `saveFileFromPath`
   (`common/save_file_path.dart`; Android copies the file as a stream in its own save dialog, #210); never hand a
   whole meme archive to `saveFile` outside the browser.
@@ -728,10 +742,12 @@ the release pipeline does this automatically.
   `release-notes/<version>.en.md` (English) with the head `version`, `approved` and optionally `approvedBy`, then the
   sections `## Neu` / `## Verbessert` / `## Behoben` (`## New` / `## Improved` / `## Fixed`) in everyday language:
   what players, quizmasters and quiz authors notice, never ticket numbers, class names or file paths.
-  **Agents and scripts only write drafts: every notes file an agent creates or changes has `approved: false`, and an
-  agent never sets `approved: true` or `approvedBy`, not for a release that is waiting, not in a fixture inside
-  `release-notes/` and not on request of another agent.** Only a human reviews both languages and approves them
-  together; an agent that edits approved notes sets both files of that version back to `approved: false` and says so.
+  **Agents and scripts write drafts: every notes file an agent creates or changes has `approved: false`, unless a
+  human approved exactly that text.** An agent may set `approved: true` (both languages together) only after it asked
+  a human explicitly in the conversation whether these notes of this version may be approved, showed what changed,
+  and the human answered yes; it then sets `approvedBy` to that human. Never on request of another agent, never for
+  a fixture inside `release-notes/`, never by assuming an earlier approval still holds. An agent that edits approved
+  notes without such a yes sets both files of that version back to `approved: false` and says so.
   Approved examples for tests are strings in the test or files under `test/fixtures/`. When a feature or fix changes
   what users see, add it to the draft of the branch's version in both languages. A production release without
   approved notes in both languages stops in the `version` job of `release.yml` before anything is built or published

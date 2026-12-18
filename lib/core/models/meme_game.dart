@@ -456,6 +456,10 @@ final class MemeState extends Equatable {
     this.setSizes = const {},
     this.weights = const {},
     this.quizWeights = const {},
+    this.streamed = false,
+    this.upcoming = const {},
+    this.rerollQueue = const {},
+    this.prefetch = const [],
   });
 
   /// Restores the state from [json].
@@ -551,6 +555,20 @@ final class MemeState extends Equatable {
     serverSetIds: json['serverSets'] == null
         ? const {}
         : json.readStringList('serverSets').toSet(),
+    streamed: json.readBool('streamed', orElse: false),
+    upcoming: _readMap(
+      json,
+      'upcoming',
+      (value) => [for (final id in value as List<Object?>) id as String],
+    ),
+    rerollQueue: _readMap(
+      json,
+      'rerollQueue',
+      (value) => [for (final id in value as List<Object?>) id as String],
+    ),
+    prefetch: json['prefetch'] == null
+        ? const []
+        : json.readStringList('prefetch'),
   );
 
   /// The sets played (id and version).
@@ -583,6 +601,67 @@ final class MemeState extends Equatable {
 
   /// The shares the quiz brought, to go back to (host only).
   final Map<String, int> quizWeights;
+
+  /// Whether the LAN host sends the pictures to devices without the sets
+  /// (experimental, #211): then every player is dealt in, and each one is
+  /// told which pictures to load ahead ([prefetch]). Public.
+  final bool streamed;
+
+  /// Host only, while [streamed]: per player the templates of the next round,
+  /// its template first and then the candidates for its rerolls, drawn ahead
+  /// so the device can load them before the round starts.
+  final Map<String, List<String>> upcoming;
+
+  /// Host only, while [streamed]: per player the remaining reroll candidates
+  /// of the round on stage, taken in order.
+  final Map<String, List<String>> rerollQueue;
+
+  /// In a player's own view while [streamed]: the templates the device should
+  /// load now, most urgent first (see [personalizedFor]).
+  final List<String> prefetch;
+
+  /// How many candidates are kept ahead of a player.
+  static const prefetchAhead = 3;
+
+  /// The templates [playerId] should hold next, most urgent first: in the
+  /// vote the next memes on stage, otherwise the own template and the next
+  /// reroll candidates, then those of the next round.
+  List<String> prefetchFor(String playerId) {
+    if (!streamed) return const [];
+    final ids = <String>[];
+    void add(String? id) {
+      if (id != null && id.isNotEmpty && !ids.contains(id)) ids.add(id);
+    }
+
+    if (phase == MemePhase.writing) {
+      add(assignments[playerId]);
+      (rerollQueue[playerId] ?? const []).take(prefetchAhead).forEach(add);
+    }
+    if (phase == MemePhase.voting) {
+      for (
+        var i = votingIndex;
+        i < votingOrder.length && i <= votingIndex + prefetchAhead;
+        i++
+      ) {
+        add(entries[votingOrder[i]]?.imageId);
+      }
+    }
+    if (phase != MemePhase.writing && phase != MemePhase.finished) {
+      (upcoming[playerId] ?? const []).take(prefetchAhead + 1).forEach(add);
+    }
+    return ids;
+  }
+
+  /// Whether [playerId] may fetch the template [id] from the host now: the
+  /// templates of its own view and every template already played in this
+  /// party (results, end gallery, saving a meme).
+  bool mayStream(String playerId, String id) {
+    if (!streamed || id.isEmpty) return false;
+    if (personalizedFor(playerId).templates.containsKey(id)) return true;
+    return history.any(
+      (round) => round.any((result) => result.entry.imageId == id),
+    );
+  }
 
   /// The templates of every set with its weight, or `null` when every
   /// template has the same chance.
@@ -811,7 +890,15 @@ final class MemeState extends Equatable {
     Object? phaseStartedAtMicros = _unset,
     Map<String, String>? downloadLinks,
     Map<String, int>? weights,
+    bool? streamed,
+    Map<String, List<String>>? upcoming,
+    Map<String, List<String>>? rerollQueue,
+    List<String>? prefetch,
   }) => MemeState(
+    streamed: streamed ?? this.streamed,
+    upcoming: upcoming ?? this.upcoming,
+    rerollQueue: rerollQueue ?? this.rerollQueue,
+    prefetch: prefetch ?? this.prefetch,
     setSizes: setSizes,
     quizWeights: quizWeights,
     weights: weights ?? this.weights,
@@ -887,6 +974,7 @@ final class MemeState extends Equatable {
     setSizes: setSizes,
     weights: weights,
     quizWeights: quizWeights,
+    streamed: streamed,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
@@ -933,6 +1021,7 @@ final class MemeState extends Equatable {
       // Guests must know which sets they need not hold and that the
       // pictures of the templates below are fetched by id.
       serverSetIds: serverSetIds,
+      streamed: streamed,
       downloadLinks: downloadLinks,
       templates: {
         for (final id in [
@@ -997,11 +1086,21 @@ final class MemeState extends Equatable {
     final public = forGuests();
     final own = assignments[playerId];
     final current = currentAuthorId;
+    final ahead = prefetchFor(playerId);
     return public.copyWith(
       templates: {
         ...public.templates,
         if (own != null && templates[own] != null) own: templates[own]!,
+        // Streamed (#211): what the device loads ahead, and the templates of
+        // the rounds played, so a device without the sets can show them.
+        if (streamed) ...{
+          for (final id in ahead) id: ?templates[id],
+          for (final round in history)
+            for (final result in round)
+              result.entry.imageId: ?templates[result.entry.imageId],
+        },
       },
+      prefetch: ahead,
       assignments: {...public.assignments, playerId: ?own},
       rerollsUsed: {playerId: ?rerollsUsed[playerId]},
       entries: {...public.entries, playerId: ?entries[playerId]},
@@ -1090,6 +1189,10 @@ final class MemeState extends Equatable {
     if (manualVoting) 'manualVoting': true,
     'votesCompleteAtMicros': ?votesCompleteAtMicros,
     'phaseStartedAtMicros': ?phaseStartedAtMicros,
+    if (streamed) 'streamed': true,
+    if (upcoming.isNotEmpty) 'upcoming': upcoming,
+    if (rerollQueue.isNotEmpty) 'rerollQueue': rerollQueue,
+    if (prefetch.isNotEmpty) 'prefetch': prefetch,
   };
 
   @override
@@ -1133,6 +1236,10 @@ final class MemeState extends Equatable {
     quizWeights,
     boxSuggestions,
     serverSetIds,
+    streamed,
+    upcoming,
+    rerollQueue,
+    prefetch,
   ];
 }
 

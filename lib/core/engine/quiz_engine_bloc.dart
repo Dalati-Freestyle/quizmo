@@ -49,6 +49,7 @@ part 'engine_picture_reveal.dart';
 part 'engine_social.dart';
 part 'engine_creative.dart';
 part 'engine_meme.dart';
+part 'engine_meme_stream.dart';
 part 'engine_warmup.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
@@ -289,6 +290,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<SetMemeManualVotingEvent>(_onSetMemeManualVoting);
     on<SetMemeDownloadLinkEvent>(_onSetMemeDownloadLink);
     on<SetMemeWeightsEvent>(_onSetMemeWeights);
+    on<SetMemeStreamingEvent>(_onSetMemeStreaming);
     on<SetMemeRoundSettingsEvent>(_onSetMemeRoundSettings);
     on<SetMemeStyleEvent>(_onSetMemeStyle);
     on<SetMemeStyleShuffleEvent>(_onSetMemeStyleShuffle);

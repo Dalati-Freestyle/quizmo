@@ -7,9 +7,11 @@ extension _MemeRules on QuizEngineBloc {
   /// Players who can play a round: joined, and their device holds every set
   /// it must hold itself (sets on the server are never missing, see
   /// [MemeState.serverSetIds]).
+  /// While the LAN host streams the pictures (#211) a missing set keeps
+  /// nobody out.
   List<String> _memeEligible(GameState game, MemeState meme) => [
     for (final id in game.orderedPlayerIds)
-      if (meme.missingSets[id]?.isEmpty ?? true) id,
+      if (meme.streamed || (meme.missingSets[id]?.isEmpty ?? true)) id,
   ];
 
   /// The players of the round on stage who are connected (the ones the game
@@ -85,17 +87,23 @@ extension _MemeRules on QuizEngineBloc {
       return;
     }
     final assignments = <String, String>{};
+    final rerollQueue = <String, List<String>>{};
     final shown = {
       for (final entry in meme.shownCounts.entries) entry.key: {...entry.value},
     };
     for (final player in players) {
-      final pick = _drawMemeTemplate(
-        meme,
-        taken: assignments.values.toSet(),
-        used: meme.usedCounts,
-        shownToPlayer: shown[player] ?? const {},
-        shownTotal: _memeShownTotal(shown),
-      )!;
+      // Streamed (#211): the template the device loaded ahead.
+      final queued = _takeQueued(meme, player, assignments.values.toSet());
+      final pick =
+          queued.pick ??
+          _drawMemeTemplate(
+            meme,
+            taken: assignments.values.toSet(),
+            used: meme.usedCounts,
+            shownToPlayer: shown[player] ?? const {},
+            shownTotal: _memeShownTotal(shown),
+          )!;
+      if (queued.pick != null) rerollQueue[player] = queued.rest;
       assignments[player] = pick;
       final counts = shown.putIfAbsent(player, () => {});
       counts[pick] = (counts[pick] ?? 0) + 1;
@@ -120,6 +128,8 @@ extension _MemeRules on QuizEngineBloc {
             round: meme.round + 1,
             assignments: assignments,
             rerollsUsed: const {},
+            upcoming: const {},
+            rerollQueue: rerollQueue,
             entries: const {},
             votingOrder: const [],
             votingIndex: 0,
@@ -186,7 +196,10 @@ extension _MemeRules on QuizEngineBloc {
     }
     emit(
       _publish(
-        _withMeme(state.game, meme.copyWith(weights: weights)),
+        _withMeme(
+          state.game,
+          meme.copyWith(weights: weights, upcoming: const {}),
+        ),
         notice: 'Anteile der Meme-Sets geändert.',
       ),
     );
@@ -213,17 +226,29 @@ extension _MemeRules on QuizEngineBloc {
     final shown = {
       for (final entry in meme.shownCounts.entries) entry.key: {...entry.value},
     };
-    final pick = _drawMemeTemplate(
+    final taken = {
+      for (final entry in meme.assignments.entries)
+        if (entry.key != event.playerId) entry.value,
+    };
+    // Streamed (#211): the next candidate the device already holds.
+    final queued = _nextCandidate(
       meme,
+      event.playerId,
       current: current,
-      taken: {
-        for (final entry in meme.assignments.entries)
-          if (entry.key != event.playerId) entry.value,
-      },
-      used: meme.usedCounts,
+      taken: taken,
       shownToPlayer: shown[event.playerId] ?? const {},
       shownTotal: _memeShownTotal(shown),
     );
+    final pick =
+        queued.pick ??
+        _drawMemeTemplate(
+          meme,
+          current: current,
+          taken: taken,
+          used: meme.usedCounts,
+          shownToPlayer: shown[event.playerId] ?? const {},
+          shownTotal: _memeShownTotal(shown),
+        );
     if (pick == null || pick == current) {
       emit(state.copyWith(notice: 'Es gibt keine andere Vorlage.'));
       return;
@@ -237,6 +262,9 @@ extension _MemeRules on QuizEngineBloc {
           game,
           meme.copyWith(
             assignments: {...meme.assignments, event.playerId: pick},
+            rerollQueue: meme.streamed
+                ? {...meme.rerollQueue, event.playerId: queued.rest}
+                : null,
             rerollsUsed: {
               ...meme.rerollsUsed,
               event.playerId: (meme.rerollsUsed[event.playerId] ?? 0) + 1,
@@ -655,6 +683,8 @@ extension _MemeRules on QuizEngineBloc {
       voteSeconds: voteSeconds,
       rerolls: rerolls,
       extraTexts: extraTexts,
+      // Streamed (#211): the next round is drawn again with the new rerolls.
+      upcoming: rerolls != meme.rerolls ? const {} : null,
       extraTextsThisRound:
           meme.phase == MemePhase.writing && extraTexts < meme.allowedExtraTexts
           ? meme.allowedExtraTexts

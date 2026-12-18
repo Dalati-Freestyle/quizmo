@@ -34,6 +34,8 @@ MemeImage _meme(int width) => MemeImage(
   boxes: const [MemeTextBox(left: 0.1, top: 0.1, right: 0.9, bottom: 0.3)],
 );
 
+const _credential = 'p1:secret';
+
 void main() {
   late MemeLibrary library;
   late MemeSet set;
@@ -53,11 +55,17 @@ void main() {
             request,
             offer,
             file: false,
+            joined: request.headers['x-quizmo-player'] == _credential,
             wait: wait ?? memeArchiveInfoWait,
           );
         }
         if (path == 'api/memes/archive/file') {
-          return handleMemeArchive(request, offer, file: true);
+          return handleMemeArchive(
+            request,
+            offer,
+            file: true,
+            joined: request.headers['x-quizmo-player'] == _credential,
+          );
         }
         return Response.notFound('');
       },
@@ -94,7 +102,12 @@ void main() {
 
   test('a player fetches, checks and reads a set of the party', () async {
     await serve(offer);
-    final client = MemeArchiveClient(host, set.id, pieceBytes: 100);
+    final client = MemeArchiveClient(
+      host,
+      set.id,
+      credential: _credential,
+      pieceBytes: 100,
+    );
     expect(await client.offered(), isTrue);
     // Asking whether a set is offered writes nothing.
     expect(libraryLoads, 0);
@@ -116,12 +129,12 @@ void main() {
     expect(archive.sets.single.set.versionId, set.versionId);
     expect(archive.sets.single.images, hasLength(3));
     // Written once for every player.
-    final again = MemeArchiveClient(host, set.id);
+    final again = MemeArchiveClient(host, set.id, credential: _credential);
     expect((await again.info())!.sha256, info.sha256);
     again.close();
     expect(libraryLoads, 1);
     // Every set has an archive of its own.
-    final second = MemeArchiveClient(host, other.id);
+    final second = MemeArchiveClient(host, other.id, credential: _credential);
     final secondInfo = (await second.info())!;
     expect(secondInfo.name, 'Neu');
     final secondFile = await second.fetch(
@@ -145,6 +158,7 @@ void main() {
     final client = MemeArchiveClient(
       host,
       set.id,
+      credential: _credential,
       pollInterval: const Duration(milliseconds: 20),
     );
     expect(await client.offered(), isTrue);
@@ -161,18 +175,22 @@ void main() {
     'nothing is offered without sets, by an older host or a relay',
     () async {
       await serve(offer);
-      final unknown = MemeArchiveClient(host, 'unknown');
+      final unknown = MemeArchiveClient(
+        host,
+        'unknown',
+        credential: _credential,
+      );
       expect(await unknown.offered(), isFalse);
       expect(await unknown.info(), isNull);
       unknown.close();
       game = const GameState();
-      final client = MemeArchiveClient(host, set.id);
+      final client = MemeArchiveClient(host, set.id, credential: _credential);
       expect(await client.offered(), isFalse);
       expect(await client.info(), isNull);
       client.close();
       await server.close(force: true);
       await serve(null);
-      final none = MemeArchiveClient(host, set.id);
+      final none = MemeArchiveClient(host, set.id, credential: _credential);
       expect(await none.offered(), isFalse);
       none.close();
     },
@@ -188,15 +206,27 @@ void main() {
       ),
     );
     await serve(offer);
-    final client = MemeArchiveClient(host, set.id);
+    final client = MemeArchiveClient(host, set.id, credential: _credential);
     expect(await client.offered(), isTrue);
     expect(await client.info(), isNull);
     client.close();
   });
 
+  test('nobody but a joined player gets anything', () async {
+    await serve(offer);
+    final stranger = MemeArchiveClient(host, set.id);
+    expect(await stranger.offered(), isFalse);
+    expect(await stranger.info(), isNull);
+    stranger.close();
+    final wrong = MemeArchiveClient(host, set.id, credential: 'p1:guess');
+    expect(await wrong.offered(), isFalse);
+    wrong.close();
+    expect(libraryLoads, 0);
+  });
+
   test('ranges are checked and a wrong file is refused', () async {
     await serve(offer);
-    final client = MemeArchiveClient(host, set.id);
+    final client = MemeArchiveClient(host, set.id, credential: _credential);
     final info = (await client.info())!;
     final file = Uri.parse(
       'http://127.0.0.1:${server.port}/api/memes/archive/file?set=${set.id}',
@@ -205,6 +235,7 @@ void main() {
     Future<int> status(String range) async {
       final request = await http.getUrl(file);
       request.headers.set('range', range);
+      request.headers.set('x-quizmo-player', _credential);
       final response = await request.close();
       await response.drain<void>();
       return response.statusCode;

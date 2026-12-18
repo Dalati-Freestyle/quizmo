@@ -53,14 +53,19 @@ abstract interface class MemeArchiveOffer {
 const Duration memeArchiveInfoWait = Duration(seconds: 2);
 
 /// Answers `/api/memes/archive` and `/api/memes/archive/file`.
+///
+/// [joined] says whether a player of this party sent the request (see
+/// `joinedPlayerOf`): nobody else on the Wi-Fi gets anything, not even the
+/// answer whether a set is offered.
 Future<Response> handleMemeArchive(
   Request request,
   MemeArchiveOffer? offer, {
   required bool file,
+  required bool joined,
   Duration wait = memeArchiveInfoWait,
 }) async {
   final setId = request.url.queryParameters['set'];
-  if (offer == null || setId == null || setId.isEmpty) {
+  if (!joined || offer == null || setId == null || setId.isEmpty) {
     return Response.notFound('Not found');
   }
   const noStore = {'cache-control': 'no-store'};

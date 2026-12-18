@@ -458,6 +458,49 @@ Der Web-Build lädt **CanvasKit von `www.gstatic.com`** und eine **Roboto-Schrif
 CanvasKit im Paket liegt (Flutter-Standard ohne `--no-web-resources-cdn`). In einem Gäste-WLAN ohne Internet laden
 Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-first“ und ist als eigene Aufgabe vorgeschlagen.
 
+## 4. Meme-Bilder im WLAN streamen (#211, experimentell)
+
+Ziel: Geräte ohne die Meme-Sets der Party (vor allem iPhones, deren Browser weder 3 GB importieren noch im Speicher
+halten können) spielen trotzdem mit. Der LAN-Host gibt einzelne Bilder heraus, sobald ein Spieler sie braucht; das
+Gerät lädt die eigene Vorlage und die nächsten 3 Kandidaten fürs Neu-Ziehen schon vor der Runde, in der Abstimmung
+die nächsten Memes, und hält alles in einem Platten-Cache (IndexedDB im Browser, Ordner in den Apps) bis zum Ende der
+Party.
+
+### Messaufbau
+* Host: `tool/bench/meme_stream_host.dart` auf dem Entwicklungs-PC (echter `EmbeddedServer`, gepackter Web-Player
+  als WebAssembly), Paket `Unbenanntes-Quiz….quizmo-memes.zip` aus dem Download-Ordner: 855 MB, 5 Sets,
+  3.018 Vorlagen (typisch 0,04–0,3 MB, Ausreißer: Dänemark-GIFs bis 48 MB). Einlesen 15 s.
+* Spieler gleichzeitig: Chrome (Desktop), WebKit mit iPhone-15- und iPad-Profil (Playwright 1.66, WebKit 2413,
+  `tool/bench/meme_stream_player.mjs`), die Beta-App im Android-Emulator (Android 37, x86_64). Alle über Loopback bzw.
+  `10.0.2.2`, also ohne echtes WLAN; Netzzeiten sind damit Untergrenzen.
+* 3 Runden mit 10 Neu-Ziehungen erlaubt, je Runde 5 × Neu ziehen für alle, Abgabe, Abstimmung über alle Memes.
+  Messwerte liefert jedes Gerät selbst (`quizmoMemeStats` im Browser, `quizmo-meme-stats` im Android-Log).
+
+### Ergebnisse (3 Runden)
+
+| Gerät | Start | Bilder vom Host | Daten | Ladezeit je Bild (Median / max) | beim Anzeigen schon da | Speicher |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chrome Desktop (Wasm) | 1,4 s | 42 | 5,8 MB | 42 / 92 ms | 55 von 57 | JS-Heap ≤ 18 MB |
+| WebKit iPad-Profil (Wasm) | 1,1 s | 42 | 6,4 MB | 26 / 80 ms | 52 von 54 | – |
+| WebKit iPhone-Profil, Neuladen nach 110 s | 1,7 s (Neuladen 0,9 s) | 42 | 9,5 MB | 25 / 84 ms | 53 von 57 | – |
+| Android-App im Emulator | – | 42 | 7,2 MB | 33 / 883 ms | 55 von 57 | PSS 103–153 MB |
+| Host (PC, 3.018 Vorlagen) | 15 s Einlesen | – | – | – | – | RSS 519–553 MB |
+
+* Je Runde und Spieler kommen etwa 2–3 MB vom Host; der ganze Abend mit 3 Runden unter 10 MB je Gerät statt 855 MB.
+* Wartezeiten (zwei je Gerät, 40–130 ms) gibt es nur beim ersten Meme einer Abstimmung: dessen Vorlage wird erst
+  mit dem Abstimmungsbeginn bekannt (keine Vorlage wird früher verraten). Neu-Ziehen ist immer sofort.
+* Neuladen (iPhone-Profil) und App-Neustart (Emulator) holen alles bis dahin Geladene aus dem Platten-Cache
+  (`fromDisk` 4 bzw. 6, nichts vom Host).
+* Schalter aus: die Karte „Dir fehlen Meme-Sets“ mit Download und ZIP-Import kehrt zurück, Geräte ohne Sets
+  werden nicht ausgeteilt; Schalter an: alle spielen.
+* Host im Hintergrund (Vordergrunddienst, ebenfalls in diesem Paket): der Emulator-Host antwortet nach 90 s im
+  Hintergrund mit ausgeschaltetem Bildschirm in 6–8 ms; vorher fror Android die App (Pixel 9a) nach etwa 20 s ein.
+
+### Offen
+* Echte Geräte: Pixel als Host, Pad und ein echtes iPhone als Spieler über echtes WLAN (beim Test gesperrt).
+* Sehr große GIFs (Dänemark, bis 48 MB) werden wie alle anderen vorgeladen; auf einem iPhone mit wenig Speicher kann
+  das knapp werden.
+
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
   Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge
@@ -488,3 +531,4 @@ Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-firs
 | Upload eines Relay-Hosts je Übertragung, 300 Gäste | 159 MB → 141 KB |
 | 200 Geräte treten im selben Augenblick bei | kein Abbruch, Host fertig nach 0,3–0,4 s |
 | Web-Player als Wasm (umgestellt), langsames Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |
+| Meme-Party ohne Sets (Streaming, 855 MB-Paket, 3 Runden) | < 10 MB je Gerät statt 855 MB, ~96 % der Bilder beim Anzeigen schon da |

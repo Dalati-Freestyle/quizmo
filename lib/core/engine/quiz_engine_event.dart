@@ -1253,3 +1253,13 @@ final class ReportMemeSetsEvent extends QuizEngineEvent {
   @override
   List<Object?> get props => [playerId, available];
 }
+
+/// The LAN host sends the pictures to devices without the sets (experimental,
+/// #211): set when the room opens, from the host's setting, never by the
+/// internet relay.
+final class SetMemeStreamingEvent extends QuizEngineEvent {
+  const SetMemeStreamingEvent(this.streamed);
+  final bool streamed;
+  @override
+  List<Object?> get props => [streamed];
+}

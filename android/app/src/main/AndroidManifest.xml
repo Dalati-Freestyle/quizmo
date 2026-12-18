@@ -12,6 +12,15 @@
          and the announced LAN address would be unreachable. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Hosting in the background (#211): a foreground service with a
+         notification keeps the embedded server answering while the screen is
+         off or another app is in front; wake and Wi-Fi locks keep CPU and
+         radio awake for the guests. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
 
     <application
         android:label="${appLabel}"
@@ -53,6 +62,14 @@
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
         </activity>
+        <service
+            android:name=".HostService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Serves a local quiz game to devices in the same Wi-Fi while the host app is in the background." />
+        </service>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"

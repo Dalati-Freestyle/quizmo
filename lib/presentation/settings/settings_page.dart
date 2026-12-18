@@ -15,6 +15,7 @@ import 'avatar_settings.dart';
 import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
+import 'experimental_settings.dart';
 import 'room_limit_settings.dart';
 import 'sound_settings.dart';
 import 'vibration_settings.dart';
@@ -402,6 +403,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     },
                   ),
                 ),
+              ],
+            ),
+            // Switches still being tried out (#211).
+            _SettingsSection(
+              title: context.tr('Experimentell'),
+              icon: Icons.science_outlined,
+              children: [
+                ExperimentalSettings(host: widget.hostSettings && !kIsWeb),
               ],
             ),
             // Patch notes of every version (#151), bundled with the app:

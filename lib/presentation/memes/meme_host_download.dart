@@ -41,6 +41,9 @@ enum _Phase { checking, offered, preparing, loading, importing }
 
 class _MemeHostDownloadState extends State<MemeHostDownload> {
   Uri? _host;
+
+  String? get _credential =>
+      context.read<PlayerSessionCubit>().playerCredential;
   _Phase? _phase = _Phase.checking;
   MemeArchiveClient? _client;
   int _received = 0;
@@ -59,7 +62,11 @@ class _MemeHostDownloadState extends State<MemeHostDownload> {
       _phase = null;
       return;
     }
-    final probe = MemeArchiveClient(host, widget.missing.first.id);
+    final probe = MemeArchiveClient(
+      host,
+      widget.missing.first.id,
+      credential: _credential,
+    );
     unawaited(
       probe.offered().then((offered) {
         probe.close();
@@ -96,7 +103,7 @@ class _MemeHostDownloadState extends State<MemeHostDownload> {
   /// Downloads and imports [ref]; `false` when the player closed the import,
   /// `null` when it failed (the error is listed).
   Future<bool?> _one(MemeSetRef ref) async {
-    final client = MemeArchiveClient(_host!, ref.id);
+    final client = MemeArchiveClient(_host!, ref.id, credential: _credential);
     _client = client;
     setState(() {
       _received = 0;

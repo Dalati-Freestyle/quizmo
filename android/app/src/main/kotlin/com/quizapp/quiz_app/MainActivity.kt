@@ -88,6 +88,28 @@ class MainActivity : FlutterActivity() {
                         call.argument<String>("mimeType") ?: "application/octet-stream",
                         result,
                     )
+                    // Hosting in the background (#211).
+                    "hostingStarted" -> {
+                        val intent = Intent(this, HostService::class.java)
+                            .putExtra(HostService.EXTRA_TITLE, call.argument<String>("title"))
+                            .putExtra(HostService.EXTRA_TEXT, call.argument<String>("text"))
+                        result.success(
+                            try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    startForegroundService(intent)
+                                } else {
+                                    startService(intent)
+                                }
+                                true
+                            } catch (_: Exception) {
+                                false
+                            },
+                        )
+                    }
+                    "hostingStopped" -> {
+                        stopService(Intent(this, HostService::class.java))
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }

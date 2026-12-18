@@ -323,12 +323,15 @@ Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
   final id = result.entry.imageId;
   final known = meme?.templates[id];
   var template = library.images[id];
-  if (!(template?.asset.hasData ?? false) && (meme?.usesServerSets ?? false)) {
+  // Pictures from the LAN host while it streams (#211), else the server.
+  final source = (meme?.streamed ?? false)
+      ? MemeServerAccess.lanParty
+      : (meme?.usesServerSets ?? false)
+      ? MemeServerAccess.instance
+      : null;
+  if (!(template?.asset.hasData ?? false) && source != null) {
     try {
-      template = await MemeServerAccess.instance.loadPicture(
-        id,
-        template: known,
-      );
+      template = await source.loadPicture(id, template: known);
     } on Object {
       template = null;
     }

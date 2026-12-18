@@ -33,10 +33,12 @@ import '../core/sync/clock.dart';
 import 'handlers/api_handlers.dart';
 import 'handlers/cors_middleware.dart';
 import 'handlers/meme_archive_handler.dart';
+import 'handlers/player_credential.dart';
 import 'handlers/socket_handlers.dart';
 import 'handlers/static_handlers.dart';
 import 'lan_addresses.dart';
 import 'meme_archive_offer_io.dart';
+import 'meme_picture_route_io.dart';
 import 'server_contract.dart';
 import 'web_client_bundle.dart';
 
@@ -68,8 +70,15 @@ class EmbeddedServer implements EmbeddedQuizServer {
         game: () => _engine.state.game,
         library: memeLibrary,
       );
+      _memePictures = MemePictureRoute(
+        engine: () => _engine,
+        library: memeLibrary,
+      );
     }
   }
+
+  /// Meme pictures for devices without the sets (experimental, #211).
+  MemePictureRoute? _memePictures;
 
   /// The meme sets of the party on stage for players in the LAN (#209).
   FileMemeArchiveOffer? _memeOffer;
@@ -202,12 +211,27 @@ class EmbeddedServer implements EmbeddedQuizServer {
     router
       ..get(
         '/api/memes/archive',
-        (Request request) =>
-            handleMemeArchive(request, _memeOffer, file: false),
+        (Request request) => handleMemeArchive(
+          request,
+          _memeOffer,
+          file: false,
+          joined: joinedPlayerOf(request, _engine) != null,
+        ),
+      )
+      ..get(
+        '/api/memes/picture/<id>',
+        (Request request, String id) =>
+            _memePictures?.handle(request, id) ??
+            Response.notFound('Not found'),
       )
       ..get(
         '/api/memes/archive/file',
-        (Request request) => handleMemeArchive(request, _memeOffer, file: true),
+        (Request request) => handleMemeArchive(
+          request,
+          _memeOffer,
+          file: true,
+          joined: joinedPlayerOf(request, _engine) != null,
+        ),
       );
     // Registered last so that `/api/**` and `/ws` keep priority over the
     // single page application fallback inside the static handler.

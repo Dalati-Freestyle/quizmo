@@ -15,6 +15,7 @@ import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../settings/experimental_settings.dart';
 import '../settings/room_limit_settings.dart';
 import '../settings/settings_page.dart';
 
@@ -182,6 +183,8 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     roomLimits: () => RoomLimitSettingsStore.instance.load(),
     // Players in the LAN who lack sets download them from here (#209).
     memeLibrary: () => MemeLibraryAccess.instance.load(),
+    // Experimental (#211): devices without the sets load single pictures.
+    memeStreaming: () => MemeStreamingSettings.instance.load(),
   );
 
   /// Whether the quiz on stage continues the lobby of an earlier one.

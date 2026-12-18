@@ -500,6 +500,16 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// The address the device connects (or last connected) to.
   Uri? get hostUri => _baseUri;
 
+  /// `<playerId>:<resume token>` of this device's player, the proof the LAN
+  /// host asks for beside the socket (meme pictures and sets, #209, #211);
+  /// `null` before the join.
+  String? get playerCredential {
+    final client = _client;
+    final id = client?.playerId;
+    final token = client?.resumeToken;
+    return id == null || token == null ? null : '$id:$token';
+  }
+
   /// How long a first connection may take before it is given up (#132).
   static const connectAttemptLimit = Duration(seconds: 30);
 

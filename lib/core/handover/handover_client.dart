@@ -180,6 +180,7 @@ Future<({String? path, Uint8List? bytes})> fetchInRanges(
   required String sha256,
   required HandoverSink sink,
   int pieceBytes = 1024 * 1024,
+  Map<String, String> headers = const {},
   Duration timeout = const Duration(seconds: 15),
   void Function(int received)? onProgress,
   bool Function()? cancelled,
@@ -194,7 +195,10 @@ Future<({String? path, Uint8List? bytes})> fetchInRanges(
       final Uint8List piece;
       try {
         final response = await client
-            .get(uri, headers: {'range': 'bytes=$received-${end - 1}'})
+            .get(
+              uri,
+              headers: {...headers, 'range': 'bytes=$received-${end - 1}'},
+            )
             .timeout(timeout);
         if (response.statusCode != 206) throw HandoverException.gone;
         piece = response.bodyBytes;
