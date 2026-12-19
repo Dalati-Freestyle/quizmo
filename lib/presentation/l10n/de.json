@@ -3009,5 +3009,8 @@
   "Gespeichertes Spiel: {0}": "Gespeichertes Spiel: {0}",
   "Es gibt noch ein gespeichertes Spiel": "Es gibt noch ein gespeichertes Spiel",
   "Bevor du ein neues Spiel veranstaltest, setze das gespeicherte fort oder verwirf es.": "Bevor du ein neues Spiel veranstaltest, setze das gespeicherte fort oder verwirf es.",
-  "Ansehen": "Ansehen"
+  "Ansehen": "Ansehen",
+  "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.",
+  "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.": "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.",
+  "{0} davon nur als Standbild.": "{0} davon nur als Standbild."
 }

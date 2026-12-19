@@ -110,11 +110,17 @@ Future<Uint8List> renderMemeOverlayPng({
   return data!.buffer.asUint8List();
 }
 
-/// A meme ready to be saved: its bytes, file ending and type.
-typedef MemeFile = ({Uint8List bytes, String extension, String mimeType});
+/// A meme ready to be saved: its bytes, file ending and type. [frozen] when
+/// the template moves but only a still picture could be made of it (#217).
+typedef MemeFile = ({
+  Uint8List bytes,
+  String extension,
+  String mimeType,
+  bool frozen,
+});
 
-MemeFile _png(Uint8List bytes) =>
-    (bytes: bytes, extension: 'png', mimeType: 'image/png');
+MemeFile _gif(Uint8List bytes) =>
+    (bytes: bytes, extension: 'gif', mimeType: 'image/gif', frozen: false);
 
 // Top level jobs for the background: they take nothing along but their
 // arguments (#159).
@@ -127,6 +133,7 @@ Uint8List? _gifOfFrames(
     int width,
     int height,
     int frameDurationMs,
+    List<int>? durationsMs,
     Uint8List overlay,
   })
   job,
@@ -135,13 +142,15 @@ Uint8List? _gifOfFrames(
   width: job.width,
   height: job.height,
   frameDurationMs: job.frameDurationMs,
+  durationsMs: job.durationsMs,
   overlayPng: job.overlay,
 );
 
 /// The meme in the format of its template (#147): an animated GIF template
-/// gives an animated GIF with the texts on every frame, a video one as well
-/// where the device can read its frames (browsers); everything else, and
-/// whatever cannot be animated, is a PNG.
+/// or WebP gives an animated GIF with the texts on every frame, a video as
+/// well where the device can read its frames ([canReadVideoFrames]);
+/// everything else is a PNG. A template that moves but could not be animated
+/// is marked as `frozen`, so the person is told (#217).
 Future<MemeFile> renderMemeFile({
   required MemeImage template,
   required List<MemeTextBox> boxes,
@@ -158,6 +167,8 @@ Future<MemeFile> renderMemeFile({
     removedBoxes: removedBoxes,
   );
   final bytes = template.asset.bytes;
+  // A video always moves; a picture once it is known to have more frames.
+  var moves = template.isVideo;
   try {
     if (template.asset.mimeType == 'image/gif' && bytes != null) {
       final codec = await ui.instantiateImageCodec(bytes);
@@ -167,14 +178,28 @@ Future<MemeFile> renderMemeFile({
       first.dispose();
       codec.dispose();
       if (frames > 1) {
+        moves = true;
         final layer = await overlay(size.width, size.height);
         final gif = await computeInBackground(_gifOfTemplate, (
           gif: bytes,
           overlay: layer,
         ));
-        if (gif != null) {
-          return (bytes: gif, extension: 'gif', mimeType: 'image/gif');
-        }
+        if (gif != null) return _gif(gif);
+      }
+    } else if (template.asset.mimeType == 'image/webp' && bytes != null) {
+      final webp = await _webpFrames(bytes);
+      if (webp != null) {
+        moves = true;
+        final layer = await overlay(webp.width, webp.height);
+        final gif = await computeInBackground(_gifOfFrames, (
+          frames: webp.frames,
+          width: webp.width,
+          height: webp.height,
+          frameDurationMs: 100,
+          durationsMs: webp.durationsMs,
+          overlay: layer,
+        ));
+        if (gif != null) return _gif(gif);
       }
     } else if (template.isVideo && bytes != null) {
       final video = await captureMemeVideoFrames(
@@ -189,25 +214,76 @@ Future<MemeFile> renderMemeFile({
           width: video.width,
           height: video.height,
           frameDurationMs: video.frameDurationMs,
+          durationsMs: null,
           overlay: layer,
         ));
-        if (gif != null) {
-          return (bytes: gif, extension: 'gif', mimeType: 'image/gif');
-        }
+        if (gif != null) return _gif(gif);
       }
     }
-  } on Object {
-    // Animated export failed: the still picture below is still a meme.
+  } on Object catch (error) {
+    // The still picture below is still a meme, marked as frozen.
+    debugPrint('Animated meme export failed: $error');
   }
-  return _png(
-    await renderMemePng(
+  return (
+    bytes: await renderMemePng(
       template: template,
       boxes: boxes,
       texts: texts,
       extras: extras,
       removedBoxes: removedBoxes,
     ),
+    extension: 'png',
+    mimeType: 'image/png',
+    frozen: moves,
   );
+}
+
+/// The frames of an animated WebP as the platform composes them, scaled for
+/// an animated export; `null` for a still one.
+Future<
+  ({List<Uint8List> frames, List<int> durationsMs, int width, int height})?
+>
+_webpFrames(Uint8List bytes) async {
+  var codec = await ui.instantiateImageCodec(bytes);
+  try {
+    if (codec.frameCount < 2) return null;
+    final first = (await codec.getNextFrame()).image;
+    final size = memeGifSize(first.width, first.height);
+    first.dispose();
+    codec.dispose();
+    codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: size.width,
+      targetHeight: size.height,
+    );
+    // Sampled here already: every frame is an uncompressed picture.
+    final step = (codec.frameCount / memeGifMaxFrames).ceil();
+    final frames = <Uint8List>[];
+    final durations = <int>[];
+    for (var i = 0; i < codec.frameCount; i++) {
+      final frame = await codec.getNextFrame();
+      final ms = frame.duration.inMilliseconds;
+      final shown = ms <= 0 ? 100 : ms;
+      if (i % step == 0) {
+        final data = await frame.image.toByteData(
+          format: ui.ImageByteFormat.rawStraightRgba,
+        );
+        frames.add(data!.buffer.asUint8List());
+        durations.add(shown);
+      } else {
+        durations.last += shown;
+      }
+      frame.image.dispose();
+    }
+    return (
+      frames: frames,
+      durationsMs: durations,
+      width: size.width,
+      height: size.height,
+    );
+  } finally {
+    codec.dispose();
+  }
 }
 
 /// Draws one box like `_BoxText` of [MemeView]: background, fitted text,
@@ -362,14 +438,15 @@ String memeResultFileName(
 /// Every meme of [game]'s Meme-Party in one ZIP, round by round, each in the
 /// format of its template (animated GIF or PNG, #147);
 /// memes whose template this device lacks are left out (counted in
-/// `missing`).
-Future<({Uint8List zip, int count, int missing})> memePartyZip(
+/// `missing`), and `frozen` counts moving templates saved as a still.
+Future<({Uint8List zip, int count, int missing, int frozen})> memePartyZip(
   GameState game,
 ) async {
   final meme = game.meme;
   final archive = Archive();
   var count = 0;
   var missing = 0;
+  var frozen = 0;
   for (final (roundIndex, round) in (meme?.history ?? const []).indexed) {
     for (final (index, result) in round.indexed) {
       final file = await renderMemeResultFile(result, meme);
@@ -377,6 +454,7 @@ Future<({Uint8List zip, int count, int missing})> memePartyZip(
         missing++;
         continue;
       }
+      if (file.frozen) frozen++;
       archive.addFile(
         ArchiveFile.bytes(
           memeResultFileName(
@@ -395,12 +473,18 @@ Future<({Uint8List zip, int count, int missing})> memePartyZip(
     zip: Uint8List.fromList(ZipEncoder().encode(archive)),
     count: count,
     missing: missing,
+    frozen: frozen,
   );
 }
 
 void _tell(BuildContext context, String message) =>
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(message)));
+
+/// What to say after saving [file]: a still of a moving template says so.
+String memeSavedText(MemeFile file) => file.frozen
+    ? 'Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.'
+    : 'Meme gespeichert.';
 
 /// Saves the meme of [result] in the format of its template (#147).
 Future<void> saveMemeResult(
@@ -427,7 +511,9 @@ Future<void> saveMemeResult(
     mimeType: file.mimeType,
     dialogTitle: context.tr('Meme speichern'),
   );
-  if (saved && context.mounted) _tell(context, context.tr('Meme gespeichert.'));
+  if (saved && context.mounted) {
+    _tell(context, context.tr(memeSavedText(file)));
+  }
 }
 
 /// Saves every meme of the party as a ZIP (animated GIFs and PNGs).
@@ -447,12 +533,16 @@ Future<void> exportMemeParty(BuildContext context, GameState game) async {
   if (!saved || !context.mounted) return;
   _tell(
     context,
-    export.missing == 0
-        ? context.tr('{0} Memes exportiert.', [export.count])
-        : context.tr(
-            '{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).',
-            [export.count, export.missing],
-          ),
+    [
+      export.missing == 0
+          ? context.tr('{0} Memes exportiert.', [export.count])
+          : context.tr(
+              '{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).',
+              [export.count, export.missing],
+            ),
+      if (export.frozen > 0)
+        context.tr('{0} davon nur als Standbild.', [export.frozen]),
+    ].join(' '),
   );
 }
 

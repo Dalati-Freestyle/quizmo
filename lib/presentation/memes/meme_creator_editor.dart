@@ -21,6 +21,7 @@ import 'meme_library_access.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_share.dart';
+import 'meme_video_frames.dart';
 import 'meme_view.dart';
 
 /// Saves the file of a finished meme; `false` on cancel.
@@ -95,9 +96,9 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
 
   bool get dirty => _revision != _exported;
 
-  /// An app cannot read the frames of a video: it saves the poster, and
+  /// Where the frames of a video cannot be read, its poster is saved, and
   /// without one there is nothing to draw on.
-  bool get _stillOnly => !kIsWeb && template.isVideo;
+  bool get _stillOnly => template.isVideo && !canReadVideoFrames;
   bool get _unsavable => _stillOnly && template.poster == null;
 
   _MemeText _text(MemeTextBox box) {
@@ -188,6 +189,9 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
       boxes: boxes,
       texts: words,
     );
+    if (file.frozen && picture.stillBytes == null) {
+      throw StateError('The video cannot be read and has no poster.');
+    }
     _rendered = (revision, file);
     return file;
   }
@@ -231,7 +235,7 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             mimeType: file.mimeType,
             dialogTitle: context.tr('Meme speichern'),
           );
-    if (saved && mounted) _tell(context.tr('Meme gespeichert.'));
+    if (saved && mounted) _tell(context.tr(memeSavedText(file)));
     return saved;
   });
 
@@ -251,6 +255,13 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
                 'Dein Meme ist fertig. Tippe noch einmal auf „Teilen“ oder speichere es.',
               )
             : context.tr('Teilen hat nicht geklappt. Speichere das Meme.'),
+      );
+    }
+    if (outcome == MemeShareOutcome.shared && file.frozen && mounted) {
+      _tell(
+        context.tr(
+          'Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.',
+        ),
       );
     }
     return outcome == MemeShareOutcome.shared;

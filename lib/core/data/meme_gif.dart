@@ -48,14 +48,16 @@ Uint8List? composeMemeGif(Uint8List gif, Uint8List overlayPng) {
 }
 
 /// Raw RGBA [frames] of [width] × [height] (captured from a video), each
-/// shown [frameDurationMs], with [overlayPng] on top, as an animated GIF of
-/// the overlay's size. `null` without frames.
+/// shown [frameDurationMs] (or as long as [durationsMs] says), with
+/// [overlayPng] on top, as an animated GIF of the overlay's size. `null`
+/// without frames.
 Uint8List? composeMemeGifFromFrames(
   List<Uint8List> frames, {
   required int width,
   required int height,
   required int frameDurationMs,
   required Uint8List overlayPng,
+  List<int>? durationsMs,
 }) {
   final overlay = img.decodePng(overlayPng);
   if (frames.isEmpty || overlay == null) return null;
@@ -71,7 +73,9 @@ Uint8List? composeMemeGifFromFrames(
           numChannels: 4,
           order: img.ChannelOrder.rgba,
         ),
-        frameDurationMs * step,
+        durationsMs == null
+            ? frameDurationMs * step
+            : durationsMs.skip(i).take(step).fold(0, (sum, ms) => sum + ms),
       ),
   ], overlay);
 }

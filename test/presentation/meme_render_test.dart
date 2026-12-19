@@ -2,6 +2,7 @@
 /// of a party in one ZIP.
 library;
 
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -65,6 +66,47 @@ int _changed(Uint8List png) {
     }
   }
   return count;
+}
+
+/// An animated WebP of plain [colors], each frame shown [ms] milliseconds.
+/// package:image writes still ones only, so the container is built here.
+Uint8List _animatedWebp(List<img.Color> colors, int ms) {
+  List<int> u24(int value) => [
+    value & 255,
+    (value >> 8) & 255,
+    (value >> 16) & 255,
+  ];
+  List<int> u32(int value) => [...u24(value), (value >> 24) & 255];
+  List<int> chunk(String name, List<int> data) => [
+    ...name.codeUnits,
+    ...u32(data.length),
+    ...data,
+    if (data.length.isOdd) 0,
+  ];
+  final body = [
+    ...'WEBP'.codeUnits,
+    // Animation flag, canvas 40 x 20.
+    ...chunk('VP8X', [2, 0, 0, 0, ...u24(39), ...u24(19)]),
+    ...chunk('ANIM', [0, 0, 0, 0, 0, 0]),
+    for (final color in colors)
+      ...chunk('ANMF', [
+        ...u24(0),
+        ...u24(0),
+        ...u24(39),
+        ...u24(19),
+        ...u24(ms),
+        2, // no blending
+        // The picture chunk of a still WebP, without its RIFF header.
+        ...img
+            .encodeWebP(img.Image(width: 40, height: 20)..clear(color))
+            .skip(12),
+      ]),
+  ];
+  return Uint8List.fromList([
+    ...'RIFF'.codeUnits,
+    ...u32(body.length),
+    ...body,
+  ]);
 }
 
 void main() {
@@ -210,6 +252,59 @@ void main() {
       ),
     ))!;
     expect(still.extension, 'png');
+  });
+
+  testWidgets('an animated WebP template exports an animated GIF (#217)', (
+    tester,
+  ) async {
+    final file = (await tester.runAsync(
+      () => renderMemeFile(
+        template: MemeImage(
+          asset: MediaAsset.upload(
+            _animatedWebp([
+              img.ColorRgb8(200, 0, 0),
+              img.ColorRgb8(0, 0, 200),
+              img.ColorRgb8(0, 160, 0),
+            ], 120),
+            'webp',
+          ),
+          name: 'webp',
+        ),
+        boxes: const [],
+      ),
+    ))!;
+    expect(file.extension, 'gif');
+    expect(file.frozen, isFalse);
+    final gif = img.decodeGif(file.bytes)!;
+    expect(gif.numFrames, 3);
+    expect([for (final f in gif.frames) f.frameDuration], everyElement(120));
+    expect(gif.frames[0].getPixel(20, 10).r, greaterThan(150));
+    expect(gif.frames[1].getPixel(20, 10).b, greaterThan(150));
+    expect(gif.frames[2].getPixel(20, 10).g, greaterThan(120));
+  });
+
+  testWidgets('a moving template saved as a still says so (#217)', (
+    tester,
+  ) async {
+    // The test process has no native frame reader.
+    final video = File('test/fixtures/meme_loop.mp4').readAsBytesSync();
+    final file = (await tester.runAsync(
+      () => renderMemeFile(
+        template: MemeImage(
+          asset: MediaAsset.upload(video, 'mp4'),
+          name: 'video',
+        ),
+        boxes: const [],
+      ),
+    ))!;
+    expect(file.extension, 'png');
+    expect(file.frozen, isTrue);
+    expect(memeSavedText(file), contains('Standbild'));
+    final still = (await tester.runAsync(
+      () => renderMemeFile(template: _template(40, 20), boxes: const []),
+    ))!;
+    expect(still.frozen, isFalse);
+    expect(memeSavedText(still), 'Meme gespeichert.');
   });
 
   testWidgets('a meme of a server set is drawn with the picture loaded by id', (

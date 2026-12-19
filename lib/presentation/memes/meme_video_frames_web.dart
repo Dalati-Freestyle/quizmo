@@ -5,15 +5,10 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
-import 'meme_video_frames_stub.dart' show MemeVideoFrames;
+import 'meme_video_frames_types.dart';
 
-export 'meme_video_frames_stub.dart' show MemeVideoFrames;
-
-/// Frames per second of an animated export of a video.
-const _fps = 10;
-
-/// At most this long a video is exported (memes are short loops).
-const _maxSeconds = 8.0;
+/// Whether this device can read the frames of a video.
+bool get canReadVideoFrames => true;
 
 /// Plays [video] in a hidden video element and draws it into a canvas frame
 /// by frame (seeking, so it does not depend on playback speed). `null` when
@@ -43,12 +38,12 @@ Future<MemeVideoFrames?> captureMemeVideoFrames(
       ..height = height;
     final context = canvas.getContext('2d')! as web.CanvasRenderingContext2D;
     final duration = element.duration.isFinite ? element.duration : 0.0;
-    final length = math.min(duration, _maxSeconds);
-    final count = math.max(1, (length * _fps).floor());
+    final length = math.min(duration, memeVideoMaxSeconds.toDouble());
+    final count = math.max(1, (length * memeVideoFps).floor());
     final frames = <Uint8List>[];
     for (var i = 0; i < count; i++) {
       final seeked = _next(element, 'seeked');
-      element.currentTime = i / _fps;
+      element.currentTime = i / memeVideoFps;
       await seeked;
       context.drawImage(element, 0, 0, width, height);
       final data = context.getImageData(0, 0, width, height).data.toDart;
@@ -58,7 +53,7 @@ Future<MemeVideoFrames?> captureMemeVideoFrames(
       frames: frames,
       width: width,
       height: height,
-      frameDurationMs: 1000 ~/ _fps,
+      frameDurationMs: 1000 ~/ memeVideoFps,
     );
   } on Object {
     return null;

@@ -9,9 +9,8 @@ typedef MemeVideoFrames = ({
   int frameDurationMs,
 });
 
-/// Without a browser no frames can be read from a video.
-Future<MemeVideoFrames?> captureMemeVideoFrames(
-  Uint8List video, {
-  required String mimeType,
-  required int maxSide,
-}) async => null;
+/// Frames per second of an animated export of a video.
+const memeVideoFps = 10;
+
+/// At most this long a video is exported (memes are short loops).
+const memeVideoMaxSeconds = 8;

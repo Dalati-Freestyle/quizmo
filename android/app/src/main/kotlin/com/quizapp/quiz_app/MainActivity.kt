@@ -88,6 +88,25 @@ class MainActivity : FlutterActivity() {
                         call.argument<String>("mimeType") ?: "application/octet-stream",
                         result,
                     )
+                    // Animated export of a video meme (#217).
+                    "videoFrames" -> {
+                        val source = call.argument<String>("source") ?: ""
+                        val target = call.argument<String>("target") ?: ""
+                        val maxSide = call.argument<Int>("maxSide") ?: 480
+                        val fps = call.argument<Int>("fps") ?: 10
+                        val maxMs = call.argument<Int>("maxMs") ?: 8000
+                        val main = Handler(Looper.getMainLooper())
+                        Thread {
+                            val frames = try {
+                                captureVideoFrames(source, File(target), maxSide, fps, maxMs)
+                            } catch (_: Exception) {
+                                null
+                            } catch (_: OutOfMemoryError) {
+                                null
+                            }
+                            main.post { result.success(frames) }
+                        }.start()
+                    }
                     // Hosting in the background (#211).
                     "hostingStarted" -> {
                         val intent = Intent(this, HostService::class.java)

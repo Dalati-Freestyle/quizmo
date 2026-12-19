@@ -3009,5 +3009,8 @@
   "Gespeichertes Spiel: {0}": "Saved game: {0}",
   "Es gibt noch ein gespeichertes Spiel": "There is still a saved game",
   "Bevor du ein neues Spiel veranstaltest, setze das gespeicherte fort oder verwirf es.": "Before you host a new game, continue the saved one or discard it.",
-  "Ansehen": "View"
+  "Ansehen": "View",
+  "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Saved as a still picture. The animation could not be created here.",
+  "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.": "Shared as a still picture. The animation could not be created here.",
+  "{0} davon nur als Standbild.": "{0} of them only as a still picture."
 }
