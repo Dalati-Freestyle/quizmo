@@ -25,6 +25,18 @@ final class FileMediaSource implements MediaSource {
   final String? movedTo;
 
   @override
+  int? lengthSync() {
+    for (final path in [path, ?movedTo]) {
+      try {
+        return File(path).lengthSync();
+      } on FileSystemException {
+        // Moved meanwhile, or gone.
+      }
+    }
+    return null;
+  }
+
+  @override
   Uint8List? readSync({int? max}) {
     for (final path in [path, ?movedTo]) {
       try {
@@ -41,6 +53,16 @@ final class FileMediaSource implements MediaSource {
     }
     return null;
   }
+}
+
+/// The file behind [source], wherever it lies now; `null` when it is gone.
+File? fileOfSource(MediaSource? source) {
+  if (source is! FileMediaSource) return null;
+  for (final path in [source.path, ?source.movedTo]) {
+    final file = File(path);
+    if (file.existsSync()) return file;
+  }
+  return null;
 }
 
 /// Files of a running import in [folder], on their way to the store below

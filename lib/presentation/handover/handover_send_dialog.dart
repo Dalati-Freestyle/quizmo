@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../backend/handover/handover_handler.dart' show HandoverMedia;
 import '../../backend/handover/handover_platform.dart';
 import '../../core/data/background.dart';
 import '../../core/data/meme_archive_file.dart';
@@ -37,11 +38,11 @@ Future<void> sendQuizToDevice(BuildContext context, Quiz quiz) async {
     ], quiz: quiz);
     return;
   }
-  await _send(
+  await offerToDevice(
     context,
-    title: quiz.name,
+    title: () => quiz.name,
     kind: HandoverKind.quiz,
-    items: quiz.questions.length,
+    items: () => quiz.questions.length,
     file: (_) async => utf8.encode(exportQuizJson(quiz)),
   );
 }
@@ -71,11 +72,11 @@ Future<void> sendMemeSetsToDevice(
     return;
   }
   final current = [for (final set in sets) library.sets[set.id]!];
-  await _send(
+  await offerToDevice(
     context,
-    title: quiz?.name ?? current.map((set) => set.name).join(', '),
+    title: () => quiz?.name ?? current.map((set) => set.name).join(', '),
     kind: HandoverKind.memes,
-    items: {for (final set in current) ...set.imageIds}.length,
+    items: () => {for (final set in current) ...set.imageIds}.length,
     file: (path) async {
       // Only what is sent goes to the background.
       await computeInBackground(_writeArchive, (
@@ -99,12 +100,17 @@ void _writeArchive(
   ({String path, MemeLibrary library, List<MemeSet> sets, Quiz? quiz}) job,
 ) => encodeMemeArchiveFile(job.path, job.library, job.sets, quiz: job.quiz);
 
-Future<void> _send(
+/// Offers what [file] makes to a device in the LAN (see
+/// `HandoverServer.start`); the other callbacks are asked after it. [media]
+/// and [mediaBytes] are the media of a library beside the file (#222).
+Future<void> offerToDevice(
   BuildContext context, {
-  required String title,
+  required String Function() title,
   required HandoverKind kind,
-  required int items,
+  required int Function() items,
   required Future<Uint8List?> Function(String path) file,
+  HandoverMedia? media,
+  int Function()? mediaBytes,
 }) async {
   final HandoverServer server;
   try {
@@ -117,14 +123,16 @@ Future<void> _send(
         await Future<void>.delayed(const Duration(milliseconds: 20));
         return HandoverServer.start(
           file: file,
+          media: media,
           webClient: bundledWebClient(),
           log: debugPrint,
           offer: (hash, bytes) => HandoverOffer(
-            title: title,
+            title: title(),
             kind: kind,
-            items: items,
+            items: items(),
             bytes: bytes,
             sha256: hash,
+            mediaBytes: mediaBytes?.call() ?? 0,
           ),
         );
       },
@@ -156,12 +164,14 @@ Future<void> _send(
 
 /// `12 Fragen · 3,4 MB`.
 String handoverSummary(BuildContext context, HandoverOffer offer) {
-  final size = offer.bytes < 1024 * 1024
-      ? '${(offer.bytes / 1024).ceil()} KB'
-      : '${(offer.bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  final bytes = offer.bytes + offer.mediaBytes;
+  final size = bytes < 1024 * 1024
+      ? '${(bytes / 1024).ceil()} KB'
+      : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   return '${switch (offer.kind) {
     HandoverKind.quiz => context.tr('{0} Fragen', [offer.items]),
     HandoverKind.memes => context.tr('{0} Meme-Vorlagen', [offer.items]),
+    HandoverKind.library => context.tr('{0} Quizze und Meme-Sets', [offer.items]),
   }} · $size';
 }
 
@@ -257,17 +267,34 @@ class HandoverSendDialog extends StatelessWidget {
           context.tr('Wird an „{0}“ gesendet …', [session.device]),
         ),
         const SizedBox(height: QuizmoSpace.md),
-        LinearProgressIndicator(
-          value: session.offer.bytes == 0
-              ? null
-              : session.sent / session.offer.bytes,
-        ),
+        if (session.offer.kind == HandoverKind.library) ...[
+          // How much the other device lacks is only known there.
+          Text(
+            context.tr('{0} MB übertragen', [
+              session.mediaSent ~/ (1024 * 1024),
+            ]),
+            key: const ValueKey('handover-media-sent'),
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          Text(
+            context.tr(
+              'Auf dem anderen Gerät geht es weiter. Lass Quizmo hier offen, bis alles übertragen ist.',
+            ),
+          ),
+        ] else
+          LinearProgressIndicator(
+            value: session.offer.bytes == 0
+                ? null
+                : session.sent / session.offer.bytes,
+          ),
       ],
       HandoverPhase.done => [
         note(
           Icons.check_circle_outline,
           context.tr(
-            '„{0}“ hat alles erhalten. Dort geht es jetzt mit dem Import weiter.',
+            session.offer.kind == HandoverKind.library
+                ? '„{0}“ hat deine Bibliothek übernommen.'
+                : '„{0}“ hat alles erhalten. Dort geht es jetzt mit dem Import weiter.',
             [session.device],
           ),
         ),

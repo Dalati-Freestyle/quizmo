@@ -65,6 +65,13 @@ void main() {
 
 class _FailingRepository implements QuizRepository {
   @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
+  @override
   Future<void> recreateExamples(DateTime timestamp) async =>
       throw const QuizRepositoryException('Storage unavailable');
 

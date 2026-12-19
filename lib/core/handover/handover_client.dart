@@ -119,11 +119,13 @@ final class HandoverClient {
   }
 
   /// Fetches the file of [offer] into [sink], checks its size and hash and
-  /// tells the sender. On any failure the sink is emptied.
+  /// tells the sender, unless more follows ([last] false: a library, whose
+  /// media come with [medium], then [finish]). On any failure the sink is emptied.
   Future<({String? path, Uint8List? bytes})> fetch(
     HandoverOffer offer,
     HandoverSink sink, {
     void Function(int received)? onProgress,
+    bool last = true,
   }) async {
     try {
       final file = await fetchInRanges(
@@ -136,12 +138,39 @@ final class HandoverClient {
         onProgress: onProgress,
         cancelled: () => _closed,
       );
-      await _tell(ok: true);
+      if (last) await _tell(ok: true);
       return file;
     } on Object {
       await _tell(ok: false);
       rethrow;
     }
+  }
+
+  /// The medium [id] of [bytes] bytes of an offered library (#222).
+  Future<Uint8List> medium(String id, int bytes) async {
+    final result = BytesBuilder(copy: false);
+    while (result.length < bytes) {
+      if (_closed) throw HandoverException.gone;
+      final start = result.length;
+      final end = start + pieceBytes < bytes ? start + pieceBytes : bytes;
+      final piece = await _reach(() async {
+        final response = await _http.get(
+          _uri('media/$id'),
+          headers: {'range': 'bytes=$start-${end - 1}'},
+        );
+        if (response.statusCode != 206) throw HandoverException.gone;
+        return response.bodyBytes;
+      });
+      if (piece.length != end - start) throw HandoverException.damaged;
+      result.add(piece);
+    }
+    return result.takeBytes();
+  }
+
+  /// Tells the sender that everything is here and ends.
+  Future<void> finish() async {
+    await _tell(ok: true);
+    await close();
   }
 
   Future<void> _tell({required bool ok}) async {

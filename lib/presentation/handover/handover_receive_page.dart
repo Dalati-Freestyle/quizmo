@@ -12,9 +12,13 @@ import '../../backend/handover/handover_platform.dart';
 import '../../core/data/quiz_import_export.dart';
 import '../../core/handover/handover_client.dart';
 import '../../core/handover/handover_session.dart';
+import '../../core/library/library_document.dart';
+import '../../core/library/library_media.dart';
 import '../common/progress_dialog.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../library_sync/library_sync_page.dart';
+import '../library_sync/library_sync_service.dart';
 import '../memes/meme_library_ui.dart';
 import '../quizmaster/editor/quiz_history_access.dart';
 import '../quizmaster/editor/quiz_library_cubit.dart';
@@ -29,6 +33,7 @@ class HandoverReceivePage extends StatefulWidget {
     this.link,
     this.library,
     this.createClient,
+    this.librarySync,
     super.key,
   });
 
@@ -38,6 +43,10 @@ class HandoverReceivePage extends StatefulWidget {
   /// Replaces the network client (tests).
   @visibleForTesting
   final HandoverClient Function(Uri link)? createClient;
+
+  /// Replaces the libraries of this device (tests).
+  @visibleForTesting
+  final LibrarySyncService? librarySync;
 
   @override
   State<HandoverReceivePage> createState() => _HandoverReceivePageState();
@@ -135,19 +144,78 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
       _received = 0;
       _step = _Step.receiving;
     });
+    final library = offer.kind == HandoverKind.library;
     final file = await client.fetch(
       offer,
       await createHandoverSink(),
+      // The media of a library follow.
+      last: !library,
       onProgress: (received) {
         if (mounted) setState(() => _received = received);
       },
     );
     _file = file;
+    if (library) {
+      if (!mounted) return _dropFile();
+      return _takeLibrary(client, file);
+    }
     await client.close();
     _client = null;
     if (!mounted) return _dropFile();
     await _importFile();
   });
+
+  /// A whole library (#222): its document is here, the page shows what would
+  /// change and fetches the media this device lacks over the open link.
+  Future<void> _takeLibrary(
+    HandoverClient client,
+    ({String? path, Uint8List? bytes}) file,
+  ) async {
+    final LibraryDocument document;
+    final LibrarySyncService service;
+    // The name shows among the differences.
+    if (widget.librarySync == null) await SyncDevice.rename(_device.text);
+    try {
+      final bytes = file.bytes ?? await readHandoverFile(file.path!);
+      document = LibraryDocument.decode(bytes);
+      service =
+          widget.librarySync ??
+          await LibrarySyncService.device(
+            quizzes: _library.repository,
+            history: _library.history,
+          );
+    } on Object {
+      // The sender need not wait for anything more.
+      await client.cancel();
+      rethrow;
+    } finally {
+      await _dropFile();
+    }
+    if (!mounted) return;
+    final taken = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => LibrarySyncPage(
+          document: document,
+          service: service,
+          read: (batch) => fetchLibraryMedia(batch, client.medium),
+        ),
+      ),
+    );
+    if (taken ?? false) {
+      await client.finish();
+    } else {
+      await client.cancel();
+    }
+    _client = null;
+    if (taken ?? false) await _library.load();
+    if (!mounted) return;
+    setState(() {
+      _error = taken ?? false
+          ? null
+          : 'Abgebrochen. Es wurde nichts übernommen.';
+      _step = taken ?? false ? _Step.done : _Step.link;
+    });
+  }
 
   Future<void> _dropFile() async {
     final path = _file?.path;
@@ -200,6 +268,9 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
               ? 'Diese Datei braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.'
               : state.error ?? 'Die Übertragung war unvollständig. Es wurde nichts übernommen.',
         );
+      case HandoverKind.library:
+        // Taken in [_takeLibrary], never from a file.
+        return false;
       case HandoverKind.memes:
         await _library.load();
         if (!mounted) return false;
@@ -357,26 +428,41 @@ class _HandoverReceivePageState extends State<HandoverReceivePage> {
           label: Text(context.tr('In der Quizmo-App öffnen')),
         ),
         const SizedBox(height: QuizmoSpace.sm),
-        Text(
-          context.tr(
-            'Oder hier im Browser übernehmen. Das Quiz liegt dann nur in diesem Browser.',
+        if (offer.kind != HandoverKind.library)
+          Text(
+            context.tr(
+              'Oder hier im Browser übernehmen. Das Quiz liegt dann nur in diesem Browser.',
+            ),
           ),
-        ),
         const SizedBox(height: QuizmoSpace.lg),
       ],
-      TextField(
-        controller: _device,
-        decoration: InputDecoration(
-          labelText: context.tr('Name dieses Geräts'),
-          helperText: context.tr('Erscheint auf dem anderen Gerät.'),
+      // A browser has no room for a whole library (#222).
+      if (kIsWeb && offer.kind == HandoverKind.library)
+        Text(
+          context.tr(
+            'Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.',
+          ),
+          key: const ValueKey('handover-library-web'),
+        )
+      else ...[
+        TextField(
+          controller: _device,
+          decoration: InputDecoration(
+            labelText: context.tr('Name dieses Geräts'),
+            helperText: context.tr('Erscheint auf dem anderen Gerät.'),
+          ),
         ),
-      ),
-      const SizedBox(height: QuizmoSpace.md),
-      FilledButton.tonal(
-        key: const ValueKey('handover-take'),
-        onPressed: _take,
-        child: Text(context.tr('In die Bibliothek übernehmen')),
-      ),
+        const SizedBox(height: QuizmoSpace.md),
+        FilledButton.tonal(
+          key: const ValueKey('handover-take'),
+          onPressed: _take,
+          child: Text(
+            offer.kind == HandoverKind.library
+                ? context.tr('Ansehen, was sich ändert')
+                : context.tr('In die Bibliothek übernehmen'),
+          ),
+        ),
+      ],
     ];
   }
 }

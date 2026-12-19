@@ -517,7 +517,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
     try {
       final saved = await exportJsonFile(
         'fragenpool.quizmo-pool.json',
-        (withStats ? _pool : _pool.withoutStats()).encode(),
+        (withStats ? _pool : _pool.withoutStats()).withJoinedCounts().encode(),
         dialogTitle: context.tr('Fragenpool exportieren'),
       );
       if (saved && mounted) {

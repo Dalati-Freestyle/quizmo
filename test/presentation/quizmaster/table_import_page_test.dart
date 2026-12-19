@@ -389,6 +389,13 @@ void main() {
 
 /// The quiz library without example quizzes.
 class _Library implements QuizRepository {
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
   final List<Quiz> quizzes = [];
 
   @override

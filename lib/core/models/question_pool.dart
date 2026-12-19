@@ -40,14 +40,24 @@ final class PoolEntry extends Equatable {
     this.difficulty,
     this.source,
     required this.addedAt,
-    this.timesUsed = 0,
+    int timesUsed = 0,
     this.origin,
     this.editedInPool = false,
-    this.stats = const QuestionStats(),
-  });
+    QuestionStats stats = const QuestionStats(),
+    this.otherStats = const {},
+    this.otherUses = const {},
+  }) : ownStats = stats,
+       ownUses = timesUsed;
 
-  /// How the question fared in played games (#104).
-  final QuestionStats stats;
+  /// How the question fared in games of this device (#104) and, as far as a
+  /// sync brought it, of others by device id (#222). Kept apart, so a repeated
+  /// sync counts nothing twice.
+  final QuestionStats ownStats;
+  final Map<String, QuestionStats> otherStats;
+
+  /// How the question fared in played games, all devices together.
+  QuestionStats get stats =>
+      otherStats.values.fold(ownStats, (sum, stats) => sum + stats);
 
   /// `quizId/questionId` of the quiz question this entry was synced from
   /// (`QuestionPool.syncFrom`); `null` for questions created in the pool.
@@ -57,8 +67,12 @@ final class PoolEntry extends Equatable {
   /// it with the quiz's version.
   final bool editedInPool;
 
-  /// How often a copy went into a quiz (from the editor or a random quiz).
-  final int timesUsed;
+  /// How often a copy went into a quiz (from the editor or a random quiz), on
+  /// this device and on others by device id.
+  final int ownUses;
+  final Map<String, int> otherUses;
+  int get timesUsed =>
+      otherUses.values.fold(ownUses, (sum, uses) => sum + uses);
 
   /// An independent copy: changing it never changes a quiz, and copies taken
   /// into quizzes never change the pool.
@@ -83,8 +97,12 @@ final class PoolEntry extends Equatable {
     Object? origin = _unset,
     bool? editedInPool,
     QuestionStats? stats,
+    Map<String, QuestionStats>? otherStats,
+    Map<String, int>? otherUses,
   }) => PoolEntry(
-    stats: stats ?? this.stats,
+    stats: stats ?? ownStats,
+    otherStats: otherStats ?? this.otherStats,
+    otherUses: otherUses ?? this.otherUses,
     question: question ?? this.question,
     tags: tags ?? this.tags,
     difficulty: identical(difficulty, _unset)
@@ -92,9 +110,42 @@ final class PoolEntry extends Equatable {
         : difficulty as PoolDifficulty?,
     source: identical(source, _unset) ? this.source : source as String?,
     addedAt: addedAt,
-    timesUsed: timesUsed ?? this.timesUsed,
+    timesUsed: timesUsed ?? ownUses,
     origin: identical(origin, _unset) ? this.origin : origin as String?,
     editedInPool: editedInPool ?? this.editedInPool,
+  );
+
+  /// As the device called [device] sends it: what it counted under its id.
+  PoolEntry sentFrom(String device) => copyWith(
+    stats: const QuestionStats(),
+    timesUsed: 0,
+    otherStats: {...otherStats, if (!ownStats.isEmpty) device: ownStats},
+    otherUses: {...otherUses, if (ownUses > 0) device: ownUses},
+  );
+
+  /// As the device called [device] reads it.
+  PoolEntry receivedOn(String device) => copyWith(
+    stats: otherStats[device] ?? const QuestionStats(),
+    timesUsed: otherUses[device] ?? 0,
+    otherStats: {...otherStats}..remove(device),
+    otherUses: {...otherUses}..remove(device),
+  );
+
+  /// This entry with what [other] (received on this device) counted. The
+  /// counts of one device only grow, so the larger ones are the newer ones.
+  PoolEntry withCountsOf(PoolEntry other) => copyWith(
+    stats: ownStats.newerOf(other.ownStats),
+    timesUsed: max(ownUses, other.ownUses),
+    otherStats: {
+      ...otherStats,
+      for (final MapEntry(key: id, value: stats) in other.otherStats.entries)
+        id: otherStats[id]?.newerOf(stats) ?? stats,
+    },
+    otherUses: {
+      ...otherUses,
+      for (final MapEntry(key: id, value: uses) in other.otherUses.entries)
+        id: max(otherUses[id] ?? 0, uses),
+    },
   );
 
   JsonMap toJson() => {
@@ -103,10 +154,15 @@ final class PoolEntry extends Equatable {
     if (difficulty != null) 'difficulty': difficulty!.name,
     if (source != null) 'source': source,
     'addedAtMicros': addedAt.microsecondsSinceEpoch,
-    if (timesUsed > 0) 'timesUsed': timesUsed,
+    if (ownUses > 0) 'timesUsed': ownUses,
+    if (otherUses.isNotEmpty) 'otherUses': otherUses,
     if (origin != null) 'origin': origin,
     if (editedInPool) 'editedInPool': true,
-    if (!stats.isEmpty) 'stats': stats.toJson(),
+    if (!ownStats.isEmpty) 'stats': ownStats.toJson(),
+    if (otherStats.isNotEmpty)
+      'otherStats': {
+        for (final entry in otherStats.entries) entry.key: entry.value.toJson(),
+      },
   };
 
   @override
@@ -116,10 +172,12 @@ final class PoolEntry extends Equatable {
     difficulty,
     source,
     addedAt,
-    timesUsed,
+    ownUses,
+    otherUses,
     origin,
     editedInPool,
-    stats,
+    ownStats,
+    otherStats,
   ];
 }
 
@@ -413,7 +471,7 @@ final class QuestionPool extends Equatable {
           bySignature[contentSignature(question)];
       if (index == null) continue;
       result[index] = result[index].copyWith(
-        stats: result[index].stats + played,
+        stats: result[index].ownStats + played,
       );
     }
     return QuestionPool(result);
@@ -464,7 +522,7 @@ final class QuestionPool extends Equatable {
     return QuestionPool([
       for (final entry in entries)
         used.contains(entry.id)
-            ? entry.copyWith(timesUsed: entry.timesUsed + 1)
+            ? entry.copyWith(timesUsed: entry.ownUses + 1)
             : entry,
     ]);
   }
@@ -604,7 +662,19 @@ final class QuestionPool extends Equatable {
 
   /// The pool without play statistics, e.g. for an export without them.
   QuestionPool withoutStats() => QuestionPool([
-    for (final entry in entries) entry.copyWith(stats: const QuestionStats()),
+    for (final entry in entries)
+      entry.copyWith(stats: const QuestionStats(), otherStats: const {}),
+  ]);
+
+  /// The pool for an exported file: the counts of every device as one.
+  QuestionPool withJoinedCounts() => QuestionPool([
+    for (final entry in entries)
+      entry.copyWith(
+        stats: entry.stats,
+        timesUsed: entry.timesUsed,
+        otherStats: const {},
+        otherUses: const {},
+      ),
   ]);
 
   /// Reads a pool document. Questions of older schemas go through the quiz
@@ -663,6 +733,14 @@ final class QuestionPool extends Equatable {
       stats: switch (json.readObjectOrNull('stats')) {
         final value? => QuestionStats.fromJson(value),
         null => const QuestionStats(),
+      },
+      otherUses: json['otherUses'] == null
+          ? const {}
+          : json.readIntMap('otherUses'),
+      otherStats: {
+        for (final entry
+            in (json.readObjectOrNull('otherStats') ?? const {}).entries)
+          entry.key: QuestionStats.fromJson(entry.value! as JsonMap),
       },
       addedAt: DateTime.fromMicrosecondsSinceEpoch(
         json.readInt('addedAtMicros'),

@@ -128,9 +128,11 @@ final class HandoverServer {
 
   /// Offers what [file] makes: it writes to the given path and returns
   /// `null`, or returns the bytes, which then leave the memory for that file.
+  /// [media] are the media of a library beside it (#222).
   static Future<HandoverServer> start({
     required Future<Uint8List?> Function(String path) file,
     required HandoverOffer Function(String sha256, int bytes) offer,
+    HandoverMedia? media,
     WebClientBundle? webClient,
     int port = preferredPort,
     void Function(String message)? log,
@@ -154,7 +156,7 @@ final class HandoverServer {
         : (Request _) => Response.notFound('Web app unavailable');
     FutureOr<Response> handler(Request request) =>
         request.url.path.startsWith('api/')
-        ? handleHandover(request, session, source.openRead)
+        ? handleHandover(request, session, source.openRead, media)
         : static(request);
     HttpServer server;
     try {

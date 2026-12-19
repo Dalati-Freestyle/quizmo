@@ -34,6 +34,10 @@ typedef MediaProvider = Uint8List? Function(String id);
 abstract interface class MediaSource {
   /// The bytes, at most the first [max]; `null` when they are gone.
   Uint8List? readSync({int? max});
+
+  /// How many bytes there are, without reading them; `null` when they are
+  /// gone.
+  int? lengthSync();
 }
 
 /// Supplies the source of assets that come without `data` inside

@@ -80,6 +80,9 @@ abstract interface class QuizRepository {
   /// Creates or replaces [quiz] by its stable ID.
   Future<void> save(Quiz quiz);
 
+  /// [save] for all of [quizzes] in one write: either all are stored or none.
+  Future<void> saveAll(List<Quiz> quizzes);
+
   /// Deletes the quiz identified by [quizId].
   Future<void> delete(String quizId);
 
@@ -195,17 +198,20 @@ final class PersistentQuizRepository implements QuizRepository {
     await _store.write(encoded.document);
   }
 
-  /// Changes the raw quiz list of the index: only [quiz] is encoded (its new
-  /// media written), every other quiz stays as stored JSON.
-  Future<void> _spliceIndex({Quiz? quiz, String? removeId}) async {
+  /// Changes the raw quiz list of the index: only [changed] are encoded (their
+  /// new media written), every other quiz stays as stored JSON.
+  Future<void> _spliceIndex({
+    List<Quiz> changed = const [],
+    String? removeId,
+  }) async {
     final media = _media!;
     await media.exclusive(() async {
       final raw = await _rawIndex();
       final quizzes = [...(raw['quizzes'] as List? ?? const [])];
       final defaults = {...?(raw['defaultQuizIds'] as List?)?.cast<String>()};
-      final id = quiz?.id ?? removeId!;
-      final index = quizzes.indexWhere((entry) => _idOf(entry) == id);
-      if (quiz != null) {
+      for (final quiz in changed) {
+        final id = quiz.id;
+        final index = quizzes.indexWhere((entry) => _idOf(entry) == id);
         final stored = index < 0 ? null : quizzes[index];
         if (stored is Map &&
             stored['schemaVersion'] is int &&
@@ -224,10 +230,12 @@ final class PersistentQuizRepository implements QuizRepository {
         } else {
           quizzes[index] = json;
         }
-      } else if (index >= 0) {
-        quizzes.removeAt(index);
+        defaults.remove(id);
       }
-      defaults.remove(id);
+      if (removeId != null) {
+        quizzes.removeWhere((entry) => _idOf(entry) == removeId);
+        defaults.remove(removeId);
+      }
       await _store.write(
         jsonEncode({
           MediaDocuments.marker: MediaDocuments.version,
@@ -240,24 +248,34 @@ final class PersistentQuizRepository implements QuizRepository {
   }
 
   @override
-  Future<void> save(Quiz quiz) async {
-    quiz.validate();
-    if (_media != null) return _spliceIndex(quiz: quiz);
+  Future<void> save(Quiz quiz) => saveAll([quiz]);
+
+  @override
+  Future<void> saveAll(List<Quiz> changed) async {
+    for (final quiz in changed) {
+      quiz.validate();
+    }
+    if (changed.isEmpty) return;
+    if (_media != null) return _spliceIndex(changed: changed);
     final library = await _read();
-    if (library.newer.any((entry) => _idOf(entry.json) == quiz.id)) {
-      throw QuizRepositoryException(
-        'A newer version of Quizmo saved a quiz with the ID "${quiz.id}". '
-        'Update Quizmo to edit it.',
-      );
-    }
     final quizzes = [...library.quizzes];
-    final existingIndex = quizzes.indexWhere((item) => item.id == quiz.id);
-    if (existingIndex < 0) {
-      quizzes.add(quiz);
-    } else {
-      quizzes[existingIndex] = quiz;
+    final defaultIds = library.defaultIds;
+    for (final quiz in changed) {
+      if (library.newer.any((entry) => _idOf(entry.json) == quiz.id)) {
+        throw QuizRepositoryException(
+          'A newer version of Quizmo saved a quiz with the ID "${quiz.id}". '
+          'Update Quizmo to edit it.',
+        );
+      }
+      final existingIndex = quizzes.indexWhere((item) => item.id == quiz.id);
+      if (existingIndex < 0) {
+        quizzes.add(quiz);
+      } else {
+        quizzes[existingIndex] = quiz;
+      }
+      defaultIds.remove(quiz.id);
     }
-    await _write(quizzes, library.defaultIds..remove(quiz.id), library.newer);
+    await _write(quizzes, defaultIds, library.newer);
   }
 
   @override
@@ -340,6 +358,16 @@ final class InMemoryQuizRepository implements QuizRepository {
       _quizzes.add(quiz);
     } else {
       _quizzes[existingIndex] = quiz;
+    }
+  }
+
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      quiz.validate();
+    }
+    for (final quiz in quizzes) {
+      await save(quiz);
     }
   }
 

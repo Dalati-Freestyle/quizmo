@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../core/handover/handover_client.dart';
 import '../../core/handover/handover_session.dart';
 import '../web_client_bundle.dart';
+import 'handover_handler.dart' show HandoverMedia;
 
 /// Browsers only receive.
 const bool handoverSupported = false;
@@ -41,6 +42,7 @@ final class HandoverServer {
   static Future<HandoverServer> start({
     required Future<Uint8List?> Function(String path) file,
     required HandoverOffer Function(String sha256, int bytes) offer,
+    HandoverMedia? media,
     WebClientBundle? webClient,
     int port = 0,
     void Function(String message)? log,

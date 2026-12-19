@@ -189,6 +189,13 @@ void main() {
 
 /// Storage that is full once.
 class _FailsOnce implements QuizRepository {
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
   final _inner = InMemoryQuizRepository();
   bool _failed = false;
 

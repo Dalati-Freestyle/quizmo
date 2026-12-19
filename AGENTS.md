@@ -1035,6 +1035,23 @@ the release pipeline does this automatically.
 * The link (`?view=handover&handover=<token>`) opens the web app; on Android that page opens the installed app through
   `quizmo://handover?link=…` (`app_links.dart`, `MainActivity`). `parseHandoverLink` only accepts private addresses.
 
+### Whole library: sync and file (#222, #223, #224)
+* `core/library/` (pure): `LibraryDocument` holds quizzes, meme sets with the counts of their templates, the pool with its
+  statistics and the running clean up, media only as a list; `LibraryContainer` is the exported `*.quizmo-library` (document
+  with SHA-256, then every medium one after the other; no ZIP, it may be larger than 4 GB). It has its own `version` plus the
+  quiz `schemaVersion`; newer ones ask for an update, damaged ones import nothing.
+* Rules only in `library_sync.dart`: one way, **nothing the receiver alone has is ever removed** (also no picture of a set),
+  deletions never travel. `overwrite` (default): the sender counts. `merge`: every `SyncDifference` needs an answer first
+  (`applyLibrarySync` throws without one); equal things and things on one device only are never asked about. A new kind of
+  content needs its difference, its side-by-side view in `_DifferenceCard` and tests for both modes and a repeated sync.
+* Counts (templates, question statistics, uses) are kept per device id (`SyncDevice`, `sentFrom` / `receivedOn`) and merged by
+  the larger value, never added. Files exported for other purposes join them (`QuestionPool.withJoinedCounts`).
+* `LibrarySyncService` (`presentation/library_sync/`) puts missing media aside in batches, checks each against its id, plans
+  again with the library as it is then, saves index by index (quizzes in one write, `QuizRepository.saveAll`) and takes
+  everything back when one save fails. Replaced quizzes go into the version history first.
+* From app to app through the handover (`HandoverKind.library`: the document as the file, then
+  `/api/handover/<token>/media/<id>` for what is missing); browsers only use the file, up to `libraryBrowserLimit`.
+
 ### Own pictures (#167)
 * `AvatarSettings` (per device, `encodeAvatar`: 256 × 256 JPEG drawn anew, at most 40 KB, no metadata) goes to every host
   that says it takes pictures (`JoinAcceptedMessage.avatars`, `AdmissionPendingMessage.avatars`) as one `AvatarMessage`.

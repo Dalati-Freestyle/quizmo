@@ -17,6 +17,10 @@ enum HandoverKind {
 
   /// A `*.quizmo-memes.zip` file (a Meme-Party with its sets, or sets).
   memes,
+
+  /// The document of a whole library (#222); the receiver fetches the media it
+  /// lacks one by one afterwards. From app to app only.
+  library,
 }
 
 /// What the receiver sees before anything is transferred.
@@ -27,6 +31,7 @@ final class HandoverOffer {
     required this.items,
     required this.bytes,
     required this.sha256,
+    this.mediaBytes = 0,
   });
 
   factory HandoverOffer.fromJson(JsonMap json) => HandoverOffer(
@@ -39,6 +44,7 @@ final class HandoverOffer {
     items: json.readInt('items'),
     bytes: json.readInt('bytes'),
     sha256: json.readString('sha256'),
+    mediaBytes: json.readIntOrNull('mediaBytes') ?? 0,
   );
 
   final String title;
@@ -51,12 +57,17 @@ final class HandoverOffer {
   final int bytes;
   final String sha256;
 
+  /// Size of the media of a library beside the file; the receiver fetches
+  /// only what it lacks.
+  final int mediaBytes;
+
   JsonMap toJson() => {
     'title': title,
     'kind': kind.name,
     'items': items,
     'bytes': bytes,
     'sha256': sha256,
+    if (mediaBytes > 0) 'mediaBytes': mediaBytes,
   };
 }
 
@@ -165,6 +176,16 @@ final class HandoverSession {
   void pieceSent(int end) {
     if (_phase != HandoverPhase.sending) return;
     sent = max(sent, end);
+    _set(HandoverPhase.sending);
+  }
+
+  /// Bytes of single media handed out so far (a library).
+  int mediaSent = 0;
+
+  /// Counts [bytes] of a medium.
+  void mediumSent(int bytes) {
+    if (_phase != HandoverPhase.sending) return;
+    mediaSent += bytes;
     _set(HandoverPhase.sending);
   }
 

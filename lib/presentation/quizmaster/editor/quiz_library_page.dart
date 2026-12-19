@@ -17,6 +17,8 @@ import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
 import '../../handover/handover_receive_page.dart';
 import '../../handover/handover_send_dialog.dart';
+import '../../library_sync/library_sync_service.dart';
+import '../../library_sync/library_transfer.dart';
 import '../../memes/meme_cleanup_page.dart';
 import '../../memes/meme_feedback_page.dart';
 import '../../memes/meme_library_access.dart';
@@ -377,6 +379,13 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                                   ),
                                 ),
                               ),
+                            // Everything at once (#222, #224).
+                            ActionChip(
+                              key: const ValueKey('library-all'),
+                              avatar: const Icon(Icons.sync, size: 18),
+                              label: Text(context.tr('Ganze Bibliothek …')),
+                              onPressed: () => _wholeLibrary(context),
+                            ),
                           ],
                         ),
                         const SizedBox(height: QuizmoSpace.lg),
@@ -619,6 +628,26 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
           ),
         ),
       );
+
+  /// Sync, export or import of everything (#222, #224).
+  Future<void> _wholeLibrary(BuildContext context) async {
+    final cubit = context.read<QuizLibraryCubit>();
+    final action = await askLibraryAction(context);
+    if (action == null || !context.mounted) return;
+    final service = await LibrarySyncService.device(
+      quizzes: cubit.repository,
+      history: cubit.history,
+    );
+    if (!context.mounted) return;
+    switch (action) {
+      case LibraryAction.send:
+        await sendLibraryToDevice(context, service);
+      case LibraryAction.export:
+        await exportLibrary(context, service);
+      case LibraryAction.import:
+        if (await importLibrary(context, service)) await cubit.load();
+    }
+  }
 
   Future<void> _importQuiz(BuildContext context) async {
     try {
