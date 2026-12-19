@@ -178,9 +178,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(LocationResultView), findsOneWidget);
+    // Twelve guesses and the place, each with its name below.
     expect(
       tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
-      hasLength(13),
+      hasLength(2 * 13),
     );
     expect(find.textContaining('1. Spieler'), findsOneWidget);
     expect(find.text('… und 4 weitere'), findsOneWidget);

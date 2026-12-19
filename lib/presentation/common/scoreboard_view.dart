@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 
 import '../../core/models/models.dart';
 import 'elimination_label.dart';
+import 'player_avatar.dart';
 import 'quizmo_theme.dart';
 
 /// Renders solo or team standings, depending on [GameState.mode].
@@ -70,10 +71,11 @@ class _PlayerStandings extends StatelessWidget {
           for (final (player, place) in rankPlayers(game).take(maxEntries))
             _ScoreRow(
               rank: place,
+              playerId: player.id,
               label: player.name,
               points: game.scores.scoreOf(player.id),
               isHighlighted: player.id == highlightPlayerId,
-              accent: _teamColor(game, player.id),
+              accent: _teamColor(context, game, player.id),
               detail:
                   livesLabel(context.tr, game, player.id) ??
                   eliminationLabel(context.tr, game, player.id),
@@ -98,19 +100,20 @@ class _PlayerStandings extends StatelessWidget {
         for (var index = 0; index < ranking.length; index++)
           _ScoreRow(
             rank: index + 1,
+            playerId: ranking[index].key,
             label: game.players[ranking[index].key]?.name ?? ranking[index].key,
             points: ranking[index].value,
             isHighlighted: ranking[index].key == highlightPlayerId,
-            accent: _teamColor(game, ranking[index].key),
+            accent: _teamColor(context, game, ranking[index].key),
           ),
       ],
     );
   }
 
-  Color? _teamColor(GameState game, String playerId) {
+  Color? _teamColor(BuildContext context, GameState game, String playerId) {
     final teamId = game.players[playerId]?.teamId;
     final team = teamId == null ? null : game.teams[teamId];
-    return team == null ? null : Color(team.colorValue);
+    return team == null ? null : paintedTeamColor(context, team.colorValue);
   }
 }
 
@@ -145,7 +148,7 @@ class _TeamStandings extends StatelessWidget {
             label: team.name,
             points: totals[team.id] ?? 0,
             isHighlighted: team.id == myTeamId,
-            accent: Color(team.colorValue),
+            accent: paintedTeamColor(context, team.colorValue),
             detail: switch ([
               ?stakeLabel(context.tr, TeamStake.of(game, team.id)),
               ?livesLabel(context.tr, game, team.id),
@@ -162,6 +165,7 @@ class _TeamStandings extends StatelessWidget {
               padding: const EdgeInsets.only(left: QuizmoSpace.xxxl, bottom: 2),
               child: Row(
                 children: [
+                  PlayerAvatar(player.id, size: 20, gap: QuizmoSpace.xs),
                   Expanded(
                     child: Text(
                       player.name,
@@ -215,7 +219,11 @@ class _ScoreRow extends StatelessWidget {
     required this.isHighlighted,
     this.accent,
     this.detail,
+    this.playerId,
   });
+
+  /// Whose picture goes before the name (#167); `null` for teams.
+  final String? playerId;
 
   final int rank;
   final String label;
@@ -287,6 +295,7 @@ class _ScoreRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: QuizmoSpace.sm),
+            Center(widthFactor: 1, child: PlayerAvatar(playerId, size: 28)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -20,6 +20,7 @@ import 'autopilot.dart';
 import 'co_host.dart';
 import 'creative_uploads.dart';
 import 'picture_stages.dart';
+import 'player_avatars.dart';
 import 'social_feed.dart';
 import 'quiz_engine_event.dart';
 import 'quiz_engine_state.dart';
@@ -48,6 +49,8 @@ part 'engine_picture_reveal.dart';
 part 'engine_social.dart';
 part 'engine_creative.dart';
 part 'engine_meme.dart';
+part 'engine_meme_stream.dart';
+part 'engine_warmup.dart';
 
 /// Owns the session and turns [QuizEngineEvent]s into [QuizEngineState]s.
 ///
@@ -111,8 +114,13 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       lobbyTotals: lobby.totals,
       chatEnabled: lobby.chatEnabled,
       chatOnTv: lobby.chatOnTv,
+      teamChat: lobby.teamChat,
+      showAwards: lobby.showAwards,
+      allowAvatars: lobby.allowAvatars,
       reactionPolicy: lobby.reactionPolicy,
       tvSounds: lobby.tvSounds,
+      tvLight: lobby.tvLight,
+      tvColorVision: lobby.tvColorVision,
       lookStyle: lobby.lookStyle,
       allowTeamRename: lobby.allowTeamRename,
       allowTeamCreation: lobby.allowTeamCreation,
@@ -280,6 +288,9 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<SetMemeScoringEvent>(_onSetMemeScoring);
     on<SetMemeNoTimeLimitsEvent>(_onSetMemeNoTimeLimits);
     on<SetMemeManualVotingEvent>(_onSetMemeManualVoting);
+    on<SetMemeDownloadLinkEvent>(_onSetMemeDownloadLink);
+    on<SetMemeWeightsEvent>(_onSetMemeWeights);
+    on<SetMemeStreamingEvent>(_onSetMemeStreaming);
     on<SetMemeRoundSettingsEvent>(_onSetMemeRoundSettings);
     on<SetMemeStyleEvent>(_onSetMemeStyle);
     on<SetMemeStyleShuffleEvent>(_onSetMemeStyleShuffle);
@@ -288,6 +299,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<DismissMemeSuggestionEvent>(_onDismissMemeSuggestion);
     on<ReportMemeSetsEvent>(_onReportMemeSets);
     _registerSocial();
+    _registerWarmup();
     _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||
@@ -388,6 +400,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<CreateTeamEvent>(_onCreateTeam);
     on<RemoveTeamEvent>(_onRemoveTeam);
     on<MergeTeamsEvent>(_onMergeTeams);
+    on<DrawTeamsEvent>(_onDrawTeams);
     on<RenamePlayerEvent>(_onRenamePlayer);
     on<UndoRosterChangeEvent>(_onUndoRosterChange);
     on<CorrectScoreEvent>(_onCorrectScore);
@@ -669,6 +682,24 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// Pictures of creative tasks of the round on stage (#101).
   final CreativeUploads creativeUploads = CreativeUploads();
 
+  /// The own pictures of the players (#167).
+  final PlayerAvatars avatars = PlayerAvatars();
+
+  /// Takes [bytes] as the picture of [playerId] (server side), `null` removes
+  /// it. Returns whether it was accepted.
+  bool setAvatar(String playerId, Uint8List? bytes) {
+    if (!state.game.allowAvatars) return false;
+    MediaAsset? asset;
+    if (bytes == null) {
+      avatars.remove(playerId);
+    } else {
+      asset = avatars.store(playerId, bytes);
+      if (asset == null) return false;
+    }
+    add(PlayerAvatarChangedEvent(playerId: playerId, avatarId: asset?.id));
+    return true;
+  }
+
   /// Stores a picture of [playerId] for the round on stage (server side);
   /// `null` when it is refused.
   MediaAsset? storeCreativeUpload(
@@ -710,8 +741,12 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       social.react(state.game, playerId, reaction, _now());
 
   /// Posts a chat message of [playerId] or says why not (server side).
-  SocialRefusal? postChat(String playerId, String text) =>
-      social.post(state.game, playerId, text, _now());
+  /// [toTeam] only reaches the own team (#189).
+  SocialRefusal? postChat(
+    String playerId,
+    String text, {
+    bool toTeam = false,
+  }) => social.post(state.game, playerId, text, _now(), toTeam: toTeam);
 
   /// Handles and keys of the uploads guests preload in the lobby; created
   /// with the first guest, the question bank never changes afterwards.

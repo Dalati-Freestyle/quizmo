@@ -79,6 +79,56 @@ void main() {
     expect(box.height, closeTo(0.3, 0.03));
   });
 
+  testWidgets('on a phone dragging on the picture never scrolls the page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: MemeBoxEditorPage(image: image),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(page.position.maxScrollExtent, greaterThan(0));
+    final box = find.byKey(const ValueKey('meme-box-0'));
+    Future<void> touchDrag(Offset from, Offset by) async {
+      final finger = await tester.startGesture(from);
+      for (var step = 0; step < 10; step++) {
+        await finger.moveBy(by / 10);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(page.position.pixels, 0);
+    }
+
+    final before = tester.getRect(box);
+    // Moving, resizing at the corner, drawing a new box.
+    await touchDrag(tester.getCenter(box), const Offset(0, 30));
+    expect(tester.getRect(box).top, closeTo(before.top + 30, 1));
+    await touchDrag(
+      tester.getBottomRight(box) - const Offset(6, 6),
+      const Offset(0, -25),
+    );
+    expect(tester.getRect(box).height, closeTo(before.height - 25, 1));
+    await touchDrag(
+      tester.getBottomRight(box) + const Offset(10, 60),
+      const Offset(40, -50),
+    );
+    expect(find.byKey(const ValueKey('meme-box-1')), findsOneWidget);
+    // Beside the picture the page scrolls as before.
+    await tester.drag(
+      find.textContaining('corner').first,
+      const Offset(0, -60),
+    );
+    await tester.pumpAndSettle();
+    expect(page.position.pixels, greaterThan(0));
+  });
+
   testWidgets('a box can get a white background and another font', (
     tester,
   ) async {

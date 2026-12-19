@@ -15,6 +15,7 @@ import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../settings/experimental_settings.dart';
 import '../settings/room_limit_settings.dart';
 import '../settings/settings_page.dart';
 
@@ -27,6 +28,7 @@ import '../../core/data/session_recovery.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
+import '../common/game_sounds.dart';
 import '../common/lobby_totals_view.dart';
 import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
@@ -179,6 +181,10 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     appVersion: hostAppVersion,
     // The room size of this host device (#152).
     roomLimits: () => RoomLimitSettingsStore.instance.load(),
+    // Players in the LAN who lack sets download them from here (#209).
+    memeLibrary: () => MemeLibraryAccess.instance.load(),
+    // Experimental (#211): devices without the sets load single pictures.
+    memeStreaming: () => MemeStreamingSettings.instance.load(),
   );
 
   /// Whether the quiz on stage continues the lobby of an earlier one.
@@ -203,6 +209,18 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     );
   }
 
+  /// The finished game whose thumbs (#173) are not in the question pool yet.
+  GameState? _rated;
+
+  /// Counts the thumbs of the finished game; players may change them until
+  /// the host moves on, so this waits until then.
+  void _saveQuestionRatings() {
+    final game = _rated;
+    _rated = null;
+    if (game == null || game.questionRatings.isEmpty) return;
+    unawaited(recordQuestionRatings(_quiz, game));
+  }
+
   /// Completes when the recovery of the quiz before has let go of the store;
   /// the recovery of the next quiz waits for it.
   Future<void> _previousRecovery = Future.value();
@@ -219,6 +237,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   /// settings and the overall standing of the old one.
   Future<void> _startNextQuiz(Quiz quiz) async {
     _saveMemeFeedback();
+    _saveQuestionRatings();
     final old = _engine;
     final next = hostEngineFor(
       quiz,
@@ -249,6 +268,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   @override
   void dispose() {
     _saveMemeFeedback();
+    _saveQuestionRatings();
     // Like nested providers: the server first, the engine last, all at once.
     unawaited(_server.close());
     unawaited(_guestWifi.close());
@@ -264,7 +284,19 @@ class HostDashboardPageState extends State<HostDashboardPage> {
             previous.game.meme?.phase != MemePhase.finished &&
             current.game.meme?.phase == MemePhase.finished,
         listener: (context, state) => _saveMemeFeedback(),
-        child: _providers(),
+        child: BlocListener<QuizEngineBloc, QuizEngineState>(
+          bloc: _engine,
+          listenWhen: (previous, current) =>
+              previous.game.isFinished || current.game.isFinished,
+          listener: (context, state) {
+            if (state.game.isFinished) {
+              _rated = state.game;
+            } else {
+              _saveQuestionRatings(); // played again in the same lobby
+            }
+          },
+          child: _providers(),
+        ),
       );
 
   Widget _providers() => MultiBlocProvider(
@@ -396,6 +428,32 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
     }
   }
 
+  Future<bool> _leaveUnsaved(BuildContext context) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Spiel ohne Speichern verlassen?')),
+          content: Text(
+            context.tr(
+              'Der Spielstand ließ sich nicht speichern. Wenn du gehst, lässt sich nur der letzte gespeicherte Stand fortsetzen.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Cancel')),
+            ),
+            FilledButton(
+              key: const ValueKey('leave-unsaved'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Leave')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
   bool _switching = false;
 
   /// Saves and closes the recovery of the quiz on stage, then hands the
@@ -472,20 +530,42 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop || _leaving) return;
         _leaving = true;
+        final game = context.read<QuizEngineBloc>().state.game;
         try {
           await context.read<HostServerCubit>().stop();
-          await _recovery!.checkpoint();
-          await _recovery!.close();
-          if (!mounted) return;
-          setState(() {
-            _canLeave = true;
-          });
-          await WidgetsBinding.instance.endOfFrame;
-          if (context.mounted) Navigator.of(context).pop();
-        } on RecoveryException {
-          _leaving = false;
-          if (mounted) setState(() {});
+        } on Object {
+          // The room is given up in any case.
         }
+        try {
+          if (widget.checkpoint == null &&
+              !widget.continuesLobby &&
+              !game.isStarted &&
+              !game.isFinished &&
+              game.round.question == null &&
+              game.reportRounds.isEmpty &&
+              game.players.isEmpty) {
+            // Nobody joined and nothing was played: no game to resume.
+            await _recovery!.discard();
+          } else {
+            await _recovery!.checkpoint();
+            await _recovery!.close();
+          }
+        } on Object {
+          // Never trapped on this page: without a save the host decides.
+          if (!context.mounted) return;
+          if (!await _leaveUnsaved(context)) {
+            _leaving = false;
+            if (mounted) setState(() {});
+            return;
+          }
+          await _recovery!.close();
+        }
+        if (!mounted) return;
+        setState(() {
+          _canLeave = true;
+        });
+        await WidgetsBinding.instance.endOfFrame;
+        if (context.mounted) Navigator.of(context).pop();
       },
       child: BlocListener<QuizEngineBloc, QuizEngineState>(
         // Every finished game feeds the question statistics (#104).
@@ -503,12 +583,15 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
           // Events for the smart home (#111); only on the real host.
           child: HomeAssistantBridge(
             engine: context.read<QuizEngineBloc>(),
-            child: _HostDashboardView(
-              quiz: widget.quiz,
-              quizName: widget.quiz.name,
-              recovery: _recovery!,
-              previousJoinUri: widget.checkpoint?.previousJoinUri,
-              onNextQuiz: _nextQuiz,
+            child: HostSounds(
+              engine: context.read<QuizEngineBloc>(),
+              child: _HostDashboardView(
+                quiz: widget.quiz,
+                quizName: widget.quiz.name,
+                recovery: _recovery!,
+                previousJoinUri: widget.checkpoint?.previousJoinUri,
+                onNextQuiz: _nextQuiz,
+              ),
             ),
           ),
         ),

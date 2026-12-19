@@ -8,6 +8,7 @@ import 'package:equatable/equatable.dart';
 
 import 'json.dart';
 import 'media_attachment.dart';
+import 'color_vision.dart';
 import 'team_color.dart';
 
 /// A font family every platform ships with, so Quizmo bundles no font files
@@ -95,6 +96,20 @@ final class LowTeamContrast extends DesignWarning {
   List<Object?> get props => [color, ratio];
 }
 
+/// With [vision] (#163) the accent looks like a team colour.
+final class AccentLikeTeamColor extends DesignWarning {
+  /// Creates the warning; [ratio] is the distance of the colours.
+  const AccentLikeTeamColor(this.vision, this.color, super.ratio);
+
+  final ColorVision vision;
+
+  /// The nearest palette colour.
+  final TeamColor color;
+
+  @override
+  List<Object?> get props => [vision, color, ratio];
+}
+
 /// Logo, colours and font of a quiz. The empty design keeps the normal
 /// Quizmo look.
 final class QuizDesign extends Equatable {
@@ -175,7 +190,23 @@ final class QuizDesign extends Equatable {
           if (contrastRatio(background, color.argb & 0xFFFFFF) case final ratio
               when ratio < minimumTeamContrast)
             LowTeamContrast(color, ratio),
+      if (accentColor case final accent?)
+        for (final vision in ColorVision.values)
+          if (vision != ColorVision.off) ?_likeTeamColor(vision, accent),
     ];
+  }
+
+  /// Below this distance two colours look the same at a glance.
+  static const minimumColorDistance = 6.0;
+
+  static AccentLikeTeamColor? _likeTeamColor(ColorVision vision, int accent) {
+    final (color, distance) = [
+      for (final color in TeamColor.values)
+        (color, vision.distance(accent, vision.paint(color))),
+    ].reduce((a, b) => a.$2 <= b.$2 ? a : b);
+    return distance < minimumColorDistance
+        ? AccentLikeTeamColor(vision, color, distance)
+        : null;
   }
 
   /// The normal dark background of Quizmo, used for the checks when no

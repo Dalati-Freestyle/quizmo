@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/models.dart';
+import '../common/player_avatar.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
@@ -249,12 +250,21 @@ class _RosterBody extends StatelessWidget {
                 ? QuizmoColors.of(context).success
                 : theme.colorScheme.onSurfaceVariant,
           ),
-          label: Text(
-            name,
-            style: TextStyle(
-              fontWeight: me ? FontWeight.w700 : null,
-              fontStyle: player.isConnected ? null : FontStyle.italic,
-            ),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PlayerAvatar(player.id, gap: QuizmoSpace.xs),
+              Flexible(
+                child: Text(
+                  name,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: me ? FontWeight.w700 : null,
+                    fontStyle: player.isConnected ? null : FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -272,7 +282,10 @@ class _RosterBody extends StatelessWidget {
                   Icon(
                     Icons.shield,
                     size: 14,
-                    color: Color(game.teams[teamId]!.colorValue),
+                    color: paintedTeamColor(
+                      context,
+                      game.teams[teamId]!.colorValue,
+                    ),
                   ),
                   const SizedBox(width: QuizmoSpace.xs),
                   Text(

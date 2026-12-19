@@ -2,6 +2,7 @@
 library;
 
 import '../../core/net/media_preloader.dart';
+import '../settings/avatar_settings.dart';
 import '../settings/media_preload_settings.dart';
 
 import 'dart:async';
@@ -42,6 +43,7 @@ final class PlayerSessionState extends Equatable {
     this.answers,
     this.deviceCheckId,
     this.chat = const [],
+    this.teamChat = const [],
     this.socialRefusal,
     this.joinQueue,
   });
@@ -102,6 +104,9 @@ final class PlayerSessionState extends Equatable {
 
   /// The chat of the session (#112), oldest first.
   final List<ChatEntry> chat;
+
+  /// The chat of the own team (#189), oldest first.
+  final List<ChatEntry> teamChat;
 
   /// Code of the last refused reaction or chat message, if any.
   final String? socialRefusal;
@@ -179,6 +184,7 @@ final class PlayerSessionState extends Equatable {
     String? deviceCheckId,
     bool clearDeviceCheck = false,
     List<ChatEntry>? chat,
+    List<ChatEntry>? teamChat,
     Object? socialRefusal = _unset,
     Object? joinQueue = _unset,
   }) => PlayerSessionState(
@@ -186,6 +192,7 @@ final class PlayerSessionState extends Equatable {
         ? this.joinQueue
         : joinQueue as JoinQueuedMessage?,
     chat: chat ?? this.chat,
+    teamChat: teamChat ?? this.teamChat,
     socialRefusal: identical(socialRefusal, _unset)
         ? this.socialRefusal
         : socialRefusal as String?,
@@ -230,6 +237,7 @@ final class PlayerSessionState extends Equatable {
     answers,
     deviceCheckId,
     chat,
+    teamChat,
     socialRefusal,
     joinQueue,
   ];
@@ -261,7 +269,13 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _preloadSettingChanged();
     settings.enabled.addListener(_preloadSettingChanged);
     settings.maxMegabytes.addListener(_preloadSettingChanged);
+    unawaited(_avatarSettings.load());
+    _avatarSettings.changes.addListener(_avatarChanged);
   }
+
+  /// The own picture (#167) goes along to every host.
+  final _avatarSettings = AvatarSettings.instance;
+  void _avatarChanged() => _client?.offerAvatar();
 
   /// Media of the quiz, preloaded encrypted in the lobby. Kept across
   /// reconnects; a new session replaces them.
@@ -285,6 +299,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     Stream<void>? draftChanges,
     Stream<List<ChatEntry>>? chat,
     List<ChatEntry> initialChat = const [],
+    List<ChatEntry> Function()? teamChat,
+    Stream<void>? teamChatChanges,
     Stream<List<Reaction>>? reactions,
   }) : _store = PlayerSessionStore(),
        _reconnectBackoff = _defaultReconnectBackoff(),
@@ -294,6 +310,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
        _localAnswers = answers,
        super(
          PlayerSessionState(
+           teamChat: teamChat?.call() ?? const [],
            status: QuizClientStatus.connected,
            playerId: playerId,
            game: initialGame,
@@ -303,11 +320,20 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _chatSubscription = chat?.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
+    void readTeamChat() {
+      if (teamChat != null && !isClosed) {
+        emit(state.copyWith(teamChat: teamChat()));
+      }
+    }
+
+    _teamChatSubscription = teamChatChanges?.listen((_) => readTeamChat());
     _reactionSubscription = reactions?.listen(_forwardReactions);
     _onSnapshot(initialGame, answers: _localAnswers?.call());
-    _gameSubscription = snapshots.listen(
-      (game) => _onSnapshot(game, answers: _localAnswers?.call()),
-    );
+    _gameSubscription = snapshots.listen((game) {
+      _onSnapshot(game, answers: _localAnswers?.call());
+      // Another team has another chat.
+      readTeamChat();
+    });
     _localDraftSubscription = draftChanges?.listen((_) {
       final answers = _localAnswers?.call();
       if (!isClosed && answers != null) emit(state.copyWith(answers: answers));
@@ -320,6 +346,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   StreamSubscription<void>? _localDraftSubscription;
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
   StreamSubscription<List<ChatEntry>>? _chatSubscription;
+  StreamSubscription<void>? _teamChatSubscription;
   StreamSubscription<String>? _socialSubscription;
   StreamSubscription<List<Reaction>>? _reactionSubscription;
   final _reactions = StreamController<List<Reaction>>.broadcast();
@@ -473,6 +500,16 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// The address the device connects (or last connected) to.
   Uri? get hostUri => _baseUri;
 
+  /// `<playerId>:<resume token>` of this device's player, the proof the LAN
+  /// host asks for beside the socket (meme pictures and sets, #209, #211);
+  /// `null` before the join.
+  String? get playerCredential {
+    final client = _client;
+    final id = client?.playerId;
+    final token = client?.resumeToken;
+    return id == null || token == null ? null : '$id:$token';
+  }
+
   /// How long a first connection may take before it is given up (#132).
   static const connectAttemptLimit = Duration(seconds: 30);
 
@@ -532,6 +569,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
     final client = _createClient(baseUri);
     _client = client;
+    client.avatar = () => _avatarSettings.current;
     if (_localSend == null) _preloadLink.attach(client);
     _joiningName = name;
     _lobbySubscription = client.lobbies.listen((lobby) {
@@ -556,6 +594,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
     _chatSubscription = client.chat.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
+    });
+    _teamChatSubscription = client.teamChat.listen((entries) {
+      if (!isClosed) emit(state.copyWith(teamChat: entries));
     });
     _reactionSubscription = client.reactions.listen(_forwardReactions);
     _socialSubscription = client.socialRefusals.listen((code) {
@@ -1039,6 +1080,37 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
   }
 
+  /// Presses in the reaction game of the lobby (#174).
+  void pressWarmup() {
+    final id = state.playerId;
+    final warmup = state.game?.warmup;
+    if (!state.isConnected ||
+        id == null ||
+        warmup == null ||
+        warmup.hasPressed(id)) {
+      return;
+    }
+    if (_localSend case final send?) {
+      send(WarmupPressEvent(playerId: id, hostTimestampMicros: _localNow!()));
+    } else {
+      _client?.pressWarmup();
+    }
+  }
+
+  /// Gives a played question a thumb after the quiz (#173), `null` takes it
+  /// back.
+  void rateQuestion(String questionId, bool? up) {
+    final id = state.playerId;
+    if (!state.isConnected || id == null || state.game?.isFinished != true) {
+      return;
+    }
+    if (_localSend case final send?) {
+      send(RateQuestionEvent(playerId: id, questionId: questionId, up: up));
+    } else {
+      _client?.rateQuestion(questionId, up: up);
+    }
+  }
+
   /// Plays [jokerId] for the own team (aimed at [targetTeamId]).
   /// The entry this device voted for in the current gallery (#101).
   String? votedEntryId;
@@ -1128,18 +1200,24 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     }
   }
 
-  /// Writes in the chat (#112); only while it is open.
-  void postChat(String text) {
+  /// Writes in the chat (#112) while it is open, or [toTeam] only to the
+  /// own team (#189).
+  void postChat(String text, {bool toTeam = false}) {
     final id = state.playerId;
+    final open = toTeam
+        ? state.game?.teamChatOf(id) != null
+        : state.game?.chatOpen ?? false;
     if (!state.isConnected ||
         id == null ||
-        !(state.game?.chatOpen ?? false) ||
+        !open ||
         cleanChatText(text).isEmpty) {
       return;
     }
     emit(state.copyWith(socialRefusal: null));
     if (_localSend case final send?) {
-      send(PostChatEvent(playerId: id, text: text));
+      send(PostChatEvent(playerId: id, text: text, toTeam: toTeam));
+    } else if (toTeam) {
+      _client?.postTeamChat(text);
     } else {
       _client?.postChat(text);
     }
@@ -1214,6 +1292,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   Future<void> close() async {
     _intentionalDisconnect = true;
     _attemptLimit?.cancel();
+    _avatarSettings.changes.removeListener(_avatarChanged);
     await _teardown();
     MediaPreloadSettings.instance.enabled.removeListener(
       _preloadSettingChanged,
@@ -1276,6 +1355,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       baseline.copyWith(
         game: game,
         playerId: id,
+        // Changes when the lobby moves on to the next quiz.
+        serverName: client?.serverName,
         clockOffsetMicros: client?.clock.clockOffsetMicros,
         roundTripMicros: client?.clock.roundTripMicros,
         answers: answers,
@@ -1318,6 +1399,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _deviceCheckSubscription?.cancel();
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();
+    await _teamChatSubscription?.cancel();
     await _socialSubscription?.cancel();
     await _reactionSubscription?.cancel();
     await _localDraftSubscription?.cancel();
@@ -1330,6 +1412,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _deviceCheckSubscription = null;
     _teamDraftsSubscription = null;
     _chatSubscription = null;
+    _teamChatSubscription = null;
     _socialSubscription = null;
     _reactionSubscription = null;
     _localDraftSubscription = null;

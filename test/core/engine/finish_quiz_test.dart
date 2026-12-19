@@ -90,6 +90,9 @@ void main() {
       expect(game.round.question, isNull);
       expect(game.completedQuestionIds, isEmpty);
       expect(game.scores.scoreOf('p'), 0);
+      // Never judged, so the protocol does not call the answer right.
+      expect(game.reportRounds, isEmpty);
+      expect(guestSnapshotOf(game, title: 'Quiz').protocol!.questions, isEmpty);
     });
 
     test('an early end returns reserved poker stakes', () async {

@@ -27,7 +27,9 @@ import 'quiz_design.dart';
 import 'quiz_format.dart';
 import 'score.dart';
 import 'snowflake.dart';
+import 'color_vision.dart';
 import 'team.dart';
+import 'warmup.dart';
 
 const Object _unset = Object();
 
@@ -126,7 +128,14 @@ final class GameState extends Equatable {
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.chatEnabled = true,
     this.chatOnTv = false,
+    this.teamChat = true,
+    this.questionRatings = const {},
+    this.showAwards = true,
+    this.allowAvatars = true,
+    this.warmup,
     this.tvSounds = true,
+    this.tvLight = false,
+    this.tvColorVision = ColorVision.off,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
     this.mutedPlayerIds = const {},
@@ -231,7 +240,26 @@ final class GameState extends Equatable {
     ),
     chatEnabled: json.readBool('chatEnabled', orElse: true),
     chatOnTv: json.readBool('chatOnTv', orElse: false),
+    teamChat: json.readBool('teamChat', orElse: true),
+    showAwards: json.readBool('showAwards', orElse: true),
+    allowAvatars: json.readBool('allowAvatars', orElse: true),
+    warmup: switch (json.readObjectOrNull('warmup')) {
+      final value? => WarmupState.fromJson(value),
+      null => null,
+    },
+    questionRatings: switch (json.readObjectOrNull('questionRatings')) {
+      null => const {},
+      final ratings => {
+        for (final id in ratings.keys)
+          id: {
+            for (final entry in ratings.readObject(id).entries)
+              entry.key: entry.value == true,
+          },
+      },
+    },
     tvSounds: json.readBool('tvSounds', orElse: true),
+    tvLight: json.readBool('tvLight'),
+    tvColorVision: ColorVision.byName(json.readStringOrNull('tvColorVision')),
     lookStyle: LookStyle.byName(
       json['lookStyle'],
       orElse: LookStyle.quizStandard,
@@ -383,9 +411,56 @@ final class GameState extends Equatable {
   /// Whether the TV shows the latest chat messages; host setting.
   final bool chatOnTv;
 
+  /// Whether every team has a chat of its own that stays open while
+  /// questions run (#189); host setting.
+  final bool teamChat;
+
+  /// The reaction game of the lobby (#174), `null` while none runs; it ends
+  /// with the start of the quiz. Public.
+  final WarmupState? warmup;
+
+  /// Whether players may show their own picture (#167); host setting, public.
+  final bool allowAvatars;
+
+  /// Whether the end of the game shows awards (#165); host setting, public.
+  final bool showAwards;
+
+  /// Thumbs for the played questions after the quiz (#173): question →
+  /// player → up. Host only; a player learns the own ones (`PlayerAnswers`),
+  /// reports and statistics only the counts.
+  final Map<String, Map<String, bool>> questionRatings;
+
+  /// Thumbs up and down for [questionId].
+  ({int up, int down}) ratingsOf(String questionId) {
+    final thumbs = questionRatings[questionId]?.values ?? const <bool>[];
+    final up = thumbs.where((up) => up).length;
+    return (up: up, down: thumbs.length - up);
+  }
+
+  /// The team whose chat [playerId] reads and writes, `null` without one:
+  /// only in team games, and never in a Meme-Party. Server and players use
+  /// this one rule.
+  String? teamChatOf(String? playerId) {
+    final teamId = players[playerId]?.teamId;
+    return teamChat &&
+            mode is TeamMode &&
+            meme == null &&
+            teams.containsKey(teamId)
+        ? teamId
+        : null;
+  }
+
   /// Whether the TV plays its short sounds (question start, countdown,
   /// reveal, first buzz, winner); host setting, public in guest snapshots.
   final bool tvSounds;
+
+  /// Whether the TV shows the light variant of the style (#188); host
+  /// setting, public. A style or design with one brightness only keeps it.
+  final bool tvLight;
+
+  /// The colour vision mode of the TV (#163); host setting, public. Player
+  /// devices have their own.
+  final ColorVision tvColorVision;
 
   /// The style of a quiz on the guests' devices (#149): host setting, not
   /// part of the quiz, public in guest snapshots. A Meme-Party has its own
@@ -449,6 +524,7 @@ final class GameState extends Equatable {
         RosterChangeKind.teamRenamed ||
         RosterChangeKind.teamCreated => change.after,
         RosterChangeKind.playerRenamed ||
+        RosterChangeKind.teamsDrawn ||
         RosterChangeKind.teamRecolored => null,
       };
     }
@@ -778,6 +854,7 @@ final class GameState extends Equatable {
       corrections: const [],
       rosterLog: const [],
       mutedPlayerIds: const {},
+      questionRatings: const {},
       reportRounds: const [],
       questionBank: const [],
       slides: const [],
@@ -995,7 +1072,14 @@ final class GameState extends Equatable {
     ReactionPolicy? reactionPolicy,
     bool? chatEnabled,
     bool? chatOnTv,
+    bool? teamChat,
+    bool? showAwards,
+    bool? allowAvatars,
+    Object? warmup = _unset,
+    Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
+    bool? tvLight,
+    ColorVision? tvColorVision,
     LookStyle? lookStyle,
     LobbyTotals? lobbyTotals,
     Set<String>? mutedPlayerIds,
@@ -1009,7 +1093,14 @@ final class GameState extends Equatable {
     reactionPolicy: reactionPolicy ?? this.reactionPolicy,
     chatEnabled: chatEnabled ?? this.chatEnabled,
     chatOnTv: chatOnTv ?? this.chatOnTv,
+    teamChat: teamChat ?? this.teamChat,
+    showAwards: showAwards ?? this.showAwards,
+    allowAvatars: allowAvatars ?? this.allowAvatars,
+    warmup: identical(warmup, _unset) ? this.warmup : warmup as WarmupState?,
+    questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
+    tvLight: tvLight ?? this.tvLight,
+    tvColorVision: tvColorVision ?? this.tvColorVision,
     lookStyle: lookStyle ?? this.lookStyle,
     lobbyTotals: lobbyTotals ?? this.lobbyTotals,
     mutedPlayerIds: mutedPlayerIds ?? this.mutedPlayerIds,
@@ -1094,7 +1185,14 @@ final class GameState extends Equatable {
       'reactionPolicy': reactionPolicy.name,
     if (!chatEnabled) 'chatEnabled': false,
     if (chatOnTv) 'chatOnTv': true,
+    if (!teamChat) 'teamChat': false,
+    if (!showAwards) 'showAwards': false,
+    if (!allowAvatars) 'allowAvatars': false,
+    'warmup': ?warmup?.toJson(),
+    if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
+    if (tvLight) 'tvLight': true,
+    if (tvColorVision != ColorVision.off) 'tvColorVision': tvColorVision.name,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
     if (!lobbyTotals.isEmpty) 'lobbyTotals': lobbyTotals.toJson(),
     if (mutedPlayerIds.isNotEmpty) 'mutedPlayerIds': mutedPlayerIds.toList(),
@@ -1144,7 +1242,14 @@ final class GameState extends Equatable {
     reactionPolicy,
     chatEnabled,
     chatOnTv,
+    teamChat,
+    showAwards,
+    allowAvatars,
+    warmup,
+    questionRatings,
     tvSounds,
+    tvLight,
+    tvColorVision,
     lookStyle,
     lobbyTotals,
     mutedPlayerIds,

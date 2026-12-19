@@ -148,9 +148,19 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   (`QuizHistoryRepository.restoreVersion` / `restoreTrashed`). `sweepSharedMedia` removes unreferenced media (from the
   main screen, half a minute after the start). An old document with embedded media moves over on first load; the
   old document stays as `library.before-media.json` (IndexedDB key `library-before-media`).
+* **The meme library never holds its pictures in memory** (apps): its assets are `MediaAsset.stored` with a
+  `FileMediaSource` (`MediaDocuments.decode(onDemand: true)`, `MediaStore.sourcesOf`); `bytes` reads the file when
+  somebody looks and keeps it only weakly, so never store `asset.bytes` of many templates, and ask `aspectRatio` (reads
+  the first 64 KB) instead of the bytes. Imports put every checked picture aside at once (`MediaStaging.keep`, folder
+  `media-incoming/` next to the store, cleared with the next start) and the save renames it into the store
+  (`MediaStore.writeAssets` / `adopt`); archives are written one picture after the other (`writeMemeArchive`). Browsers
+  have no synchronous storage and keep everything in memory. `tool/bench/meme_import_bench.dart --stage` measures it.
 * Long imports show `runWithProgress` (`common/progress_dialog.dart`); deep code reports steps through
   `Progress.report` (`core/data/import_progress.dart`), the media store reports every stored medium. Heavy parsing
-  runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`.
+  runs in `runInBackground`. Measurements: `tool/bench/` and `docs/performance.md`. Views call
+  `computeInBackground(topLevelFunction, message)` instead: a closure inside a `State` takes the widget tree along and
+  the isolate refuses it (#159). Tests run background work inline; cover a new job once with
+  `runBackgroundWorkInline = false` (`test/presentation/meme_duplicate_check_test.dart`).
 * Media from files are raw (`MediaAsset.upload` hashes once and keeps the bytes; Base64 only when a file or the wire
   asks). In the apps meme ZIPs are read entry by entry inside the background isolate (`decodeMemeArchiveFile`), never
   held in the UI isolate. Never catch `Object`/`Error` around media checks: running out of memory is no damaged file.
@@ -210,6 +220,11 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   only questions a standard quiz accepts (`fitsStandardQuiz`), optionally only unused ones (`PoolEntry.timesUsed`,
   counted whenever a copy goes into a quiz). A too small pool is reported (`RandomShortfall`), never padded.
 
+### Saving files
+* Every export goes through `saveFile` (`presentation/common/save_file.dart`), never through `FilePicker.saveFile`: a
+  browser downloads without a dialog and names no path, which looked like a cancelled export, so nobody was told that
+  the file was saved (`test/core/save_file_test.dart` guards this). Every export tells its success.
+
 ### Table import (CSV / Excel, #105)
 * Format and rules for users: `docs/table-import.md` (table format version `kQuestionTableVersion`; independent of the
   quiz `schemaVersion`). Everything that reads or writes tables is pure Dart in `core/data/table/` and web safe:
@@ -241,6 +256,11 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   which builds the game's statistics from the session report (`questionStatsOfGame`) and merges them through
   `QuestionPool.withGameStats` (sync first, then match by origin or content). Snowflake and ungraded answers count as
   `unscored`; a team without answer is one miss; buzzer questions only count attempts.
+* Thumbs (#173): after the end players rate played questions (`RateQuestionEvent`, one per player and question, `null`
+  withdraws). `GameState.questionRatings` is host-only, a player gets the own ones in `PlayerAnswers.ratings`; report and
+  pool only hold counts (`QuestionStats.thumbsUp` / `thumbsDown`). They change until the lobby moves on, so
+  `recordQuestionRatings` runs then (next quiz, played again, dashboard closed), apart from the answers; never for the
+  preview or a Meme-Party.
 * `suggestedDifficulty` is only offered ("Vorgeschlagene Schwierigkeit übernehmen"), never applied. Pool exports ask
   whether to include the statistics (`QuestionPool.withoutStats`); older pools simply have none. The host report names
   the hardest and easiest question (`extremeQuestions`).
@@ -327,6 +347,33 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * **Pictures never travel through the game.** Every device (players, the TV as a tab/window on the host device)
   renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
   report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
+* **Sets from the host in the LAN** (#209): the embedded LAN host (never the relay or the preview) offers each of
+  the party's local sets as an archive of its own beside the game (`?set=<id>`: `GET /api/memes/archive?check=1`
+  only says whether the party plays it and writes nothing, `GET /api/memes/archive` answers `202` while the file is
+  written, then `/api/memes/archive/file` in ranges of at most `mediaChunkBytes`; `meme_archive_handler.dart`,
+  `FileMemeArchiveOffer` writes one archive at a time, once per set version, into a temporary file in the
+  background). Never offer all sets as one archive: a browser holds a download in memory, and a party's sets
+  together reached 3 GB. The player's card offers "Vom Host herunterladen" only when the host answers
+  (`MemeHostDownload`, `MemeArchiveClient`, `fetchInRanges` with SHA-256 check), fetches and imports the missing sets
+  one by one through `importMemeZip`, and a browser refuses a set above `memeHostDownloadBrowserLimit` with a hint to
+  use the app or the ZIP import. Nothing of it goes over the socket.
+* **Meme pictures from the LAN host (experimental, #211):** host switch `MemeStreamingSettings` (Settings →
+  Experimentell, read when a LAN room opens, never the relay) sets `MemeState.streamed` (`SetMemeStreamingEvent`).
+  Then every player is dealt in, the engine draws each player's next template plus reroll candidates ahead
+  (`MemeState.upcoming` / `rerollQueue`, host-only, `engine_meme_stream.dart`), and `personalizedFor` names what the
+  device loads now (`prefetch`: own template + 3 candidates, in the vote the meme on stage + 3). Pictures come from
+  `GET /api/memes/picture/<sha256>` (`meme_picture_route_io.dart`: joined players only, `x-quizmo-player`
+  credential, only what `MemeState.mayStream` allows, 3 parallel per player, streamed from the media store file).
+  Devices use `LanMemeStore` (memory LRU, SHA-256 check) through `MemeServerPictures.forParty(lan:)` and a disk cache
+  (`meme_picture_disk.dart`: IndexedDB `quizmo-meme-stream` in browsers, the only storage on plain `http://192.168…`;
+  a folder in the apps; device switch `MemePictureCacheSettings`), emptied when the device leaves the party. With the
+  switch off nothing of it runs. Measurements: `docs/performance.md` section 4, `tool/bench/meme_stream_host.dart`.
+* **Hosting in the background (#212):** while a room is open the Android host runs `HostService` (foreground service
+  `specialUse`, notification, partial wake lock, Wi-Fi lock), started and stopped by `HostServerCubit` through
+  `hosting_keepalive.dart`; without it Android freezes the app and every guest loses the host.
+* Large exports in the apps are written into a temporary file and saved with `saveFileFromPath`
+  (`common/save_file_path.dart`; Android copies the file as a stream in its own save dialog, #210); never hand a
+  whole meme archive to `saveFile` outside the browser.
 * **Server sets** (hosted website only) are the one exception to "every device holds the set": the server that
   delivers the web client offers sets below its own origin (`/memes/catalog`, `/memes/sets/<id>` with templates
   as `MemeImage.toJson(includeData: false)`, `/memes/i/<sha256>`; client `core/net/meme_server_store.dart`,
@@ -375,6 +422,31 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   closes (`memeFeedbackOf`). `MemeFeedbackPage` (library menu "Vorlagen-Feedback ansehen" and the notice above the
   sets) is the one place to react across all sets: filters bad / proposals / all, apply or drop a proposal
   (`applyProposal`), discard feedback, remove templates from every set (`removeTemplates`, several at once).
+* Shares of the sets (#164, schema 29): `MemeFormat.weights` (0–100 per set id, empty = by size), overridden for the
+  session by `SetMemeWeightsEvent` (`MemeState.weights`, `quizWeights` to go back, both host-only). `MemeState.templates`
+  stands set by set and `setSizes` says how many belong to each (a template in several sets counts for the first);
+  never reorder it. `pickWeightedMemeTemplate` draws the set first, then by the usual rules. Views: `meme_set_shares.dart`.
+* Download links (#161): `MemeState.downloadLinks` (by set id, `allSetsLink` for all; session only, public, checked by
+  `downloadLinkOf`), set with `SetMemeDownloadLinkEvent`, shown on the card of a player who lacks sets.
+* Merging sets (#198): `MemeLibrary.mergeSets` makes a new set (new id, every template once) and moves the old ones to
+  the trash; quizzes follow through `withMergedSets` (`MemeLibraryAccess.update(follow:)`), the dialog is
+  `mergeMemeSets` (`meme_merge_dialog.dart`), opened from the library menu and from a set's menu.
+* Clean up (#196): `MemeCleanupPage` (library menu "Meme-Vorlagen aufräumen") shows one template after the other;
+  rules are pure Dart in `core/engine/meme_cleanup.dart`: `memeCleanupQueue` (bad verdicts, proposals, unrated, good),
+  `MemeCleanup` (decisions, edits, undo) and `applyMemeCleanup`, the only write (one step, at most one new version per
+  set). `deleteTemplates` also drops the picture unless a set in the trash needs it. A kept template is marked
+  (`MemeTemplateFeedback.reviewedAt` / `reviewedBad`) and comes back only with new bad verdicts (`openBad`, also the
+  "bad" filter of the feedback page) or proposals. Every swipe has a button and a key. Every decision is remembered in a
+  small store of its own (#200, `MemeCleanupProgress`, file `meme-cleanup/`, IndexedDB `quizmo-meme-cleanup`), never by
+  saving the library; `MemeCleanup.resume` goes on at the same template and drops what left the library.
+* Meme creator (#206, main menu "Meme erstellen", `memes/meme_creator_page.dart`, deferred): one meme without a party.
+  Templates come from the library and, on the hosted website, from the server sets (metadata first, pictures only for
+  tiles on screen; a server video shows its poster). `MemeCreatorEditor` treats every box alike (template boxes move,
+  resize and go like added ones, at most `memeMaxBoxes`) and shares `meme_box_controls.dart` with the party's caption
+  editor and the box editor. The file comes from `renderMemeFile`; sharing goes through `meme_share.dart` (conditional
+  export: share_plus in apps, the Web Share API in browsers, the button only where files can be shared; a browser may
+  want a second tap after a long export). An own picture is offered to the library once after saving
+  (`askToKeepMeme`, `MemeLibrary.withOwnTemplate`): with its boxes, never with the texts; quizzes follow the set.
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.
@@ -399,7 +471,8 @@ the LAN address — no install, no second web server.
 5. Release bundles are **WebAssembly with the JavaScript build as fallback** (`flutter build web --wasm`, #120;
    `--no-wasm` and `--debug` build JavaScript only). Browsers without WasmGC load JavaScript by themselves. Keep
    every package and every web interop Wasm-compatible (`dart:js_interop`/`package:web`, never `dart:html` or
-   `dart:js`), and keep the MIME types of `.wasm` and `.mjs` (`mimeTypeFor`). dart2wasm does not split deferred
+   `dart:js`), choose browser code with `if (dart.library.js_interop)` (`dart.library.html` is false in WebAssembly and
+   silently picks the stub, `test/core/conditional_imports_test.dart`), and keep the MIME types of `.wasm` and `.mjs` (`mimeTypeFor`). dart2wasm does not split deferred
    imports: they still defer work, but their code is in the main module. Frame and load measurements:
    `tool/bench/frames/`, `docs/performance.md` section 3.
 
@@ -454,13 +527,20 @@ views MUST be checked in both, and the views are shared structurally:
   without them opens its page. Notes must not contain the words `quizmo-build` or `quizmo-notes`.
 
 ### Home Assistant (#111)
-* Stage 1 only: Quizmo fires `quizmo_*` events through the Home Assistant REST API (`core/net/home_assistant.dart`,
+* Quizmo fires `quizmo_*` events through the Home Assistant REST API (`core/net/home_assistant.dart`,
   `HomeAssistantSender`: fire and forget, queued with a gap, oldest dropped). Devices are controlled by automations in
   Home Assistant (`docs/home-assistant.md`), never by Quizmo.
 * Events come from `quizmoEvents(before, after)` (`core/models/quizmo_events.dart`) over **redacted guest snapshots**
   (TV view) plus the answer clock marks (`quizmoTimeMarks`); never derive one from host-only data. Only the real host
   sends (`HomeAssistantBridge` in `HostDashboardPage`, never the preview, players, TVs or the relay). Address and token
   are per host device in secure storage (`HomeAssistantStore`), not part of the quiz.
+* Light setup (#202): `HomeAssistantLights` (`core/net/home_assistant_lights.dart`) reads the lights and writes the one
+  automation `quizmo_lights` (`quizmoLightAutomation`, pure) through the interface of Home Assistant's automation editor;
+  `HomeAssistantLightsDialog` is its view. Chosen lights, mood and a fingerprint stand in the automation's own
+  `variables`, so nothing is stored in Quizmo, and a changed fingerprint means edited by hand: ask before overwriting.
+  Only chosen lights are targeted, `rgb_color` only for lights with colour, nothing flashes faster than twice a second.
+  A new event the lights should react to needs a trigger and an effect there. `quizmo_game_aborted` (reset, or the host
+  leaves: `HomeAssistantSender.closeWith`) gives the lights back.
 
 ### Vibration
 * "Du bist dran" vibrates with the per-device `VibrationSettings` strength (`VibrationStrength`: Aus/Leicht/Normal/Stark,
@@ -607,22 +687,51 @@ the release pipeline does this automatically.
   `MemeCountUp` (`meme_look.dart`). All motion is one-shot (a controller that ends, started by a changed
   `trigger`, optionally after a `delay`: the TV reveals a result from the last place up) and is skipped with
   reduced motion. On the TV a party sounds like its style: `memeSting` (`core/models/tv_sounds.dart`, guest
-  snapshots only, silent with the TV sounds off) picks arrive, vote or win, `TvSounds` plays
+  snapshots only, silent with the sounds off) picks arrive, vote or win, `GameSounds` plays
   `assets/sounds/meme/<style>_<sting>.wav`. The sounds are synthesized: change or add them in
   `tool/generate_meme_sounds.dart` and run it. A new style: a value in `LookStyle`, a skin, a case in
   `memeSkinFor`, its name in both catalogs, its three sounds in the generator; only bundled fonts.
+* Style of the app (#162): `AppLookSettings.style` (device setting "Stil der App", circus by default) themes the
+  `MaterialApp` (`appLookTheme`), so every page and dialog outside of a game inherits it as palette and type only.
+  `AppLook` stands above the `MaterialApp`: `MemeLook` without a style (meme library, box editor, template review)
+  takes `AppLook.styleOf`, and every theme built inside reads `AppLook.brightnessOf`, never the brightness of the
+  theme around it (a style may exist in one brightness only). `MemeSkinData.app` marks that look, so a session's style
+  still replaces it. TV and TV preview never take it over.
+* Brightness (#188): `AppLookSettings.brightness` (dark by default, light, like the system) per device, in and outside of
+  a game; skins with a `fixedBrightness` and a quiz design's background win. The TV follows `GameState.tvLight`
+  (host switch "TV hell", `SetTvLightEvent`, not part of the quiz) unless its address says `?theme=` or somebody presses T;
+  `TvCanvas` shows the same. Every style must read in both: `test/presentation/app_look_test.dart` checks the contrasts.
+* Colour vision (#163): `ColorVision` (`core/models/color_vision.dart`, pure Dart: simulation, `distance`, palettes) is a
+  device setting (`AppLookSettings.vision`) and, for the TV and its preview, the host setting `GameState.tvColorVision`
+  (`SetTvColorVisionEvent`). It reaches views through the theme (`QuizmoColors.vision`, status and error colours in
+  `buildQuizmoTheme`). Never paint `Color(team.colorValue)`: use `paintedTeamColor(context, …)`. Files, snapshots,
+  protocol and PDF keep the normal colours. `test/core/models/color_vision_test.dart` guards the distances; change the
+  palettes only together with it.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
 
-### TV sounds
-* `GameState.tvSounds` (host setting, default on, `SetTvSoundsEvent`, switch "TV-Töne" in `SocialHostControls`, not
-  part of the quiz). `tvSting(before, after)` and `TvStingCues` (`core/models/tv_sounds.dart`, pure Dart) decide from
-  redacted guest snapshots only; the first snapshot after a (re)connect is a baseline and stays silent. Only a real
-  `TvPage` plays (`TvSounds` in `spectator/tv_sounds.dart`, volume from `MediaVolume`), never the still preview;
-  playback failures are swallowed because the sounds only add to what the screen shows.
+### Game sounds
+* Every device plays them: TVs, players (`PlayerPage`) and the host (`HostSounds` around dashboard and preview), all
+  through `GameSounds` (`common/game_sounds.dart`). Each device is muted with `SoundSettings` (settings → "Töne", on by
+  default); `GameState.tvSounds` (host setting, default on, `SetTvSoundsEvent`, switch "Töne" in `SocialHostControls`,
+  not part of the quiz) switches them off for everybody. `tvSting(before, after)` and `TvStingCues` (`core/models/tv_sounds.dart`, pure Dart) decide from
+  redacted guest snapshots only; the first snapshot after a (re)connect is a baseline and stays silent. The still
+  TV preview and the players inside the quiz preview never play (the host around them does); the TV also follows
+  `MediaVolume`. Playback failures are swallowed because the sounds only add to what the screen shows.
+* `SoundOutput` (`common/sound_output.dart`, conditional export): Web Audio in browsers (one gesture anywhere releases
+  the page), just_audio without audio focus in the apps (the phone's music keeps playing). While a browser locks the
+  sound, the TV says so (`SoundLockedHint`) and the host gets the `MediaBlockedReport`. Tests hear
+  `FakeSoundOutput` (`soundOutputOverride` in `flutter_test_config.dart`).
 
 ## 6. Required Feature Delivery
-* Run the relevant tests and static analysis. Do NOT automatically build APKs, Windows executables, or web bundles, install apps, or deploy to a device at the end of an agent session. Only perform local builds/deployments when explicitly requested.
+* **Which tests run (#197):** while developing only the affected ones, `dart run tool/affected_tests.dart --run` (changes
+  against `origin/develop`, also uncommitted ones; without `--run` it lists them), plus `flutter analyze`. Do not run the
+  whole suite locally unless asked or the tool says so. Betas run the tests affected since the last beta whose `verify`
+  job passed (`tool/ci_tests.cjs`), a production release always runs everything, and `daily-tests.yml` runs everything
+  on `develop` at 7:00 German time and opens (or comments on) one `maintenance` ticket when it fails. The tool follows
+  imports and files named in strings; whatever it cannot place runs the whole suite. A test that reads a file must name
+  its path or folder in a string; never widen the list of files that count as harmless without that.
+* Run the affected tests and static analysis. Do NOT automatically build APKs, Windows executables, or web bundles, install apps, or deploy to a device at the end of an agent session. Only perform local builds/deployments when explicitly requested.
 * Check the current Git branch before changing the app version in `pubspec.yaml`. On `main` and `develop`, new features normally receive a **minor** bump (`1.2.3+7` -> `1.3.0+8`) using `powershell -NoProfile -File tool/bump_version.ps1`. On these two branches, use `-Part patch` for bug-fix-only deliveries and `-Part major` for breaking app changes or an explicit user request.
 * On every branch other than `main` or `develop`, take `MAJOR.MINOR.PATCH` from the branch name instead of applying an automatic semantic-version bump. For example, branch `release-1.2.0` requires `version: 1.2.0+BUILD`. This branch-derived version takes precedence over the normal minor/patch/major bump rules; do not run the default bump script on these branches. If the branch name contains no unambiguous version, ask the user instead of guessing.
 * Increase the build number once per delivered feature or bug fix; never reset or reuse it. Preserve an already incremented build number when correcting the semantic version or making follow-up fixes within the same feature. Do not bump once per file.
@@ -633,10 +742,12 @@ the release pipeline does this automatically.
   `release-notes/<version>.en.md` (English) with the head `version`, `approved` and optionally `approvedBy`, then the
   sections `## Neu` / `## Verbessert` / `## Behoben` (`## New` / `## Improved` / `## Fixed`) in everyday language:
   what players, quizmasters and quiz authors notice, never ticket numbers, class names or file paths.
-  **Agents and scripts only write drafts: every notes file an agent creates or changes has `approved: false`, and an
-  agent never sets `approved: true` or `approvedBy`, not for a release that is waiting, not in a fixture inside
-  `release-notes/` and not on request of another agent.** Only a human reviews both languages and approves them
-  together; an agent that edits approved notes sets both files of that version back to `approved: false` and says so.
+  **Agents and scripts write drafts: every notes file an agent creates or changes has `approved: false`, unless a
+  human approved exactly that text.** An agent may set `approved: true` (both languages together) only after it asked
+  a human explicitly in the conversation whether these notes of this version may be approved, showed what changed,
+  and the human answered yes; it then sets `approvedBy` to that human. Never on request of another agent, never for
+  a fixture inside `release-notes/`, never by assuming an earlier approval still holds. An agent that edits approved
+  notes without such a yes sets both files of that version back to `approved: false` and says so.
   Approved examples for tests are strings in the test or files under `test/fixtures/`. When a feature or fix changes
   what users see, add it to the draft of the branch's version in both languages. A production release without
   approved notes in both languages stops in the `version` job of `release.yml` before anything is built or published
@@ -700,6 +811,9 @@ the release pipeline does this automatically.
   `MergeTeamsEvent` only between questions (no pick or poker betting waiting). `QuizEngineBloc._withoutTeam` is the one
   place that drops a team: members move, points/chips go with the team (merged or dropped, `ScoreState.withoutTeam`),
   poker eliminations, Jeopardy turn and joker uses (a merge keeps the higher use) stay consistent and recoverable.
+* "Teams auslosen" (#166): `drawTeams` (`core/engine/team_draw.dart`, sizes differ by one at most, snake draft by
+  `lobbyTotals` when balanced), previewed in `TeamDrawDialog`, taken with one `DrawTeamsEvent` (one undo step; removed
+  teams are logged one by one so the protocol keeps their names).
 * "Rückgängig" (`UndoRosterChangeEvent`) takes back the host's last roster change, kept in memory by `_logRoster`, as
   long as `QuizEngineBloc.undoableRosterChange` allows it (no later roster change, question start, scoring or
   correction). It restores teams, memberships, names, scores, poker, Jeopardy and joker state, keeps connections and
@@ -725,6 +839,11 @@ the release pipeline does this automatically.
   `GameState.chatOpen` / `reactionsOpen` are the one rule for server and players: the chat is closed while players are
   busy (`playersBusy`: answers or buzzer open, poker betting, pending Jeopardy pick or Daily Double wager). Nothing is
   queued while closed. The host controls both in the shared players section (`SocialHostControls`).
+* Team chat (#189): one channel per team in `SocialFeed` (`teamChat`, same limits), open while questions run, in team
+  games only (`GameState.teamChatOf` is the one rule; host switch `GameState.teamChat`). It travels as `TeamChatMessage`
+  to connected members of that team only, never to TVs, other teams, the host's panel, log or report; players post with
+  the separate `TeamChatPostMessage` so an older host refuses it instead of showing it to everybody. The player's
+  channel and text never switch by themselves.
 * Hub: `ReactionsMessage` (bundled every 300 ms) to TVs and players (#131; players show them through
   `PlayerReactionLayer` in `PlayerGameColumn`: a narrow strip at the right edge, `IgnorePointer`, a counter with reduced
   motion, off per device in `ReactionSettings`), `ChatMessage` (whole history) to players and, with
@@ -833,6 +952,10 @@ the release pipeline does this automatically.
   `MediaVolumeControl` (`MediaVolume`, stored on the TV). A jump on the host (`MediaSeekReporter` around the live
   round) becomes `SeekTvMediaEvent` → `GameState.tvMediaSeek`, which the TV follows (`MediaSeekCommand`,
   `FollowsHostSeek`); jumps of players stay on their device.
+* Audio and video may start at `startSeconds` (#172, schema 30, `MediaAttachment.withStart`); `playbackLimitSeconds` counts
+  from there. A hard limit cuts the audio to that part (its timeline shows the part), everything else shows the whole
+  length with a mark (`MediaTimeline.start`). Restarts go back to the start, never to 0; a start beyond the end plays
+  from the beginning. Bulk editing never sets it.
 * A TV whose browser refuses to start sound reports it (`MediaBlockedReport` → `QuizEngineBloc.mediaScreens`).
 
 ### Media size
@@ -883,11 +1006,56 @@ the release pipeline does this automatically.
 * The points are the question's own `ScoringRule` multiplied by the share. Answers are compared per player, also in team mode.
 * `GameState.snowflake` carries the rule; every `RoundState` of the session is stamped with it, and `RoundState.accuracyFor` / `snowflakeGroups` derive shares from the submitted answers. Guest snapshots withhold all answers until the reveal (`hiddenAnswerCount` keeps the count), so nobody can copy the minority. Views show `SnowflakeResultView` instead of a solution.
 
+### Handover in the LAN (#176)
+* An app offers a quiz or meme sets (`sendQuizToDevice`, `sendMemeSetsToDevice`) through a small server of its own
+  (`backend/handover/`, port 8091, web app plus `/api/handover/<token>/…`), never through the relay. `HandoverSession`
+  (`core/handover/`, pure) holds the rules: one random token, one receiver, both sides confirm, ten minutes, dead
+  afterwards; a wrong token is a plain 404. The file is exactly what an export writes, kept in a temporary file, sent in
+  ranges and checked against its SHA-256 before the normal importers see it (`HandoverReceivePage`).
+* The link (`?view=handover&handover=<token>`) opens the web app; on Android that page opens the installed app through
+  `quizmo://handover?link=…` (`app_links.dart`, `MainActivity`). `parseHandoverLink` only accepts private addresses.
+
+### Own pictures (#167)
+* `AvatarSettings` (per device, `encodeAvatar`: 256 × 256 JPEG drawn anew, at most 40 KB, no metadata) goes to every host
+  that says it takes pictures (`JoinAcceptedMessage.avatars`, `AdmissionPendingMessage.avatars`) as one `AvatarMessage`.
+  The host keeps them in `engine.avatars` (`PlayerAvatars`, memory only: never log, report or recovery; refuses EXIF and
+  anything too large) and hands them to the next quiz of the lobby. Snapshots carry `Player.avatarId` only; the bytes come
+  from the media route while the player is in the game. Host: `RemovePlayerAvatarEvent` (for the whole lobby),
+  `SetAvatarPolicyEvent` (`GameState.allowAvatars`).
+* Views put `PlayerAvatar(playerId)` before the name; it finds picture and initials in the `AvatarScope` of
+  `PlayerGameColumn`, `TvScreen` and `buildGameSections` and takes no space while nobody has a picture.
+
+### Warm-up (#174)
+* `GameState.warmup` (`WarmupState`, `engine_warmup.dart`): a reaction game in the lobby, started by the host in the start
+  section, cleared by `_publish` as soon as the quiz starts. The moment of the signal is sent ahead and shown by every
+  device's host clock (`WarmupPhaseBuilder`), so no connection is at an advantage; presses are timed on the device
+  (`WarmupPressMessage`), never by arrival. A press before the signal or within 100 ms is a false start, one without a
+  synchronised clock has no time. Nothing of it reaches report, scores or lobby totals.
+
+### Awards (#165)
+* `quizAwards` (`core/data/quiz_awards.dart`) finds at most five `Award`s (sealed, `core/models/award.dart`) in a game of
+  at least three questions, in a fixed order; they travel in `GameProtocol.awards`, so only after the end. Every award
+  asks the data, never a format or question kind; a new kind that knows "how close" overrides `Question.precisionOf`. A
+  Meme-Party has `memeAward` from its public results. Ties name everybody; what everybody has is no award.
+* Words and icons are exhaustive in `common/awards_view.dart` (`awardText`, `AwardsList` for players and report,
+  `TvAwardsStage` before the standings of `TvFinalStage`). Host setting `GameState.showAwards`.
+
 ### Progress chart
 * `GameProtocol.progress` (`ProgressSeries`, built in `game_protocol_builder.dart` from `SessionReport.progress`, final
   value incl. corrections) feeds `ScoreProgressChart` on the player final page, the host report (dashboard and
   preview), the TV end stage (alternating with the solution overview, no slider) and `protocolChart` in the PDF (range
   chosen on the final page). Window, gaps, axis and tooltip values are pure Dart (`core/models/score_chart.dart`).
+
+### Ways to the main menu
+* Leaving a game always leads to the main menu, never to the recovery page: `RecoveryGate` keeps the saved game and offers it
+  there (`SavedGame`, button "Gespeichertes Spiel"); its page opens by itself only at the start of the app and has a "Hauptmenü"
+  button, also when the save cannot be read. Before a new game is hosted the saved one is continued or discarded. A lobby
+  nobody joined leaves no save (`SessionRecovery.discard`). The back arrow of the host must never be a dead end: without a
+  save it asks.
+* A player view that is the first page (invitation link, saved session) has no back arrow; it gets `PlayerPage.onHome`.
+* Browser code never asks `isUndefined` / `isNull` of `dart:js_interop`: both throw in WebAssembly
+  (`test/core/conditional_imports_test.dart`).
+* The vote of a creative task is ended by `RevealRoundEvent` only (`RoundState.voting`); `EndRoundEvent` is ignored there.
 
 ### Admin view sections
 * `DashboardSection.required` marks sections the game cannot run without. The recovery status is optional and hidden by default: saving runs in `SessionRecovery` regardless of the section. `DashboardSectionGrid.forceVisible` still shows it first while a recovered game waits to be resumed or saving fails; never make resuming depend on a hidden section.

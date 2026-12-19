@@ -61,7 +61,12 @@ class AppLocalizations {
         : englishMessages;
     final translated = catalog[message];
     if (translated != null || arguments.isNotEmpty) {
-      return formatMessage(translated ?? message, arguments);
+      return formatMessage(translated ?? message, [
+        for (final argument in arguments)
+          argument is DecimalText
+              ? decimals(argument.text, locale.languageCode)
+              : argument,
+      ]);
     }
     for (final prefix in const [
       'JsonContractException: ',
@@ -96,6 +101,16 @@ class AppLocalizations {
     return message;
   }
 
+  /// [text] with the decimal separator of the language: `300.5 m` becomes
+  /// `300,5 m` in German. Only for numbers, never for what people typed.
+  static String decimals(String text, String languageCode) =>
+      languageCode == 'de'
+      ? text.replaceAllMapped(
+          RegExp(r'(\d)\.(?=\d)'),
+          (match) => '${match.group(1)},',
+        )
+      : text;
+
   static String formatMessage(String message, List<Object?> arguments) =>
       message.replaceAllMapped(RegExp(r'\{(\d+)\}'), (match) {
         final index = int.parse(match.group(1)!);
@@ -105,7 +120,20 @@ class AppLocalizations {
       });
 }
 
+/// A formatted number as argument of a message: it gets the decimal separator
+/// of the language.
+final class DecimalText {
+  const DecimalText(this.text);
+  final String text;
+
+  @override
+  String toString() => text;
+}
+
 extension LocalizedContext on BuildContext {
+  /// See [AppLocalizations.decimals].
+  String decimals(String text) => tr('{0}', [DecimalText(text)]);
+
   String tr(String message, [List<Object?> arguments = const []]) {
     final translations = Localizations.of<AppLocalizations>(
       this,

@@ -50,7 +50,7 @@ void main() {
         hasLength(DashboardSection.values.length),
       );
       expect(
-        kDashboardPalette.length,
+        TeamColor.values.length,
         greaterThanOrEqualTo(layout.sections.length),
       );
       expect(layout[DashboardSection.serverLog].isVisible, isFalse);
@@ -340,6 +340,7 @@ void main() {
     final store = DashboardLayoutStore.instance;
     await tester.tap(find.byKey(const ValueKey('layout-export')));
     await tester.pumpAndSettle();
+    expect(find.text('Layout exported.'), findsOneWidget);
     expect(DashboardLayout.parseFile(exported!), store.layout.value);
 
     await tester.tap(find.byKey(const ValueKey('layout-import')));

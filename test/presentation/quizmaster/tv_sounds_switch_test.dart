@@ -1,4 +1,4 @@
-/// The host switch "TV-Töne" in the shared players section.
+/// The host switch "Töne" in the shared players section.
 library;
 
 import 'package:flutter/material.dart';
@@ -42,25 +42,18 @@ void main() {
 
     final tile = find.byKey(const ValueKey('tv-sounds'));
     expect(
-      find.descendant(of: tile, matching: find.text('TV sounds')),
+      find.descendant(of: tile, matching: find.text('Sounds')),
       findsOneWidget,
     );
     expect(
       find.text(
-        'Short sounds on the TV at question start, countdown, reveal, '
-        'buzzer and winner.',
+        'Short sounds on every device at question start, countdown, reveal, '
+        'buzzer and winner. Every device can mute them in its settings.',
       ),
       findsOneWidget,
     );
     const german = AppLocalizations(Locale('de'));
-    expect(german.text('TV-Töne'), 'TV-Töne');
-    expect(
-      german.text(
-        'Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, '
-        'Buzzer und Sieg.',
-      ),
-      startsWith('Kurze Töne auf dem TV'),
-    );
+    expect(german.text('Töne'), 'Töne');
     expect(tester.widget<SwitchListTile>(tile).value, isTrue);
 
     await tester.ensureVisible(tile);

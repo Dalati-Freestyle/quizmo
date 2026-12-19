@@ -354,6 +354,37 @@ final class MergeTeamsEvent extends QuizEngineEvent {
   List<Object?> get props => [sourceTeamId, targetTeamId, addScores];
 }
 
+/// One team of a draw (#166): an existing one with [teamId], or a new one.
+final class DrawnTeam extends Equatable {
+  const DrawnTeam({
+    required this.name,
+    required this.colorValue,
+    required this.playerIds,
+    this.teamId,
+  });
+
+  final String? teamId;
+  final String name;
+  final int colorValue;
+  final List<String> playerIds;
+
+  @override
+  List<Object?> get props => [teamId, name, colorValue, playerIds];
+}
+
+/// The host takes a random draw of the teams (#166) between questions, as one
+/// change that can be undone. Without [keepTeams] the teams that are not
+/// drawn disappear, unless a player who was left out of the draw is in them.
+final class DrawTeamsEvent extends QuizEngineEvent {
+  const DrawTeamsEvent(this.teams, {this.keepTeams = true});
+
+  final List<DrawnTeam> teams;
+  final bool keepTeams;
+
+  @override
+  List<Object?> get props => [teams, keepTeams];
+}
+
 /// Takes back the last change of teams or players the host made (#79), as
 /// long as the game did not move on since (see
 /// `QuizEngineBloc.undoableRosterChange`).
@@ -818,6 +849,43 @@ final class AdjustLivesEvent extends QuizEngineEvent {
   List<Object?> get props => [participantId, delta];
 }
 
+/// The host starts a run of the reaction game in the lobby (#174).
+final class StartWarmupEvent extends QuizEngineEvent {
+  const StartWarmupEvent();
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The host ends the reaction game.
+final class StopWarmupEvent extends QuizEngineEvent {
+  const StopWarmupEvent();
+  @override
+  List<Object?> get props => const [];
+}
+
+/// A player pressed in the reaction game, at [hostTimestampMicros] of the
+/// host clock. [synced] says whether that time can be trusted.
+final class WarmupPressEvent extends QuizEngineEvent {
+  const WarmupPressEvent({
+    required this.playerId,
+    required this.hostTimestampMicros,
+    this.synced = true,
+  });
+  final String playerId;
+  final int hostTimestampMicros;
+  final bool synced;
+  @override
+  List<Object?> get props => [playerId, hostTimestampMicros, synced];
+}
+
+/// The host switches the awards at the end (#165).
+final class SetShowAwardsEvent extends QuizEngineEvent {
+  const SetShowAwardsEvent(this.value);
+  final bool value;
+  @override
+  List<Object?> get props => [value];
+}
+
 /// The host decides when players may send reactions (#106).
 final class SetReactionPolicyEvent extends QuizEngineEvent {
   const SetReactionPolicyEvent(this.policy);
@@ -826,13 +894,57 @@ final class SetReactionPolicyEvent extends QuizEngineEvent {
   List<Object?> get props => [policy];
 }
 
-/// The host switches the chat (#112) or its display on the TV.
+/// The host switches the chat (#112), its display on the TV or the chats of
+/// the teams (#189).
 final class SetChatSettingsEvent extends QuizEngineEvent {
-  const SetChatSettingsEvent({this.enabled, this.onTv});
+  const SetChatSettingsEvent({this.enabled, this.onTv, this.teams});
   final bool? enabled;
   final bool? onTv;
+  final bool? teams;
   @override
-  List<Object?> get props => [enabled, onTv];
+  List<Object?> get props => [enabled, onTv, teams];
+}
+
+/// The host makes the TV light or dark (`GameState.tvLight`, #188).
+final class SetTvLightEvent extends QuizEngineEvent {
+  const SetTvLightEvent(this.light);
+  final bool light;
+  @override
+  List<Object?> get props => [light];
+}
+
+/// The host picks the colour vision mode of the TV (#163).
+final class SetTvColorVisionEvent extends QuizEngineEvent {
+  const SetTvColorVisionEvent(this.vision);
+  final ColorVision vision;
+  @override
+  List<Object?> get props => [vision];
+}
+
+/// A player has a new picture (#167), already stored in `engine.avatars`;
+/// `null` removed it.
+final class PlayerAvatarChangedEvent extends QuizEngineEvent {
+  const PlayerAvatarChangedEvent({required this.playerId, this.avatarId});
+  final String playerId;
+  final String? avatarId;
+  @override
+  List<Object?> get props => [playerId, avatarId];
+}
+
+/// The host takes a player's picture away for the rest of the lobby.
+final class RemovePlayerAvatarEvent extends QuizEngineEvent {
+  const RemovePlayerAvatarEvent(this.playerId);
+  final String playerId;
+  @override
+  List<Object?> get props => [playerId];
+}
+
+/// The host allows or forbids own pictures (`GameState.allowAvatars`).
+final class SetAvatarPolicyEvent extends QuizEngineEvent {
+  const SetAvatarPolicyEvent({required this.allowed});
+  final bool allowed;
+  @override
+  List<Object?> get props => [allowed];
 }
 
 /// The host switches the short sounds of the TV (`GameState.tvSounds`).
@@ -882,11 +994,33 @@ final class ReactEvent extends QuizEngineEvent {
 
 /// A player writes in the chat (local path of the preview).
 final class PostChatEvent extends QuizEngineEvent {
-  const PostChatEvent({required this.playerId, required this.text});
+  const PostChatEvent({
+    required this.playerId,
+    required this.text,
+    this.toTeam = false,
+  });
   final String playerId;
   final String text;
+
+  /// Only for the own team (#189).
+  final bool toTeam;
   @override
-  List<Object?> get props => [playerId, text];
+  List<Object?> get props => [playerId, text, toTeam];
+}
+
+/// A player gives a played question a thumb up or down after the quiz
+/// (#173); `null` takes it back.
+final class RateQuestionEvent extends QuizEngineEvent {
+  const RateQuestionEvent({
+    required this.playerId,
+    required this.questionId,
+    required this.up,
+  });
+  final String playerId;
+  final String questionId;
+  final bool? up;
+  @override
+  List<Object?> get props => [playerId, questionId, up];
 }
 
 /// A player votes for a submission of the gallery (#101); a later vote
@@ -1068,6 +1202,25 @@ final class SetMemeRoundSettingsEvent extends QuizEngineEvent {
   ];
 }
 
+/// The host tells where players get the ZIP of the sets (#161): for all sets,
+/// or for the one with [setId]; an empty [link] removes it.
+final class SetMemeDownloadLinkEvent extends QuizEngineEvent {
+  const SetMemeDownloadLinkEvent(this.link, {this.setId});
+  final String link;
+  final String? setId;
+  @override
+  List<Object?> get props => [link, setId];
+}
+
+/// The host changes the shares of the sets for this session (#164): a weight
+/// per set id, empty for "by size".
+final class SetMemeWeightsEvent extends QuizEngineEvent {
+  const SetMemeWeightsEvent(this.weights);
+  final Map<String, int> weights;
+  @override
+  List<Object?> get props => [weights];
+}
+
 /// The host rates without a clock and moves on by hand (#135).
 final class SetMemeManualVotingEvent extends QuizEngineEvent {
   const SetMemeManualVotingEvent(this.value);
@@ -1099,4 +1252,14 @@ final class ReportMemeSetsEvent extends QuizEngineEvent {
   final List<MemeSetRef> available;
   @override
   List<Object?> get props => [playerId, available];
+}
+
+/// The LAN host sends the pictures to devices without the sets (experimental,
+/// #211): set when the room opens, from the host's setting, never by the
+/// internet relay.
+final class SetMemeStreamingEvent extends QuizEngineEvent {
+  const SetMemeStreamingEvent(this.streamed);
+  final bool streamed;
+  @override
+  List<Object?> get props => [streamed];
 }

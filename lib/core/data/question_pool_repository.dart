@@ -53,7 +53,7 @@ final class QuestionPoolRepository {
       }
       await media.exclusive(() async {
         final encoded = MediaDocuments.encode(pool.toJson);
-        await media.writeAll(encoded.media);
+        await media.writeAssets(encoded.media);
         await _store.write(encoded.document);
       });
     } on QuizRepositoryException catch (error) {

@@ -15,14 +15,31 @@ String lanDiscoveryProblemMessage(LanDiscoveryProblem problem) =>
       LanDiscoveryProblem.unavailable => 'LAN discovery failed. Check Wi-Fi, local network permissions and firewall settings, then refresh. Manual joining is still available.',
     };
 
+/// The host address a join form fills in by itself, or `null` to leave
+/// [current] alone.
+///
+/// Only one reachable host is a choice nobody has to make; with several the
+/// guest picks (an address already filled in stays), and a host that went
+/// away is cleared again.
+String? lanAutoFill({required String current, required List<Uri> hosts}) {
+  if (hosts.length > 1) return null;
+  final next = hosts.length == 1 ? hosts.single.toString() : '';
+  return next == current ? null : next;
+}
+
 class LanHostList extends StatefulWidget {
   const LanHostList({
     required this.onSelected,
+    this.onReachableHosts,
     this.busy = false,
     this.discovery,
     super.key,
   });
   final ValueChanged<Uri> onSelected;
+
+  /// Called with the addresses of every reachable host whenever the list
+  /// changes, so a form can fill in the only host there is.
+  final ValueChanged<List<Uri>>? onReachableHosts;
   final bool busy;
   final LanDiscoveryCubit? discovery;
 
@@ -60,8 +77,12 @@ class _LanHostListState extends State<LanHostList> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<LanDiscoveryCubit, LanDiscoveryState>(
+      BlocConsumer<LanDiscoveryCubit, LanDiscoveryState>(
         bloc: _discovery,
+        listenWhen: (before, after) => before.hosts != after.hosts,
+        listener: (context, state) => widget.onReachableHosts?.call([
+          for (final host in state.hosts) ?host.reachableUri,
+        ]),
         builder: (context, state) {
           final theme = Theme.of(context);
           final scheme = theme.colorScheme;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
 import 'package:crypto/crypto.dart';
@@ -14,6 +15,7 @@ final class Admission {
     this.decision, {
     this.teamName,
     this.newTeam = false,
+    this.avatar,
   });
   final String name;
   final AdmissionDecision decision;
@@ -23,8 +25,16 @@ final class Admission {
   final String? teamName;
   final bool newTeam;
 
-  Admission decided(AdmissionDecision decision) =>
-      Admission(name, decision, teamName: teamName, newTeam: newTeam);
+  /// The own picture the player would bring along (#167), already checked.
+  final Uint8List? avatar;
+
+  Admission decided(AdmissionDecision decision) => Admission(
+    name,
+    decision,
+    teamName: teamName,
+    newTeam: newTeam,
+    avatar: avatar,
+  );
 }
 
 final class SessionAccessState {
@@ -152,6 +162,22 @@ final class SessionAccess extends Cubit<SessionAccessState> {
       newTeam: newTeam,
     ),
   });
+
+  /// Adds the picture of the waiting request [id].
+  void showAvatar(String id, Uint8List? avatar) {
+    final request = state.requests[id];
+    if (request == null) return;
+    _requests({
+      ...state.requests,
+      id: Admission(
+        request.name,
+        request.decision,
+        teamName: request.teamName,
+        newTeam: request.newTeam,
+        avatar: avatar,
+      ),
+    });
+  }
 
   /// Ids of the requests that still wait for a decision, oldest first.
   List<String> get waitingIds => [

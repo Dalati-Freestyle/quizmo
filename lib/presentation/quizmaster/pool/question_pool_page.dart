@@ -400,8 +400,10 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
           final contents = await file.read();
           step('Fragen werden geprüft');
           // Validated completely before anything is stored.
-          final imported = await runInBackground(
-            () => QuestionPool.decode(contents),
+          // A tear-off: a closure would take this page along (#159).
+          final imported = await computeInBackground(
+            QuestionPool.decode,
+            contents,
           );
           await _change(_pool.merge(imported, createId: () => newId('pool')));
           return imported;
@@ -513,11 +515,16 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
         : false;
     if (withStats == null || !mounted) return;
     try {
-      await exportJsonFile(
+      final saved = await exportJsonFile(
         'fragenpool.quizmo-pool.json',
         (withStats ? _pool : _pool.withoutStats()).encode(),
         dialogTitle: context.tr('Fragenpool exportieren'),
       );
+      if (saved && mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.tr('Fragenpool exportiert.'))),
+        );
+      }
     } on Object catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('$error')));
     }
@@ -763,6 +770,33 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
                         ),
                       ],
                     ),
+                    if (_pool.entries.any(
+                      (entry) => entry.stats.isLiked || entry.stats.isDisliked,
+                    ))
+                      _FilterGroup(
+                        icon: Icons.thumbs_up_down_outlined,
+                        label: context.tr('Bewertung'),
+                        chips: [
+                          for (final liked in const [true, false])
+                            _PoolChip(
+                              key: ValueKey(
+                                'pool-${liked ? 'liked' : 'disliked'}',
+                              ),
+                              avatar: liked
+                                  ? Icons.thumb_up_outlined
+                                  : Icons.thumb_down_outlined,
+                              label: context.tr(
+                                liked ? 'Beliebt' : 'Unbeliebt',
+                              ),
+                              selected: _filter.liked == liked,
+                              onSelected: (on) => setState(
+                                () => _filter = _filter.copyWith(
+                                  liked: on ? liked : null,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     if (_pool.tags.isNotEmpty)
                       _FilterGroup(
                         icon: Icons.sell_outlined,
@@ -1407,6 +1441,11 @@ String? statsLine(BuildContext context, QuestionStats stats) {
       context.tr('Ø {0} s', [(time.inMilliseconds / 1000).toStringAsFixed(1)]),
     if (stats.mostCommonWrongAnswer case final wrong?)
       context.tr('oft falsch: {0}', [wrong]),
+    if (stats.thumbsUp + stats.thumbsDown > 0)
+      context.tr('{0} Daumen hoch, {1} runter', [
+        stats.thumbsUp,
+        stats.thumbsDown,
+      ]),
     if (stats.suggestedDifficulty case final suggested?)
       context.tr('Vorschlag: {0}', [
         context.tr(difficultyOf(suggested).labelKey),

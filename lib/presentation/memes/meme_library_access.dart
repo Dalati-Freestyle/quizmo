@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/data/media_store.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/data/meme_library_repository.dart';
 import '../../core/models/models.dart';
@@ -47,13 +48,18 @@ class MemeLibraryAccess {
     return library.value!;
   }
 
+  /// A place on the storage for an import, `null` in browsers.
+  Future<MediaStaging?> createStaging() => _repository.createStaging();
+
   /// Changes and saves the library. [quizzes] (the quiz library) lets local
-  /// Meme-Party quizzes follow set versions; it receives every quiz that
-  /// changed.
+  /// Meme-Party quizzes follow set versions ([follow] decides how); it
+  /// receives every quiz that changed.
   Future<MemeLibrary> update(
     MemeLibrary Function(MemeLibrary library) change, {
     Future<void> Function(List<Quiz> changed)? followQuizzes,
     List<Quiz> quizzes = const [],
+    Quiz Function(Quiz quiz, MemeLibrary library) follow =
+        withCurrentSetVersions,
   }) async {
     final next = change(await load());
     await _repository.save(next);
@@ -61,7 +67,7 @@ class MemeLibraryAccess {
     if (followQuizzes != null) {
       final changed = [
         for (final quiz in quizzes)
-          if (withCurrentSetVersions(quiz, next) case final updated
+          if (follow(quiz, next) case final updated
               when !identical(updated, quiz))
             updated,
       ];

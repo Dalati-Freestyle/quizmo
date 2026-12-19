@@ -20,6 +20,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../common/app_look.dart';
 import '../common/quiz_design_theme.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -61,6 +62,8 @@ ThemeData memeLookTheme(
   Brightness brightness, {
   LookStyle style = LookStyle.gallery,
   QuizDesign design = QuizDesign.none,
+  bool app = false,
+  ColorVision vision = ColorVision.off,
 }) {
   final skin = memeSkinFor(style);
   final background = design.backgroundColor;
@@ -88,12 +91,17 @@ ThemeData memeLookTheme(
   }
   final semantic = effective == Brightness.dark
       ? QuizmoColors.dark
-      : QuizmoColors.light;
+      // The grounds of the styles are darker than the paper of the app.
+      : QuizmoColors.light.copyWith(
+          success: const Color(0xFF125C31),
+          warning: const Color(0xFF6B4500),
+        );
   var theme = skin.finish(
     buildQuizmoTheme(
       effective,
       scheme: scheme,
       plain: skin.plainType,
+      vision: vision,
       colors: semantic.copyWith(
         // What the circus lights in gold is lit in the accent here.
         marquee: scheme.primary,
@@ -104,7 +112,10 @@ ThemeData memeLookTheme(
     ),
   );
   theme = theme.copyWith(
-    extensions: [...theme.extensions.values, MemeSkinData(skin)],
+    extensions: [
+      ...theme.extensions.values,
+      MemeSkinData(skin, app: app),
+    ],
   );
   final families = quizFontFamilies[design.font]!;
   if (families.isNotEmpty) {
@@ -129,14 +140,14 @@ class MemeLook extends StatelessWidget {
   /// Applies the look to [child].
   const MemeLook({
     required this.child,
-    this.style = LookStyle.gallery,
+    this.style,
     this.design = QuizDesign.none,
     super.key,
   });
 
-  /// The style of the party; the quiet gallery where no party runs (the
-  /// meme library).
-  final LookStyle style;
+  /// The style of the party; `null` where no party runs (the meme library):
+  /// the style of the app ([AppLook], #162).
+  final LookStyle? style;
 
   /// The design of the quiz on stage; its accent, background and font win
   /// over the style's own.
@@ -145,16 +156,19 @@ class MemeLook extends StatelessWidget {
   /// The screen.
   final Widget child;
 
-  /// Whether [context] already stands in the look.
+  /// Whether [context] already stands in the look of a party, a session or
+  /// the meme library (the style of the app alone does not count).
   static bool active(BuildContext context) =>
-      !QuizmoColors.of(context).decorated;
+      !QuizmoColors.of(context).decorated &&
+      !(Theme.of(context).extension<MemeSkinData>()?.app ?? false);
 
   @override
   Widget build(BuildContext context) {
     if (active(context)) return child;
     final theme = memeLookTheme(
-      Theme.of(context).brightness,
-      style: style,
+      AppLook.brightnessOf(context),
+      style: style ?? AppLook.styleOf(context),
+      vision: AppLook.visionOf(context),
       design: design,
     );
     final families = quizFontFamilies[design.font]!;
@@ -653,7 +667,11 @@ class LookStylePreview extends StatelessWidget {
       label: name,
       excludeSemantics: true,
       child: Theme(
-        data: memeLookTheme(Theme.of(context).brightness, style: style),
+        data: memeLookTheme(
+          AppLook.brightnessOf(context),
+          style: style,
+          vision: AppLook.visionOf(context),
+        ),
         child: Builder(
           builder: (context) {
             final theme = Theme.of(context);

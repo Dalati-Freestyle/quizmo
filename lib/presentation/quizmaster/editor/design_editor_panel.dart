@@ -204,6 +204,10 @@ class DesignEditorPanel extends StatelessWidget {
           'Die Teamfarbe {0} ist auf diesem Hintergrund schwer zu erkennen (Kontrast {1}:1).',
           [context.tr(color.labelKey), ratio.toStringAsFixed(1)],
         ),
+        AccentLikeTeamColor(:final vision, :final color) => context.tr(
+          'Mit dem Farbsehen „{0}“ ist die Akzentfarbe kaum von der Teamfarbe {1} zu unterscheiden.',
+          [context.tr(vision.labelKey), context.tr(color.labelKey)],
+        ),
       };
 }
 
@@ -529,7 +533,9 @@ class _DesignPreview extends StatelessWidget {
                   for (final color in TeamColor.values.take(8))
                     Chip(
                       visualDensity: VisualDensity.compact,
-                      avatar: CircleAvatar(backgroundColor: Color(color.argb)),
+                      avatar: CircleAvatar(
+                        backgroundColor: paintedTeamColor(context, color.argb),
+                      ),
                       label: Text(context.tr(color.labelKey)),
                     ),
                 ],

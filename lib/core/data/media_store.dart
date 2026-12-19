@@ -18,7 +18,19 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../models/media_attachment.dart';
 import 'import_progress.dart';
+
+/// A place next to the store for media that are being imported: they leave
+/// the memory at once, and a save only moves them into the store. Plain data
+/// (it travels to the background isolate).
+abstract interface class MediaStaging {
+  /// [asset] with its bytes on the device's storage.
+  MediaAsset keep(MediaAsset asset);
+
+  /// Removes everything that no save took over.
+  Future<void> dispose();
+}
 
 /// Bytes of media by id.
 abstract base class MediaStore {
@@ -41,6 +53,18 @@ abstract base class MediaStore {
 
   /// Removes [id] from the medium.
   Future<void> deleteRaw(String id);
+
+  /// Where the bytes of [ids] lie, for assets that read them only when
+  /// needed; `null` when this store cannot do that (browsers, tests).
+  Future<Map<String, MediaSource>?> sourcesOf(Iterable<String> ids) async =>
+      null;
+
+  /// A place for an import, `null` where media stay in memory anyway.
+  Future<MediaStaging?> createStaging() async => null;
+
+  /// Takes the file of [source] over under [id] without reading it; false
+  /// when that is not possible.
+  Future<bool> adopt(String id, MediaSource source) async => false;
 
   Set<String>? _known;
 
@@ -87,7 +111,29 @@ abstract base class MediaStore {
   Future<int> writeAll(
     Map<String, Uint8List> media, {
     void Function(int done, int total)? onProgress,
-  }) async {
+  }) => _writeNew(media, (id, bytes) async {
+    await writeRaw(id, bytes);
+    _cache[id] = WeakReference(bytes);
+  }, onProgress);
+
+  /// [writeAll] for assets: bytes are only read for media the store does not
+  /// know yet, one after the other.
+  Future<int> writeAssets(
+    Map<String, MediaAsset> media, {
+    void Function(int done, int total)? onProgress,
+  }) => _writeNew(media, (id, asset) async {
+    if (asset.source case final source? when await adopt(id, source)) return;
+    final bytes = asset.bytes;
+    if (bytes == null) throw StateError('Medium $id ist nicht mehr da.');
+    await writeRaw(id, bytes);
+    if (asset.source == null) _cache[id] = WeakReference(bytes);
+  }, onProgress);
+
+  Future<int> _writeNew<T>(
+    Map<String, T> media,
+    Future<void> Function(String id, T value) write,
+    void Function(int done, int total)? onProgress,
+  ) async {
     final known = await _ids();
     final fresh = [
       for (final entry in media.entries)
@@ -95,10 +141,11 @@ abstract base class MediaStore {
     ];
     var done = 0;
     for (final entry in fresh) {
-      await writeRaw(entry.key, entry.value);
+      await write(entry.key, entry.value);
       known.add(entry.key);
-      _cache[entry.key] = WeakReference(entry.value);
-      onProgress?.call(++done, fresh.length);
+      // Not inside the call: without a listener `?.` skips its arguments too.
+      done++;
+      onProgress?.call(done, fresh.length);
       Progress.report(
         ProgressStep(
           'Medien werden gespeichert',

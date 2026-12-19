@@ -74,6 +74,16 @@ void main() {
     },
   );
 
+  test('only a started quiz that did not end counts as aborted', () {
+    final lobby = GameState.fromJson(const GameState().toJson());
+    final running = lobby.copyWith(isStarted: true);
+    final finished = running.copyWith(isFinished: true);
+    expect(quizmoEvents(running, lobby), contains(quizmoAborted));
+    expect(quizmoEvents(finished, lobby), isNot(contains(quizmoAborted)));
+    expect(quizmoEvents(lobby, lobby), isEmpty);
+    expect(quizmoGameLeft(finished), isFalse);
+  });
+
   test('time marks and the final countdown', () {
     expect(quizmoTimeEvent(20).type, 'quizmo_time_remaining');
     expect(quizmoTimeEvent(10).type, 'quizmo_final_countdown');

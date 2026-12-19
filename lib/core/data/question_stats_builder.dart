@@ -23,6 +23,14 @@ Map<String, QuestionStats> questionStatsOfGame(GameState game) {
   };
 }
 
+/// The thumbs of [game] (#173) as statistics to add, without names. They come
+/// in after the game ended, so they are counted apart from the answers.
+Map<String, QuestionStats> questionRatingStatsOfGame(GameState game) => {
+  for (final id in game.questionRatings.keys)
+    if (game.ratingsOf(id) case (:final up, :final down) when up + down > 0)
+      id: QuestionStats(thumbsUp: up, thumbsDown: down),
+};
+
 QuestionStats _statsOf(List<ReportAnswer> rows, {required bool unscored}) {
   var answers = 0;
   var accuracySum = 0.0;

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 
 import 'background_inline.dart';
@@ -7,3 +8,11 @@ import 'background_inline.dart';
 /// channels); errors are rethrown here.
 Future<R> runInBackground<R>(R Function() work) =>
     runBackgroundWorkInline ? Future.sync(work) : Isolate.run(work);
+
+/// How many background jobs are worth running at the same time: one core
+/// stays free for the UI, phones keep to two (memory).
+int get backgroundWorkers {
+  if (runBackgroundWorkInline) return 1;
+  final most = Platform.isAndroid || Platform.isIOS ? 2 : 4;
+  return (Platform.numberOfProcessors - 1).clamp(1, most);
+}

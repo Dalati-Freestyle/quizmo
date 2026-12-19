@@ -28,6 +28,18 @@ typedef MediaCollector = void Function(MediaAsset asset);
 /// [MediaAsset.provideFrom]; `null` keeps the asset a reference.
 typedef MediaProvider = Uint8List? Function(String id);
 
+/// Bytes of an asset that stay on the device's storage until somebody looks
+/// (large meme libraries do not fit into a phone's memory). Implementations
+/// are plain data, so they may travel to a background isolate.
+abstract interface class MediaSource {
+  /// The bytes, at most the first [max]; `null` when they are gone.
+  Uint8List? readSync({int? max});
+}
+
+/// Supplies the source of assets that come without `data` inside
+/// [MediaAsset.sourceFrom].
+typedef MediaSourceProvider = MediaSource? Function(String id);
+
 final class MediaAsset extends Equatable {
   const MediaAsset({
     required this.id,
@@ -35,7 +47,8 @@ final class MediaAsset extends Equatable {
     String? data,
     this.sentAspectRatio,
   }) : _data = data,
-       _raw = null;
+       _raw = null,
+       source = null;
 
   /// An asset holding its raw [bytes] (from the media store, #125): no Base64
   /// copy exists until [data] is asked for.
@@ -45,23 +58,42 @@ final class MediaAsset extends Equatable {
     required Uint8List bytes,
     this.sentAspectRatio,
   }) : _data = null,
-       _raw = bytes;
+       _raw = bytes,
+       source = null;
+
+  /// An asset whose bytes are read from [source] whenever they are needed and
+  /// kept only as long as somebody uses them.
+  const MediaAsset.stored({
+    required this.id,
+    required this.mimeType,
+    required MediaSource this.source,
+    this.sentAspectRatio,
+  }) : _data = null,
+       _raw = null;
 
   final String id;
   final String mimeType;
   final String? _data;
   final Uint8List? _raw;
 
+  /// Where the bytes are, when they are not in memory.
+  final MediaSource? source;
+
   /// The bytes as Base64 (files, the wire). Encoded once per asset that
   /// holds raw bytes.
   String? get data {
+    if (source != null) {
+      // Never kept: the point of a source is that nothing stays in memory.
+      final bytes = this.bytes;
+      return bytes == null ? null : base64Encode(bytes);
+    }
     final raw = _raw;
     if (raw == null) return _data;
     return _encoded[this] ??= base64Encode(raw);
   }
 
   /// Whether the bytes are at hand (not just a reference).
-  bool get hasData => _raw != null || _data != null;
+  bool get hasData => _raw != null || _data != null || source != null;
 
   /// The decoded [data]. Decoded once per asset and kept as long as the asset
   /// lives: views ask on every rebuild, and a new list each time made
@@ -70,6 +102,13 @@ final class MediaAsset extends Equatable {
   Uint8List? get bytes {
     final raw = _raw;
     if (raw != null) return raw;
+    if (source case final source?) {
+      final held = _read[this]?.target;
+      if (held != null) return held;
+      final bytes = source.readSync();
+      if (bytes != null) _read[this] = WeakReference(bytes);
+      return bytes;
+    }
     final data = _data;
     if (data == null) return null;
     return _decoded[this] ??= base64Decode(data);
@@ -78,8 +117,13 @@ final class MediaAsset extends Equatable {
   static final _decoded = Expando<Uint8List>('MediaAsset.bytes');
   static final _encoded = Expando<String>('MediaAsset.data');
 
+  /// Bytes read from a [source]: the same list for everybody who looks at the
+  /// same time, gone when nobody does.
+  static final _read = Expando<WeakReference<Uint8List>>('MediaAsset.read');
+
   static const _collectorKey = #quizmoMediaCollector;
   static const _providerKey = #quizmoMediaProvider;
+  static const _sourceKey = #quizmoMediaSource;
 
   /// Runs [encode]; every asset serialized meanwhile hands its bytes to
   /// [collector] and is written as a reference (id, type) only. The local
@@ -92,6 +136,10 @@ final class MediaAsset extends Equatable {
   /// content-addressed media store), so they are not hashed again.
   static R provideFrom<R>(MediaProvider provider, R Function() decode) =>
       runZoned(decode, zoneValues: {_providerKey: provider});
+
+  /// Like [provideFrom], but the bytes stay where [provider] points to.
+  static R sourceFrom<R>(MediaSourceProvider provider, R Function() decode) =>
+      runZoned(decode, zoneValues: {_sourceKey: provider});
 
   String get route => '/api/media/$id';
 
@@ -109,8 +157,19 @@ final class MediaAsset extends Equatable {
               id,
               () => mimeType.startsWith('audio/')
                   ? null
-                  : mediaAspectRatio(bytes!, mimeType),
+                  : _ratioOfHead() ??
+                        switch (bytes) {
+                          final bytes? => mediaAspectRatio(bytes, mimeType),
+                          null => null,
+                        },
             ));
+
+  /// The size stands at the beginning of nearly every file: no need to read
+  /// megabytes for it.
+  double? _ratioOfHead() => switch (source?.readSync(max: 64 * 1024)) {
+    final head? => mediaAspectRatio(head, mimeType),
+    null => null,
+  };
 
   factory MediaAsset.upload(Uint8List bytes, String extension) {
     if (bytes.isEmpty) {
@@ -154,6 +213,17 @@ final class MediaAsset extends Equatable {
       _ => null,
     };
     if (data == null) {
+      final sources = Zone.current[_sourceKey] as MediaSourceProvider?;
+      if (sources?.call(id) case final source?) {
+        final asset = MediaAsset.stored(
+          id: id,
+          mimeType: mimeType,
+          source: source,
+          sentAspectRatio: ratio,
+        );
+        asset._validateReference();
+        return asset;
+      }
       final provider = Zone.current[_providerKey] as MediaProvider?;
       if (provider?.call(id) case final bytes?) {
         final asset = MediaAsset.raw(
@@ -309,6 +379,39 @@ bool _safeSvg(String svg) =>
 sealed class MediaAttachment extends Equatable {
   const MediaAttachment({this.caption = '', this.hideDetails = false});
   final bool hideDetails;
+
+  /// The second an audio or a video starts at (#172); 0 is the beginning, and
+  /// always for other kinds.
+  int get startSeconds => 0;
+
+  /// The latest start: a day.
+  static const maxStartSeconds = 86400;
+
+  List<String> get _startErrors => [
+    if (startSeconds < 0 || startSeconds > maxStartSeconds)
+      'Ungültige Startzeit.',
+  ];
+
+  /// The same medium starting at [seconds]; other kinds have no start.
+  MediaAttachment withStart(int seconds) => switch (this) {
+    final AudioAttachment audio => AudioAttachment(
+      asset: audio.asset,
+      startSeconds: seconds,
+      playbackLimitSeconds: audio.playbackLimitSeconds,
+      softPlaybackLimit: audio.softPlaybackLimit,
+      caption: caption,
+      hideDetails: hideDetails,
+    ),
+    final VideoAttachment video => VideoAttachment(
+      asset: video.asset,
+      youtubeId: video.youtubeId,
+      startSeconds: seconds,
+      caption: caption,
+      hideDetails: hideDetails,
+    ),
+    ImageAttachment() || CodeAttachment() || GeoAttachment() => this,
+  };
+
   MediaAttachment withHiddenDetails(bool value) =>
       MediaAttachment.fromJson({...toJson(), 'hideDetails': value});
   JsonMap forWire({bool includeData = false}) => {
@@ -337,6 +440,7 @@ sealed class MediaAttachment extends Equatable {
       asset: MediaAsset.fromJson(json.readObject('asset')),
       caption: json.readString('caption'),
       hideDetails: json.readBool('hideDetails', orElse: false),
+      startSeconds: json.readIntOrNull('startSeconds') ?? 0,
       playbackLimitSeconds: json.readIntOrNull('playbackLimitSeconds'),
       softPlaybackLimit: json.readBool('softPlaybackLimit', orElse: false),
     ),
@@ -345,6 +449,7 @@ sealed class MediaAttachment extends Equatable {
           ? null
           : MediaAsset.fromJson(json.readObject('asset')),
       youtubeId: json.readStringOrNull('youtubeId'),
+      startSeconds: json.readIntOrNull('startSeconds') ?? 0,
       caption: json.readString('caption'),
       hideDetails: json.readBool('hideDetails', orElse: false),
     ),
@@ -372,6 +477,7 @@ sealed class MediaAttachment extends Equatable {
         if (!asset.mimeType.startsWith('audio/')) 'Audioformat erwartet.',
         if (playbackLimitSeconds != null && playbackLimitSeconds <= 0)
           'Abspiellimit muss positiv sein.',
+        ..._startErrors,
       ],
       VideoAttachment(:final asset, :final youtubeId) => [
         if ((asset == null) == (youtubeId == null) ||
@@ -379,6 +485,7 @@ sealed class MediaAttachment extends Equatable {
             youtubeId != null &&
                 !RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(youtubeId))
           'MP4 oder gültige YouTube-ID angeben.',
+        ..._startErrors,
       ],
       CodeAttachment(:final code, :final language) => [
         if (code.isEmpty ||
@@ -425,6 +532,7 @@ final class ImageAttachment extends MediaAttachment {
 final class AudioAttachment extends MediaAttachment {
   const AudioAttachment({
     required this.asset,
+    this.startSeconds = 0,
     this.playbackLimitSeconds,
     this.softPlaybackLimit = false,
     super.caption,
@@ -432,6 +540,10 @@ final class AudioAttachment extends MediaAttachment {
   });
   @override
   final MediaAsset asset;
+  @override
+  final int startSeconds;
+
+  /// How long it plays, counted from [startSeconds].
   final int? playbackLimitSeconds;
   final bool softPlaybackLimit;
   @override
@@ -439,6 +551,7 @@ final class AudioAttachment extends MediaAttachment {
     'type': 'audio',
     'caption': caption,
     'hideDetails': hideDetails,
+    if (startSeconds != 0) 'startSeconds': startSeconds,
     'playbackLimitSeconds': playbackLimitSeconds,
     'softPlaybackLimit': softPlaybackLimit,
     'asset': asset.toJson(includeData: includeData),
@@ -446,6 +559,7 @@ final class AudioAttachment extends MediaAttachment {
   @override
   List<Object?> get props => [
     asset,
+    startSeconds,
     playbackLimitSeconds,
     softPlaybackLimit,
     caption,
@@ -457,6 +571,7 @@ final class VideoAttachment extends MediaAttachment {
   const VideoAttachment({
     this.asset,
     this.youtubeId,
+    this.startSeconds = 0,
     super.caption,
     super.hideDetails,
   });
@@ -464,15 +579,24 @@ final class VideoAttachment extends MediaAttachment {
   final MediaAsset? asset;
   final String? youtubeId;
   @override
+  final int startSeconds;
+  @override
   JsonMap toJson({bool includeData = true}) => {
     'type': 'video',
     'caption': caption,
     'hideDetails': hideDetails,
     'asset': asset?.toJson(includeData: includeData),
     'youtubeId': youtubeId,
+    if (startSeconds != 0) 'startSeconds': startSeconds,
   };
   @override
-  List<Object?> get props => [asset, youtubeId, caption, hideDetails];
+  List<Object?> get props => [
+    asset,
+    youtubeId,
+    startSeconds,
+    caption,
+    hideDetails,
+  ];
 }
 
 final class CodeAttachment extends MediaAttachment {

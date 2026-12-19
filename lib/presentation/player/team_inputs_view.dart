@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../common/player_avatar.dart';
 import '../common/question_result_view.dart';
 import '../l10n/app_localizations.dart';
 import 'player_session_cubit.dart';
@@ -184,6 +185,7 @@ class _TeamInputsViewState extends State<TeamInputsView> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(icon, size: 18, color: theme.colorScheme.outline),
+              PlayerAvatar(member.id, gap: 0),
               Text(
                 member.name,
                 style: const TextStyle(fontWeight: FontWeight.w700),

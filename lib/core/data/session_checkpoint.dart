@@ -690,6 +690,8 @@ final class SessionCheckpoint {
           isConnected: false,
           clockOffsetMicros: 0,
           roundTripMicros: 0,
+          // Pictures live in memory only; the devices send theirs again.
+          avatarId: null,
         ),
       ),
     ),

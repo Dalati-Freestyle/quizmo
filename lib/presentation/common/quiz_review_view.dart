@@ -47,11 +47,7 @@ class QuizReviewView extends StatelessWidget {
               key: ValueKey('review-$index'),
               title: QuizMarkdown('${index + 1}. ${question.prompt}'),
               subtitle: Text(
-                context.tr('Lösung: {0}', [
-                  question is TrueFalseQuestion
-                      ? context.tr(question.solutionLabel)
-                      : question.solutionLabel,
-                ]),
+                context.tr('Lösung: {0}', [solutionText(context, question)]),
               ),
               childrenPadding: const EdgeInsets.all(16),
               expandedCrossAxisAlignment: CrossAxisAlignment.stretch,

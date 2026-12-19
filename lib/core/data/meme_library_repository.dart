@@ -36,6 +36,8 @@ final class MemeLibraryRepository {
         media,
         MemeLibrary.decode,
         onProgress: onProgress,
+        // Thousands of GIFs are more than a phone has memory for.
+        onDemand: true,
       );
     }
     final library = await _decode(contents);
@@ -44,9 +46,22 @@ final class MemeLibraryRepository {
       // document stays as a backup next to the index.
       await backupLegacyDocument(_store);
       await save(library);
+      // From the store again, so the pictures leave the memory.
+      if (await _store.read() case final index?
+          when MediaDocuments.isIndex(index)) {
+        return MediaDocuments.decode(
+          index,
+          media,
+          MemeLibrary.decode,
+          onDemand: true,
+        );
+      }
     }
     return library;
   }
+
+  /// A place on the storage for an import (see [MediaStore.createStaging]).
+  Future<MediaStaging?> createStaging() async => _media?.createStaging();
 
   /// Replaces the stored library with [library]: only pictures the store
   /// does not know yet are written, then the index.
@@ -55,7 +70,7 @@ final class MemeLibraryRepository {
     if (media == null) return _store.write(await _encode(library));
     await media.exclusive(() async {
       final encoded = MediaDocuments.encode(library.toJson);
-      await media.writeAll(encoded.media);
+      await media.writeAssets(encoded.media);
       await _store.write(encoded.document);
     });
   }

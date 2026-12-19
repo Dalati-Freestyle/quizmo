@@ -6,6 +6,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/game_sounds.dart';
+import '../common/player_avatar.dart';
+import '../common/warmup_view.dart';
+import '../settings/avatar_settings.dart';
 import '../l10n/app_localizations.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
@@ -17,7 +21,6 @@ import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
-import '../../backend/server_launcher.dart' show defaultServerPort;
 import '../common/quiz_design_theme.dart';
 import '../memes/meme_player_view.dart' deferred as meme_player;
 import '../common/hint_views.dart';
@@ -74,7 +77,11 @@ import '../common/location_map.dart';
 /// not tear down the navigation stack.
 class PlayerPage extends StatelessWidget {
   /// Creates the player screen, optionally pre-filled with [initialHostUri].
-  const PlayerPage({this.initialHostUri, super.key});
+  const PlayerPage({this.initialHostUri, this.onHome, super.key});
+
+  /// Opens the main menu when this is the first page (an invitation link);
+  /// otherwise the back arrow leads there.
+  final VoidCallback? onHome;
 
   /// Host address to pre-fill, for example when joining the local host.
   final Uri? initialHostUri;
@@ -83,15 +90,16 @@ class PlayerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<PlayerSessionCubit>(
       create: (_) => PlayerSessionCubit()..restore(host: initialHostUri),
-      child: _PlayerView(initialHostUri: initialHostUri),
+      child: _PlayerView(initialHostUri: initialHostUri, onHome: onHome),
     );
   }
 }
 
 class _PlayerView extends StatefulWidget {
-  const _PlayerView({this.initialHostUri});
+  const _PlayerView({this.initialHostUri, this.onHome});
 
   final Uri? initialHostUri;
+  final VoidCallback? onHome;
 
   @override
   State<_PlayerView> createState() => _PlayerViewState();
@@ -136,6 +144,39 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
     );
   }
 
+  /// Opens the main menu; somebody who plays is asked first.
+  Future<void> _goHome(BuildContext context, PlayerSessionState state) async {
+    final playing =
+        state.playerId != null && !(state.game?.isFinished ?? false);
+    if (playing) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('Zum Hauptmenü?')),
+          content: Text(
+            context.tr(
+              'Du verlässt das laufende Spiel. Über „Als Spieler beitreten“ oder den Link kommst du zurück.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Cancel')),
+            ),
+            FilledButton(
+              key: const ValueKey('player-home-confirm'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Hauptmenü')),
+            ),
+          ],
+        ),
+      );
+      if (leave != true) return;
+    }
+    if (mounted) widget.onHome?.call();
+  }
+
   Widget _page(BuildContext context, PlayerSessionState state) {
     final scheme = Theme.of(context).colorScheme;
     // Gold while the host waits for this device.
@@ -154,6 +195,14 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             ? Colors.transparent
             : null,
         foregroundColor: yourTurn ? marquee.onMarquee : null,
+        leading: widget.onHome == null || Navigator.of(context).canPop()
+            ? null
+            : IconButton(
+                key: const ValueKey('player-home'),
+                tooltip: context.tr('Hauptmenü'),
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => _goHome(context, state),
+              ),
         // On a narrow phone with many actions only the logo stays.
         title: LayoutBuilder(
           builder: (context, constraints) {
@@ -240,109 +289,114 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
             ? null
             : context.read<PlayerSessionCubit>().mediaBaseUri,
         preloader: context.read<PlayerSessionCubit>().preloader,
-        child: SessionNotifications(
-          game: state.game,
-          playerId: state.playerId,
-          child: SafeArea(
-            child: PlayerGameColumn(
-              state: state,
-              inlineRosterToggle: false,
-              header: [
-                ConnectionStatusView(status: state.status),
-                SlowConnectionHint(
-                  trying:
-                      (state.status == QuizClientStatus.connecting ||
-                          state.status == QuizClientStatus.reconnecting) &&
-                      !state.isChoosingTeam &&
-                      state.joinQueue == null &&
-                      !state.waitingForApproval,
-                  address: context.read<PlayerSessionCubit>().hostUri,
-                ),
-                // Many devices join at once (#152): the place in the line.
-                if (state.joinQueue case final queue?)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      QuizmoSpace.lg,
-                      0,
-                      QuizmoSpace.lg,
-                      QuizmoSpace.sm,
-                    ),
-                    child: JoinQueueNotice(queue),
+        child: GameSounds(
+          game: state.playerId == null ? null : state.game,
+          connected: state.isConnected,
+          hostNowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
+          child: SessionNotifications(
+            game: state.game,
+            playerId: state.playerId,
+            child: SafeArea(
+              child: PlayerGameColumn(
+                state: state,
+                inlineRosterToggle: false,
+                header: [
+                  ConnectionStatusView(status: state.status),
+                  SlowConnectionHint(
+                    trying:
+                        (state.status == QuizClientStatus.connecting ||
+                            state.status == QuizClientStatus.reconnecting) &&
+                        !state.isChoosingTeam &&
+                        state.joinQueue == null &&
+                        !state.waitingForApproval,
+                    address: context.read<PlayerSessionCubit>().hostUri,
                   ),
-                // The join form and the team choice show their error
-                // next to the action it belongs to.
-                if (!state.isConnected &&
-                    state.error != null &&
-                    (state.playerId != null || state.waitingForApproval))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      QuizmoSpace.lg,
-                      0,
-                      QuizmoSpace.lg,
-                      QuizmoSpace.sm,
+                  // Many devices join at once (#152): the place in the line.
+                  if (state.joinQueue case final queue?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        QuizmoSpace.lg,
+                        0,
+                        QuizmoSpace.lg,
+                        QuizmoSpace.sm,
+                      ),
+                      child: JoinQueueNotice(queue),
                     ),
-                    child: _ErrorNotice(context.tr(state.error!)),
-                  ),
-              ],
-              notJoined: state.waitingForApproval
-                  ? Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(QuizmoSpace.xl),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(QuizmoSpace.xl),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.how_to_reg_outlined,
-                                    size: 48,
-                                    color: scheme.tertiary,
-                                  ),
-                                  const SizedBox(height: QuizmoSpace.lg),
-                                  Text(
-                                    context.tr(
-                                      'Waiting for host approval. You are not in the game yet.',
+                  // The join form and the team choice show their error
+                  // next to the action it belongs to.
+                  if (!state.isConnected &&
+                      state.error != null &&
+                      (state.playerId != null || state.waitingForApproval))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        QuizmoSpace.lg,
+                        0,
+                        QuizmoSpace.lg,
+                        QuizmoSpace.sm,
+                      ),
+                      child: _ErrorNotice(context.tr(state.error!)),
+                    ),
+                ],
+                notJoined: state.waitingForApproval
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(QuizmoSpace.xl),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 440),
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(QuizmoSpace.xl),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.how_to_reg_outlined,
+                                      size: 48,
+                                      color: scheme.tertiary,
                                     ),
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                  const SizedBox(height: QuizmoSpace.lg),
-                                  TextButton(
-                                    onPressed: () => context
-                                        .read<PlayerSessionCubit>()
-                                        .disconnect(),
-                                    child: Text(context.tr('Cancel')),
-                                  ),
-                                ],
+                                    const SizedBox(height: QuizmoSpace.lg),
+                                    Text(
+                                      context.tr(
+                                        'Waiting for host approval. You are not in the game yet.',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    const SizedBox(height: QuizmoSpace.lg),
+                                    TextButton(
+                                      onPressed: () => context
+                                          .read<PlayerSessionCubit>()
+                                          .disconnect(),
+                                      child: Text(context.tr('Cancel')),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
+                      )
+                    : state.isChoosingTeam
+                    ? TeamJoinView(
+                        lobby: state.lobby!,
+                        busy: state.status == QuizClientStatus.connecting,
+                        error: state.error,
+                        onJoin: (id, code) => context
+                            .read<PlayerSessionCubit>()
+                            .joinTeam(teamId: id, joinCode: code),
+                        onCreate: (name, code) => context
+                            .read<PlayerSessionCubit>()
+                            .joinTeam(newTeamName: name, joinCode: code),
+                        onBack: () =>
+                            context.read<PlayerSessionCubit>().disconnect(),
+                      )
+                    : _JoinForm(
+                        state: state,
+                        initialHostUri: widget.initialHostUri,
                       ),
-                    )
-                  : state.isChoosingTeam
-                  ? TeamJoinView(
-                      lobby: state.lobby!,
-                      busy: state.status == QuizClientStatus.connecting,
-                      error: state.error,
-                      onJoin: (id, code) => context
-                          .read<PlayerSessionCubit>()
-                          .joinTeam(teamId: id, joinCode: code),
-                      onCreate: (name, code) => context
-                          .read<PlayerSessionCubit>()
-                          .joinTeam(newTeamName: name, joinCode: code),
-                      onBack: () =>
-                          context.read<PlayerSessionCubit>().disconnect(),
-                    )
-                  : _JoinForm(
-                      state: state,
-                      initialHostUri: widget.initialHostUri,
-                    ),
+              ),
             ),
           ),
         ),
@@ -456,7 +510,24 @@ class _JoinFormState extends State<_JoinForm> {
     if (kIsWeb) {
       return sessionUri(Uri.base).toString();
     }
-    return 'http://127.0.0.1:$defaultServerPort';
+    // An app knows no host yet. Never guess this device's own loopback
+    // address: on a guest device it points at the guest itself and the join
+    // fails with "no connection". The LAN search fills in a single host.
+    _autoFilled = true;
+    return '';
+  }
+
+  /// Whether the host field still holds a value nobody chose (empty, or the
+  /// one host the LAN search found); only then may the search replace it.
+  bool _autoFilled = false;
+
+  void _reachableHostsChanged(List<Uri> hosts) {
+    if (!_autoFilled) return;
+    final next = lanAutoFill(
+      current: _hostController.text.trim(),
+      hosts: hosts,
+    );
+    if (next != null) _hostController.text = next;
   }
 
   @override
@@ -582,19 +653,23 @@ class _JoinFormState extends State<_JoinForm> {
                                   },
                             onFieldSubmitted: (_) => _submit(),
                           ),
+                          const AvatarJoinSwitch(),
                           const SizedBox(height: QuizmoSpace.sm),
                           // Then where to: usually filled in already.
                           LanHostList(
                             busy: isBusy,
                             onSelected: (uri) {
+                              _autoFilled = false;
                               _hostController.text = uri.toString();
                               _hostKey.currentState?.validate();
                             },
+                            onReachableHosts: _reachableHostsChanged,
                           ),
                           TextFormField(
                             key: _hostKey,
                             controller: _hostController,
                             keyboardType: TextInputType.url,
+                            onChanged: (_) => _autoFilled = false,
                             decoration: InputDecoration(
                               labelText: context.tr("Host address"),
                               prefixIcon: const Icon(Icons.lan_outlined),
@@ -668,6 +743,22 @@ class _GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = state.game;
+    // The reaction game of the lobby (#174), before every kind of quiz.
+    if (game?.warmup != null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(QuizmoSpace.xl),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: WarmupPlayerView(
+              game: game!,
+              playerId: state.playerId,
+              onPress: context.read<PlayerSessionCubit>().pressWarmup,
+            ),
+          ),
+        ),
+      );
+    }
     // A Meme-Party has its own views, loaded when needed (#116).
     if (game?.meme != null) {
       // Once loaded the view is built directly; until then one shared future
@@ -909,7 +1000,11 @@ class PlayerGameColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HostClock(
     nowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
-    child: _column(context),
+    child: AvatarScope(
+      players: state.game?.players ?? const {},
+      bytesOf: AvatarScope.bytesOfContext(context),
+      child: _column(context),
+    ),
   );
 
   Widget _column(BuildContext context) {
@@ -954,7 +1049,14 @@ class PlayerGameColumn extends StatelessWidget {
                     state.game?.isFinished == true &&
                     state.game?.protocol != null
                 // Stays usable after the host closed the room.
-                ? PlayerFinalPage(game: state.game!, playerId: state.playerId)
+                ? PlayerFinalPage(
+                    game: state.game!,
+                    playerId: state.playerId,
+                    ratings: state.answers?.ratings ?? const {},
+                    onRate: state.isConnected
+                        ? context.read<PlayerSessionCubit>().rateQuestion
+                        : null,
+                  )
                 : state.playerId != null && state.game != null
                 ? AbsorbPointer(
                     absorbing: !state.isConnected,
@@ -1117,7 +1219,10 @@ class _QuestionStage extends StatelessWidget {
                                         width: 12,
                                         height: 12,
                                         decoration: BoxDecoration(
-                                          color: Color(team.colorValue),
+                                          color: paintedTeamColor(
+                                            context,
+                                            team.colorValue,
+                                          ),
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -1584,7 +1689,7 @@ class _QuestionStage extends StatelessWidget {
                     child: RevealedSolution(
                       label: question is TrueFalseQuestion
                           ? context.tr(question.solutionLabel)
-                          : question.solutionLabel,
+                          : solutionText(context, question),
                       fontSize: 20,
                     ),
                   ),
@@ -1735,7 +1840,9 @@ class AwaitingHostCard extends StatelessWidget {
       true => (
         Icons.check_circle,
         context.tr('Antwort eingeloggt'),
-        round.manualGrading
+        round.voting
+            ? context.tr('Stimmt jetzt für den besten fremden Beitrag.')
+            : round.manualGrading
             ? context.tr('Warte auf die Bewertung durch den Spielleiter…')
             : round.status.acceptsInput
             ? context.tr('Warte, bis der Spielleiter die Frage auflöst…')

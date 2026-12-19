@@ -3,23 +3,30 @@
 /// pictures), the duplicate check and the ZIP export.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';
+import '../../core/data/media_store.dart';
 import '../../core/data/meme_archive_file.dart';
 import '../../core/data/meme_archive.dart';
 import '../../core/data/meme_box_suggestions.dart';
+import '../../core/data/meme_duplicate_scan.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/engine/meme_duplicates.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
 import '../common/progress_dialog.dart';
 import '../common/quizmo_theme.dart';
+import '../common/save_file_path.dart';
+import '../handover/handover_send_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
+import 'meme_merge_dialog.dart';
 import 'meme_view.dart' show MemeStill;
 import 'meme_look.dart';
 
@@ -162,6 +169,8 @@ class MemeSetCard extends StatelessWidget {
               await _rename(context);
             case 'export':
               await exportMemeSets(context, [set]);
+            case 'send':
+              await sendMemeSetsToDevice(context, [set]);
             case 'check':
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -174,6 +183,13 @@ class MemeSetCard extends StatelessWidget {
                   ),
                 ),
               );
+            case 'merge':
+              await mergeMemeSets(
+                context,
+                quizzes: quizzes,
+                saveQuizzes: saveQuizzes,
+                preselected: set.id,
+              );
             case 'trash':
               await _trash(context, users);
           }
@@ -185,10 +201,20 @@ class MemeSetCard extends StatelessWidget {
             value: 'export',
             child: Text(context.tr('Als ZIP exportieren')),
           ),
+          if (handoverSupported)
+            PopupMenuItem(
+              value: 'send',
+              child: Text(context.tr('An Gerät im WLAN senden')),
+            ),
           PopupMenuItem(
             value: 'check',
             child: Text(context.tr('Nach Duplikaten durchsuchen')),
           ),
+          if (library.sets.length > 1)
+            PopupMenuItem(
+              value: 'merge',
+              child: Text(context.tr('Mit anderen Sets zusammenfassen')),
+            ),
           // Deleting stands apart from the everyday entries.
           const PopupMenuDivider(),
           PopupMenuItem(
@@ -460,14 +486,50 @@ Future<void> exportMemeSets(
       }
       return;
     }
-    final bytes = encodeMemeArchive(library, current, quiz: quiz);
-    final stem = quiz?.name ?? current.map((s) => s.name).join('-');
     if (!context.mounted) return;
-    final saved = await saveMemeZip(
-      timestampedFileName(stem, memeArchiveExtension, fallback: 'memes'),
-      bytes,
-      dialogTitle: context.tr('Meme-Sets als ZIP exportieren'),
+    final stem = quiz?.name ?? current.map((s) => s.name).join('-');
+    final fileName = timestampedFileName(
+      stem,
+      memeArchiveExtension,
+      fallback: 'memes',
     );
+    final dialogTitle = context.tr('Meme-Sets als ZIP exportieren');
+    final bool saved;
+    if (savesFromFiles) {
+      // Apps (#210): picture after picture into a file, in the background;
+      // the archive is never in memory as a whole.
+      final path = await newExportFilePath(fileName);
+      try {
+        if (!context.mounted) return;
+        await runWithProgress(
+          context,
+          title: context.tr('Meme-Sets werden exportiert'),
+          work: (step) async {
+            step('Datei wird geschrieben');
+            await computeInBackground(_writeArchive, (
+              path: path,
+              library: _onlyImagesOf(library, current),
+              sets: current,
+              quiz: quiz,
+            ));
+          },
+        );
+        saved = await saveFileFromPath(
+          fileName,
+          path,
+          mimeType: 'application/zip',
+          dialogTitle: dialogTitle,
+        );
+      } finally {
+        await deleteExportFile(path);
+      }
+    } else {
+      saved = await saveMemeZip(
+        fileName,
+        encodeMemeArchive(library, current, quiz: quiz),
+        dialogTitle: dialogTitle,
+      );
+    }
     if (saved && context.mounted) {
       _snack(context, context.tr('Meme-Sets exportiert.'));
     }
@@ -477,6 +539,36 @@ Future<void> exportMemeSets(
     }
   }
 }
+
+// Top level jobs for the background: they take nothing along but their
+// arguments (#159).
+void _writeArchive(
+  ({String path, MemeLibrary library, List<MemeSet> sets, Quiz? quiz}) job,
+) => encodeMemeArchiveFile(job.path, job.library, job.sets, quiz: job.quiz);
+
+/// Only the templates of [sets] go into the background isolate.
+MemeLibrary _onlyImagesOf(MemeLibrary library, List<MemeSet> sets) =>
+    MemeLibrary(
+      images: {
+        for (final set in sets)
+          for (final image in library.imagesOf(set)) image.id: image,
+      },
+    );
+
+MemeArchive _setsFromFolder(
+  ({Map<String, Uint8List> files, String name}) job,
+) => memeSetsFromFiles(job.files, fallbackName: job.name);
+
+MemeArchive _archiveFromZip(
+  ({String? path, Uint8List? bytes, String name, MediaStaging? staging}) job,
+) => switch (job.path) {
+  final path? => decodeMemeArchiveFile(
+    path,
+    fallbackName: job.name,
+    staging: job.staging,
+  ),
+  null => decodeMemeArchive(job.bytes!, fallbackName: job.name),
+};
 
 /// Imports a ZIP or (apps) a folder of meme sets; the Meme-Party of an
 /// archive is saved through [saveQuizzes] (`null`: only the sets, e.g. on a
@@ -499,9 +591,10 @@ Future<void> importMemeFiles(
         title: context.tr('Meme-Sets werden importiert'),
         work: (step) async {
           step('Bilder werden gelesen');
-          return runInBackground(
-            () => memeSetsFromFiles(picked.files, fallbackName: picked.name),
-          );
+          return computeInBackground(_setsFromFolder, (
+            files: picked.files,
+            name: picked.name,
+          ));
         },
       );
     } else {
@@ -509,29 +602,13 @@ Future<void> importMemeFiles(
         dialogTitle: context.tr('Meme-Sets importieren (ZIP)'),
       );
       if (picked == null || !context.mounted) return;
-      final fallback = picked.name.replaceAll(
-        RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
-        '',
-      );
-      // Unpacking a large archive takes a while: away from the UI, with a
-      // bar that shows it runs (#125).
-      archive = await runWithProgress(
+      await importMemeZip(
         context,
-        title: context.tr('Meme-Sets werden importiert'),
-        work: (step) async {
-          step('Archiv wird gelesen');
-          final path = picked.path;
-          final bytes = picked.bytes;
-          // In the apps the archive is read inside the background isolate,
-          // entry by entry from the disk: it is never held as a whole and
-          // never copied between isolates (#125).
-          return runInBackground(
-            () => path != null
-                ? decodeMemeArchiveFile(path, fallbackName: fallback)
-                : decodeMemeArchive(bytes!, fallbackName: fallback),
-          );
-        },
+        picked,
+        quizzes: quizzes,
+        saveQuizzes: saveQuizzes,
       );
+      return;
     }
     if (!context.mounted) return;
     if (archive.sets.isEmpty) {
@@ -565,8 +642,81 @@ Future<void> importMemeFiles(
   }
 }
 
+/// Imports the archive [picked] (chosen, or handed over by another device,
+/// #176). Returns whether something was taken; problems are told here.
+Future<bool> importMemeZip(
+  BuildContext context,
+  PickedMemeZip picked, {
+  required List<Quiz> quizzes,
+  SaveQuizzes? saveQuizzes,
+}) async {
+  MediaStaging? staging;
+  try {
+    staging = picked.path == null
+        ? null
+        : await MemeLibraryAccess.instance.createStaging();
+    if (!context.mounted) return false;
+    final fallback = picked.name.replaceAll(
+      RegExp(r'(\.quizmo-memes)?\.zip$', caseSensitive: false),
+      '',
+    );
+    // Unpacking a large archive takes a while: away from the UI, with a
+    // bar that shows it runs (#125).
+    final archive = await runWithProgress(
+      context,
+      title: context.tr('Meme-Sets werden importiert'),
+      work: (step) async {
+        step('Archiv wird gelesen');
+        // In the apps the archive is read inside the background isolate,
+        // entry by entry from the disk: it is never held as a whole and
+        // never copied between isolates (#125).
+        return computeInBackground(_archiveFromZip, (
+          path: picked.path,
+          bytes: picked.bytes,
+          name: fallback,
+          staging: staging,
+        ));
+      },
+    );
+    if (!context.mounted) return false;
+    if (archive.sets.isEmpty) {
+      _snack(context, context.tr('Keine Meme-Bilder gefunden.'));
+      return false;
+    }
+    return await importMemeArchive(
+      context,
+      archive,
+      quizzes: quizzes,
+      saveQuizzes: saveQuizzes,
+    );
+  } on MemeArchiveUpdateRequiredException {
+    if (context.mounted) {
+      _snack(
+        context,
+        context.tr(
+          'Diese Datei braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.',
+        ),
+      );
+    }
+    return false;
+  } on Object catch (error) {
+    if (context.mounted) {
+      _snack(
+        context,
+        context.tr('Import fehlgeschlagen: {0}', [
+          error is MemeArchiveException ? context.tr(error.message) : '$error',
+        ]),
+      );
+    }
+    return false;
+  } finally {
+    // What the save took over has moved into the store.
+    await staging?.dispose();
+  }
+}
+
 /// Lets the user decide how [archive] joins the library, then imports it.
-Future<void> importMemeArchive(
+Future<bool> importMemeArchive(
   BuildContext context,
   MemeArchive archive, {
   required List<Quiz> quizzes,
@@ -575,25 +725,25 @@ Future<void> importMemeArchive(
   final access = MemeLibraryAccess.instance;
   final library = await access.load();
   final plans = planMemeImport(library, archive);
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final decision = await showDialog<_ImportDecision>(
     context: context,
     builder: (_) => _MemeImportDialog(plans: plans, archive: archive),
   );
-  if (decision == null || !context.mounted) return;
+  if (decision == null || !context.mounted) return false;
   // Merging: similar pictures are only imported when chosen.
   final decisions = {...decision.sets};
   for (final plan in plans) {
     final chosen = decisions[plan.incoming.set.id];
     if (chosen?.mode != MemeSetImportMode.merge) continue;
     final similar = await _similarNewPictures(library, plan);
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     if (similar.isEmpty) continue;
     final selected = await showDialog<Set<String>>(
       context: context,
       builder: (_) => _MergeSimilarDialog(similar: similar, library: library),
     );
-    if (selected == null || !context.mounted) return;
+    if (selected == null || !context.mounted) return false;
     decisions[plan.incoming.set.id] = MemeSetDecision(
       mode: MemeSetImportMode.merge,
       excludedImageIds: {
@@ -633,6 +783,7 @@ Future<void> importMemeArchive(
             ),
     );
   }
+  return true;
 }
 
 /// New pictures of [plan] that look like pictures already in the local set,
@@ -651,16 +802,17 @@ Future<List<(MemeImage, MemeImage)>> _similarNewPictures(
       if (plan.newImageIds.contains(image.id)) image,
   ];
   if (incoming.isEmpty || local.isEmpty) return const [];
-  return runInBackground(
-    () => _closestLocalPictures(local, incoming, maxDistance),
-  );
+  return computeInBackground(_closestLocalPictures, (
+    local: local,
+    incoming: incoming,
+    maxDistance: maxDistance,
+  ));
 }
 
 List<(MemeImage, MemeImage)> _closestLocalPictures(
-  List<MemeImage> local,
-  List<MemeImage> incoming,
-  int maxDistance,
+  ({List<MemeImage> local, List<MemeImage> incoming, int maxDistance}) job,
 ) {
+  final (:local, :incoming, :maxDistance) = job;
   final infos = memePictureInfos(local);
   final result = <(MemeImage, MemeImage)>[];
   for (final image in incoming) {
@@ -1735,6 +1887,9 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
   /// Merging is under way (the button waits).
   bool merging = false;
 
+  /// The check broke off; the page says so and offers to try again.
+  bool failed = false;
+
   List<List<String>> get groups {
     final cached = _groups;
     if (cached != null && cached.sensitivity == sensitivity) {
@@ -1755,10 +1910,33 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
   }
 
   Future<void> _scan({Map<String, MemePictureInfo> known = const {}}) async {
+    try {
+      await _read(known);
+    } on Object catch (error, stack) {
+      // Never an endless "0 of N" (#159): say it, and leave it in the log.
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'meme duplicate check',
+        ),
+      );
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> _read(Map<String, MemePictureInfo> known) async {
     final library = await MemeLibraryAccess.instance.load();
     final set = widget.setId == null ? null : library.sets[widget.setId];
     final list = set == null && widget.setId == null
-        ? library.images.values.toList()
+        // Only pictures of a set: one merged before stays stored until the
+        // trash is emptied and would come up again.
+        ? [
+            for (final id in {
+              for (final set in library.sets.values) ...set.imageIds,
+            })
+              ?library.images[id],
+          ]
         : set == null
         ? <MemeImage>[]
         : library.imagesOf(set);
@@ -1779,19 +1957,19 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
         scanTotal = missing.length;
       });
     }
-    const batch = 100;
-    for (var start = 0; start < missing.length; start += batch) {
-      final part = missing.sublist(
-        start,
-        (start + batch).clamp(0, missing.length),
-      );
-      found.addAll(await runInBackground(() => memePictureInfos(part)));
-      if (!mounted) return;
-      setState(() => scanned = start + part.length);
-    }
+    found.addAll(
+      await scanMemePictures(
+        missing,
+        cancelled: () => !mounted,
+        onProgress: (done) {
+          if (mounted) setState(() => scanned = done);
+        },
+      ),
+    );
+    if (!mounted) return;
     // Keep the order of the list (groups follow it).
     final ordered = {for (final image in list) image.id: ?found[image.id]};
-    final pairs = await runInBackground(() => similarMemePairs(ordered));
+    final pairs = await findSimilarMemePairs(ordered);
     if (mounted) {
       setState(() {
         images = list;
@@ -1825,7 +2003,34 @@ class _MemeDuplicateCheckPageState extends State<MemeDuplicateCheckPage> {
           const SizedBox(width: QuizmoSpace.sm),
         ],
       ),
-      body: infos == null || merging
+      body: failed
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(QuizmoSpace.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline, size: 40, color: scheme.error),
+                    const SizedBox(height: QuizmoSpace.md),
+                    Text(
+                      context.tr('Die Bilder konnten nicht verglichen werden.'),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: QuizmoSpace.md),
+                    FilledButton.icon(
+                      key: const ValueKey('meme-duplicates-retry'),
+                      onPressed: () {
+                        setState(() => failed = false);
+                        _scan(known: infos ?? const {});
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.tr('Erneut versuchen')),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : infos == null || merging
           ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

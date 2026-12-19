@@ -5,9 +5,9 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
-import '../app.dart';
 import '../memes/meme_look.dart';
 import '../settings/look_style_settings.dart';
+import 'app_look.dart';
 import 'quizmo_theme.dart';
 import 'question_media_view.dart';
 
@@ -36,8 +36,12 @@ const Map<QuizFont, List<String>> quizFontFamilies = {
 ///
 /// The brightness follows the background (light text on dark backgrounds),
 /// so text keeps its contrast whatever colour the quiz uses.
-ThemeData designedTheme(QuizDesign design, Brightness brightness) {
-  final base = QuizmoApp.buildTheme(brightness);
+ThemeData designedTheme(
+  QuizDesign design,
+  Brightness brightness, {
+  ColorVision vision = ColorVision.off,
+}) {
+  final base = buildQuizmoTheme(brightness, vision: vision);
   if (design.isDefault) return base;
   final background = design.backgroundColor;
   final effective = background == null
@@ -49,7 +53,7 @@ ThemeData designedTheme(QuizDesign design, Brightness brightness) {
   // Without an accent the quiz keeps the Quizmo palette (a logo or a font
   // alone must not change any colour); with one, the palette grows from it.
   var scheme = accent == null
-      ? QuizmoApp.buildTheme(effective).colorScheme
+      ? buildQuizmoTheme(effective).colorScheme
       : ColorScheme.fromSeed(
           seedColor: Color(0xFF000000 | accent),
           brightness: effective,
@@ -67,7 +71,8 @@ ThemeData designedTheme(QuizDesign design, Brightness brightness) {
       onSurface: prefersLightText(background) ? Colors.white : Colors.black,
     );
   }
-  var theme = QuizmoApp.buildTheme(effective).copyWith(
+  scheme = visionScheme(scheme, vision);
+  var theme = buildQuizmoTheme(effective, vision: vision).copyWith(
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     canvasColor: scheme.surface,
@@ -168,7 +173,8 @@ class QuizDesignTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!followDevice) return _build(context, style);
+    // The TV never takes over the style of the app it runs in.
+    if (!followDevice) return _build(context, style ?? LookStyle.circus);
     final settings = LookStyleSettings.instance;
     // Reads the stored choice once per app start (later calls do nothing).
     settings.load();
@@ -186,15 +192,24 @@ class QuizDesignTheme extends StatelessWidget {
         child: _Themed(themed: true, child: child),
       );
     }
-    if (design.isDefault) return _Themed(themed: false, child: child);
-    final theme = designedTheme(design, Theme.of(context).brightness);
+    // The circus is the app's own theme unless the app wears another style
+    // (#162); without a game the app's style stays.
+    final inApp = style == null || AppLook.styleOf(context) == LookStyle.circus;
+    if (design.isDefault && inApp) {
+      return _Themed(themed: false, child: child);
+    }
+    final theme = designedTheme(
+      design,
+      AppLook.brightnessOf(context),
+      vision: AppLook.visionOf(context),
+    );
     final families = quizFontFamilies[design.font]!;
     return Theme(
       data: theme,
       child: DefaultTextStyle.merge(
         style: TextStyle(
           color: theme.colorScheme.onSurface,
-          fontFamily: families.firstOrNull,
+          fontFamily: families.firstOrNull ?? QuizmoFonts.body,
           fontFamilyFallback: families.skip(1).toList(),
         ),
         child: _Themed(themed: true, child: child),

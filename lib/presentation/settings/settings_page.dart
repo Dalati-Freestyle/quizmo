@@ -10,10 +10,14 @@ import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
 import 'media_preload_settings.dart';
+import 'app_look_choice.dart';
+import 'avatar_settings.dart';
 import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
+import 'experimental_settings.dart';
 import 'room_limit_settings.dart';
+import 'sound_settings.dart';
 import 'vibration_settings.dart';
 import '../quizmaster/layout/dashboard_layout_settings_page.dart'
     deferred as admin_layout;
@@ -217,8 +221,24 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
             _SettingsSection(
+              title: context.tr('Mein Bild'),
+              children: const [AvatarChoice()],
+            ),
+            _SettingsSection(
               title: context.tr('Stil'),
-              children: const [LookStyleChoice()],
+              children: const [
+                AppBrightnessChoice(),
+                AppStyleChoice(),
+                LookStyleChoice(),
+              ],
+            ),
+            _SettingsSection(
+              title: context.tr('Barrierefreiheit'),
+              children: const [ColorVisionChoice()],
+            ),
+            _SettingsSection(
+              title: context.tr('Töne'),
+              children: const [SoundSwitch()],
             ),
             if (!widget.hostSettings) ...[
               _SettingsSection(
@@ -383,6 +403,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     },
                   ),
                 ),
+              ],
+            ),
+            // Switches still being tried out (#211).
+            _SettingsSection(
+              title: context.tr('Experimentell'),
+              icon: Icons.science_outlined,
+              children: [
+                ExperimentalSettings(host: widget.hostSettings && !kIsWeb),
               ],
             ),
             // Patch notes of every version (#151), bundled with the app:

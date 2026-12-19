@@ -20,6 +20,7 @@ final class Player extends Equatable {
     this.isConnected = true,
     this.clockOffsetMicros = 0,
     this.roundTripMicros = 0,
+    this.avatarId,
   });
 
   /// Restores a player from [json].
@@ -30,6 +31,7 @@ final class Player extends Equatable {
     isConnected: json.readBool('isConnected', orElse: true),
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
+    avatarId: json.readStringOrNull('avatarId'),
   );
 
   /// Server assigned identifier, stable across reconnects.
@@ -50,6 +52,10 @@ final class Player extends Equatable {
   /// Round trip time of the best sync probe.
   final int roundTripMicros;
 
+  /// SHA-256 id of the own picture (#167); the bytes stay with the host and
+  /// travel over the media route only.
+  final String? avatarId;
+
   /// Estimated one way latency between this client and the host.
   Duration get latency => Duration(microseconds: roundTripMicros ~/ 2);
 
@@ -63,6 +69,7 @@ final class Player extends Equatable {
     bool? isConnected,
     int? clockOffsetMicros,
     int? roundTripMicros,
+    Object? avatarId = _unset,
   }) => Player(
     id: id,
     name: name ?? this.name,
@@ -70,6 +77,7 @@ final class Player extends Equatable {
     isConnected: isConnected ?? this.isConnected,
     clockOffsetMicros: clockOffsetMicros ?? this.clockOffsetMicros,
     roundTripMicros: roundTripMicros ?? this.roundTripMicros,
+    avatarId: identical(avatarId, _unset) ? this.avatarId : avatarId as String?,
   );
 
   /// Serializes the player.
@@ -80,6 +88,7 @@ final class Player extends Equatable {
     'isConnected': isConnected,
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
+    'avatarId': ?avatarId,
   };
 
   @override
@@ -90,5 +99,6 @@ final class Player extends Equatable {
     isConnected,
     clockOffsetMicros,
     roundTripMicros,
+    avatarId,
   ];
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/data/meme_cleanup_progress.dart';
 import '../../core/data/meme_library_repository.dart';
 import '../../core/data/quiz_library_store_io.dart';
 import '../common/media_store_access.dart';
@@ -15,4 +16,13 @@ MemeLibraryRepository createMemeLibraryRepository() => MemeLibraryRepository(
     ),
   ),
   media: sharedMediaStore,
+);
+
+/// The running clean up (#200) has a small file of its own.
+MemeCleanupProgress createMemeCleanupProgress() => MemeCleanupProgress(
+  FileQuizLibraryStore(
+    () async => Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'meme-cleanup'),
+    ),
+  ),
 );

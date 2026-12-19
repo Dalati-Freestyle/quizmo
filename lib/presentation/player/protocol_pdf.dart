@@ -9,7 +9,6 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -18,10 +17,12 @@ import '../../core/models/game_protocol.dart';
 import '../../core/models/media_attachment.dart';
 import '../../core/models/score_chart.dart';
 import 'protocol_chart_pdf.dart';
+import '../common/awards_view.dart';
 import '../common/protocol_labels.dart';
 import 'emoji_rasterizer.dart';
 import '../common/elimination_label.dart';
 import '../../core/models/markdown_text.dart';
+import '../common/save_file.dart';
 
 /// Matches emoji (incl. ZWJ sequences, flags and keycaps).
 final _emoji = RegExp(
@@ -73,7 +74,9 @@ Future<Uint8List> buildProtocolPdf(
   final base = pw.TextStyle(font: regular, fontSize: 10);
   final strong = pw.TextStyle(font: bold, fontSize: 10);
 
-  pw.Widget text(String value, [pw.TextStyle? style]) {
+  pw.Widget text(String content, [pw.TextStyle? style]) {
+    // Roboto has no arrows; an empty box would stand in their place.
+    final value = content.replaceAll('→', '->');
     final textStyle = style ?? base;
     final size = textStyle.fontSize ?? 10;
     final spans = <pw.InlineSpan>[];
@@ -219,6 +222,14 @@ Future<Uint8List> buildProtocolPdf(
           },
           right: const {2},
         ),
+        if (protocol.awards.isNotEmpty) ...[
+          heading(tr('Awards')),
+          for (final award in protocol.awards)
+            text(
+              '${awardText(award, tr).title}: ${awardWinners(award)} '
+              '(${awardText(award, tr).detail})',
+            ),
+        ],
         if (protocol.progress.isNotEmpty &&
             ScoreChartWindow.phaseCount(protocol.progress) > 1) ...[
           heading(tr('Verlauf der {0}', [unit])),
@@ -254,7 +265,13 @@ Future<Uint8List> buildProtocolPdf(
                 color: PdfColors.grey700,
               ),
             ),
-          text(tr('Lösung: {0}', [tr(question.solution)]), strong),
+          if (question.solution.isNotEmpty)
+            text(
+              tr('Lösung: {0}', [
+                protocolValue(question, question.solution, tr),
+              ]),
+              strong,
+            ),
           pw.SizedBox(height: 4),
           table(
             [tr('Spieler'), tr('Antwort'), tr('Ergebnis'), unit],
@@ -264,7 +281,9 @@ Future<Uint8List> buildProtocolPdf(
                   answer.team == null
                       ? answer.player
                       : '${answer.player} (${answer.team})',
-                  answer.answer == null ? '—' : tr(answer.answer!),
+                  answer.answer == null
+                      ? '—'
+                      : protocolValue(question, answer.answer!, tr),
                   [
                     tr(protocolStatusKey(answer.status)),
                     if (answer.wager case final wager?)
@@ -374,13 +393,12 @@ Future<bool> downloadProtocolPdf(
     accentColor: accentColor,
     logo: logo,
   );
-  final saved = await FilePicker.saveFile(
-    dialogTitle: tr('Protokoll als PDF speichern'),
-    fileName: protocolFileName(protocol),
-    bytes: bytes,
+  return saveFile(
+    protocolFileName(protocol),
+    bytes,
     mimeType: 'application/pdf',
+    dialogTitle: tr('Protokoll als PDF speichern'),
   );
-  return saved != null;
 }
 
 /// File name of the protocol PDF, e.g. `Quizabend-protokoll.pdf`.

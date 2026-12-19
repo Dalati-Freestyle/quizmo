@@ -116,6 +116,28 @@ typedef MemeFile = ({Uint8List bytes, String extension, String mimeType});
 MemeFile _png(Uint8List bytes) =>
     (bytes: bytes, extension: 'png', mimeType: 'image/png');
 
+// Top level jobs for the background: they take nothing along but their
+// arguments (#159).
+Uint8List? _gifOfTemplate(({Uint8List gif, Uint8List overlay}) job) =>
+    composeMemeGif(job.gif, job.overlay);
+
+Uint8List? _gifOfFrames(
+  ({
+    List<Uint8List> frames,
+    int width,
+    int height,
+    int frameDurationMs,
+    Uint8List overlay,
+  })
+  job,
+) => composeMemeGifFromFrames(
+  job.frames,
+  width: job.width,
+  height: job.height,
+  frameDurationMs: job.frameDurationMs,
+  overlayPng: job.overlay,
+);
+
 /// The meme in the format of its template (#147): an animated GIF template
 /// gives an animated GIF with the texts on every frame, a video one as well
 /// where the device can read its frames (browsers); everything else, and
@@ -146,7 +168,10 @@ Future<MemeFile> renderMemeFile({
       codec.dispose();
       if (frames > 1) {
         final layer = await overlay(size.width, size.height);
-        final gif = await runInBackground(() => composeMemeGif(bytes, layer));
+        final gif = await computeInBackground(_gifOfTemplate, (
+          gif: bytes,
+          overlay: layer,
+        ));
         if (gif != null) {
           return (bytes: gif, extension: 'gif', mimeType: 'image/gif');
         }
@@ -159,15 +184,13 @@ Future<MemeFile> renderMemeFile({
       );
       if (video != null && video.frames.length > 1) {
         final layer = await overlay(video.width, video.height);
-        final gif = await runInBackground(
-          () => composeMemeGifFromFrames(
-            video.frames,
-            width: video.width,
-            height: video.height,
-            frameDurationMs: video.frameDurationMs,
-            overlayPng: layer,
-          ),
-        );
+        final gif = await computeInBackground(_gifOfFrames, (
+          frames: video.frames,
+          width: video.width,
+          height: video.height,
+          frameDurationMs: video.frameDurationMs,
+          overlay: layer,
+        ));
         if (gif != null) {
           return (bytes: gif, extension: 'gif', mimeType: 'image/gif');
         }
@@ -300,12 +323,15 @@ Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
   final id = result.entry.imageId;
   final known = meme?.templates[id];
   var template = library.images[id];
-  if (!(template?.asset.hasData ?? false) && (meme?.usesServerSets ?? false)) {
+  // Pictures from the LAN host while it streams (#211), else the server.
+  final source = (meme?.streamed ?? false)
+      ? MemeServerAccess.lanParty
+      : (meme?.usesServerSets ?? false)
+      ? MemeServerAccess.instance
+      : null;
+  if (!(template?.asset.hasData ?? false) && source != null) {
     try {
-      template = await MemeServerAccess.instance.loadPicture(
-        id,
-        template: known,
-      );
+      template = await source.loadPicture(id, template: known);
     } on Object {
       template = null;
     }

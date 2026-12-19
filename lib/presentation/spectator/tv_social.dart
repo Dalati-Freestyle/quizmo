@@ -7,6 +7,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../common/player_avatar.dart';
+import '../common/quizmo_theme.dart';
 import '../common/host_clock.dart';
 
 import '../../core/models/models.dart';
@@ -190,12 +192,19 @@ class _TvChatCornerState extends State<TvChatCorner> {
               Text.rich(
                 TextSpan(
                   children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: PlayerAvatar(entry.playerId, size: 32),
+                    ),
                     TextSpan(
                       text: '${entry.name}: ',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: switch (game.teams[entry.teamId]) {
-                          final team? => Color(team.colorValue),
+                          final team? => paintedTeamColor(
+                            context,
+                            team.colorValue,
+                          ),
                           null => scheme.primary,
                         },
                       ),

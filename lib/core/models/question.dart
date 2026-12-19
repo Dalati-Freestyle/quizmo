@@ -117,6 +117,11 @@ sealed class Question extends Equatable {
       supportsDrafts && accepts(content);
   double accuracy(AnswerSubmission answer);
 
+  /// How close [answer] came, for kinds where that can be told (#165):
+  /// `miss` is 0 for a perfect hit and comparable between kinds, `label` says
+  /// it for people. `null` for everything else.
+  ({double miss, String label})? precisionOf(AnswerSubmission answer) => null;
+
   /// Whether written answers require an explicit host verdict before scoring.
   bool get requiresManualGrading => false;
 
@@ -1072,6 +1077,21 @@ final class EstimationQuestion extends Question {
       ? '${valueLabel(correctValue!)} (${valueFormat.format(minAccepted!)} – ${valueLabel(maxAccepted!)})'
       : valueLabel(correctValue!);
 
+  @override
+  ({double miss, String label})? precisionOf(AnswerSubmission answer) {
+    final target = correctValue;
+    if (target == null || answer is! EstimationAnswer || !accepts(answer)) {
+      return null;
+    }
+    final off = (answer.value - target).abs();
+    return (
+      miss: off / math.max(target.abs(), 1),
+      label: off == 0
+          ? valueLabel(answer.value)
+          : '${valueLabel(answer.value)} (${deviationLabel(answer.value)})',
+    );
+  }
+
   /// [value] in the format and with the unit of this question.
   String valueLabel(double value) =>
       '${valueFormat.format(value)} $unit'.trimRight();
@@ -1359,6 +1379,14 @@ final class LocationQuestion extends Question {
       answer is LocationAnswer &&
       GeoPoint(answer.latitude, answer.longitude).isValid;
   @override
+  ({double miss, String label})? precisionOf(AnswerSubmission answer) =>
+      switch (distanceOf(answer)) {
+        // 1,000 km off is as far as an estimate off by its own size.
+        final km? => (miss: km / 1000, label: formatDistance(km)),
+        null => null,
+      };
+
+  @override
   double accuracy(AnswerSubmission answer) => switch (distanceOf(answer)) {
     final distance? when accepts(answer) => locationAccuracy(
       distance,
@@ -1615,6 +1643,25 @@ final class ImagePinQuestion extends Question {
     return targets
         .map((area) => area.distanceTo(answer.x, answer.y))
         .reduce(math.min);
+  }
+
+  /// Measured to the middle of the nearest area: many spots hit an area, the
+  /// middle tells who was closest.
+  @override
+  ({double miss, String label})? precisionOf(AnswerSubmission answer) {
+    if (answer is! ImagePinAnswer || areas == null || areas!.isEmpty) {
+      return null;
+    }
+    return (
+      miss: areas!
+          .map((area) {
+            final dx = area.centerX - answer.x;
+            final dy = area.centerY - answer.y;
+            return math.sqrt(dx * dx + dy * dy);
+          })
+          .reduce(math.min),
+      label: pinSpotLabel(answer.x, answer.y),
+    );
   }
 
   @override

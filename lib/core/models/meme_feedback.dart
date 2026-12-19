@@ -51,6 +51,8 @@ final class MemeTemplateFeedback extends Equatable {
     this.bad = 0,
     this.proposals = const [],
     this.lastAt,
+    this.reviewedAt,
+    this.reviewedBad = 0,
   });
 
   factory MemeTemplateFeedback.fromJson(JsonMap json) => MemeTemplateFeedback(
@@ -63,6 +65,11 @@ final class MemeTemplateFeedback extends Equatable {
       final micros? => DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true),
       null => null,
     },
+    reviewedAt: switch (json.readIntOrNull('reviewedAtMicros')) {
+      final micros? => DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true),
+      null => null,
+    },
+    reviewedBad: json.readIntOrNull('reviewedBad') ?? 0,
   );
 
   final int good;
@@ -72,6 +79,24 @@ final class MemeTemplateFeedback extends Equatable {
   final List<MemeBoxProposal> proposals;
   final DateTime? lastAt;
 
+  /// When the host kept the template while tidying up (#196), and how many
+  /// bad verdicts it had then.
+  final DateTime? reviewedAt;
+  final int reviewedBad;
+
+  /// Bad verdicts since the host kept the template.
+  int get openBad => bad > reviewedBad ? bad - reviewedBad : 0;
+
+  /// Whether a clean up should show the template: never kept before, or
+  /// found bad or given new box proposals since.
+  bool get needsReview {
+    final at = reviewedAt;
+    return at == null ||
+        openBad > 0 ||
+        proposals.any((proposal) => proposal.lastAt.isAfter(at));
+  }
+
+  /// Whether players said nothing (a review by the host does not count).
   bool get isEmpty => good == 0 && bad == 0 && proposals.isEmpty;
 
   /// Share of bad verdicts (0 without verdicts).
@@ -83,6 +108,8 @@ final class MemeTemplateFeedback extends Equatable {
         bad: this.bad + bad,
         proposals: proposals,
         lastAt: at,
+        reviewedAt: reviewedAt,
+        reviewedBad: reviewedBad,
       );
 
   MemeTemplateFeedback withProposal(List<MemeTextBox> boxes, DateTime at) {
@@ -104,6 +131,8 @@ final class MemeTemplateFeedback extends Equatable {
       bad: bad,
       proposals: next,
       lastAt: at,
+      reviewedAt: reviewedAt,
+      reviewedBad: reviewedBad,
     );
   }
 
@@ -116,7 +145,25 @@ final class MemeTemplateFeedback extends Equatable {
             if (p != proposal) p,
         ],
         lastAt: lastAt,
+        reviewedAt: reviewedAt,
+        reviewedBad: reviewedBad,
       );
+
+  /// Without the proposal of exactly [boxes], if there is one.
+  MemeTemplateFeedback withoutBoxes(List<MemeTextBox> boxes) {
+    final known = proposals.where((p) => _sameBoxes(p.boxes, boxes));
+    return known.isEmpty ? this : withoutProposal(known.first);
+  }
+
+  /// Kept by the host at [at]: the verdicts so far are dealt with.
+  MemeTemplateFeedback reviewed(DateTime at) => MemeTemplateFeedback(
+    good: good,
+    bad: bad,
+    proposals: proposals,
+    lastAt: lastAt,
+    reviewedAt: at,
+    reviewedBad: bad,
+  );
 
   JsonMap toJson() => {
     if (good > 0) 'good': good,
@@ -124,10 +171,20 @@ final class MemeTemplateFeedback extends Equatable {
     if (proposals.isNotEmpty)
       'proposals': [for (final p in proposals) p.toJson()],
     if (lastAt != null) 'lastAtMicros': lastAt!.microsecondsSinceEpoch,
+    if (reviewedAt != null)
+      'reviewedAtMicros': reviewedAt!.microsecondsSinceEpoch,
+    if (reviewedBad > 0) 'reviewedBad': reviewedBad,
   };
 
   @override
-  List<Object?> get props => [good, bad, proposals, lastAt];
+  List<Object?> get props => [
+    good,
+    bad,
+    proposals,
+    lastAt,
+    reviewedAt,
+    reviewedBad,
+  ];
 }
 
 bool _sameBoxes(List<MemeTextBox> a, List<MemeTextBox> b) {

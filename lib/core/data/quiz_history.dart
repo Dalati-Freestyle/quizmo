@@ -397,7 +397,7 @@ final class QuizHistoryRepository {
     if (media == null) return _store.write(history.encode());
     await media.exclusive(() async {
       final encoded = MediaDocuments.encode(history.toJson);
-      await media.writeAll(encoded.media);
+      await media.writeAssets(encoded.media);
       await _store.write(encoded.document);
     });
   }

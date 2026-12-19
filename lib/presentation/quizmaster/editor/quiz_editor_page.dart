@@ -773,14 +773,17 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                   ),
                 ),
               ),
-              _teamsAnchor.wrap(
-                _TeamsPanel(
-                  teams: state.draft.teams,
-                  onAdd: () => _editTeam(cubit),
-                  onEdit: (team) => _editTeam(cubit, team),
-                  onRemove: cubit.removeTeam,
+              // A Meme-Party has no teams; left over ones can still go.
+              if (state.draft.format is! MemeFormat ||
+                  state.draft.teams.isNotEmpty)
+                _teamsAnchor.wrap(
+                  _TeamsPanel(
+                    teams: state.draft.teams,
+                    onAdd: () => _editTeam(cubit),
+                    onEdit: (team) => _editTeam(cubit, team),
+                    onRemove: cubit.removeTeam,
+                  ),
                 ),
-              ),
             ],
             main: [
               // What stopped the last save stands where the work happens.
@@ -1330,7 +1333,7 @@ class _TeamsPanel extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     radius: 14,
-                    backgroundColor: Color(team.colorValue),
+                    backgroundColor: paintedTeamColor(context, team.colorValue),
                   ),
                   title: Text(team.name),
                   subtitle: Text(team.id),

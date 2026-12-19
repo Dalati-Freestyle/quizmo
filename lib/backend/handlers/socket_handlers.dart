@@ -8,12 +8,14 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/meme_action_events.dart';
+import '../../core/engine/player_avatars.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/engine/session_access.dart';
 import '../../core/data/game_protocol_builder.dart';
@@ -63,6 +65,9 @@ final class _Connection {
   /// Authoritative player id; `null` until the join request was accepted.
   String? playerId;
 
+  /// The team whose chat this player was sent last (#189).
+  String? chatTeam;
+
   /// A remote control of the host (#98), accepted with the host's token.
   bool isCoHost = false;
 
@@ -79,6 +84,9 @@ final class _Connection {
   int? gameRevision;
   bool isLobby = false;
   JoinRequest? pendingJoin;
+
+  /// How often this socket changed its picture (#167).
+  int avatarChanges = 0;
 
   /// Whether a join request of this socket waits in the join line (#152).
   bool queuedJoin = false;
@@ -189,6 +197,9 @@ class SocketHub {
     _draftSubscription = _engine.draftChanges.listen(_onDraftChanged);
     _reactionSubscription = _engine.social.reactions.listen(_onReaction);
     _chatSubscription = _engine.social.chatChanges.listen(_sendChat);
+    _teamChatSubscription = _engine.social.teamChatChanges.listen(
+      _sendTeamChat,
+    );
     _coHostSubscription = _engine.coHosts.revocations.listen((_) {
       for (final connection in _connections.values.toList()) {
         if (connection.isCoHost) {
@@ -209,12 +220,14 @@ class SocketHub {
     await _draftSubscription?.cancel();
     await _reactionSubscription?.cancel();
     await _chatSubscription?.cancel();
+    await _teamChatSubscription?.cancel();
     await _coHostSubscription?.cancel();
     await _accessSubscription?.cancel();
     _engineSubscription = null;
     _draftSubscription = null;
     _reactionSubscription = null;
     _chatSubscription = null;
+    _teamChatSubscription = null;
     _coHostSubscription = null;
     _accessSubscription = null;
   }
@@ -230,6 +243,7 @@ class SocketHub {
     _changedDrafts.clear();
     next.access.adoptReadCredentials(_engine.access);
     next.coHosts.adopt(_engine.coHosts);
+    next.avatars.adopt(_engine.avatars);
     _engine = next;
     if (serverName != null) this.serverName = serverName;
     _listenToEngine();
@@ -247,12 +261,21 @@ class SocketHub {
         );
         continue;
       }
+      // Every device shows the name of the quiz on stage.
+      connection.send(_welcome(connection));
       if (connection.isCoHost) continue;
       if (id == null && !connection.isSpectator) continue;
       connection.send(_snapshotFor(connection));
       // Players always get the chat, TVs only when the host shows it there.
       if (id != null || _chatOnTv) {
         connection.send(ChatMessage(next.social.chat));
+      }
+      if (id != null) {
+        // The teams start the next quiz with empty chats.
+        connection.chatTeam = game.teamChatOf(id);
+        connection.send(
+          TeamChatMessage(next.social.teamChat(connection.chatTeam)),
+        );
       }
       _sendPreload(connection);
     }
@@ -271,6 +294,7 @@ class SocketHub {
   StreamSubscription<String>? _draftSubscription;
   StreamSubscription<Reaction>? _reactionSubscription;
   StreamSubscription<List<ChatEntry>>? _chatSubscription;
+  StreamSubscription<String>? _teamChatSubscription;
   StreamSubscription<void>? _coHostSubscription;
 
   /// Reactions collected for the next message to the TVs (#106).
@@ -720,13 +744,7 @@ class SocketHub {
     _connections[connection.id] = connection;
     _log(ServerLogLevel.info, 'Socket ${connection.id} connected.');
 
-    connection.send(
-      WelcomeMessage(
-        connectionId: connection.id,
-        hostTimeMicros: _now(),
-        serverName: serverName,
-      ),
-    );
+    connection.send(_welcome(connection));
 
     connection.subscription = stream.listen(
       (Object? frame) => _onFrame(connection, frame),
@@ -824,7 +842,9 @@ class SocketHub {
           return;
         }
         if (connection.pendingJoin != null) {
-          connection.send(const AdmissionPendingMessage());
+          connection.send(
+            AdmissionPendingMessage(avatars: _engine.state.game.allowAvatars),
+          );
           return;
         }
         connection.snapshotDeltas = message.snapshotDeltas;
@@ -897,7 +917,7 @@ class SocketHub {
           return;
         }
         if (teamName != null &&
-            !game.allowTeamCreation &&
+            (!game.allowTeamCreation || game.meme != null) &&
             !game.players.containsKey(resumePlayerId)) {
           connection.send(
             const ProtocolErrorMessage(
@@ -981,7 +1001,9 @@ class SocketHub {
             teamName: teamName ?? game.teams[teamId]?.name,
             newTeam: teamName != null,
           );
-          connection.send(const AdmissionPendingMessage());
+          connection.send(
+            AdmissionPendingMessage(avatars: _engine.state.game.allowAvatars),
+          );
           return;
         }
         final playerId = resumePlayerId ?? newId('player');
@@ -1056,6 +1078,7 @@ class SocketHub {
             hostTimeMicros: _now(),
             resumeToken: token,
             accessToken: _engine.access.issueReadCredential(connection.id),
+            avatars: true,
           ),
         );
         connection.send(_snapshotFor(connection));
@@ -1064,12 +1087,16 @@ class SocketHub {
         if (_engine.social.chat.isNotEmpty) {
           connection.send(ChatMessage(_engine.social.chat));
         }
+        connection.chatTeam = null;
+        _syncTeamChat(connection);
         _log(ServerLogLevel.info, 'Participant $playerId joined.');
 
       case LobbyRequest():
         if (connection.playerId != null || connection.isSpectator) return;
         if (connection.pendingJoin != null) {
-          connection.send(const AdmissionPendingMessage());
+          connection.send(
+            AdmissionPendingMessage(avatars: _engine.state.game.allowAvatars),
+          );
           return;
         }
         if (!connection.isLobby && !_hasPlayerPlace(connection)) {
@@ -1121,6 +1148,43 @@ class SocketHub {
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
         _engine.add(CastVoteEvent(playerId: playerId, entryId: entryId));
+      case AvatarMessage(:final data):
+        if (connection.isSpectator || ++connection.avatarChanges > 30) return;
+        // Never in the server log, neither the picture nor its refusal.
+        Uint8List? bytes;
+        if (data != null) {
+          try {
+            bytes = base64Decode(data);
+          } on FormatException {
+            return;
+          }
+        }
+        if (connection.playerId case final playerId?) {
+          _engine.setAvatar(playerId, bytes);
+        } else if (connection.pendingJoin != null &&
+            _engine.state.game.allowAvatars) {
+          final valid =
+              bytes == null ||
+              PlayerAvatars().store(connection.id, bytes) != null;
+          if (valid) _engine.access.showAvatar(connection.id, bytes);
+        }
+      case WarmupPressMessage(:final hostTimestampMicros):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(
+          WarmupPressEvent(
+            playerId: playerId,
+            hostTimestampMicros: hostTimestampMicros,
+            synced:
+                _engine.state.game.players[playerId]?.isClockSynced ?? false,
+          ),
+        );
+      case RateQuestionMessage(:final questionId, :final up):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(
+          RateQuestionEvent(playerId: playerId, questionId: questionId, up: up),
+        );
       case UploadChunkMessage(
         :final uploadId,
         :final index,
@@ -1382,6 +1446,18 @@ class SocketHub {
             ),
           );
         }
+      case TeamChatPostMessage(:final text):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        if (_engine.postChat(playerId, text, toTeam: true)
+            case final refusal?) {
+          connection.send(
+            ProtocolErrorMessage(
+              code: refusal.name,
+              message: 'Team message not accepted.',
+            ),
+          );
+        }
 
       case DeviceCheckReply(:final checkId):
         final playerId = connection.playerId;
@@ -1474,6 +1550,32 @@ class SocketHub {
     }
   }
 
+  /// A team's chat to its connected members, and to nobody else (#189).
+  void _sendTeamChat(String teamId) {
+    final game = _engine.state.game;
+    final message = TeamChatMessage(_engine.social.teamChat(teamId));
+    for (final connection in _connections.values.toList()) {
+      final id = connection.playerId;
+      if (id == null || connection.isSpectator || connection.isCoHost) continue;
+      if (game.teamChatOf(id) != teamId) continue;
+      connection
+        ..chatTeam = teamId
+        ..send(message);
+    }
+  }
+
+  /// A player who changed the team (or lost the chat) sees the one of the
+  /// new team from then on.
+  void _syncTeamChat(_Connection connection) {
+    final id = connection.playerId;
+    if (id == null || connection.isSpectator || connection.isCoHost) return;
+    final team = _engine.state.game.teamChatOf(id);
+    if (team == connection.chatTeam) return;
+    connection
+      ..chatTeam = team
+      ..send(TeamChatMessage(_engine.social.teamChat(team)));
+  }
+
   void _sendCoHostState(QuizEngineState state) {
     CoHostSnapshotMessage? message;
     for (final connection in _connections.values.toList()) {
@@ -1531,6 +1633,7 @@ class SocketHub {
         );
       }
     }
+    _connections.values.toList().forEach(_syncTeamChat);
     if (_connections.isEmpty) return;
     if (_joinsUnderWay) {
       // A stampede of joins changes the roster with every join; the room
@@ -1627,6 +1730,7 @@ class SocketHub {
           hostTimeMicros: _now(),
           resumeToken: token,
           accessToken: _engine.access.issueReadCredential(connection.id),
+          avatars: true,
         ),
       );
       connection.send(_snapshotFor(connection));
@@ -1870,13 +1974,22 @@ class SocketHub {
     }
   }
 
+  WelcomeMessage _welcome(_Connection connection) => WelcomeMessage(
+    connectionId: connection.id,
+    hostTimeMicros: _now(),
+    serverName: serverName,
+  );
+
   LobbySnapshotMessage _lobbySnapshot() => LobbySnapshotMessage(
     teams: _engine.publishedGame.teams,
     requiresTeam: _engine.publishedGame.poker != null,
     codeRequired: _engine.access.state.codeHash != null,
     locked: _engine.access.state.locked,
     requireApproval: _engine.access.state.requireApproval,
-    allowTeamCreation: _engine.publishedGame.allowTeamCreation,
+    allowTeamCreation:
+        _engine.publishedGame.allowTeamCreation &&
+        _engine.publishedGame.meme == null,
+    solo: _engine.publishedGame.meme != null,
   );
 
   bool _checkCode(_Connection connection, String? code) {

@@ -5,11 +5,13 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../common/palette_color_picker.dart';
 import '../common/protocol_labels.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import 'team_draw_dialog.dart';
 
 /// What the host may do with teams and players; the callbacks send the
 /// engine events.
@@ -21,6 +23,7 @@ class TeamAdminActions {
     required this.onRemoveTeam,
     required this.onMergeTeams,
     required this.onRenamePlayer,
+    required this.onDrawTeams,
     required this.canRestructure,
     this.undoable,
     this.onUndo,
@@ -37,6 +40,7 @@ class TeamAdminActions {
   final void Function(String sourceId, String targetId, bool addScores)
   onMergeTeams;
   final void Function(String playerId, String name) onRenamePlayer;
+  final ValueChanged<DrawTeamsEvent> onDrawTeams;
 
   /// Whether teams may be deleted or merged now (between questions only).
   final bool canRestructure;
@@ -80,6 +84,24 @@ class TeamAdminList extends StatelessWidget {
             ),
           ],
         ),
+        if (game.players.length > 1)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('draw-teams'),
+              onPressed: actions.canRestructure
+                  ? () async {
+                      final draw = await showDialog<DrawTeamsEvent>(
+                        context: context,
+                        builder: (_) => TeamDrawDialog(game: game),
+                      );
+                      if (draw != null) actions.onDrawTeams(draw);
+                    }
+                  : null,
+              icon: const Icon(Icons.casino_outlined),
+              label: Text(context.tr('Teams auslosen')),
+            ),
+          ),
         if (actions.undoable case final change? when actions.onUndo != null)
           Row(
             key: const ValueKey('roster-undo'),
@@ -113,7 +135,11 @@ class TeamAdminList extends StatelessWidget {
           Row(
             key: ValueKey('team-row-${team.id}'),
             children: [
-              Icon(Icons.circle, size: 12, color: Color(team.colorValue)),
+              Icon(
+                Icons.circle,
+                size: 12,
+                color: paintedTeamColor(context, team.colorValue),
+              ),
               const SizedBox(width: QuizmoSpace.md),
               Expanded(
                 child: Text(

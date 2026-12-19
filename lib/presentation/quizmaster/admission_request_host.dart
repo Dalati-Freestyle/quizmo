@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/engine/session_access.dart';
+import '../common/player_avatar.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'session_access_panel.dart';
@@ -186,10 +187,33 @@ class _AdmissionRequestDialogState extends State<AdmissionRequestDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          state.requests[id]!.name,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                        Row(
+                          children: [
+                            if (state.requests[id]!.avatar case final avatar?)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  right: QuizmoSpace.md,
+                                ),
+                                child: ExcludeSemantics(
+                                  child: AvatarCircle(
+                                    key: ValueKey('admission-avatar-$id'),
+                                    size: 56,
+                                    name: state.requests[id]!.name,
+                                    picture: Image.memory(
+                                      avatar,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Expanded(
+                              child: Text(
+                                state.requests[id]!.name,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
                           admissionTeamLabel(context, state.requests[id]!),

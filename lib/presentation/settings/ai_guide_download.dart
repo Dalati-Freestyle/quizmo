@@ -7,8 +7,9 @@ library;
 
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show rootBundle;
+
+import '../common/save_file.dart';
 
 /// Asset path of the German guide; the same file as in the repository.
 const kAiQuizGuideAsset = 'docs/ai-quiz-guide.md';
@@ -29,15 +30,12 @@ Future<bool> saveAiMemeGuide({
   final text = await rootBundle.loadString(
     german ? kAiMemeGuideAsset : kAiMemeGuideEnglishAsset,
   );
-  final saved = await FilePicker.saveFile(
-    dialogTitle: dialogTitle,
-    fileName: german
-        ? 'quizmo-meme-ki-anleitung.md'
-        : 'quizmo-meme-ai-guide.md',
-    bytes: utf8.encode(text),
+  return saveFile(
+    german ? 'quizmo-meme-ki-anleitung.md' : 'quizmo-meme-ai-guide.md',
+    utf8.encode(text),
     mimeType: 'text/markdown',
+    dialogTitle: dialogTitle,
   );
-  return saved != null;
 }
 
 /// Saves (native) or downloads (web) the guide in the app language: German
@@ -49,11 +47,10 @@ Future<bool> saveAiQuizGuide({
   final text = await rootBundle.loadString(
     german ? kAiQuizGuideAsset : kAiQuizGuideEnglishAsset,
   );
-  final saved = await FilePicker.saveFile(
-    dialogTitle: dialogTitle,
-    fileName: german ? 'quizmo-ki-anleitung.md' : 'quizmo-ai-guide.md',
-    bytes: utf8.encode(text),
+  return saveFile(
+    german ? 'quizmo-ki-anleitung.md' : 'quizmo-ai-guide.md',
+    utf8.encode(text),
     mimeType: 'text/markdown',
+    dialogTitle: dialogTitle,
   );
-  return saved != null;
 }

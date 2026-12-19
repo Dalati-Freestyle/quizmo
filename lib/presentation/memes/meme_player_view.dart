@@ -4,21 +4,31 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
+import '../../core/net/meme_lan_store.dart';
 import '../../core/protocol/messages.dart';
+import '../common/awards_view.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
+import '../settings/experimental_settings.dart';
+import 'meme_box_controls.dart';
+import 'meme_download_links.dart';
 import 'meme_host.dart';
+import 'meme_host_download.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
+import 'meme_picture_disk.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_view.dart';
@@ -39,10 +49,101 @@ class _MemePlayerViewState extends State<MemePlayerView> {
 
   MemeState get meme => widget.state.game!.meme!;
 
+  /// The LAN host's pictures while it streams them (experimental, #211).
+  LanMemeStore? _lanStore;
+  MemeServerAccess? _lan;
+  String _prefetched = '';
+  Timer? _statsTimer;
+  late final PlayerSessionCubit _session = context.read<PlayerSessionCubit>();
+
   @override
   void initState() {
     super.initState();
     MemeLibraryAccess.instance.load().ignore();
+    _syncLan();
+  }
+
+  @override
+  void didUpdateWidget(MemePlayerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncLan();
+  }
+
+  @override
+  void dispose() {
+    // A rebuild of the page also disposes this view: the cache is emptied
+    // only when the device left the party (or the lobby moved on).
+    final game = _session.state.game;
+    _closeLan(partyOver: game?.meme == null || !game!.meme!.streamed);
+    super.dispose();
+  }
+
+  /// Opens the picture source when the host streams, closes it when it
+  /// stops, and loads ahead what the host names ([MemeState.prefetch]).
+  void _syncLan() {
+    final cubit = _session;
+    final host = cubit.hostUri;
+    if (!meme.streamed || host == null) {
+      _closeLan(partyOver: false);
+      return;
+    }
+    if (_lanStore == null) {
+      final store = LanMemeStore(
+        host,
+        credential: () => cubit.playerCredential,
+        disk: MemePictureCacheSettings.instance.value.value
+            ? _OpeningDisk(createMemePictureDisk(), host.toString())
+            : null,
+      );
+      _lanStore = store;
+      _lan = MemeServerAccess(store);
+      MemeServerAccess.lanParty = _lan;
+      unawaited(MemePictureCacheSettings.instance.load());
+      _statsTimer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => publishMemeStats(jsonEncode(store.stats.toJson())),
+      );
+    }
+    _prefetch();
+  }
+
+  void _prefetch() {
+    final lan = _lan;
+    if (lan == null) return;
+    final library = MemeLibraryAccess.instance.library.value;
+    final ids = [
+      for (final id in meme.prefetch)
+        if (!(library?.images[id]?.asset.hasData ?? false)) id,
+    ];
+    final key = ids.join(',');
+    if (key == _prefetched) return;
+    _prefetched = key;
+    final templates = meme.templates;
+    unawaited(() async {
+      for (final id in ids) {
+        if (!identical(_lan, lan)) return;
+        try {
+          await lan.loadPicture(id, template: templates[id]);
+        } on Object {
+          // The view tries again when the picture comes up.
+        }
+      }
+    }());
+  }
+
+  void _closeLan({required bool partyOver}) {
+    final store = _lanStore;
+    if (store == null) return;
+    _statsTimer?.cancel();
+    _statsTimer = null;
+    publishMemeStats(jsonEncode(store.stats.toJson()));
+    if (identical(MemeServerAccess.lanParty, _lan)) {
+      MemeServerAccess.lanParty = null;
+    }
+    _lanStore = null;
+    _lan = null;
+    _prefetched = '';
+    unawaited(store.close(clearDisk: partyOver));
   }
 
   /// Tells the host which sets this device holds whenever that changes.
@@ -69,6 +170,7 @@ class _MemePlayerViewState extends State<MemePlayerView> {
     // Pictures of server sets are loaded by id when the state shows them.
     child: MemeServerPictures.forParty(
       meme,
+      lan: _lan,
       child: MemeBackdrop(child: _view()),
     ),
   );
@@ -77,8 +179,11 @@ class _MemePlayerViewState extends State<MemePlayerView> {
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
       if (library != null) _report(library);
-      // Sets on the server are never missing: nobody imports them.
-      final missing = library?.missing(meme.localSets) ?? const <MemeSetRef>[];
+      // Sets on the server are never missing: nobody imports them. While
+      // the LAN host streams (#211), nothing is missing either.
+      final missing = meme.streamed
+          ? const <MemeSetRef>[]
+          : library?.missing(meme.localSets) ?? const <MemeSetRef>[];
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final finished = meme.phase == MemePhase.finished;
@@ -114,7 +219,10 @@ class _MemePlayerViewState extends State<MemePlayerView> {
               ),
               const SizedBox(height: QuizmoSpace.lg),
               if (missing.isNotEmpty)
-                _MissingSets(missing: missing)
+                _MissingSets(
+                  missing: missing,
+                  links: memeLinksFor(meme, missing),
+                )
               else
                 switch (meme.phase) {
                   MemePhase.lobby => _Notice(
@@ -222,8 +330,11 @@ class _Notice extends StatelessWidget {
 }
 
 class _MissingSets extends StatelessWidget {
-  const _MissingSets({required this.missing});
+  const _MissingSets({required this.missing, required this.links});
   final List<MemeSetRef> missing;
+
+  /// Where the host says the sets can be downloaded (#161).
+  final List<({String? setName, Uri uri})> links;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -265,6 +376,12 @@ class _MissingSets extends StatelessWidget {
                 height: 1.4,
               ),
             ),
+            // Straight from the host in the LAN (#209).
+            MemeHostDownload(missing: missing),
+            for (final (:setName, :uri) in links) ...[
+              const SizedBox(height: QuizmoSpace.lg),
+              MemeDownloadLinkRow(uri: uri, setName: setName),
+            ],
             const SizedBox(height: QuizmoSpace.lg),
             FilledButton.icon(
               key: const ValueKey('meme-player-import'),
@@ -474,7 +591,7 @@ class _WritingState extends State<_Writing> {
                 showHints: !handedIn,
                 overlay: handedIn
                     ? null
-                    : (context, size) => _ExtraBoxesOverlay(
+                    : (context, size) => MemeBoxesOverlay(
                         size: size,
                         boxes: [for (final (box, _) in extras) box],
                         selected: selectedExtra,
@@ -619,147 +736,6 @@ class _WritingState extends State<_Writing> {
   }
 }
 
-/// The own boxes on the template while captioning: a box moves with the
-/// finger, the selected one has a handle at its lower right corner that
-/// changes width and height (#140).
-class _ExtraBoxesOverlay extends StatefulWidget {
-  const _ExtraBoxesOverlay({
-    required this.size,
-    required this.boxes,
-    required this.selected,
-    required this.onSelect,
-    required this.onChanged,
-  });
-
-  final Size size;
-  final List<MemeTextBox> boxes;
-  final int? selected;
-  final ValueChanged<int> onSelect;
-  final void Function(int index, MemeTextBox box) onChanged;
-
-  @override
-  State<_ExtraBoxesOverlay> createState() => _ExtraBoxesOverlayState();
-}
-
-class _ExtraBoxesOverlayState extends State<_ExtraBoxesOverlay> {
-  Offset? _start;
-  MemeTextBox? _original;
-
-  static const double _handle = 22;
-
-  void _begin(int index, PointerDownEvent event) {
-    widget.onSelect(index);
-    _start = event.position;
-    _original = widget.boxes[index];
-  }
-
-  void _end(PointerEvent _) => _start = _original = null;
-
-  void _drag(
-    int index,
-    PointerMoveEvent event,
-    MemeTextBox Function(MemeTextBox, double, double) apply,
-  ) {
-    final start = _start;
-    final original = _original;
-    if (start == null || original == null) return;
-    widget.onChanged(
-      index,
-      apply(
-        original,
-        (event.position.dx - start.dx) / widget.size.width,
-        (event.position.dy - start.dy) / widget.size.height,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = QuizmoColors.of(context);
-    final size = widget.size;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        for (final (index, box) in widget.boxes.indexed) ...[
-          Positioned.fromRect(
-            rect: Rect.fromLTRB(
-              box.left * size.width,
-              box.top * size.height,
-              box.right * size.width,
-              box.bottom * size.height,
-            ),
-            child: Listener(
-              key: ValueKey('meme-extra-box-$index'),
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (event) => _begin(index, event),
-              onPointerMove: (event) =>
-                  _drag(index, event, (box, dx, dy) => box.movedBy(dx, dy)),
-              onPointerUp: _end,
-              onPointerCancel: _end,
-              // The accent on a dark hairline: an edge that shows on any
-              // picture; the selected box has the thick one.
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: colors.onMarquee),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(1),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: colors.marquee,
-                        width: index == widget.selected ? 3 : 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (index == widget.selected)
-            Positioned(
-              left: box.right * size.width - _handle / 2,
-              top: box.bottom * size.height - _handle / 2,
-              width: _handle,
-              height: _handle,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.resizeDownRight,
-                child: Listener(
-                  key: ValueKey('meme-extra-resize-$index'),
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: (event) => _begin(index, event),
-                  onPointerMove: (event) => _drag(
-                    index,
-                    event,
-                    (box, dx, dy) => box.resizedBy(dx, dy),
-                  ),
-                  onPointerUp: _end,
-                  onPointerCancel: _end,
-                  // The buttons below the picture do the same for keyboards
-                  // and screen readers.
-                  child: ExcludeSemantics(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.marquee,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.onMarquee, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.open_in_full,
-                        size: 12,
-                        color: colors.onMarquee,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
 /// "Neu ziehen" above the template (#145), stating how many rerolls are
 /// left.
 class _RerollButton extends StatelessWidget {
@@ -851,19 +827,6 @@ class _ExtraEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    MemeTextBox resized(double factor) {
-      final width = (box.width * factor).clamp(0.08, 1.0);
-      final height = (box.height * factor).clamp(0.05, 1.0);
-      final left = box.left.clamp(0.0, 1 - width);
-      final top = box.top.clamp(0.0, 1 - height);
-      return box.copyWith(
-        left: left,
-        top: top,
-        right: left + width,
-        bottom: top + height,
-      );
-    }
-
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final shape = switch (theme.cardTheme.shape) {
@@ -916,49 +879,12 @@ class _ExtraEditor extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final (icon, dx, dy, label) in [
-                    (Icons.arrow_back, -0.03, 0.0, 'Nach links'),
-                    (Icons.arrow_upward, 0.0, -0.03, 'Nach oben'),
-                    (Icons.arrow_downward, 0.0, 0.03, 'Nach unten'),
-                    (Icons.arrow_forward, 0.03, 0.0, 'Nach rechts'),
-                  ])
-                    IconButton(
-                      tooltip: context.tr(label),
-                      icon: Icon(icon),
-                      onPressed: () => onChanged(box.movedBy(dx, dy)),
-                    ),
-                  IconButton(
-                    tooltip: context.tr('Kleiner'),
-                    icon: const Icon(Icons.zoom_out),
-                    onPressed: () => onChanged(resized(0.85)),
+                  ...memeBoxMoveButtons(
+                    context,
+                    index: index,
+                    box: box,
+                    onChanged: onChanged,
                   ),
-                  IconButton(
-                    tooltip: context.tr('Größer'),
-                    icon: const Icon(Icons.zoom_in),
-                    onPressed: () => onChanged(resized(1.15)),
-                  ),
-                  // Width and height on their own: any format (#140).
-                  for (final (key, icon, dx, dy, label) in [
-                    ('narrower', Icons.compress, -0.04, 0.0, 'Schmaler'),
-                    ('wider', Icons.expand, 0.04, 0.0, 'Breiter'),
-                    (
-                      'lower',
-                      Icons.vertical_align_center,
-                      0.0,
-                      -0.03,
-                      'Niedriger',
-                    ),
-                    ('higher', Icons.height, 0.0, 0.03, 'Höher'),
-                  ])
-                    IconButton(
-                      key: ValueKey('meme-extra-$key-$index'),
-                      tooltip: context.tr(label),
-                      icon: RotatedBox(
-                        quarterTurns: dx != 0 ? 1 : 0,
-                        child: Icon(icon),
-                      ),
-                      onPressed: () => onChanged(box.resizedBy(dx, dy)),
-                    ),
                   IconButton(
                     tooltip: context.tr('Eigenen Text löschen'),
                     icon: const Icon(Icons.delete_outline),
@@ -1264,6 +1190,10 @@ class _Finished extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ScoreboardView(game: game, highlightPlayerId: state.playerId),
+        if (memeAward(game) case final award? when game.showAwards) ...[
+          const SizedBox(height: QuizmoSpace.lg),
+          AwardsList(awards: [award], ownIds: {?state.playerId}),
+        ],
         const SizedBox(height: QuizmoSpace.lg),
         Align(
           alignment: Alignment.centerLeft,
@@ -1282,4 +1212,36 @@ class _Finished extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Opens the disk cache for this party once, before the first use; a cache
+/// that cannot be opened (private window, blocked storage) is skipped.
+final class _OpeningDisk implements MemePictureDisk {
+  _OpeningDisk(this._inner, this._party);
+
+  final MemePictureDisk? _inner;
+  final String _party;
+  late final Future<MemePictureDisk?> _ready = () async {
+    final inner = _inner;
+    if (inner == null) return null;
+    try {
+      await inner.open(_party);
+      return inner;
+    } on Object {
+      return null;
+    }
+  }();
+
+  @override
+  Future<void> open(String party) async {}
+
+  @override
+  Future<Uint8List?> read(String id) async => (await _ready)?.read(id);
+
+  @override
+  Future<void> write(String id, Uint8List bytes) async =>
+      (await _ready)?.write(id, bytes);
+
+  @override
+  Future<void> clear() async => (await _ready)?.clear();
 }

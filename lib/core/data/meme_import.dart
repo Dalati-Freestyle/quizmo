@@ -156,18 +156,21 @@ MemeLibrary applyMemeImport(
       for (final image in plan.incoming.images)
         if (!excluded.contains(image.id)) image,
     ];
+    // In one step: a set may hold thousands of pictures.
+    final changed = <MemeImage>[];
     for (final image in images) {
       final known = result.images[image.id];
       if (known == null) {
-        result = result.withImage(image);
+        changed.add(image);
       } else {
         var kept = known.withPosterOf(image);
         if (boxChoices[image.id] == MemeBoxChoice.imported) {
           kept = kept.copyWith(boxes: image.boxes);
         }
-        if (kept != known) result = result.withImage(kept);
+        if (kept != known) changed.add(kept);
       }
     }
+    if (changed.isNotEmpty) result = result.withImages(changed);
     final incoming = plan.incoming.set;
     final ids = [for (final image in images) image.id];
     final existing = result.sets[incoming.id];
@@ -226,6 +229,38 @@ Quiz withCurrentSetVersions(Quiz quiz, MemeLibrary library) {
     ];
     if (sets.indexed.every((e) => e.$2 == format.sets[e.$1])) return quiz;
     return quiz.copyWith(format: format.copyWith(sets: sets));
+  }
+  return quiz;
+}
+
+/// [quiz] (a Meme-Party) playing [merged] in place of the sets [oldIds] that
+/// were merged into it (#198), once and where the first of them stood; the
+/// quiz itself when it uses none of them.
+Quiz withMergedSets(Quiz quiz, Set<String> oldIds, MemeSetRef merged) {
+  if (quiz.format case final MemeFormat format) {
+    final first = format.sets.indexWhere((ref) => oldIds.contains(ref.id));
+    if (first < 0) return quiz;
+    // Own shares (#164): the merged set takes the sum of its parts. Above
+    // the maximum all shares shrink alike.
+    final weights = format.weights;
+    final sum = oldIds.fold(0, (sum, id) => sum + (weights[id] ?? 0));
+    final scale = sum > MemeFormat.maxWeight ? MemeFormat.maxWeight / sum : 1;
+    return quiz.copyWith(
+      format: format.copyWith(
+        weights: weights.isEmpty
+            ? null
+            : {
+                for (final MapEntry(key: id, value: weight) in weights.entries)
+                  if (!oldIds.contains(id))
+                    id: weight == 0 ? 0 : (weight * scale).ceil(),
+                merged.id: (sum * scale).round(),
+              },
+        sets: [
+          for (final (index, ref) in format.sets.indexed)
+            if (index == first) merged else if (!oldIds.contains(ref.id)) ref,
+        ],
+      ),
+    );
   }
   return quiz;
 }

@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:video_player/video_player.dart';
 
+import '../../core/net/meme_lan_store.dart';
 import '../../core/models/models.dart';
 import '../common/media_playback_source.dart';
 import '../common/quizmo_theme.dart';
@@ -181,9 +182,9 @@ class MemePictureBytes extends StatelessWidget {
       return builder(context, image, MemePictureStatus.settled, null);
     }
     final access = MemeLibraryAccess.instance;
+    final server = MemeServerPictures.accessOf(context);
     final remote =
-        MemeServerPictures.enabledIn(context) &&
-        MemeServerAccess.instance.store != null;
+        MemeServerPictures.enabledIn(context) && server.store != null;
     return FutureBuilder<void>(
       future: access.ready,
       builder: (context, snapshot) => ValueListenableBuilder<MemeLibrary?>(
@@ -196,6 +197,7 @@ class MemePictureBytes extends StatelessWidget {
             return builder(context, local, MemePictureStatus.settled, null);
           }
           return _ServerPicture(
+            access: server,
             imageId: imageId,
             template: template,
             builder: builder,
@@ -212,11 +214,14 @@ class MemePictureBytes extends StatelessWidget {
 /// hand.
 class _ServerPicture extends StatefulWidget {
   const _ServerPicture({
+    required this.access,
     required this.imageId,
     required this.template,
     required this.builder,
   });
 
+  /// Where the picture comes from.
+  final MemeServerAccess access;
   final String imageId;
   final MemeImage? template;
   final Widget Function(
@@ -270,16 +275,30 @@ class _ServerPictureState extends State<_ServerPicture> {
   void _start() {
     _retry?.cancel();
     final attempt = ++_attempt;
-    final access = MemeServerAccess.instance;
+    final access = widget.access;
     final id = widget.imageId;
     image = access.cachedPicture(id, template: widget.template);
     failed = false;
-    if (image != null) return;
+    // Streamed pictures (#211): was it there in time?
+    final stats = switch (access.store) {
+      final LanMemeStore lan => lan.stats,
+      _ => null,
+    };
+    if (image != null) {
+      if (_retries == 0) stats?.shown(Duration.zero);
+      return;
+    }
+    final watch = Stopwatch()..start();
     unawaited(
       access
           .loadPicture(id, template: widget.template)
           .then(
             (loaded) {
+              stats?.shown(
+                watch.elapsed == Duration.zero
+                    ? const Duration(milliseconds: 1)
+                    : watch.elapsed,
+              );
               if (!mounted || attempt != _attempt) return;
               setState(() => image = loaded);
             },

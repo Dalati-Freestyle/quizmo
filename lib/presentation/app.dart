@@ -12,14 +12,20 @@ import '../core/net/session_uri.dart';
 import '../core/data/session_recovery.dart';
 
 import '../backend/collab/collab_server_contract.dart';
+import '../core/handover/handover_session.dart';
+import 'handover/app_links.dart';
+import 'handover/handover_receive_page.dart' deferred as handover;
 import 'cohost/cohost_launch.dart';
 import 'collab/collab_editor_page.dart' deferred as collab;
 import 'cohost/cohost_page.dart' deferred as cohost;
 import 'selfpaced/self_paced_page.dart' deferred as selfpaced;
 import '../core/net/self_paced_client.dart' show selfPacedRunOf;
+import '../core/models/models.dart';
+import 'common/app_look.dart';
 import 'common/quizmo_theme.dart';
 import 'common/role_selection_page.dart';
 import 'l10n/app_localizations.dart';
+import 'settings/app_look_settings.dart';
 import 'settings/locale_cubit.dart';
 import 'spectator/tv_page.dart';
 import 'player/player_page.dart';
@@ -61,12 +67,32 @@ class QuizmoApp extends StatefulWidget {
 }
 
 class _QuizmoAppState extends State<QuizmoApp> {
+  final _look = AppLookSettings.instance;
   late final LocaleCubit _localeCubit = widget.localeCubit ?? LocaleCubit();
 
   @override
   void initState() {
     super.initState();
     unawaited(_localeCubit.load());
+    unawaited(_look.load());
+    listenForAppLinks(_openAppLink);
+  }
+
+  final _navigator = GlobalKey<NavigatorState>();
+
+  /// A handover link opened the installed app (#176).
+  Future<void> _openAppLink(String text) async {
+    final link = parseHandoverLink(text);
+    if (link == null) return;
+    await handover.loadLibrary();
+    await WidgetsBinding.instance.endOfFrame;
+    unawaited(
+      _navigator.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => handover.HandoverReceivePage(link: link),
+        ),
+      ),
+    );
   }
 
   @override
@@ -76,11 +102,28 @@ class _QuizmoAppState extends State<QuizmoApp> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider.value(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_look.style, _look.brightness, _look.vision]),
+    builder: (context, _) {
+      final style = _look.style.value;
+      final brightness = _look.brightness.value.resolve(
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.dark,
+      );
+      return AppLook(
+        style: style,
+        brightness: brightness,
+        vision: _look.vision.value,
+        child: _app(style, brightness),
+      );
+    },
+  );
+
+  Widget _app(LookStyle style, Brightness brightness) => BlocProvider.value(
     value: _localeCubit,
     child: BlocBuilder<LocaleCubit, LocaleSettingsState>(
       builder: (context, state) => MaterialApp(
         title: 'Quizmo',
+        navigatorKey: _navigator,
         debugShowCheckedModeBanner: false,
         locale: state.preference.locale,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -91,11 +134,25 @@ class _QuizmoAppState extends State<QuizmoApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        themeMode: ThemeMode.dark,
-        theme: QuizmoApp.buildTheme(Brightness.light),
-        darkTheme: QuizmoApp.buildTheme(Brightness.dark),
+        // Every page and dialog inherits the style of the app (#162). A
+        // style with one brightness only brings its own.
+        theme: appLookTheme(style, brightness, vision: _look.vision.value),
+        themeAnimationStyle: AnimationStyle.noAnimation,
         home: widget.startAsTv
             ? TvPage(launchUri: widget.launchUri)
+            : handoverTokenOf(widget.launchUri ?? Uri.base) != null
+            // Taking over a quiz in the LAN (#176), loaded only when needed.
+            ? FutureBuilder<void>(
+                future: handover.loadLibrary(),
+                builder: (context, snapshot) =>
+                    snapshot.connectionState == ConnectionState.done
+                    ? handover.HandoverReceivePage(
+                        link: widget.launchUri ?? Uri.base,
+                      )
+                    : const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      ),
+              )
             : collabTokenOf(widget.launchUri ?? Uri.base) != null
             // Editing a quiz together (#93), loaded only when asked for.
             ? FutureBuilder<void>(
@@ -154,6 +211,11 @@ class _SessionHome extends StatefulWidget {
 }
 
 class _SessionHomeState extends State<_SessionHome> {
+  /// The player went to the main menu (an invitation link or a saved session
+  /// opened the player view as the first page).
+  bool _menu = false;
+  void _openMenu() => setState(() => _menu = true);
+
   late final Uri? _invitedRoom =
       kIsWeb &&
           (isInternetSession(widget.launchUri ?? Uri.base) ||
@@ -174,12 +236,15 @@ class _SessionHomeState extends State<_SessionHome> {
   @override
   Widget build(BuildContext context) => FutureBuilder<SavedPlayerSession?>(
     future: _saved,
-    builder: (context, snapshot) => _invitedRoom != null
-        ? PlayerPage(initialHostUri: _invitedRoom)
+    builder: (context, snapshot) => _invitedRoom != null && !_menu
+        ? PlayerPage(initialHostUri: _invitedRoom, onHome: _openMenu)
         : RecoveryGate(
             store: widget.recoveryStore,
-            child: snapshot.data != null
-                ? PlayerPage(initialHostUri: snapshot.data!.host)
+            child: snapshot.data != null && !_menu
+                ? PlayerPage(
+                    initialHostUri: snapshot.data!.host,
+                    onHome: _openMenu,
+                  )
                 : const RoleSelectionPage(),
           ),
   );

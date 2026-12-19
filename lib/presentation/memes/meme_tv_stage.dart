@@ -5,7 +5,9 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
+import '../common/awards_view.dart';
 import '../common/host_clock.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -312,7 +314,7 @@ class _TvRoundResult extends StatelessWidget {
                         seed: index,
                         delay: after(index),
                         title:
-                            '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                            '${memeResultPlace(results, result)}. ${game.players[result.authorId]?.name ?? result.authorId}',
                       ),
                     ),
                   ),
@@ -339,9 +341,25 @@ class _TvRoundBests extends StatelessWidget {
       for (final (index, round) in game.meme!.history.indexed)
         if (round.isNotEmpty) (index + 1, round.first),
     ].take(3).toList();
+    final award = game.showAwards ? memeAward(game) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (award != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+            child: Text(
+              '${awardText(award, context.tr).title}: ${awardWinners(award)} '
+              '(${awardText(award, context.tr).detail})',
+              key: const ValueKey('tv-meme-award'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 34,
+                color: scheme.primary,
+              ),
+            ),
+          ),
         Text(
           context.tr('Die besten Memes jeder Runde'),
           style: theme.textTheme.headlineSmall?.copyWith(

@@ -64,8 +64,18 @@ sealed class ClientMessage extends Equatable {
           (throw const JsonContractException('Unknown reaction.')),
     ),
     ChatPostMessage.type => ChatPostMessage(json.readString('text')),
+    TeamChatPostMessage.type => TeamChatPostMessage(json.readString('text')),
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
+    AvatarMessage.type => AvatarMessage(json.readStringOrNull('data')),
+    WarmupPressMessage.type => WarmupPressMessage(
+      clientTimestampMicros: json.readInt('clientTimestampMicros'),
+      clockOffsetMicros: json.readInt('clockOffsetMicros'),
+    ),
+    RateQuestionMessage.type => RateQuestionMessage(
+      questionId: json.readString('questionId'),
+      up: json['up'] == null ? null : json.readBool('up'),
+    ),
     MemeMessage.type => MemeMessage(
       MemeAction.fromJson(json.readObject('action')),
     ),
@@ -374,8 +384,11 @@ sealed class ServerMessage extends Equatable {
       locked: json['locked'] == true,
       requireApproval: json['requireApproval'] == true,
       allowTeamCreation: json['allowTeamCreation'] != false,
+      solo: json['solo'] == true,
     ),
-    'admissionPending' => const AdmissionPendingMessage(),
+    'admissionPending' => AdmissionPendingMessage(
+      avatars: json.readBool('avatars'),
+    ),
     JoinQueuedMessage.type => JoinQueuedMessage(
       position: json.readInt('position'),
       waitMillis: json.readIntOrNull('waitMillis'),
@@ -401,6 +414,9 @@ sealed class ServerMessage extends Equatable {
         ?Reaction.fromName(name),
     ]),
     ChatMessage.type => ChatMessage(
+      json.readList('entries', ChatEntry.fromJson),
+    ),
+    TeamChatMessage.type => TeamChatMessage(
       json.readList('entries', ChatEntry.fromJson),
     ),
     UploadDoneMessage.type => UploadDoneMessage(
@@ -472,6 +488,7 @@ final class JoinAcceptedMessage extends ServerMessage {
     required this.hostTimeMicros,
     this.resumeToken,
     this.accessToken,
+    this.avatars = false,
   });
 
   /// Restores the frame from [json].
@@ -480,6 +497,7 @@ final class JoinAcceptedMessage extends ServerMessage {
     hostTimeMicros: json.readInt('hostTimeMicros'),
     resumeToken: json.readStringOrNull('resumeToken'),
     accessToken: json.readStringOrNull('accessToken'),
+    avatars: json.readBool('avatars'),
   );
 
   static const String _type = 'joinAccepted';
@@ -492,6 +510,9 @@ final class JoinAcceptedMessage extends ServerMessage {
   /// Host clock at the time of the confirmation.
   final int hostTimeMicros;
 
+  /// Whether this host takes pictures of the players (#167).
+  final bool avatars;
+
   @override
   JsonMap toJson() => {
     'type': _type,
@@ -499,6 +520,7 @@ final class JoinAcceptedMessage extends ServerMessage {
     'resumeToken': resumeToken,
     'accessToken': accessToken,
     'hostTimeMicros': hostTimeMicros,
+    if (avatars) 'avatars': true,
   };
 
   @override
@@ -507,6 +529,7 @@ final class JoinAcceptedMessage extends ServerMessage {
     hostTimeMicros,
     resumeToken,
     accessToken,
+    avatars,
   ];
 }
 
@@ -916,7 +939,11 @@ final class LobbySnapshotMessage extends ServerMessage {
     this.locked = false,
     this.requireApproval = false,
     this.allowTeamCreation = true,
+    this.solo = false,
   });
+
+  /// Whether everybody plays alone (Meme-Party): there is no team to choose.
+  final bool solo;
   final Map<String, Team> teams;
   final bool requiresTeam;
   final bool codeRequired;
@@ -934,9 +961,11 @@ final class LobbySnapshotMessage extends ServerMessage {
     'locked': locked,
     'requireApproval': requireApproval,
     'allowTeamCreation': allowTeamCreation,
+    if (solo) 'solo': true,
   };
   @override
   List<Object?> get props => [
+    solo,
     teams,
     requiresTeam,
     codeRequired,
@@ -947,11 +976,18 @@ final class LobbySnapshotMessage extends ServerMessage {
 }
 
 final class AdmissionPendingMessage extends ServerMessage {
-  const AdmissionPendingMessage();
+  const AdmissionPendingMessage({this.avatars = false});
+
+  /// Whether the host shows a picture with the request (#167).
+  final bool avatars;
+
   @override
-  JsonMap toJson() => const {'type': 'admissionPending'};
+  JsonMap toJson() => {
+    'type': 'admissionPending',
+    if (avatars) 'avatars': true,
+  };
   @override
-  List<Object?> get props => const [];
+  List<Object?> get props => [avatars];
 }
 
 /// Tells a joining device that its request waits behind others (#152): many
@@ -1130,6 +1166,22 @@ final class ChatPostMessage extends ClientMessage {
   List<Object?> get props => [text];
 }
 
+/// A message for the own team only (#189). A type of its own, so a host
+/// that does not know it refuses it instead of showing it to everybody.
+final class TeamChatPostMessage extends ClientMessage {
+  const TeamChatPostMessage(this.text);
+
+  static const String type = 'teamChatPost';
+
+  final String text;
+
+  @override
+  JsonMap toJson() => {'type': type, 'text': text};
+
+  @override
+  List<Object?> get props => [text];
+}
+
 /// Reactions of the last moment, anonymous, for the TV (#106).
 final class ReactionsMessage extends ServerMessage {
   const ReactionsMessage(this.reactions);
@@ -1153,6 +1205,25 @@ final class ChatMessage extends ServerMessage {
   const ChatMessage(this.entries);
 
   static const String type = 'chat';
+
+  final List<ChatEntry> entries;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'entries': [for (final entry in entries) entry.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [entries];
+}
+
+/// The chat of the player's team as it is now (#189); only to its members,
+/// empty for a player without one.
+final class TeamChatMessage extends ServerMessage {
+  const TeamChatMessage(this.entries);
+
+  static const String type = 'teamChat';
 
   final List<ChatEntry> entries;
 
@@ -1307,6 +1378,66 @@ final class VoteMessage extends ClientMessage {
 
   @override
   List<Object?> get props => [entryId];
+}
+
+/// The own picture of the player (#167) as Base64 of a small JPEG, `null`
+/// takes it back. Sent only to a host that said it takes pictures
+/// ([JoinAcceptedMessage.avatars], [AdmissionPendingMessage.avatars]).
+final class AvatarMessage extends ClientMessage {
+  const AvatarMessage(this.data);
+
+  static const String type = 'avatar';
+
+  final String? data;
+
+  @override
+  JsonMap toJson() => {'type': type, 'data': data};
+
+  @override
+  List<Object?> get props => [data];
+}
+
+/// A press in the reaction game of the lobby (#174).
+final class WarmupPressMessage extends ClientMessage {
+  const WarmupPressMessage({
+    required this.clientTimestampMicros,
+    required this.clockOffsetMicros,
+  });
+
+  static const String type = 'warmupPress';
+
+  final int clientTimestampMicros;
+  final int clockOffsetMicros;
+
+  /// The press on the host clock.
+  int get hostTimestampMicros => clientTimestampMicros - clockOffsetMicros;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'clientTimestampMicros': clientTimestampMicros,
+    'clockOffsetMicros': clockOffsetMicros,
+  };
+
+  @override
+  List<Object?> get props => [clientTimestampMicros, clockOffsetMicros];
+}
+
+/// A thumb for a played question after the quiz (#173), `null` to take it
+/// back.
+final class RateQuestionMessage extends ClientMessage {
+  const RateQuestionMessage({required this.questionId, required this.up});
+
+  static const String type = 'rateQuestion';
+
+  final String questionId;
+  final bool? up;
+
+  @override
+  JsonMap toJson() => {'type': type, 'questionId': questionId, 'up': up};
+
+  @override
+  List<Object?> get props => [questionId, up];
 }
 
 /// A Meme-Party action of a player (#116).

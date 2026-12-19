@@ -96,6 +96,10 @@ void main() {
     expect(engine.state.game.players[adaId]!.isConnected, isTrue);
     expect(engine.resumeTokenHashes.keys, containsAll([adaId, bobId]));
     for (final peer in [tv, ada, bob]) {
+      expect(
+        peer.messages.whereType<WelcomeMessage>().last.serverName,
+        'Zweites',
+      );
       expect(peer.game!.isFinished, isFalse);
       expect(peer.game!.totalQuestionCount, 1);
       // The overall standing: Ada first (2 place points), Bob second (1).

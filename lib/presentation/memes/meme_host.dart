@@ -14,12 +14,14 @@ import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../quizmaster/autopilot_panel.dart';
+import 'meme_download_links.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_set_picker.dart';
+import 'meme_set_shares.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
 
@@ -774,6 +776,29 @@ class MemeHostSettings extends StatelessWidget {
           ),
           const SizedBox(height: QuizmoSpace.sm),
           MemeTemplateReviewButton(meme: meme, engine: engine),
+          if (meme.sets.length > 1 && meme.setSizes.isNotEmpty) ...[
+            const Divider(height: QuizmoSpace.xl),
+            MemeSessionShares(meme: meme, engine: engine),
+          ],
+          if (meme.localSets.isNotEmpty) ...[
+            const Divider(height: QuizmoSpace.xl),
+            Text(
+              context.tr('Download-Links für Spieler'),
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: QuizmoSpace.xs),
+            Text(
+              context.tr(
+                'Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.',
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.sm),
+            MemeDownloadLinkFields(meme: meme, engine: engine),
+          ],
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Geräte'), style: theme.textTheme.titleSmall),
           if (players.isEmpty)
@@ -858,7 +883,8 @@ class MemeResultsList extends StatelessWidget {
     final scheme = theme.colorScheme;
     final colors = QuizmoColors.of(context);
     Widget card(int index, MemeResult result) {
-      final wins = index == 0;
+      final place = memeResultPlace(results, result);
+      final wins = place == 1;
       final notes = [
         if (result.ratedShare < 1)
           context.tr('{0} % bewertet', [(result.ratedShare * 100).round()]),
@@ -920,7 +946,7 @@ class MemeResultsList extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      '${index + 1}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                      '$place. ${game.players[result.authorId]?.name ?? result.authorId}',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -943,7 +969,7 @@ class MemeResultsList extends StatelessWidget {
                       result: result,
                       game: game,
                       round: round ?? meme?.round ?? 1,
-                      place: index + 1,
+                      place: place,
                     ),
                     icon: const Icon(Icons.download_outlined),
                   ),

@@ -1,17 +1,18 @@
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/data/game_protocol_builder.dart';
 import '../../core/data/session_report.dart';
 import '../../core/data/question_stats_builder.dart';
 import '../../core/models/game_state.dart';
+import '../common/awards_view.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../common/elimination_label.dart';
 import '../common/score_progress_chart.dart';
+import '../common/save_file.dart';
 
 class SessionReportPanel extends StatefulWidget {
   const SessionReportPanel({
@@ -37,13 +38,12 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
     try {
       final saved = widget.saveCsv != null
           ? await widget.saveCsv!(report)
-          : await FilePicker.saveFile(
-                  dialogTitle: context.tr('CSV export'),
-                  fileName: 'quizmo-results.csv',
-                  bytes: utf8.encode(report.toCsv()),
-                  mimeType: 'text/csv',
-                ) !=
-                null;
+          : await saveFile(
+              'quizmo-results.csv',
+              utf8.encode(report.toCsv()),
+              mimeType: 'text/csv',
+              dialogTitle: context.tr('CSV export'),
+            );
       if (mounted && saved) {
         ScaffoldMessenger.of(
           context,
@@ -65,6 +65,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
   @override
   Widget build(BuildContext context) {
     final report = SessionReport.fromGame(widget.game, title: widget.quizName);
+    final protocol = buildGameProtocol(widget.game, title: widget.quizName);
     String metric(num? value) => value == null
         ? context.tr('Not applicable / unavailable')
         : value.toStringAsFixed(2);
@@ -126,6 +127,32 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
             ]),
           ),
       ],
+      if (widget.game.questionRatings.values.any((t) => t.isNotEmpty)) ...[
+        const SizedBox(height: QuizmoSpace.lg),
+        Text(
+          context.tr('Bewertung der Fragen'),
+          key: const ValueKey('report-ratings'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        for (final MapEntry(key: id, value: thumbs)
+            in widget.game.questionRatings.entries)
+          if (thumbs.isNotEmpty)
+            Text(
+              context.tr('{0}: {1} Daumen hoch, {2} runter', [
+                report.answers
+                        .where((answer) => answer.questionId == id)
+                        .firstOrNull
+                        ?.question ??
+                    id,
+                widget.game.ratingsOf(id).up,
+                widget.game.ratingsOf(id).down,
+              ]),
+            ),
+      ],
+      if (protocol.awards.isNotEmpty) ...[
+        const SizedBox(height: QuizmoSpace.lg),
+        AwardsList(awards: protocol.awards),
+      ],
       const SizedBox(height: QuizmoSpace.xl),
       Text(
         context.tr('Final standings'),
@@ -174,9 +201,7 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
           ),
         ),
       // The same chart as on the player final page and the TV (#77).
-      ScoreProgressChart(
-        protocol: buildGameProtocol(widget.game, title: widget.quizName),
-      ),
+      ScoreProgressChart(protocol: protocol),
       ExpansionTile(
         title: Text(context.tr('Score progression')),
         children: [

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/data/session_checkpoint.dart';
@@ -10,20 +9,54 @@ import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../host_dashboard_page.dart' deferred as host;
 import 'recovery_store.dart';
+import '../../common/save_file.dart';
 
 class RecoveryGate extends StatefulWidget {
   const RecoveryGate({required this.child, this.store, super.key});
   final Widget child;
   final SessionRecoveryStore? store;
+
+  /// Looks for a saved game again after a game was left. The main menu stays
+  /// on screen and offers it ([SavedGame]).
   static Future<void> reload(BuildContext context) async {
-    await context.findAncestorStateOfType<_RecoveryGateState>()?._load();
+    final gate = context.findAncestorStateOfType<_RecoveryGateState>();
+    if (gate == null) return;
+    gate._menu = true;
+    await gate._load();
   }
 
   @override
   State<RecoveryGate> createState() => _RecoveryGateState();
 }
 
+/// The saved game for the pages below the [RecoveryGate], `null` without one.
+class SavedGame extends InheritedWidget {
+  const SavedGame._({
+    required this.name,
+    required this.open,
+    required this.discard,
+    required super.child,
+  });
+
+  /// Name of its quiz; `null` when it cannot be read.
+  final String? name;
+
+  /// Shows the page that resumes, exports or discards it.
+  final VoidCallback open;
+
+  /// Asks, then deletes it; whether it is gone.
+  final Future<bool> Function() discard;
+
+  static SavedGame? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SavedGame>();
+
+  @override
+  bool updateShouldNotify(SavedGame oldWidget) => name != oldWidget.name;
+}
+
 class _RecoveryGateState extends State<RecoveryGate> {
+  /// The main menu was chosen; the saved game waits there.
+  bool _menu = false;
   SessionRecoveryStore? _store;
   SessionCheckpoint? _checkpoint;
   RecoveryRecord? _contents;
@@ -45,6 +78,7 @@ class _RecoveryGateState extends State<RecoveryGate> {
       _contents = await _store!.read();
       _checkpoint = _contents?.decode();
       _error = null;
+      if (_contents == null) _menu = false;
     } on Object catch (error) {
       _error = '$error';
     }
@@ -72,6 +106,8 @@ class _RecoveryGateState extends State<RecoveryGate> {
         ),
       );
       if (!mounted) return;
+      // Leaving the game leads to the main menu, not back to this page.
+      _menu = true;
       await _load();
     } on Object {
       if (mounted) {
@@ -94,12 +130,17 @@ class _RecoveryGateState extends State<RecoveryGate> {
       _busy = true;
     });
     try {
-      await FilePicker.saveFile(
-        dialogTitle: context.tr('Export private session report'),
-        fileName: 'session.quizmo-report.json',
-        bytes: utf8.encode(_checkpoint!.exportReport()),
+      final saved = await saveFile(
+        'session.quizmo-report.json',
+        utf8.encode(_checkpoint!.exportReport()),
         mimeType: 'application/json',
+        dialogTitle: context.tr('Export private session report'),
       );
+      if (saved && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.tr('Report exported.'))),
+        );
+      }
     } on Object {
       if (mounted) {
         setState(() {
@@ -115,7 +156,9 @@ class _RecoveryGateState extends State<RecoveryGate> {
     }
   }
 
-  Future<void> _discard() async {
+  Future<void> _discard() async => _discardSaved();
+
+  Future<bool> _discardSaved() async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -142,14 +185,15 @@ class _RecoveryGateState extends State<RecoveryGate> {
         ],
       ),
     );
-    if (confirm != true || !mounted) return;
+    if (confirm != true || !mounted) return false;
     setState(() {
       _busy = true;
     });
     try {
       await _store!.acquire();
       try {
-        if (!_contents!.matches(await _store!.read())) {
+        // Something that cannot be read cannot be compared either.
+        if (_contents != null && !_contents!.matches(await _store!.read())) {
           throw const RecoveryException(
             'The saved game changed. Reload recovery before deleting.',
           );
@@ -172,6 +216,7 @@ class _RecoveryGateState extends State<RecoveryGate> {
         });
       }
     }
+    return _contents == null && _error == null;
   }
 
   @override
@@ -180,6 +225,14 @@ class _RecoveryGateState extends State<RecoveryGate> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_contents == null && _error == null) return widget.child;
+    if (_menu) {
+      return SavedGame._(
+        name: _checkpoint?.quiz.name,
+        open: () => setState(() => _menu = false),
+        discard: _discardSaved,
+        child: widget.child,
+      );
+    }
     final checkpoint = _checkpoint;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -316,7 +369,15 @@ class _RecoveryGateState extends State<RecoveryGate> {
                                   icon: const Icon(Icons.refresh),
                                   label: Text(context.tr('Retry')),
                                 ),
-                                if (_contents != null)
+                                TextButton.icon(
+                                  key: const ValueKey('recovery-menu'),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => setState(() => _menu = true),
+                                  icon: const Icon(Icons.home_outlined),
+                                  label: Text(context.tr('Hauptmenü')),
+                                ),
+                                if (_store != null)
                                   TextButton.icon(
                                     style: TextButton.styleFrom(
                                       foregroundColor: scheme.error,

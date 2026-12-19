@@ -586,7 +586,8 @@ final class MemeLibrary extends Equatable {
     feedback: {
       for (final entry in feedback.entries)
         if (entry.key != imageId) entry.key: entry.value,
-      if (value != null && !value.isEmpty) imageId: value,
+      if (value != null && (!value.isEmpty || value.reviewedAt != null))
+        imageId: value,
     },
   );
 
@@ -611,6 +612,20 @@ final class MemeLibrary extends Equatable {
       library = library.withTemplateFeedback(id, null);
     }
     return library;
+  }
+
+  /// Deletes the templates [imageIds]: [removeTemplates], and their pictures
+  /// leave the library as well, unless a set in the trash still needs them.
+  MemeLibrary deleteTemplates(Set<String> imageIds) {
+    final library = removeTemplates(imageIds);
+    final trashed = {for (final set in trashedSets) ...set.imageIds};
+    return library._copy(
+      images: {
+        for (final entry in library.images.entries)
+          if (!imageIds.contains(entry.key) || trashed.contains(entry.key))
+            entry.key: entry.value,
+      },
+    );
   }
 
   /// The sets sorted by name.
@@ -642,6 +657,10 @@ final class MemeLibrary extends Equatable {
   MemeLibrary withImage(MemeImage image) =>
       _copy(images: {...images, image.id: image});
 
+  /// Stores or replaces [added] in one step (an import of thousands).
+  MemeLibrary withImages(Iterable<MemeImage> added) =>
+      _copy(images: {...images, for (final image in added) image.id: image});
+
   /// Stores or replaces [set].
   MemeLibrary withSet(MemeSet set) => _copy(sets: {...sets, set.id: set});
 
@@ -653,6 +672,35 @@ final class MemeLibrary extends Equatable {
       name: name.trim(),
     );
     return (withSet(set), set);
+  }
+
+  /// Merges the sets [setIds] into a new one called [name] (#198): every
+  /// template once, in the order of the sorted sets. The old sets move to the
+  /// trash. Throws an [ArgumentError] for fewer than two sets or no name.
+  (MemeLibrary, MemeSet) mergeSets(
+    Set<String> setIds,
+    String name, {
+    math.Random? random,
+  }) {
+    final merged = [
+      for (final set in sortedSets)
+        if (setIds.contains(set.id)) set,
+    ];
+    if (merged.length < 2) {
+      throw ArgumentError.value(setIds, 'setIds', 'needs two sets');
+    }
+    if (name.trim().isEmpty) throw ArgumentError.value(name, 'name', 'empty');
+    final set = MemeSet(
+      id: newMemeUuid(random),
+      versionId: newMemeUuid(random),
+      name: name.trim(),
+      imageIds: {for (final old in merged) ...old.imageIds}.toList(),
+    );
+    var library = this;
+    for (final old in merged) {
+      library = library.trashSet(old.id);
+    }
+    return (library.withSet(set), set);
   }
 
   /// Adds [added] to the set [setId] (new version); templates already in the
@@ -678,6 +726,35 @@ final class MemeLibrary extends Equatable {
     return library.withSet(
       set.copyWith(versionId: newMemeUuid(random), imageIds: ids),
     );
+  }
+
+  /// Takes a picture somebody made a meme of (#206) into the set [setId], or
+  /// into a new set called [newSetName]. [boxes] are the text boxes of that
+  /// meme: they become the boxes of the template, without any text. Untouched
+  /// [MemeTextBox.classic] boxes leave the template untagged.
+  (MemeLibrary, MemeSet) withOwnTemplate(
+    MemeImage image,
+    List<MemeTextBox> boxes, {
+    required String newSetName,
+    String? setId,
+    math.Random? random,
+  }) {
+    var library = this;
+    var set = sets[setId];
+    if (set == null) {
+      (library, set) = library.createSet(newSetName, random: random);
+    }
+    final classic =
+        boxes.length == MemeTextBox.classic.length &&
+        boxes.indexed.every((e) => e.$2 == MemeTextBox.classic[e.$1]);
+    library = library
+        .withImage(
+          image.copyWith(
+            boxes: classic ? const [] : boxes.take(memeMaxBoxes).toList(),
+          ),
+        )
+        .addToSet(set.id, [image], random: random);
+    return (library, library.sets[set.id]!);
   }
 
   /// Removes the templates [imageIds] from the set [setId] (new version).

@@ -191,7 +191,7 @@ final class PersistentQuizRepository implements QuizRepository {
         'defaultQuizIds': defaultIds.toList(),
       },
     );
-    await media.writeAll(encoded.media);
+    await media.writeAssets(encoded.media);
     await _store.write(encoded.document);
   }
 
@@ -216,7 +216,7 @@ final class PersistentQuizRepository implements QuizRepository {
           );
         }
         final encoded = MediaDocuments.encode(quiz.toJson);
-        await media.writeAll(encoded.media);
+        await media.writeAssets(encoded.media);
         final json = jsonDecode(encoded.document) as Map<String, Object?>
           ..remove(MediaDocuments.marker);
         if (index < 0) {

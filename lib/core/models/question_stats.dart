@@ -19,6 +19,8 @@ final class QuestionStats extends Equatable {
     this.elapsedMicrosSum = 0,
     this.wrongAnswers = const {},
     this.unscored = 0,
+    this.thumbsUp = 0,
+    this.thumbsDown = 0,
   });
 
   factory QuestionStats.fromJson(JsonMap json) => QuestionStats(
@@ -32,6 +34,8 @@ final class QuestionStats extends Equatable {
         ? const {}
         : json.readIntMap('wrongAnswers'),
     unscored: json.readIntOrNull('unscored') ?? 0,
+    thumbsUp: json.readIntOrNull('thumbsUp') ?? 0,
+    thumbsDown: json.readIntOrNull('thumbsDown') ?? 0,
   );
 
   /// Most wrong answers kept per question.
@@ -62,7 +66,15 @@ final class QuestionStats extends Equatable {
   /// Answers without a right or wrong (Biggest Snowflake, ungraded).
   final int unscored;
 
-  bool get isEmpty => games == 0;
+  /// Thumbs of the players after the quiz (#173), without names.
+  final int thumbsUp;
+  final int thumbsDown;
+
+  bool get isEmpty => games == 0 && thumbsUp + thumbsDown == 0;
+
+  /// More thumbs up than down, or the other way round.
+  bool get isLiked => thumbsUp > thumbsDown;
+  bool get isDisliked => thumbsDown > thumbsUp;
 
   /// Average accuracy, `null` without scored answers.
   double? get hitRate => answers == 0 ? null : accuracySum / answers;
@@ -106,6 +118,8 @@ final class QuestionStats extends Equatable {
       elapsedMicrosSum: elapsedMicrosSum + other.elapsedMicrosSum,
       wrongAnswers: {for (final entry in kept) entry.key: entry.value},
       unscored: unscored + other.unscored,
+      thumbsUp: thumbsUp + other.thumbsUp,
+      thumbsDown: thumbsDown + other.thumbsDown,
     );
   }
 
@@ -118,6 +132,8 @@ final class QuestionStats extends Equatable {
     'elapsedMicrosSum': elapsedMicrosSum,
     if (wrongAnswers.isNotEmpty) 'wrongAnswers': wrongAnswers,
     if (unscored > 0) 'unscored': unscored,
+    if (thumbsUp > 0) 'thumbsUp': thumbsUp,
+    if (thumbsDown > 0) 'thumbsDown': thumbsDown,
   };
 
   @override
@@ -130,5 +146,7 @@ final class QuestionStats extends Equatable {
     elapsedMicrosSum,
     wrongAnswers,
     unscored,
+    thumbsUp,
+    thumbsDown,
   ];
 }

@@ -185,7 +185,7 @@ void main() {
     for (final host in [true, false]) {
       final cubit = LocaleCubit(store: _MemoryLanguageStore());
       addTearDown(cubit.close);
-      tester.view.physicalSize = const Size(900, 3200);
+      tester.view.physicalSize = const Size(900, 4800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

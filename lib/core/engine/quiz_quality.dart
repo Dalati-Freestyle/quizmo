@@ -352,6 +352,9 @@ QualityReport checkQuizQuality(Quiz quiz, {List<MemeSetFacts>? memeSets}) {
         );
       case LowTeamContrast():
         teamColours++;
+      case AccentLikeTeamColor():
+        // Told in the design editor; never worth a question before a game.
+        break;
     }
   }
   if (teamColours > 0) {

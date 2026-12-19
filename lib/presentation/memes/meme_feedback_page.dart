@@ -16,7 +16,7 @@ import 'meme_view.dart';
 
 /// Which templates the page lists.
 enum MemeFeedbackFilter {
-  /// At least one bad verdict, the worst first.
+  /// Bad verdicts the host has not dealt with yet, the worst first.
   bad,
 
   /// Box proposals waiting.
@@ -28,7 +28,8 @@ enum MemeFeedbackFilter {
 
 /// How many templates of [library] wait for the host (bad or proposals).
 ({int bad, int proposals}) memeFeedbackCounts(MemeLibrary library) => (
-  bad: library.feedback.values.where((f) => f.bad > 0).length,
+  // What the host kept while tidying up (#196) is dealt with.
+  bad: library.feedback.values.where((f) => f.openBad > 0).length,
   proposals: library.feedback.values
       .where((f) => f.proposals.isNotEmpty)
       .length,
@@ -122,7 +123,7 @@ class _MemeFeedbackPageState extends State<MemeFeedbackPage> {
       );
     }
     bool shows(MemeTemplateFeedback feedback) => switch (filter) {
-      MemeFeedbackFilter.bad => feedback.bad > 0,
+      MemeFeedbackFilter.bad => feedback.openBad > 0,
       MemeFeedbackFilter.proposals => feedback.proposals.isNotEmpty,
       MemeFeedbackFilter.all => !feedback.isEmpty,
     };
@@ -204,7 +205,9 @@ class _MemeFeedbackPageState extends State<MemeFeedbackPage> {
                 ),
                 (
                   MemeFeedbackFilter.all,
-                  context.tr('Alles ({0})', [library.feedback.length]),
+                  context.tr('Alles ({0})', [
+                    library.feedback.values.where((f) => !f.isEmpty).length,
+                  ]),
                 ),
               ])
                 ChoiceChip(

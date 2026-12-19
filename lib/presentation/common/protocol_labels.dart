@@ -4,6 +4,7 @@
 /// the downloaded file read exactly like the screen.
 library;
 
+import '../l10n/app_localizations.dart';
 import '../../core/models/game_protocol.dart';
 import '../../core/models/roster_change.dart';
 
@@ -48,6 +49,7 @@ String rosterChangeLine(
     change.before,
     change.after,
   ]),
+  RosterChangeKind.teamsDrawn => tr('{0} Teams ausgelost.', [change.after]),
   RosterChangeKind.teamRecolored => tr('Team „{0}“ hat eine neue Farbe.', [
     change.after,
   ]),
@@ -83,6 +85,10 @@ String protocolTime(int micros) {
   String two(int value) => value.toString().padLeft(2, '0');
   return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
 }
+
+/// [text], the solution or an answer of [question], in the reader's language.
+String protocolValue(ProtocolQuestion question, String text, Translate tr) =>
+    question.numeric ? tr('{0}', [DecimalText(text)]) : tr(text);
 
 /// Signed number, e.g. `+5` or `-3`.
 String signed(int value) => value > 0 ? '+$value' : '$value';

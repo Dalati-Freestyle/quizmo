@@ -10,7 +10,9 @@
 /// ```
 library;
 
+import 'dart:collection';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -58,6 +60,43 @@ final class IncomingMemeSet {
   final List<MemeImage> images;
 }
 
+/// Puts a checked picture aside and returns an asset that reads it from
+/// there (`MediaStaging.keep`).
+typedef MediaKeeper = MediaAsset Function(MediaAsset asset);
+
+/// The files of an archive, each read (and unpacked) only when asked for and
+/// never kept: a library of GIFs is larger than the memory of a phone.
+final class _ArchiveEntries extends UnmodifiableMapBase<String, Uint8List> {
+  _ArchiveEntries(Archive archive)
+    : _entries = {
+        for (final file in archive.files)
+          if (file.isFile && !_ignored(file.name)) _normalise(file.name): file,
+      };
+
+  final Map<String, ArchiveFile> _entries;
+
+  @override
+  Iterable<String> get keys => _entries.keys;
+
+  @override
+  bool containsKey(Object? key) => _entries.containsKey(key);
+
+  @override
+  Uint8List? operator [](Object? key) {
+    final file = _entries[key];
+    if (file == null) return null;
+    final output = OutputMemoryStream(size: math.max(file.size, 1));
+    try {
+      file.writeContent(output);
+    } on Exception {
+      throw const MemeArchiveException(
+        'Die Datei ist kein gültiges ZIP-Archiv.',
+      );
+    }
+    return _own(output.getBytes());
+  }
+}
+
 /// The content of an archive: sets and, for a Meme-Party, the quiz.
 final class MemeArchive {
   /// Creates the content.
@@ -79,9 +118,25 @@ Uint8List encodeMemeArchive(
   List<MemeSet> sets, {
   Quiz? quiz,
 }) {
-  final archive = Archive();
+  final output = OutputMemoryStream();
+  writeMemeArchive(library, sets, output, quiz: quiz);
+  return Uint8List.fromList(output.getBytes());
+}
+
+/// [encodeMemeArchive] into [output], one picture after the other: with a
+/// file as output the archive is never in memory as a whole.
+void writeMemeArchive(
+  MemeLibrary library,
+  List<MemeSet> sets,
+  OutputStream output, {
+  Quiz? quiz,
+}) {
+  final zip = ZipEncoder()..startEncode(output);
   void add(String name, List<int> bytes) =>
-      archive.addFile(ArchiveFile.bytes(name, bytes));
+      zip.add(ArchiveFile.bytes(name, bytes));
+  // Pictures and videos are compressed already.
+  void addMedium(String name, Uint8List bytes) =>
+      zip.add(ArchiveFile.noCompress(name, bytes.length, bytes));
   final folders = <String>{};
   add(
     'manifest.json',
@@ -101,9 +156,9 @@ Uint8List encodeMemeArchive(
     for (final image in library.imagesOf(set)) {
       final stem = _unique(_safeName(image.name, 'meme'), files);
       final file = '$stem.${_extension(image.asset.mimeType)}';
-      add('$folder/$file', image.asset.bytes!);
+      addMedium('$folder/$file', image.asset.bytes!);
       if (image.poster case final poster? when poster.hasData) {
-        add(
+        addMedium(
           '$folder/$stem$_posterSuffix.${_extension(poster.mimeType)}',
           poster.bytes!,
         );
@@ -132,7 +187,7 @@ Uint8List encodeMemeArchive(
       ),
     );
   }
-  return Uint8List.fromList(ZipEncoder().encode(archive));
+  zip.endEncode();
 }
 
 /// Reads a meme archive or a ZIP of plain folders. [fallbackName] names the
@@ -150,10 +205,12 @@ MemeArchive decodeMemeArchive(
 
 /// [decodeMemeArchive] from [input]. With a file stream (apps,
 /// `meme_archive_file.dart`) every entry is read from the disk on its own, so
-/// the archive is never held in memory as a whole (#125).
+/// the archive is never held in memory as a whole (#125). [keep] puts every
+/// picture aside as soon as it is checked, so they do not pile up either.
 MemeArchive decodeMemeArchiveStream(
   InputStream input, {
   String fallbackName = 'Memes',
+  MediaKeeper? keep,
 }) {
   final Archive archive;
   try {
@@ -161,19 +218,14 @@ MemeArchive decodeMemeArchiveStream(
   } on Object {
     throw const MemeArchiveException('Die Datei ist kein gültiges ZIP-Archiv.');
   }
-  final Map<String, Uint8List> files;
-  try {
-    files = {
-      for (final file in archive.files)
-        if (file.isFile && !_ignored(file.name))
-          _normalise(file.name): _own(file.readBytes() ?? Uint8List(0)),
-    };
-  } on Exception {
-    throw const MemeArchiveException('Die Datei ist kein gültiges ZIP-Archiv.');
-  }
+  final files = _ArchiveEntries(archive);
   final manifest = files['manifest.json'];
   if (manifest == null) {
-    final plain = memeSetsFromFiles(files, fallbackName: fallbackName);
+    final plain = memeSetsFromFiles(
+      files,
+      fallbackName: fallbackName,
+      keep: keep,
+    );
     if (plain.sets.isEmpty) {
       throw const MemeArchiveException(
         'Im Archiv wurden keine Meme-Vorlagen (PNG, JPEG, WebP, GIF, MP4) gefunden.',
@@ -210,7 +262,7 @@ MemeArchive decodeMemeArchiveStream(
     final setFiles = files.keys.where((path) => path.endsWith('/set.json'));
     for (final path in setFiles) {
       final folder = path.substring(0, path.length - 'set.json'.length);
-      sets.add(_readSet(folder, files));
+      sets.add(_readSet(folder, files, keep));
     }
     if (sets.map((s) => s.set.id).toSet().length != sets.length) {
       throw const MemeArchiveException('Ein Meme-Set kommt doppelt vor.');
@@ -235,7 +287,11 @@ MemeArchive decodeMemeArchiveStream(
   }
 }
 
-IncomingMemeSet _readSet(String folder, Map<String, Uint8List> files) {
+IncomingMemeSet _readSet(
+  String folder,
+  Map<String, Uint8List> files,
+  MediaKeeper? keep,
+) {
   final json = jsonDecode(utf8.decode(files['${folder}set.json']!)) as JsonMap;
   final images = <MemeImage>[];
   for (final entry in json.readList('images', (e) => e)) {
@@ -244,24 +300,27 @@ IncomingMemeSet _readSet(String folder, Map<String, Uint8List> files) {
     if (bytes == null) {
       throw MemeArchiveException('Bild „$folder$file“ fehlt im Archiv.');
     }
-    final asset = _asset(bytes, file);
-    if (asset == null) {
+    final read = _asset(bytes, file);
+    if (read == null) {
       throw MemeArchiveException(
         'Bild „$folder$file“ ist kein gültiges PNG, JPEG, WebP, GIF oder MP4.',
       );
     }
-    if (asset.id != entry.readString('id')) {
+    if (read.id != entry.readString('id')) {
       throw MemeArchiveException(
         'Bild „$folder$file“ ist beschädigt: sein Inhalt passt nicht zur '
         'Prüfsumme im Archiv. Die Datei wurde vermutlich unvollständig '
         'kopiert; lade sie erneut herunter.',
       );
     }
+    final asset = keep?.call(read) ?? read;
     final sidecar = _sidecar(files, folder, file);
     images.add(
       MemeImage(
         asset: asset,
-        poster: asset.mimeType == _video ? _poster(files, folder, file) : null,
+        poster: asset.mimeType == _video
+            ? _poster(files, folder, file, keep)
+            : null,
         name: sidecar?.readStringOrNull('name') ?? _stem(file),
         boxes: sidecar?['boxes'] == null
             ? const []
@@ -291,8 +350,10 @@ IncomingMemeSet _readSet(String folder, Map<String, Uint8List> files) {
 MemeArchive memeSetsFromFiles(
   Map<String, Uint8List> files, {
   required String fallbackName,
+  MediaKeeper? keep,
 }) {
   final byFolder = <String, List<MemeImage>>{};
+  final seen = <String, Set<String>>{};
   final skipped = <String>[];
   final paths = files.keys.toList()..sort();
   // AI box files by directory ('' = root, applies everywhere).
@@ -328,11 +389,12 @@ MemeArchive memeSetsFromFiles(
     }
     final slash = path.indexOf('/');
     final folder = slash < 0 ? fallbackName : path.substring(0, slash);
-    final asset = _asset(files[path]!, path);
-    if (asset == null) {
+    final read = _asset(files[path]!, path);
+    if (read == null) {
       skipped.add(path);
       continue;
     }
+    final asset = keep?.call(read) ?? read;
     final directory = path.contains('/')
         ? path.substring(0, path.lastIndexOf('/') + 1)
         : '';
@@ -358,14 +420,14 @@ MemeArchive memeSetsFromFiles(
           const [];
     }
     final images = byFolder.putIfAbsent(folder, () => []);
-    if (images.any((image) => image.id == asset.id)) continue;
+    if (!seen.putIfAbsent(folder, () => {}).add(asset.id)) continue;
     images.add(
       MemeImage(
         asset: asset,
         name: _stem(file),
         boxes: boxes,
         poster: asset.mimeType == _video
-            ? _poster(files, directory, file)
+            ? _poster(files, directory, file, keep)
             : null,
       ),
     );
@@ -409,12 +471,19 @@ bool _isPoster(String path) {
 
 /// The poster of the video [file] in [folder], `null` when there is none
 /// (or it is no still picture).
-MediaAsset? _poster(Map<String, Uint8List> files, String folder, String file) {
+MediaAsset? _poster(
+  Map<String, Uint8List> files,
+  String folder,
+  String file,
+  MediaKeeper? keep,
+) {
   for (final extension in const ['jpg', 'jpeg', 'png', 'webp']) {
     final bytes = files['$folder${_stem(file)}$_posterSuffix.$extension'];
     if (bytes == null) continue;
     final asset = _asset(bytes, '.$extension');
-    if (asset != null && memePosterTypes.contains(asset.mimeType)) return asset;
+    if (asset != null && memePosterTypes.contains(asset.mimeType)) {
+      return keep?.call(asset) ?? asset;
+    }
   }
   return null;
 }

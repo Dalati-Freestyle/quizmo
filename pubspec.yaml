@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.9.0+155
+version: 1.10.0+189
 
 environment:
   sdk: ^3.13.4
@@ -120,7 +120,7 @@ flutter:
   assets:
     - assets/branding/logo.png
     - assets/web_client/
-    # Short sounds of the TV (question start, countdown, reveal, buzz, winner).
+    # Short sounds of the game, on every device (question start, countdown, reveal, buzz, winner).
     - assets/sounds/
     # Three short sounds per Meme-Party style (#116), synthesized by
     # `tool/generate_meme_sounds.dart`.

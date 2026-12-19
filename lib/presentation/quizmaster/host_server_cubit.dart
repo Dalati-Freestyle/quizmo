@@ -11,10 +11,12 @@ import '../../backend/server_launcher.dart';
 import '../../backend/web_client_bundle.dart';
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
+import '../../core/models/meme.dart' show MemeLibrary;
 import '../../core/models/room_limits.dart';
 import '../../core/net/lan_discovery.dart';
 import '../discovery/lan_discovery_backend.dart';
 import '../discovery/lan_host_list.dart' show lanDiscoveryProblemMessage;
+import 'hosting/hosting_keepalive.dart';
 
 /// Returns this host's `version+build`, or `null` when unknown.
 typedef HostVersionLoader = Future<String?> Function();
@@ -123,8 +125,12 @@ class HostServerCubit extends Cubit<HostServerState> {
     GuestWifiCubit? guestWifi,
     HostVersionLoader? appVersion,
     Future<RoomLimits> Function()? roomLimits,
+    Future<MemeLibrary> Function()? memeLibrary,
+    Future<bool> Function()? memeStreaming,
   }) : _engine = engine,
+       _memeStreaming = memeStreaming,
        _roomLimits = roomLimits,
+       _memeLibrary = memeLibrary,
        _webClient = webClient,
        _appVersion = appVersion,
        _guestWifi = guestWifi,
@@ -168,6 +174,9 @@ class HostServerCubit extends Cubit<HostServerState> {
     return _lifecycle = _lifecycle.then((_) async {
       _engine = engine;
       if (serverName != null) this.serverName = serverName;
+      if (state.status == HostServerStatus.running) {
+        _applyMemeStreaming(engine);
+      }
       await _server?.replaceEngine(engine, serverName: serverName);
       final endpoint = state.endpoint;
       if (serverName != null && endpoint != null) {
@@ -176,11 +185,28 @@ class HostServerCubit extends Cubit<HostServerState> {
       }
     });
   }
+
   final GuestWifiCubit? _guestWifi;
 
   /// Reads the host's room size (#152) before every start; without it a
   /// room has the default size.
   final Future<RoomLimits> Function()? _roomLimits;
+
+  /// The host's meme library: the LAN server offers the party's sets from it
+  /// to players who lack them (#209).
+  final Future<MemeLibrary> Function()? _memeLibrary;
+
+  /// The host's experimental switch (#211), read when a room opens in the
+  /// LAN; the internet relay never streams.
+  final Future<bool> Function()? _memeStreaming;
+
+  bool _streamsMemes = false;
+
+  /// Tells [engine] whether this room streams meme pictures.
+  void _applyMemeStreaming(QuizEngineBloc engine) {
+    if (engine.state.game.meme == null) return;
+    engine.add(SetMemeStreamingEvent(_streamsMemes));
+  }
 
   /// The size of the open room, or `null` while no room is open. Behind an
   /// internet relay never more than the relay serves.
@@ -236,10 +262,14 @@ class HostServerCubit extends Cubit<HostServerState> {
         webClient: _webClient,
         guestWifi: _guestWifi,
         limits: limits,
+        memeLibrary: _memeLibrary,
       );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);
       final endpoint = await server.start(port: targetPort);
+      _streamsMemes =
+          endpoint.publicUri == null && (await _memeStreaming?.call() ?? false);
+      _applyMemeStreaming(_engine);
       await _engine.persistRecovery?.call();
       emit(
         state.copyWith(
@@ -249,6 +279,11 @@ class HostServerCubit extends Cubit<HostServerState> {
           servesWebClient: server.servesWebClient,
           clearOutdatedWebClient: true,
         ),
+      );
+      // Android would freeze the app in the background (#211).
+      await hostingStarted(
+        title: 'Quizmo hostet „$serverName“',
+        text: endpoint.lanUri.toString(),
       );
       if (server.servesWebClient) await _checkWebClientVersion();
       if (endpoint.publicUri == null) {
@@ -330,6 +365,7 @@ class HostServerCubit extends Cubit<HostServerState> {
   }
 
   Future<void> _teardown() async {
+    if (_server != null) await hostingStopped();
     await _discovery.stop();
     await _logSubscription?.cancel();
     _logSubscription = null;

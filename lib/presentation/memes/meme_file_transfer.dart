@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../core/data/meme_archive_file.dart';
 
 import 'meme_folder.dart';
+import '../common/save_file.dart';
 
 export 'meme_folder.dart' show canPickMemeFolder;
 
@@ -91,11 +92,10 @@ Future<bool> saveMemeFile(
   required String mimeType,
   required String dialogTitle,
 }) async {
-  final saved = await FilePicker.saveFile(
-    dialogTitle: dialogTitle,
-    fileName: fileName,
-    bytes: bytes,
+  return saveFile(
+    fileName,
+    bytes,
     mimeType: mimeType,
+    dialogTitle: dialogTitle,
   );
-  return saved != null;
 }

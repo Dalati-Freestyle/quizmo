@@ -3,6 +3,7 @@ library;
 
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
+import '../core/models/meme.dart' show MemeLibrary;
 import '../core/models/room_limits.dart';
 import 'embedded_server.dart';
 import 'server_contract.dart';
@@ -24,10 +25,12 @@ EmbeddedQuizServer createEmbeddedServer({
   WebClientBundle? webClient,
   GuestWifiCubit? guestWifi,
   RoomLimits limits = const RoomLimits(),
+  Future<MemeLibrary> Function()? memeLibrary,
 }) => EmbeddedServer(
   engine: engine,
   serverName: serverName,
   webClient: webClient,
   guestWifi: guestWifi,
   limits: limits,
+  memeLibrary: memeLibrary,
 );

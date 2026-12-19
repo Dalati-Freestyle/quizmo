@@ -21,6 +21,9 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/game_sounds.dart';
+import '../common/player_avatar.dart';
+import '../common/app_look.dart';
 import '../common/lobby_totals_view.dart';
 import '../common/media_preload_view.dart';
 import '../common/scoreboard_view.dart' show stakeLabel;
@@ -37,7 +40,6 @@ import '../common/creative_gallery.dart';
 import '../common/pin_picture.dart';
 import 'tv_category_stage.dart';
 import 'tv_social.dart';
-import 'tv_sounds.dart';
 import 'tv_prompt.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
@@ -52,6 +54,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../common/sound_output.dart';
+import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 
@@ -98,13 +102,13 @@ class TvPage extends StatelessWidget {
     this.launchUri,
     this.clientFactory,
     this.volumeStore,
-    this.soundPlayer,
+    this.soundOutput,
     super.key,
   });
 
-  /// Replaces the player of the TV sounds (tests have no audio plugin).
+  /// Replaces the sound of the device (tests have no audio plugin).
   @visibleForTesting
-  final TvSoundPlayer? soundPlayer;
+  final SoundOutput? soundOutput;
 
   /// Replaces the storage of the TV volume (tests).
   @visibleForTesting
@@ -140,7 +144,7 @@ class TvPage extends StatelessWidget {
       },
       child: _TvView(
         volumeStore: volumeStore,
-        soundPlayer: soundPlayer,
+        soundOutput: soundOutput,
         joinUri: joinUri ?? host,
         initialBrightness: brightness ?? tvBrightnessFor(launchUri ?? Uri.base),
       ),
@@ -167,20 +171,23 @@ class _TvView extends StatefulWidget {
     required this.joinUri,
     required this.initialBrightness,
     this.volumeStore,
-    this.soundPlayer,
+    this.soundOutput,
   });
 
   final MediaVolumeStore? volumeStore;
-  final TvSoundPlayer? soundPlayer;
+  final SoundOutput? soundOutput;
   final Uri? joinUri;
-  final Brightness initialBrightness;
+  final Brightness? initialBrightness;
 
   @override
   State<_TvView> createState() => _TvViewState();
 }
 
 class _TvViewState extends State<_TvView> {
-  late Brightness _brightness = widget.initialBrightness;
+  /// This screen's own brightness (address or key T); `null` follows the
+  /// host.
+  late Brightness? _ownBrightness = widget.initialBrightness;
+  Brightness _brightness = Brightness.dark;
 
   /// Whether this runs as an app on a handheld, where the screen is rotated
   /// and the system bars are hidden while the TV view is open.
@@ -193,6 +200,8 @@ class _TvViewState extends State<_TvView> {
   late final _volume = MediaVolume(
     store: widget.volumeStore ?? MediaVolumeStore(),
   );
+
+  late final SoundOutput _sound = widget.soundOutput ?? openSoundOutput();
 
   @override
   void initState() {
@@ -215,6 +224,7 @@ class _TvViewState extends State<_TvView> {
   @override
   void dispose() {
     _volume.dispose();
+    unawaited(_sound.dispose());
     if (_isHandheldApp) {
       unawaited(SystemChrome.setPreferredOrientations(const []));
       unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
@@ -226,7 +236,7 @@ class _TvViewState extends State<_TvView> {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     if (event.logicalKey == LogicalKeyboardKey.keyT) {
       setState(() {
-        _brightness = _brightness == Brightness.dark
+        _ownBrightness = _brightness == Brightness.dark
             ? Brightness.light
             : Brightness.dark;
       });
@@ -245,135 +255,178 @@ class _TvViewState extends State<_TvView> {
 
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<SpectatorSessionCubit, SpectatorSessionState, QuizDesign>(
-        selector: (state) => state.game?.design ?? QuizDesign.none,
-        builder: _themed,
+      BlocSelector<
+        SpectatorSessionCubit,
+        SpectatorSessionState,
+        (QuizDesign, bool, ColorVision)
+      >(
+        selector: (state) => (
+          state.game?.design ?? QuizDesign.none,
+          state.game?.tvLight ?? false,
+          state.game?.tvColorVision ?? ColorVision.off,
+        ),
+        builder: (context, look) =>
+            _themed(context, look.$1, light: look.$2, vision: look.$3),
       );
 
-  Widget _themed(BuildContext context, QuizDesign design) {
+  Widget _themed(
+    BuildContext context,
+    QuizDesign design, {
+    required bool light,
+    required ColorVision vision,
+  }) {
+    _brightness =
+        _ownBrightness ?? (light ? Brightness.light : Brightness.dark);
     // The quiz design (#97) colours the whole screen, also outside the
     // canvas.
-    final theme = designedTheme(design, _brightness);
+    final theme = designedTheme(design, _brightness, vision: vision);
     final scheme = theme.colorScheme;
 
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        backgroundColor: scheme.surface,
-        body: Focus(
-          autofocus: true,
-          onKeyEvent: _onKey,
-          child: Stack(
-            // The Scaffold body is laid out with loose constraints, so a
-            // Stack sizes itself to its non-positioned children. Once the
-            // join code field below collapses to `SizedBox.shrink` (connected)
-            // that would be 0×0 and nothing of the TV screen would be painted.
-            fit: StackFit.expand,
-            children: [
-              // The light behind the stage.
-              const Positioned.fill(
-                child: QuizmoBackdrop(child: SizedBox.expand()),
-              ),
-              Positioned.fill(
-                child: MediaQuery(
-                  // Device text scaling would break the fixed canvas.
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.noScaling),
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(
-                      width: kTvCanvasWidth,
-                      height: kTvCanvasHeight,
-                      child:
-                          BlocBuilder<
-                            SpectatorSessionCubit,
-                            SpectatorSessionState
-                          >(
-                            builder: (context, state) => SessionMediaAccess(
-                              baseUri: state.mediaBaseUri,
-                              preloader: context
-                                  .read<SpectatorSessionCubit>()
-                                  .preloader,
-                              child: MediaVolumeScope(
-                                volume: _volume,
-                                child: MediaBlockReporter(
-                                  onChanged: context
-                                      .read<SpectatorSessionCubit>()
-                                      .mediaBlocked,
-                                  child: TvSounds(
-                                    state: state,
-                                    player: widget.soundPlayer,
-                                    child: TvScreen(
-                                      state: state,
-                                      joinUri: widget.joinUri,
-                                      reactions: context
-                                          .read<SpectatorSessionCubit>()
-                                          .reactions,
+    return AppLook(
+      style: LookStyle.circus,
+      brightness: _brightness,
+      vision: vision,
+      child: Theme(
+        data: theme,
+        child: Scaffold(
+          backgroundColor: scheme.surface,
+          body: Focus(
+            autofocus: true,
+            onKeyEvent: _onKey,
+            child: Stack(
+              // The Scaffold body is laid out with loose constraints, so a
+              // Stack sizes itself to its non-positioned children. Once the
+              // join code field below collapses to `SizedBox.shrink` (connected)
+              // that would be 0×0 and nothing of the TV screen would be painted.
+              fit: StackFit.expand,
+              children: [
+                // The light behind the stage.
+                const Positioned.fill(
+                  child: QuizmoBackdrop(child: SizedBox.expand()),
+                ),
+                Positioned.fill(
+                  child: MediaQuery(
+                    // Device text scaling would break the fixed canvas.
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.noScaling),
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizedBox(
+                        width: kTvCanvasWidth,
+                        height: kTvCanvasHeight,
+                        child:
+                            BlocBuilder<
+                              SpectatorSessionCubit,
+                              SpectatorSessionState
+                            >(
+                              builder: (context, state) => SessionMediaAccess(
+                                baseUri: state.mediaBaseUri,
+                                preloader: context
+                                    .read<SpectatorSessionCubit>()
+                                    .preloader,
+                                child: MediaVolumeScope(
+                                  volume: _volume,
+                                  child: MediaBlockReporter(
+                                    onChanged: context
+                                        .read<SpectatorSessionCubit>()
+                                        .mediaBlocked,
+                                    child: GameSounds(
+                                      game: state.game,
+                                      connected: state.isConnected,
+                                      hostNowMicros: () =>
+                                          state.hostNowMicros(DateTime.now()),
+                                      output: _sound,
+                                      child: TvScreen(
+                                        state: state,
+                                        joinUri: widget.joinUri,
+                                        reactions: context
+                                            .read<SpectatorSessionCubit>()
+                                            .reactions,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Positioned(
-                top: 12,
-                left: 12,
-                child: SafeArea(child: SettingsButton(hostSettings: false)),
-              ),
-              BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
-                builder: (context, state) => state.isConnected
-                    ? const SizedBox.shrink()
-                    : Align(
-                        alignment: Alignment.bottomCenter,
-                        child: SafeArea(
-                          child: SizedBox(
-                            width: 420,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: TextField(
-                                obscureText: true,
-                                enableSuggestions: false,
-                                autocorrect: false,
-                                maxLength: 64,
-                                decoration: InputDecoration(
-                                  labelText: context.tr('Join code'),
-                                  helperText: context.tr(
-                                    'Enter the code and press Enter to reconnect.',
+                const Positioned(
+                  top: 12,
+                  left: 12,
+                  child: SafeArea(child: SettingsButton(hostSettings: false)),
+                ),
+                // Browsers stay silent until somebody touches the page; a TV
+                // nobody touches would never tell why.
+                Positioned(
+                  top: 12,
+                  left: 68,
+                  child: SafeArea(
+                    child:
+                        BlocSelector<
+                          SpectatorSessionCubit,
+                          SpectatorSessionState,
+                          bool
+                        >(
+                          selector: (state) => state.game?.tvSounds ?? false,
+                          builder: (context, wanted) => wanted
+                              ? SoundLockedHint(output: _sound)
+                              : const SizedBox.shrink(),
+                        ),
+                  ),
+                ),
+                BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
+                  builder: (context, state) => state.isConnected
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.bottomCenter,
+                          child: SafeArea(
+                            child: SizedBox(
+                              width: 420,
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: TextField(
+                                  obscureText: true,
+                                  enableSuggestions: false,
+                                  autocorrect: false,
+                                  maxLength: 64,
+                                  decoration: InputDecoration(
+                                    labelText: context.tr('Join code'),
+                                    helperText: context.tr(
+                                      'Enter the code and press Enter to reconnect.',
+                                    ),
                                   ),
+                                  onSubmitted: (code) => context
+                                      .read<SpectatorSessionCubit>()
+                                      .setJoinCode(code),
                                 ),
-                                onSubmitted: (code) => context
-                                    .read<SpectatorSessionCubit>()
-                                    .setJoinCode(code),
                               ),
                             ),
                           ),
                         ),
-                      ),
-              ),
-              if (Navigator.of(context).canPop())
-                // SafeArea keeps the button clear of the status bar and
-                // display cutouts, where it could not be tapped.
-                Positioned.fill(
-                  child: SafeArea(
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: IconButton.filledTonal(
-                          tooltip: context.tr("Close TV view"),
-                          iconSize: 28,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                if (Navigator.of(context).canPop())
+                  // SafeArea keeps the button clear of the status bar and
+                  // display cutouts, where it could not be tapped.
+                  Positioned.fill(
+                    child: SafeArea(
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: IconButton.filledTonal(
+                            tooltip: context.tr("Close TV view"),
+                            iconSize: 28,
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -409,7 +462,11 @@ class TvScreen extends StatelessWidget {
     child: Builder(
       builder: (context) => HostClock(
         nowMicros: _hostNow,
-        child: _stack(context, Theme.of(context).colorScheme),
+        child: AvatarScope(
+          players: state.game?.players ?? const {},
+          bytesOf: AvatarScope.bytesOfContext(context),
+          child: _stack(context, Theme.of(context).colorScheme),
+        ),
       ),
     ),
   );
@@ -488,6 +545,8 @@ class TvScreen extends StatelessWidget {
           Expanded(
             child: game == null
                 ? _ConnectingStage(state: state, joinUri: joinUri ?? Uri())
+                : game.warmup != null
+                ? WarmupTvStage(game: game)
                 : game.isFinished && game.protocol != null
                 ? TvFinalStage(
                     protocol: game.protocol!,
@@ -1120,7 +1179,7 @@ class _JeopardyBoardStage extends StatelessWidget {
                 color: scheme.surfaceContainerHighest,
                 dotColor: picker == null
                     ? scheme.primary
-                    : Color(picker.colorValue),
+                    : paintedTeamColor(context, picker.colorValue),
               ),
             if (isOpening && joinUri != null)
               Text(
@@ -1434,9 +1493,13 @@ class _LobbyStage extends StatelessWidget {
                     _Entrance(
                       key: ValueKey('lobby-player-${player.id}'),
                       child: _RosterChip(
+                        playerId: player.id,
                         label: player.name,
                         color: switch (game.teams[player.teamId]) {
-                          final team? => Color(team.colorValue),
+                          final team? => paintedTeamColor(
+                            context,
+                            team.colorValue,
+                          ),
                           null => scheme.primary,
                         },
                       ),
@@ -1605,7 +1668,10 @@ class _QrStep extends StatelessWidget {
 
 /// A player in the lobby roster, marked with the colour of the team.
 class _RosterChip extends StatelessWidget {
-  const _RosterChip({required this.label, this.color});
+  const _RosterChip({required this.label, this.color, this.playerId});
+
+  /// Whose picture goes first (#167).
+  final String? playerId;
 
   final String label;
 
@@ -1637,6 +1703,7 @@ class _RosterChip extends StatelessWidget {
             ),
             const SizedBox(width: QuizmoSpace.md),
           ],
+          PlayerAvatar(playerId, size: 44, gap: QuizmoSpace.md),
           Flexible(
             child: Text(
               label,
@@ -1920,7 +1987,7 @@ class _QuestionStage extends StatelessWidget {
         TvInstructionLine(
           game: game,
           color: jeopardy?.hasActiveQuestion == true && picker != null
-              ? Color(picker.colorValue)
+              ? paintedTeamColor(context, picker.colorValue)
               : null,
         ),
         SizedBox(height: hasMedia ? 8 : 12),
@@ -1985,7 +2052,9 @@ class _QuestionStage extends StatelessWidget {
             game: game,
             question: question,
             name: pickerName,
-            color: picker == null ? scheme.primary : Color(picker.colorValue),
+            color: picker == null
+                ? scheme.primary
+                : paintedTeamColor(context, picker.colorValue),
           ),
           const SizedBox(height: 20),
         ],
@@ -2079,7 +2148,7 @@ class _QuestionStage extends StatelessWidget {
                           columns: hasMedia ? 1 : 2,
                           chosenColor: picker == null
                               ? scheme.primary
-                              : Color(picker.colorValue),
+                              : paintedTeamColor(context, picker.colorValue),
                         ),
                       ),
                     CreativeQuestion() => _FitDown(
@@ -2108,6 +2177,10 @@ class _QuestionStage extends StatelessWidget {
                     EstimationQuestion() ||
                     LocationQuestion() ||
                     TrueFalseQuestion() => _FitDown(
+                      // Read from the sofa: a few lines may be large.
+                      grow: hasMedia || _resultLines(current, game) > 6
+                          ? 1
+                          : 1.4,
                       child: QuestionResultView(
                         question: current,
                         game: game,
@@ -2144,6 +2217,19 @@ class _QuestionStage extends StatelessWidget {
       ],
     );
   }
+
+  /// About how many lines `QuestionResultView` shows on the TV.
+  static int _resultLines(Question question, GameState game) =>
+      game.round.status == RoundStatus.revealed
+      ? 2 + game.round.answers.length
+      : switch (question) {
+          OrderingQuestion(:final items) => items.length,
+          MatchingQuestion(:final leftItems, :final rightItems) => math.max(
+            leftItems.length,
+            rightItems.length,
+          ),
+          _ => 1,
+        };
 
   /// Picks the largest type size that still lets the prompt fit.
   static double _promptSize(int length) => switch (length) {
@@ -2182,16 +2268,19 @@ class _ShrinkToFit extends StatelessWidget {
 
 /// Scales text content down until all of it is visible without scrolling.
 class _FitDown extends StatelessWidget {
-  const _FitDown({required this.child});
+  const _FitDown({required this.child, this.grow = 1});
 
   final Widget child;
+
+  /// Up to how much larger short content gets when there is room for it.
+  final double grow;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: grow > 1 ? BoxFit.contain : BoxFit.scaleDown,
       alignment: Alignment.topLeft,
-      child: SizedBox(width: constraints.maxWidth, child: child),
+      child: SizedBox(width: constraints.maxWidth / grow, child: child),
     ),
   );
 }
@@ -2622,6 +2711,20 @@ class _OnTurnAnswerBanner extends StatelessWidget {
   ].join(', ');
 }
 
+/// Width of the longest word of [text] in [style].
+double _longestWord(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(textDirection: Directionality.of(context));
+  var widest = 0.0;
+  for (final word in text.split(RegExp(r'[\s-]+'))) {
+    painter
+      ..text = TextSpan(text: '$word-', style: style)
+      ..layout();
+    widest = math.max(widest, painter.width);
+  }
+  painter.dispose();
+  return widest.ceilToDouble();
+}
+
 class _ChoiceTile extends StatelessWidget {
   const _ChoiceTile({
     required this.letter,
@@ -2669,6 +2772,12 @@ class _ChoiceTile extends StatelessWidget {
       ),
     };
     final chosen = chosenColor;
+    final style = theme.textTheme.titleMedium!.copyWith(
+      fontSize: 44,
+      fontWeight: FontWeight.w700,
+      height: 1.15,
+      color: text,
+    );
 
     return AnimatedContainer(
       duration: QuizmoMotion.of(context, QuizmoMotion.slow),
@@ -2723,17 +2832,19 @@ class _ChoiceTile extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth),
+                      // Never narrower than the longest word: it shrinks
+                      // with the rest instead of breaking in the middle.
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          box.maxWidth,
+                          _longestWord(context, label, style),
+                        ),
+                      ),
                       child: Text(
                         label,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: 44,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                          color: text,
-                        ),
+                        style: style,
                       ),
                     ),
                   ),
@@ -2821,6 +2932,7 @@ class _BuzzerBoard extends StatelessWidget {
                   )
                     _BuzzRow(
                       index: index,
+                      playerId: round.buzzerQueue[index].playerId,
                       name:
                           game
                               .players[round.buzzerQueue[index].playerId]
@@ -2881,6 +2993,7 @@ class _BuzzerBoard extends StatelessWidget {
 class _BuzzRow extends StatelessWidget {
   const _BuzzRow({
     required this.index,
+    required this.playerId,
     required this.name,
     required this.gap,
     required this.isActive,
@@ -2888,6 +3001,7 @@ class _BuzzRow extends StatelessWidget {
   });
 
   final int index;
+  final String playerId;
   final String name;
   final Duration gap;
   final bool isActive;
@@ -2956,6 +3070,7 @@ class _BuzzRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: QuizmoSpace.xl),
+          PlayerAvatar(playerId, size: 64, gap: QuizmoSpace.lg),
           Expanded(
             child: Text(
               name,
@@ -3281,7 +3396,9 @@ class _StandingRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     // Nobody leads before the first points are booked.
     final leads = entry.rank == 1 && entry.points > 0;
-    final team = entry.colorValue == null ? null : Color(entry.colorValue!);
+    final team = entry.colorValue == null
+        ? null
+        : paintedTeamColor(context, entry.colorValue!);
 
     return Opacity(
       opacity: entry.isOnline ? 1 : 0.5,
@@ -3325,6 +3442,7 @@ class _StandingRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: QuizmoSpace.lg),
+                PlayerAvatar(entry.id, size: 48, gap: QuizmoSpace.md),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

@@ -1,0 +1,93 @@
+// Test runs of the pipeline (#197): the commit a beta is compared with, and
+// the maintenance ticket of a failed daily run. Tested in ci_tests.test.cjs.
+const marker = '<!-- quizmo-daily-tests -->';
+const label = 'maintenance';
+
+// The commit of the newest beta run whose tests passed, or '' (then the
+// whole suite runs). A run counts by its verify job: a beta that had nothing
+// to publish succeeds without testing anything, and one that failed later,
+// while building, was tested all the same.
+async function lastTestedBeta({ github, context, core }) {
+  try {
+    const { data } = await github.rest.actions.listWorkflowRuns({
+      ...context.repo, workflow_id: 'beta.yml', branch: 'develop',
+      event: 'push', per_page: 20,
+    });
+    for (const run of data.workflow_runs) {
+      if (run.id === context.runId) continue;
+      const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun({
+        ...context.repo, run_id: run.id, per_page: 50,
+      });
+      const tested = jobs.some((job) =>
+        /(^|\/ )verify$/.test(job.name) && job.conclusion === 'success');
+      if (tested) return run.head_sha;
+    }
+  } catch (error) {
+    core.warning(`No beta to compare with: ${error.message}`);
+  }
+  return '';
+}
+
+// The entries below "Failing tests:" at the end of `flutter test`.
+function failingTests(log) {
+  const lines = log.split(/\r?\n/);
+  const start = lines.lastIndexOf('Failing tests:');
+  if (start < 0) return [];
+  const found = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('  ')) break;
+    found.push(line.trim().replace(/^.*?\/(test\/)/, '$1'));
+  }
+  return found;
+}
+
+function failureText({ context, sha, log }) {
+  const { owner, repo } = context.repo;
+  const url = `https://github.com/${owner}/${repo}`;
+  const failed = failingTests(log);
+  return [
+    'Der tägliche Testlauf auf `develop` ist fehlgeschlagen.',
+    '',
+    `- Lauf: ${url}/actions/runs/${context.runId}`,
+    sha ? `- Commit: ${url}/commit/${sha}` : '- Commit: unbekannt',
+    '',
+    ...(failed.length
+      ? ['Fehlgeschlagene Tests:', '', '```text',
+        ...failed.slice(0, 50).map((name) => name.replaceAll('```', "'''")),
+        ...(failed.length > 50 ? [`… und ${failed.length - 50} weitere`] : []),
+        '```']
+      : ['Keine einzelnen Tests gefunden; die Ursache steht im Lauf (z. B. Analyse oder Einrichtung).']),
+  ].join('\n');
+}
+
+// Opens the maintenance ticket, or comments on the one that is still open.
+async function reportFailure({ github, context, sha = '', log = '' }) {
+  const body = failureText({ context, sha, log });
+  const open = await github.paginate(github.rest.issues.listForRepo, {
+    ...context.repo, state: 'open', labels: label, per_page: 100,
+  });
+  const known = open.find((issue) =>
+    !issue.pull_request && (issue.body ?? '').includes(marker));
+  if (known) {
+    await github.rest.issues.createComment({
+      ...context.repo, issue_number: known.number, body,
+    });
+    return known.number;
+  }
+  try {
+    await github.rest.issues.createLabel({
+      ...context.repo, name: label, color: 'D4C5F9',
+      description: 'Wartung, automatisch angelegt',
+    });
+  } catch (error) {
+    if (error.status !== 422) throw error; // it exists already
+  }
+  const { data } = await github.rest.issues.create({
+    ...context.repo, labels: [label],
+    title: 'Maintenance: täglicher Testlauf auf develop fehlgeschlagen',
+    body: `${marker}\n${body}`,
+  });
+  return data.number;
+}
+
+module.exports = { lastTestedBeta, failingTests, reportFailure, marker };

@@ -11,6 +11,7 @@ import '../models/question.dart';
 import '../models/score_chart.dart';
 import '../models/standings.dart';
 import '../models/team_color.dart';
+import 'quiz_awards.dart';
 import 'session_report.dart';
 
 /// Reason the engine stores on score events booked by manual corrections.
@@ -110,6 +111,7 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
         pointsAtStake: record.pointsAtStake,
         isSteal: record.isSteal,
         isDailyDouble: record.isDailyDouble,
+        numeric: question is EstimationQuestion,
         answers: [
           for (final answer in report.answers.where((a) => a.phase == phase))
             ProtocolAnswer(
@@ -170,6 +172,7 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
       ),
   ];
 
+  final progress = _progress(game, report, teamMode: teamMode);
   return GameProtocol(
     title: title,
     generatedAtMicros: game.hostTimeMicros,
@@ -185,7 +188,8 @@ GameProtocol buildGameProtocol(GameState game, {required String title}) {
     questions: questions,
     corrections: corrections,
     rosterChanges: game.rosterLog,
-    progress: _progress(game, report, teamMode: teamMode),
+    progress: progress,
+    awards: game.showAwards ? quizAwards(game, report, progress) : const [],
   );
 }
 

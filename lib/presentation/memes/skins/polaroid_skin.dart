@@ -81,7 +81,7 @@ final class PolaroidSkin extends MemeSkin {
           quiet: const Color(0xFF5C5247),
           line: const Color(0xFF85796B),
           faintLine: const Color(0xFFC4B8A6),
-          primary: const Color(0xFFA85A12),
+          primary: const Color(0xFF8F4A0C),
           onPrimary: const Color(0xFFFFFFFF),
           primaryContainer: const Color(0xFFFFDDB8),
           onPrimaryContainer: const Color(0xFF3A1E00),

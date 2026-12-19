@@ -4,6 +4,8 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../common/player_avatar.dart';
+import '../common/awards_view.dart';
 import '../common/browser_exit_guard.dart';
 import '../common/circus.dart';
 import '../common/lobby_totals_view.dart';
@@ -13,6 +15,7 @@ import '../common/quizmo_theme.dart';
 import '../common/score_progress_chart.dart';
 import '../l10n/app_localizations.dart';
 import 'protocol_pdf.dart' deferred as protocol_pdf;
+import 'question_ratings_view.dart';
 
 /// Final standings with the own placement highlighted, plus the protocol to
 /// view and download.
@@ -26,6 +29,8 @@ class PlayerFinalPage extends StatefulWidget {
   const PlayerFinalPage({
     required this.game,
     required this.playerId,
+    this.ratings = const {},
+    this.onRate,
     super.key,
   });
 
@@ -34,6 +39,12 @@ class PlayerFinalPage extends StatefulWidget {
 
   /// The viewing player.
   final String? playerId;
+
+  /// The player's own thumbs for the questions (#173).
+  final Map<String, bool> ratings;
+
+  /// Sends a thumb; `null` once the host is gone.
+  final void Function(String questionId, bool? up)? onRate;
 
   @override
   State<PlayerFinalPage> createState() => _PlayerFinalPageState();
@@ -129,9 +140,6 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
     final gold = QuizmoColors.of(context).marquee;
     final onGold = QuizmoColors.of(context).onMarquee;
     final ownColor = won ? onGold : scheme.onSurface;
-    final unit = protocol.usesChips
-        ? context.tr('Chips')
-        : context.tr('Punkte');
     // The show: title, podium and the own result.
     final show = <Widget>[
       Text(context.tr('Quiz beendet'), style: theme.textTheme.displaySmall),
@@ -190,14 +198,17 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
                     child: Text(
                       context.tr(
                         own.isTeam
-                            ? 'Dein Team {0} belegt Platz {1} von {2} mit {3} {4}.'
-                            : 'Du belegst Platz {1} von {2} mit {3} {4}.',
+                            ? protocol.usesChips
+                                  ? 'Dein Team {0} belegt Platz {1} von {2} mit {3} Chips.'
+                                  : 'Dein Team {0} belegt Platz {1} von {2} mit {3} Punkten.'
+                            : protocol.usesChips
+                            ? 'Du belegst Platz {1} von {2} mit {3} Chips.'
+                            : 'Du belegst Platz {1} von {2} mit {3} Punkten.',
                         [
                           own.name,
                           own.place,
                           protocol.standings.length,
                           own.score,
-                          unit,
                         ],
                       ),
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -214,6 +225,13 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
       ],
     ];
     final standings = <Widget>[
+      if (protocol.awards.isNotEmpty) ...[
+        AwardsList(
+          awards: protocol.awards,
+          ownIds: {?widget.playerId, ?own?.id},
+        ),
+        const SizedBox(height: QuizmoSpace.lg),
+      ],
       Text(context.tr('Platzierung'), style: theme.textTheme.titleLarge),
       const SizedBox(height: QuizmoSpace.sm),
       FinalStandingsList(protocol: protocol, highlightId: own?.id),
@@ -278,6 +296,14 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
       ),
     ];
     final chart = <Widget>[
+      if (protocol.questions.isNotEmpty && widget.game.meme == null) ...[
+        const SizedBox(height: QuizmoSpace.lg),
+        QuestionRatingsView(
+          questions: protocol.questions,
+          ratings: widget.ratings,
+          onRate: widget.onRate,
+        ),
+      ],
       // The course of the game closes the page; the protocol
       // buttons stay within reach right below the standings.
       const SizedBox(height: QuizmoSpace.xl),
@@ -379,6 +405,7 @@ class _Podium extends StatelessWidget {
           children: [
             if (standing.id == ownId)
               Icon(Icons.person_pin_circle, size: 20, color: scheme.onSurface),
+            PlayerAvatar(standing.id, size: first ? 56 : 40, gap: 0),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.xs),
               child: Text(

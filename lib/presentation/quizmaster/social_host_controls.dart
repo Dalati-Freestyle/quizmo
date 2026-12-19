@@ -94,17 +94,77 @@ class SocialHostControls extends StatelessWidget {
                   ? (value) => engine.add(SetChatSettingsEvent(onTv: value))
                   : null,
             ),
+            if (game.mode is TeamMode && game.meme == null)
+              SwitchListTile(
+                key: const ValueKey('team-chat-enabled'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.tr('Team-Chat')),
+                subtitle: Text(
+                  context.tr(
+                    'Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.',
+                  ),
+                ),
+                value: game.teamChat,
+                onChanged: (value) =>
+                    engine.add(SetChatSettingsEvent(teams: value)),
+              ),
+            SwitchListTile(
+              key: const ValueKey('tv-light'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.tr('TV hell')),
+              subtitle: Text(
+                context.tr(
+                  'Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.',
+                ),
+              ),
+              value: game.tvLight,
+              onChanged: (value) => engine.add(SetTvLightEvent(value)),
+            ),
+            DropdownButtonFormField<ColorVision>(
+              key: const ValueKey('tv-color-vision'),
+              initialValue: game.tvColorVision,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: context.tr('Farbsehen auf dem TV'),
+                helperText: context.tr(
+                  'Team- und Statusfarben, die alle im Raum unterscheiden können.',
+                ),
+                helperMaxLines: 2,
+              ),
+              items: [
+                for (final vision in ColorVision.values)
+                  DropdownMenuItem(
+                    value: vision,
+                    child: Text(context.tr(vision.labelKey)),
+                  ),
+              ],
+              onChanged: (vision) {
+                if (vision != null) engine.add(SetTvColorVisionEvent(vision));
+              },
+            ),
             SwitchListTile(
               key: const ValueKey('tv-sounds'),
               contentPadding: EdgeInsets.zero,
-              title: Text(context.tr('TV-Töne')),
+              title: Text(context.tr('Töne')),
               subtitle: Text(
                 context.tr(
-                  'Kurze Töne auf dem TV bei Fragestart, Countdown, Auflösung, Buzzer und Sieg.',
+                  'Kurze Töne auf allen Geräten bei Fragestart, Countdown, Auflösung, Buzzer und Sieg. Jedes Gerät kann sie in seinen Einstellungen stumm schalten.',
                 ),
               ),
               value: game.tvSounds,
               onChanged: (value) => engine.add(SetTvSoundsEvent(value)),
+            ),
+            SwitchListTile(
+              key: const ValueKey('show-awards'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.tr('Awards am Ende zeigen')),
+              subtitle: Text(
+                context.tr(
+                  'Kurze Auszeichnungen aus dem Spiel, zum Beispiel für den schnellsten Buzzer oder die längste Serie.',
+                ),
+              ),
+              value: game.showAwards,
+              onChanged: (value) => engine.add(SetShowAwardsEvent(value)),
             ),
             // The style of the session (#149); a Meme-Party picks it in its
             // own settings, the same event either way.

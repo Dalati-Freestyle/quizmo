@@ -1,0 +1,74 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { lastTestedBeta, failingTests, reportFailure, marker } = require('./ci_tests.cjs');
+
+const context = { repo: { owner: 'o', repo: 'r' }, runId: 9 };
+const log = [
+  '01:00 +5 -1: Some tests failed.', '', 'Failing tests:',
+  '  /home/runner/work/r/r/test/a_test.dart: group name',
+  '  /home/runner/work/r/r/test/b_test.dart: other', '', 'done',
+].join('\n');
+
+test('the base is the newest beta whose verify job passed', async () => {
+  const jobs = {
+    9: [{ name: 'release / verify', conclusion: 'success' }], // this run
+    8: [{ name: 'release / verify', conclusion: 'failure' }],
+    7: [{ name: 'release / verify', conclusion: 'skipped' }], // nothing to publish
+    6: [{ name: 'release / verify', conclusion: 'success' },
+      { name: 'release / android', conclusion: 'failure' }],
+  };
+  const github = { rest: { actions: {
+    listWorkflowRuns: async () => ({ data: { workflow_runs:
+      [9, 8, 7, 6].map((id) => ({ id, head_sha: `sha${id}` })) } }),
+    listJobsForWorkflowRun: async ({ run_id }) => ({ data: { jobs: jobs[run_id] } }),
+  } } };
+  assert.equal(await lastTestedBeta({ github, context }), 'sha6');
+});
+
+test('without an answer from GitHub there is no base', async () => {
+  const warnings = [];
+  const github = { rest: { actions: {
+    listWorkflowRuns: async () => { throw new Error('403'); },
+  } } };
+  const core = { warning: (text) => warnings.push(text) };
+  assert.equal(await lastTestedBeta({ github, context, core }), '');
+  assert.equal(warnings.length, 1);
+});
+
+test('reads the failing tests from the end of the log', () => {
+  assert.deepEqual(failingTests(log), [
+    'test/a_test.dart: group name', 'test/b_test.dart: other',
+  ]);
+  assert.deepEqual(failingTests('All tests passed!'), []);
+});
+
+function fakeGitHub(issues) {
+  const calls = [];
+  const record = (name, result) => async (args) => {
+    calls.push([name, args]);
+    return result;
+  };
+  return { calls, paginate: async () => issues, rest: { issues: {
+    listForRepo: {},
+    createComment: record('comment'),
+    createLabel: async () => { throw Object.assign(new Error('exists'), { status: 422 }); },
+    create: record('create', { data: { number: 5 } }),
+  } } };
+}
+
+test('the first failure opens a ticket with run, commit and tests', async () => {
+  const github = fakeGitHub([{ number: 1, body: 'another maintenance ticket' }]);
+  assert.equal(await reportFailure({ github, context, sha: 'abc', log }), 5);
+  const [[name, args]] = github.calls;
+  assert.equal(name, 'create');
+  assert.deepEqual(args.labels, ['maintenance']);
+  for (const part of [marker, 'actions/runs/9', 'commit/abc', 'test/a_test.dart']) {
+    assert.ok(args.body.includes(part), part);
+  }
+});
+
+test('while the ticket is open, the next failure only comments', async () => {
+  const github = fakeGitHub([{ number: 3, body: `${marker}\nold` }]);
+  assert.equal(await reportFailure({ github, context }), 3);
+  assert.deepEqual(github.calls.map(([name]) => name), ['comment']);
+});

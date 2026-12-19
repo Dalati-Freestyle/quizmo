@@ -63,18 +63,23 @@ String tableIssueText(BuildContext context, TableIssue issue) =>
         },
     ]);
 
+/// Tells that a table was saved or downloaded.
+void tellTableSaved(BuildContext context) =>
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(context.tr('Tabelle gespeichert.'))));
+
 /// Saves the template in the app language, as CSV or as a workbook.
 /// Returns `false` on cancel.
 Future<bool> saveQuestionTableTemplate(
   BuildContext context, {
   required bool xlsx,
-}) {
+}) async {
   final german = tableSpeaksGerman(context);
   final rows = questionTableTemplate(german: german);
   final stem = german
       ? 'quizmo-fragen-vorlage-v$kQuestionTableVersion'
       : 'quizmo-questions-template-v$kQuestionTableVersion';
-  return tableFileSaver(
+  final saved = await tableFileSaver(
     xlsx ? '$stem.xlsx' : '$stem.csv',
     xlsx
         ? encodeXlsx(
@@ -86,6 +91,8 @@ Future<bool> saveQuestionTableTemplate(
     dialogTitle: context.tr('Tabellenvorlage speichern'),
     mimeType: xlsx ? kXlsxMimeType : kCsvMimeType,
   );
+  if (saved && context.mounted) tellTableSaved(context);
+  return saved;
 }
 
 /// What the assistant hands back: the rows to take over.

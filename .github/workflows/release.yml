@@ -94,8 +94,13 @@ jobs:
     needs: version
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -103,12 +108,30 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Test release policy
-        run: node --test tool/release_policy.test.cjs tool/release_notes.test.cjs
+        run: node --test tool/release_policy.test.cjs tool/release_notes.test.cjs tool/ci_tests.test.cjs
       - name: Test version helper
         shell: pwsh
         run: ./tool/test_bump_version.ps1
       - run: flutter analyze
-      - run: flutter test
+      # A production release always runs the whole suite (#197).
+      - name: Run every test
+        if: needs.version.outputs.beta != 'true'
+        run: flutter test
+      # A beta only runs what changed since the last beta whose tests passed;
+      # without such a commit the tool runs everything.
+      - name: Find the last tested beta
+        id: base
+        if: needs.version.outputs.beta == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { lastTestedBeta } = require('./tool/ci_tests.cjs');
+            core.setOutput('sha', await lastTestedBeta({ github, context, core }));
+      - name: Run the affected tests
+        if: needs.version.outputs.beta == 'true'
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: dart run tool/affected_tests.dart --run --base "${BASE:-none}"
       - name: Build and pack current web player and TV client
         run: dart run tool/bundle_web_client.dart
       - uses: actions/upload-artifact@v4

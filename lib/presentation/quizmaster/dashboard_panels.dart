@@ -1,6 +1,7 @@
 /// Panels of the quizmaster dashboard.
 library;
 
+import '../common/player_avatar.dart';
 import '../common/category_slides_warning.dart';
 import '../common/answer_countdown.dart';
 import '../common/hint_views.dart';
@@ -491,6 +492,8 @@ class PlayersPanel extends StatelessWidget {
     required this.game,
     required this.onAssignTeam,
     this.onKick,
+    this.onSetAvatarPolicy,
+    this.onRemoveAvatar,
     this.onBan,
     this.onMerge,
     this.onSetOrder,
@@ -513,6 +516,10 @@ class PlayersPanel extends StatelessWidget {
   /// Moves a player into a team, or clears the assignment with `null`.
   final void Function(String playerId, String? teamId) onAssignTeam;
   final ValueChanged<String>? onKick;
+
+  /// Own pictures of the players (#167): allow them, take one away.
+  final ValueChanged<bool>? onSetAvatarPolicy;
+  final ValueChanged<String>? onRemoveAvatar;
   final ValueChanged<String>? onBan;
   final void Function(String source, String target)? onMerge;
   final ValueChanged<List<String>>? onSetOrder;
@@ -547,7 +554,8 @@ class PlayersPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (onSetTeamPolicy case final setPolicy?) ...[
+          // A Meme-Party has no teams.
+          if (onSetTeamPolicy case final setPolicy? when game.meme == null) ...[
             SwitchListTile(
               key: const ValueKey('allow-team-rename'),
               contentPadding: EdgeInsets.zero,
@@ -571,7 +579,17 @@ class PlayersPanel extends StatelessWidget {
             ),
             const Divider(),
           ],
-          if (teamAdmin case final admin?) ...[
+          if (onSetAvatarPolicy case final setPolicy?)
+            SwitchListTile(
+              key: const ValueKey('allow-avatars'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr("Spieler dürfen ein eigenes Bild zeigen")),
+              value: game.allowAvatars,
+              onChanged: setPolicy,
+            ),
+          if (teamAdmin case final admin?
+              when game.meme == null || game.teams.isNotEmpty) ...[
             TeamAdminList(game: game, actions: admin),
             const Divider(),
           ],
@@ -602,6 +620,7 @@ class PlayersPanel extends StatelessWidget {
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: QuizmoSpace.md),
+                        PlayerAvatar(player.id, size: 36),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,6 +712,8 @@ class PlayersPanel extends StatelessWidget {
                               if (name != null) {
                                 teamAdmin?.onRenamePlayer(player.id, name);
                               }
+                            } else if (action == 'avatar') {
+                              onRemoveAvatar?.call(player.id);
                             } else if (action == 'kick') {
                               onKick?.call(player.id);
                             } else if (action == 'ban') {
@@ -706,6 +727,12 @@ class PlayersPanel extends StatelessWidget {
                               PopupMenuItem(
                                 value: 'rename',
                                 child: Text(context.tr("Umbenennen")),
+                              ),
+                            if (onRemoveAvatar != null &&
+                                player.avatarId != null)
+                              PopupMenuItem(
+                                value: 'avatar',
+                                child: Text(context.tr('Bild entfernen')),
                               ),
                             if (onKick != null)
                               PopupMenuItem(
@@ -779,7 +806,7 @@ class _TeamPicker extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: Color(team.colorValue),
+                      color: paintedTeamColor(context, team.colorValue),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -2253,6 +2280,16 @@ class _RoundActionsState extends State<_RoundActions> {
               icon: Icons.stop,
               label: context.tr("Runde beenden"),
             ),
+        ],
+        // The vote of a creative task (#101) runs while the answers are
+        // closed; only revealing ends it.
+        RoundStatus.locked when round.voting => [
+          _RoundStep(
+            key: const ValueKey('end-vote'),
+            onPressed: onReveal,
+            icon: Icons.how_to_vote_outlined,
+            label: context.tr('Abstimmung beenden & auflösen'),
+          ),
         ],
         RoundStatus.locked => [
           // After the clock ran out the picking team missed: the others

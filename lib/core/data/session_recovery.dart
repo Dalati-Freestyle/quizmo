@@ -181,7 +181,10 @@ final class SessionRecovery {
 
   Future<void> close() => _closing ??= _close();
 
-  Future<void> _close() async {
+  /// Closes and removes the saved game: there was nothing worth resuming.
+  Future<void> discard() => _closing ??= _close(delete: true);
+
+  Future<void> _close({bool delete = false}) async {
     _closed = true;
     _timer?.cancel();
     await _subscription?.cancel();
@@ -194,7 +197,11 @@ final class SessionRecovery {
     }
     if (_ownsStore) {
       _ownsStore = false;
-      await store.release();
+      try {
+        if (delete) await store.delete();
+      } finally {
+        await store.release();
+      }
     }
     await _errors.close();
   }

@@ -24,6 +24,10 @@ class MemeServerAccess {
   /// The access of this app.
   static MemeServerAccess instance = MemeServerAccess(_originStore());
 
+  /// The LAN host's pictures of the party this device plays while the host
+  /// streams them (experimental, #211); `null` otherwise.
+  static MemeServerAccess? lanParty;
+
   /// Replaces [instance] (tests).
   @visibleForTesting
   static void use(MemeServerAccess access) => instance = access;
@@ -215,17 +219,31 @@ class MemeServerPictures extends InheritedWidget {
   const MemeServerPictures({
     required this.enabled,
     required super.child,
+    this.access,
     super.key,
   });
 
-  /// The scope for the party [meme].
+  /// The scope for the party [meme]; [lan] is the LAN host's picture source
+  /// of a player without the sets while the host streams (#211).
   MemeServerPictures.forParty(
     MemeState? meme, {
     required super.child,
+    MemeServerAccess? lan,
     super.key,
-  }) : enabled = meme?.usesServerSets ?? false;
+  }) : enabled =
+           (meme?.usesServerSets ?? false) ||
+           ((meme?.streamed ?? false) && lan != null),
+       access = (meme?.streamed ?? false) ? lan : null;
 
   final bool enabled;
+
+  /// Where pictures come from; `null`: the server of the web client.
+  final MemeServerAccess? access;
+
+  /// The picture source for the views below.
+  static MemeServerAccess accessOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<MemeServerPictures>()?.access ??
+      MemeServerAccess.instance;
 
   /// Whether pictures may be loaded from the server here.
   static bool enabledIn(BuildContext context) =>
@@ -236,5 +254,5 @@ class MemeServerPictures extends InheritedWidget {
 
   @override
   bool updateShouldNotify(MemeServerPictures oldWidget) =>
-      oldWidget.enabled != enabled;
+      oldWidget.enabled != enabled || !identical(oldWidget.access, access);
 }

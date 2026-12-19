@@ -92,7 +92,7 @@ void main() {
     expect(find.text('3.'), findsOneWidget);
     expect(find.text('Grün (Dein Team)'), findsOneWidget);
     expect(
-      find.text('Dein Team Grün belegt Platz 3 von 3 mit 5 Punkte.'),
+      find.text('Dein Team Grün belegt Platz 3 von 3 mit 5 Punkten.'),
       findsOneWidget,
     );
     expect(find.textContaining('nach dem Neuladen'), findsOneWidget);
@@ -110,5 +110,48 @@ void main() {
     expect(find.textContaining('München'), findsOneWidget);
     expect(find.textContaining('Fair play 🤷'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every question takes one thumb (#173)', (tester) async {
+    tester.view.physicalSize = const Size(500, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sent = <(String, bool?)>[];
+    var ratings = <String, bool>{};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => PlayerFinalPage(
+              game: const GameState(
+                isFinished: true,
+                mode: TeamMode(),
+                protocol: _protocol,
+              ),
+              playerId: 'p1',
+              ratings: ratings,
+              onRate: (id, up) => setState(() {
+                sent.add((id, up));
+                ratings = {id: ?up};
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('rate-questions')));
+    await tester.tap(find.text('Wie fandest du die Fragen?'));
+    await tester.pumpAndSettle();
+    final id = _protocol.questions.first.questionId;
+    final up = find.byKey(ValueKey('rate-$id-up'));
+    final down = find.byKey(ValueKey('rate-$id-down'));
+    await tester.tap(up);
+    await tester.pump();
+    await tester.tap(down);
+    await tester.pump();
+    // The same thumb again takes it back.
+    await tester.tap(down);
+    await tester.pump();
+    expect(sent, [(id, true), (id, false), (id, null)]);
   });
 }

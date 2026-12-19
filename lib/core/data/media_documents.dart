@@ -10,7 +10,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:typed_data';
 
 import '../models/json.dart';
 import '../models/media_attachment.dart';
@@ -27,12 +26,12 @@ abstract final class MediaDocuments {
   static bool isIndex(String contents) => contents.startsWith('{"$marker":');
 
   /// The index document of [toJson] and the media it references.
-  static ({String document, Map<String, Uint8List> media}) encode(
+  static ({String document, Map<String, MediaAsset> media}) encode(
     JsonMap Function() toJson,
   ) {
-    final media = <String, Uint8List>{};
+    final media = <String, MediaAsset>{};
     final json = MediaAsset.collectInto(
-      (asset) => media[asset.id] = asset.bytes!,
+      (asset) => media[asset.id] = asset,
       toJson,
     );
     return (document: jsonEncode({marker: version, ...json}), media: media);
@@ -64,14 +63,25 @@ abstract final class MediaDocuments {
   static final _sha = RegExp(r'^[a-f0-9]{64}$');
 
   /// Reads the index [document] with the bytes of its media from [store]
-  /// through [decode] (the document's usual decoder).
+  /// through [decode] (the document's usual decoder). With [onDemand] the
+  /// bytes stay in the store until they are needed, where it can do that.
   static Future<T> decode<T>(
     String document,
     MediaStore store,
     T Function(String document) decode, {
     void Function(int done, int total)? onProgress,
+    bool onDemand = false,
   }) async {
     final ids = referencedIds(jsonDecode(document));
+    if (onDemand) {
+      if (await store.sourcesOf(ids) case final sources?) {
+        onProgress?.call(ids.length, ids.length);
+        return MediaAsset.sourceFrom(
+          (id) => sources[id],
+          () => decode(document),
+        );
+      }
+    }
     final bytes = await store.readAll(ids, onProgress: onProgress);
     return MediaAsset.provideFrom((id) => bytes[id], () => decode(document));
   }

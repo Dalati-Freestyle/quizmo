@@ -482,6 +482,7 @@ class _LoadedMediaState extends State<_LoadedMedia> {
             ),
             AudioAttachment() => AudioAttachment(
               asset: asset,
+              startSeconds: attachment.startSeconds,
               playbackLimitSeconds: attachment.playbackLimitSeconds,
               softPlaybackLimit: attachment.softPlaybackLimit,
               caption: attachment.caption,
@@ -489,6 +490,7 @@ class _LoadedMediaState extends State<_LoadedMedia> {
             ),
             VideoAttachment() => VideoAttachment(
               asset: asset,
+              startSeconds: attachment.startSeconds,
               caption: attachment.caption,
               hideDetails: attachment.hideDetails,
             ),
@@ -584,6 +586,7 @@ class _ReadyMediaView extends QuestionMediaView {
             ? _bounded(
                 _YoutubeView(
                   id: youtubeId,
+                  start: Duration(seconds: attachment.startSeconds),
                   hideDetails: attachment.hideDetails,
                   playback: playback,
                   playbackRevision: playbackRevision,
@@ -599,6 +602,7 @@ class _ReadyMediaView extends QuestionMediaView {
                 _PlaybackRetry(
                   builder: (retry) => _VideoView(
                     mediaKey: attachment.asset!.id,
+                    start: Duration(seconds: attachment.startSeconds),
                     source: source(attachment.asset!, context),
                     onRetry: retry,
                     playback: playback,
@@ -663,17 +667,35 @@ class _ReadyMediaView extends QuestionMediaView {
       slot == null ? child : SizedBox(height: slot! + extra, child: child);
 
   Widget _code(String code, String language) {
-    final view = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: HighlightView(
-        code,
-        language: language,
-        theme: githubTheme,
-        padding: const EdgeInsets.all(16),
-        textStyle: const TextStyle(fontFamily: 'monospace', fontSize: 22),
-      ),
+    final view = HighlightView(
+      code,
+      language: language,
+      theme: githubTheme,
+      padding: const EdgeInsets.all(16),
+      textStyle: const TextStyle(fontFamily: 'monospace', fontSize: 22),
     );
-    return fill ? SingleChildScrollView(primary: false, child: view) : view;
+    // The TV cannot scroll: all of it is visible, short code up to twice as
+    // large.
+    if (fill) {
+      return LayoutBuilder(
+        builder: (context, box) => FittedBox(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: box.maxWidth.isFinite ? box.maxWidth / 2 : 0,
+              minHeight: box.maxHeight.isFinite ? box.maxHeight / 2 : 0,
+            ),
+            child: Align(
+              alignment: Alignment.topLeft,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: view,
+            ),
+          ),
+        ),
+      );
+    }
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: view);
   }
 
   Widget _image(BuildContext context, ImageAttachment image) => SizedBox.expand(
@@ -1194,6 +1216,18 @@ class _AudioViewState extends State<_AudioView>
     with _BlockedStartState, FollowsHostSeek {
   final player = AudioPlayer();
 
+  /// Where it starts (#172); the beginning when the medium is shorter.
+  Duration _start0 = Duration.zero;
+
+  /// A hard limit cuts the medium to the part that may play; its positions
+  /// then count from the start of that part.
+  bool get _cut =>
+      widget.attachment.playbackLimitSeconds != null &&
+      !widget.attachment.softPlaybackLimit;
+
+  /// The start in the player's own positions.
+  Duration get _first => _cut ? Duration.zero : _start0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -1240,7 +1274,7 @@ class _AudioViewState extends State<_AudioView>
         case MediaPlayback.automatic:
           if (restart || player.processingState == ProcessingState.completed) {
             await player.pause();
-            await player.seek(Duration.zero);
+            await player.seek(_first);
           }
           if (mounted && widget.playback == MediaPlayback.automatic) _start();
         case MediaPlayback.stopped || MediaPlayback.paused:
@@ -1265,7 +1299,7 @@ class _AudioViewState extends State<_AudioView>
 
   Future<void> _restartHere() async {
     await player.pause();
-    await player.seek(Duration.zero);
+    await player.seek(_first);
     if (mounted && widget.playback != MediaPlayback.paused) _start();
   }
 
@@ -1286,15 +1320,19 @@ class _AudioViewState extends State<_AudioView>
         return;
       }
       playbackSource = source;
-      await player
+      final length = await player
           .setUrl(source.uri.toString())
           .timeout(const Duration(seconds: 30));
+      final start = Duration(seconds: widget.attachment.startSeconds);
+      _start0 = length != null && start >= length ? Duration.zero : start;
       if (widget.attachment.playbackLimitSeconds case final limit?
           when !widget.attachment.softPlaybackLimit) {
         await player.setClip(
-          start: Duration.zero,
-          end: Duration(seconds: limit),
+          start: _start0,
+          end: _start0 + Duration(seconds: limit),
         );
+      } else if (_start0 > Duration.zero) {
+        await player.seek(_start0);
       }
       if (mounted) {
         setState(() => ready = true);
@@ -1357,7 +1395,7 @@ class _AudioViewState extends State<_AudioView>
                         if (player.processingState ==
                             ProcessingState.completed) {
                           await player.pause();
-                          await player.seek(Duration.zero);
+                          await player.seek(_first);
                         }
                         try {
                           await player.play();
@@ -1386,14 +1424,23 @@ class _AudioViewState extends State<_AudioView>
                 initialData: player.duration,
                 builder: (context, duration) => StreamBuilder<Duration>(
                   stream: player.positionStream,
-                  builder: (context, snapshot) => MediaTimeline(
-                    position: snapshot.data ?? Duration.zero,
-                    duration: duration.data,
-                    onSeek: locked || still
-                        ? null
-                        : (position) =>
-                              unawaited(_seekTo(position, report: true)),
-                  ),
+                  builder: (context, snapshot) {
+                    final position = snapshot.data ?? Duration.zero;
+                    MediaPositionScope.report(
+                      context,
+                      _cut ? _start0 + position : position,
+                      _cut ? null : duration.data,
+                    );
+                    return MediaTimeline(
+                      position: position,
+                      duration: duration.data,
+                      start: _first,
+                      onSeek: locked || still
+                          ? null
+                          : (position) =>
+                                unawaited(_seekTo(position, report: true)),
+                    );
+                  },
                 ),
               ),
             ),
@@ -1417,6 +1464,7 @@ class _AudioViewState extends State<_AudioView>
 class _VideoView extends StatefulWidget {
   const _VideoView({
     required this.mediaKey,
+    this.start = Duration.zero,
     required this.source,
     required this.onRetry,
     this.playback = MediaPlayback.onDemand,
@@ -1427,6 +1475,9 @@ class _VideoView extends StatefulWidget {
   final int playbackRevision;
   final int commandRevision;
   final Uri source;
+
+  /// Where it starts (#172).
+  final Duration start;
   final String mediaKey;
   final VoidCallback onRetry;
   @override
@@ -1485,7 +1536,7 @@ class _VideoViewState extends State<_VideoView>
       switch (widget.playback) {
         case MediaPlayback.automatic:
           if (restart || video.value.position >= video.value.duration) {
-            await video.seekTo(Duration.zero);
+            await video.seekTo(_first);
           }
           if (mounted && widget.playback == MediaPlayback.automatic) {
             await video.play();
@@ -1502,6 +1553,23 @@ class _VideoViewState extends State<_VideoView>
   }
 
   VideoPlayerController? controller;
+
+  /// The start, or the beginning when the video is shorter.
+  Duration get _first =>
+      widget.start < (controller?.value.duration ?? Duration.zero)
+      ? widget.start
+      : Duration.zero;
+
+  /// Plays on, from the start again once it is over.
+  Future<void> _play() async {
+    final video = controller!;
+    if (_first > Duration.zero &&
+        video.value.position >= video.value.duration) {
+      await video.seekTo(_first);
+    }
+    await video.play();
+  }
+
   MediaPlaybackSource? playbackSource;
   String? error;
   @override
@@ -1523,6 +1591,7 @@ class _VideoViewState extends State<_VideoView>
       video.addListener(_update);
       await video.initialize().timeout(const Duration(seconds: 30));
       if (mounted) _applyVolume();
+      if (mounted && _first > Duration.zero) await video.seekTo(_first);
       if (mounted) await _applyPlayback(false);
       _update();
     } on Object {
@@ -1555,7 +1624,10 @@ class _VideoViewState extends State<_VideoView>
       unawaited(controller!.pause());
     }
     setState(() {});
-    if (video != null) setStartBlocked(video.hasError && _refused);
+    if (video != null) {
+      MediaPositionScope.report(context, video.position, video.duration);
+      setStartBlocked(video.hasError && _refused);
+    }
   }
 
   @override
@@ -1612,8 +1684,8 @@ class _VideoViewState extends State<_VideoView>
               onPressed: locked || still
                   ? null
                   : () => controller.value.isPlaying
-                        ? controller.pause()
-                        : controller.play(),
+                        ? unawaited(controller.pause())
+                        : unawaited(_play()),
               icon: Icon(
                 controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
               ),
@@ -1622,6 +1694,7 @@ class _VideoViewState extends State<_VideoView>
               child: MediaTimeline(
                 position: controller.value.position,
                 duration: controller.value.duration,
+                start: _first,
                 onSeek: locked || still
                     ? null
                     : (position) => unawaited(_seekTo(position, report: true)),
@@ -1638,6 +1711,7 @@ class _VideoViewState extends State<_VideoView>
 class _YoutubeView extends StatefulWidget {
   const _YoutubeView({
     required this.id,
+    this.start = Duration.zero,
     this.hideDetails = false,
     this.playback = MediaPlayback.onDemand,
     this.playbackRevision = 0,
@@ -1648,6 +1722,9 @@ class _YoutubeView extends StatefulWidget {
   final int playbackRevision;
   final int commandRevision;
   final String id;
+
+  /// Where it starts (#172).
+  final Duration start;
   @override
   State<_YoutubeView> createState() => _YoutubeViewState();
 }
@@ -1712,7 +1789,10 @@ class _YoutubeViewState extends State<_YoutubeView>
       switch (widget.playback) {
         case MediaPlayback.automatic:
           if (restart) {
-            await player.loadVideoById(videoId: widget.id, startSeconds: 0);
+            await player.loadVideoById(
+              videoId: widget.id,
+              startSeconds: widget.start.inSeconds.toDouble(),
+            );
           } else {
             await player.playVideo();
           }
@@ -1762,6 +1842,7 @@ class _YoutubeViewState extends State<_YoutubeView>
     if (_openInBrowser) return;
     final player = controller = YoutubePlayerController.fromVideoId(
       videoId: widget.id,
+      startSeconds: widget.start.inSeconds.toDouble(),
       autoPlay: widget.playback == MediaPlayback.automatic,
       params: YoutubePlayerParams(
         showControls: !widget.hideDetails,
@@ -1806,7 +1887,7 @@ class _YoutubeViewState extends State<_YoutubeView>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              YoutubeOpenButton(id: widget.id),
+              YoutubeOpenButton(id: widget.id, start: widget.start),
               Text(
                 context.tr(
                   'Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.',
@@ -1826,6 +1907,7 @@ class _YoutubeViewState extends State<_YoutubeView>
       : _error != YoutubeError.none
       ? YoutubeUnavailableView(
           id: widget.id,
+          start: widget.start,
           error: _error,
           hideDetails: widget.hideDetails,
         )
@@ -1870,9 +1952,15 @@ class _YoutubeViewState extends State<_YoutubeView>
                   stream: controller!.videoStateStream,
                   builder: (context, snapshot) {
                     final duration = controller!.value.metaData.duration;
+                    MediaPositionScope.report(
+                      context,
+                      snapshot.data?.position ?? Duration.zero,
+                      duration == Duration.zero ? null : duration,
+                    );
                     return MediaTimeline(
                       position: snapshot.data?.position ?? Duration.zero,
                       duration: duration == Duration.zero ? null : duration,
+                      start: widget.start,
                       onSeek: locked
                           ? null
                           : (position) =>
@@ -1891,13 +1979,22 @@ class _YoutubeViewState extends State<_YoutubeView>
 
 /// Opens the video on youtube.com (desktop hosts and refused embeds).
 class YoutubeOpenButton extends StatelessWidget {
-  const YoutubeOpenButton({required this.id, super.key});
+  const YoutubeOpenButton({
+    required this.id,
+    this.start = Duration.zero,
+    super.key,
+  });
   final String id;
+  final Duration start;
 
   @override
   Widget build(BuildContext context) => TextButton.icon(
-    onPressed: () =>
-        launchUrl(Uri.https('www.youtube.com', '/watch', {'v': id})),
+    onPressed: () => launchUrl(
+      Uri.https('www.youtube.com', '/watch', {
+        'v': id,
+        if (start > Duration.zero) 't': '${start.inSeconds}s',
+      }),
+    ),
     icon: const Icon(Icons.open_in_new),
     label: Text(context.tr("YouTube-Video öffnen")),
   );
@@ -1910,10 +2007,12 @@ class YoutubeUnavailableView extends StatelessWidget {
   const YoutubeUnavailableView({
     required this.id,
     required this.error,
+    this.start = Duration.zero,
     this.hideDetails = false,
     super.key,
   });
   final String id;
+  final Duration start;
   final YoutubeError error;
 
   /// Opening youtube.com would reveal the hidden title, so no link then.
@@ -1960,7 +2059,8 @@ class YoutubeUnavailableView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 22),
                 ),
-                if (canOpen && !hideDetails) YoutubeOpenButton(id: id),
+                if (canOpen && !hideDetails)
+                  YoutubeOpenButton(id: id, start: start),
               ],
             ),
           ),

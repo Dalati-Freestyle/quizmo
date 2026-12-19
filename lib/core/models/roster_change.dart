@@ -9,6 +9,9 @@ enum RosterChangeKind {
   teamCreated,
   teamRemoved,
   teamsMerged,
+
+  /// The host drew the teams at random (#166); `after` is their number.
+  teamsDrawn,
   teamRecolored;
 
   static RosterChangeKind fromName(String name) => values.firstWhere(

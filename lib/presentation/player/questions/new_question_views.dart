@@ -354,6 +354,37 @@ class MatchingQuestionView extends StatefulWidget {
 class _MatchingQuestionViewState extends State<MatchingQuestionView> {
   final pairs = <String, String>{};
 
+  /// The open choice, so it never stays above the next question.
+  BuildContext? _sheet;
+
+  @override
+  void didUpdateWidget(MatchingQuestionView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled || widget.question.id != oldWidget.question.id) {
+      _closeSheet();
+    }
+  }
+
+  @override
+  void dispose() {
+    _closeSheet();
+    super.dispose();
+  }
+
+  void _closeSheet() {
+    final sheet = _sheet;
+    _sheet = null;
+    if (sheet == null) return;
+    // Not while the tree is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!sheet.mounted) return;
+      final route = ModalRoute.of(sheet);
+      if (route != null && route.isActive) {
+        Navigator.of(sheet).removeRoute(route);
+      }
+    });
+  }
+
   bool get sent => switch (widget.team) {
     null => widget.submitted,
     TeamAnswerMode(valid: MatchingAnswer(pairs: final valid)) =>
@@ -411,7 +442,14 @@ class _MatchingQuestionViewState extends State<MatchingQuestionView> {
                                   child: ListView(
                                     shrinkWrap: true,
                                     children: [
-                                      ListTile(title: Text(left.label)),
+                                      Builder(
+                                        builder: (context) {
+                                          _sheet = context;
+                                          return ListTile(
+                                            title: Text(left.label),
+                                          );
+                                        },
+                                      ),
                                       if (selected != null)
                                         ListTile(
                                           title: Text(
@@ -435,6 +473,7 @@ class _MatchingQuestionViewState extends State<MatchingQuestionView> {
                                 ),
                               ),
                             );
+                            _sheet = null;
                             if (!mounted || !widget.enabled || value == null) {
                               return;
                             }
@@ -553,6 +592,10 @@ class _EstimationQuestionViewState extends State<EstimationQuestionView> {
         onChanged: (v) {
           setState(() => text = v);
           widget.onChanged?.call(value);
+        },
+        // Enter sends, like in every other text field.
+        onSubmitted: (_) {
+          if (widget.enabled && value != null) widget.onSubmit(value!);
         },
       ),
       const SizedBox(height: 16),

@@ -11,13 +11,49 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileInputStream
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    /** Tells Dart about quizmo:// links (#176). */
+    private var links: MethodChannel? = null
+
+    /** The export waiting for its save dialog (#210): source, then result. */
+    private var pendingSave: Pair<File, MethodChannel.Result>? = null
+
+    /** The link that started the app, until Dart takes it. */
+    private var startLink: String? = null
+
+    private fun linkOf(intent: Intent?): String? {
+        if (intent == null || intent.action != Intent.ACTION_VIEW) return null
+        // Reopened from the recent apps: the old link is long over.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        return intent.data?.takeIf { it.scheme == "quizmo" }?.toString()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        linkOf(intent)?.let { links?.invokeMethod("link", it) }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        startLink = linkOf(intent)
+        links = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "quizmo/links").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    result.success(startLink)
+                    startLink = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "quizmo/system")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -43,9 +79,97 @@ class MainActivity : FlutterActivity() {
                         val path = call.argument<String>("path")
                         result.success(if (path == null) "missing" else installApk(File(path)))
                     }
+                    // Large exports (#210): the file lies on the disk and is
+                    // copied as a stream into the place the person picks, so
+                    // it never has to be in memory as a whole.
+                    "saveFileFromPath" -> saveFileFromPath(
+                        File(call.argument<String>("path") ?: ""),
+                        call.argument<String>("name") ?: "export",
+                        call.argument<String>("mimeType") ?: "application/octet-stream",
+                        result,
+                    )
+                    // Hosting in the background (#211).
+                    "hostingStarted" -> {
+                        val intent = Intent(this, HostService::class.java)
+                            .putExtra(HostService.EXTRA_TITLE, call.argument<String>("title"))
+                            .putExtra(HostService.EXTRA_TEXT, call.argument<String>("text"))
+                        result.success(
+                            try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    startForegroundService(intent)
+                                } else {
+                                    startService(intent)
+                                }
+                                true
+                            } catch (_: Exception) {
+                                false
+                            },
+                        )
+                    }
+                    "hostingStopped" -> {
+                        stopService(Intent(this, HostService::class.java))
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun saveFileFromPath(
+        source: File,
+        name: String,
+        mimeType: String,
+        result: MethodChannel.Result,
+    ) {
+        if (!source.isFile) {
+            result.error("missing", "The file to save does not exist.", null)
+            return
+        }
+        if (pendingSave != null) {
+            result.error("busy", "Another file is being saved.", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(mimeType)
+            .putExtra(Intent.EXTRA_TITLE, name)
+        pendingSave = source to result
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, SAVE_FILE_REQUEST)
+        } catch (_: ActivityNotFoundException) {
+            pendingSave = null
+            result.error("unavailable", "No app can save files here.", null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != SAVE_FILE_REQUEST) return
+        val (source, result) = pendingSave ?: return
+        pendingSave = null
+        val target = data?.data
+        if (resultCode != Activity.RESULT_OK || target == null) {
+            result.success(false)
+            return
+        }
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            try {
+                val output = contentResolver.openOutputStream(target, "w")
+                    ?: throw IllegalStateException("The place cannot be written.")
+                output.use { out -> FileInputStream(source).use { it.copyTo(out, 1 shl 16) } }
+                main.post { result.success(true) }
+            } catch (error: Exception) {
+                main.post { result.error("failed", error.message, null) }
+            }
+        }.start()
+    }
+
+    companion object {
+        private const val SAVE_FILE_REQUEST = 4711
     }
 
     private fun installApk(apk: File): String {

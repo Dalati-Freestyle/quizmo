@@ -15,6 +15,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
+import '../common/player_avatar.dart';
 import '../common/media_timeline.dart';
 import 'media_preload_status_view.dart';
 import '../common/adaptive_layout.dart';
@@ -25,6 +26,7 @@ import '../common/elimination_label.dart';
 import '../common/knockout_texts.dart';
 import '../common/scoreboard_view.dart';
 import '../common/quizmo_theme.dart';
+import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import 'correction_history_panel.dart';
 import 'dashboard_panels.dart';
@@ -65,7 +67,14 @@ Map<DashboardSection, Widget> buildGameSections(
       tvJoinUri: tvJoinUri,
       guestWifi: guestWifi,
     ).entries)
-      key: HostClock(nowMicros: hostNow, child: value),
+      key: HostClock(
+        nowMicros: hostNow,
+        child: AvatarScope(
+          players: engineState.game.players,
+          bytesOf: engine.avatars.bytesOf,
+          child: value,
+        ),
+      ),
   };
 }
 
@@ -112,6 +121,7 @@ Map<DashboardSection, Widget> _gameSections(
               icon: const Icon(Icons.play_arrow),
               label: Text(context.tr("Quiz jetzt starten")),
             ),
+            WarmupHostControls(game: game, engine: engine),
             // Whether the devices have the media before the first question.
             MediaPreloadStatusView(engine: engine),
             for (final extra in startExtras) ...[
@@ -334,7 +344,7 @@ Map<DashboardSection, Widget> _gameSections(
                       child: Icon(
                         Icons.circle,
                         size: 12,
-                        color: Color(team.colorValue),
+                        color: paintedTeamColor(context, team.colorValue),
                       ),
                     ),
                     const SizedBox(width: QuizmoSpace.sm),
@@ -517,9 +527,14 @@ Map<DashboardSection, Widget> _gameSections(
                 addScores: add,
               ),
             ),
+            onDrawTeams: engine.add,
             onRenamePlayer: (playerId, name) =>
                 engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
           ),
+          onSetAvatarPolicy: (allowed) =>
+              engine.add(SetAvatarPolicyEvent(allowed: allowed)),
+          onRemoveAvatar: (playerId) =>
+              engine.add(RemovePlayerAvatarEvent(playerId)),
           onSetTeamPolicy: ({allowTeamRename, allowTeamCreation}) => engine.add(
             SetTeamPolicyEvent(
               allowTeamRename: allowTeamRename,

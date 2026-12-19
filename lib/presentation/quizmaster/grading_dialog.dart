@@ -691,7 +691,11 @@ class _GradingTileState extends State<_GradingTile> {
               ),
               const SizedBox(width: QuizmoSpace.sm),
               if (row.color case final color?) ...[
-                Icon(Icons.circle, size: 12, color: color),
+                Icon(
+                  Icons.circle,
+                  size: 12,
+                  color: paintedTeamColor(context, color.toARGB32()),
+                ),
                 const SizedBox(width: QuizmoSpace.sm),
               ],
               Expanded(

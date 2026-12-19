@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import 'elimination_label.dart';
+import 'quizmo_theme.dart';
 
 /// Lines of every team (player) over the questions of [protocol], with a
 /// range slider for the first and last question (unless [large]: the TV has
@@ -72,6 +73,7 @@ class _ScoreProgressChartState extends State<ScoreProgressChart> {
     final window = _window;
     final scale = widget.large ? 2.0 : 1.0;
     final selected = _selected;
+    final vision = QuizmoColors.of(context).vision;
     final chart = LayoutBuilder(
       builder: (context, constraints) {
         final painter = _ChartPainter(
@@ -85,6 +87,7 @@ class _ScoreProgressChartState extends State<ScoreProgressChart> {
             fontWeight: FontWeight.w700,
           ),
           gridColor: theme.colorScheme.outlineVariant,
+          vision: vision,
           selected: selected,
           scale: scale,
         );
@@ -176,11 +179,28 @@ class _ScoreProgressChartState extends State<ScoreProgressChart> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.circle,
-                    size: 12 * scale,
-                    color: _colorOf(series, _series.indexOf(series)),
-                  ),
+                  // With a colour vision mode the key shows line and mark as
+                  // they are drawn.
+                  if (vision == ColorVision.off)
+                    Icon(
+                      Icons.circle,
+                      size: 12 * scale,
+                      color: _colorOf(vision, series, _series.indexOf(series)),
+                    )
+                  else
+                    CustomPaint(
+                      key: ValueKey('chart-key-${series.name}'),
+                      size: Size(34 * scale, 12 * scale),
+                      painter: _KeyPainter(
+                        color: _colorOf(
+                          vision,
+                          series,
+                          _series.indexOf(series),
+                        ),
+                        index: _series.indexOf(series),
+                        scale: scale,
+                      ),
+                    ),
                   SizedBox(width: 4 * scale),
                   Text(
                     [
@@ -201,8 +221,92 @@ class _ScoreProgressChartState extends State<ScoreProgressChart> {
       phase == 0 ? context.tr('Spielbeginn') : '$phase';
 }
 
-Color _colorOf(ProgressSeries series, int index) =>
-    Color(series.colorValue ?? TeamColor.forIndex(index).argb);
+Color _colorOf(ColorVision vision, ProgressSeries series, int index) => Color(
+  vision.paintValue(series.colorValue ?? TeamColor.forIndex(index).argb),
+);
+
+/// The path drawn for the series at [index] with a colour vision mode: solid,
+/// dashed, dotted or both, so that lines differ without their colour.
+Path _dashed(Path path, int index, double scale) {
+  final pattern = const [
+    <double>[],
+    [10.0, 5.0],
+    [2.5, 4.0],
+    [10.0, 4.0, 2.5, 4.0],
+  ][index % 4];
+  if (pattern.isEmpty) return path;
+  final dashed = Path();
+  for (final metric in path.computeMetrics()) {
+    var (at, step) = (0.0, 0);
+    while (at < metric.length) {
+      final end = at + pattern[step % pattern.length] * scale;
+      if (step.isEven) {
+        dashed.addPath(
+          metric.extractPath(at, math.min(end, metric.length)),
+          Offset.zero,
+        );
+      }
+      (at, step) = (end, step + 1);
+    }
+  }
+  return dashed;
+}
+
+/// The mark of the series at [index]: circle, square, triangle or diamond,
+/// changing after every round of line patterns.
+Path _mark(Offset at, int index, double radius) {
+  List<Offset> corners(int count, double turn) => [
+    for (var i = 0; i < count; i++)
+      at +
+          Offset(
+                math.cos(turn + i * 2 * math.pi / count),
+                math.sin(turn + i * 2 * math.pi / count),
+              ) *
+              radius *
+              1.25,
+  ];
+  return switch ((index + index ~/ 4) % 4) {
+    0 => Path()..addOval(Rect.fromCircle(center: at, radius: radius)),
+    1 => Path()..addPolygon(corners(4, math.pi / 4), true),
+    2 => Path()..addPolygon(corners(3, -math.pi / 2), true),
+    _ => Path()..addPolygon(corners(4, 0), true),
+  };
+}
+
+class _KeyPainter extends CustomPainter {
+  const _KeyPainter({
+    required this.color,
+    required this.index,
+    required this.scale,
+  });
+
+  final Color color;
+  final int index;
+  final double scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Path()
+      ..moveTo(0, size.height / 2)
+      ..lineTo(size.width, size.height / 2);
+    canvas
+      ..drawPath(
+        _dashed(line, index, scale),
+        Paint()
+          ..color = color
+          ..strokeWidth = 2.5 * scale
+          ..style = PaintingStyle.stroke,
+      )
+      ..drawPath(
+        _mark(size.center(Offset.zero), index, 4 * scale),
+        Paint()..color = color,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_KeyPainter old) =>
+      old.color != color || old.index != index || old.scale != scale;
+}
 
 class _Tooltip extends StatelessWidget {
   const _Tooltip({
@@ -258,7 +362,11 @@ class _Tooltip extends StatelessWidget {
                   ].join(' '),
                   style: TextStyle(
                     fontSize: 13 * scale,
-                    color: _colorOf(entry.series, index),
+                    color: _colorOf(
+                      QuizmoColors.of(context).vision,
+                      entry.series,
+                      index,
+                    ),
                   ),
                 ),
           ],
@@ -274,6 +382,7 @@ class _ChartPainter extends CustomPainter {
     required this.textStyle,
     required this.labelStyle,
     required this.gridColor,
+    required this.vision,
     required this.selected,
     required this.scale,
   });
@@ -282,6 +391,7 @@ class _ChartPainter extends CustomPainter {
   final TextStyle textStyle;
   final TextStyle labelStyle;
   final Color gridColor;
+  final ColorVision vision;
   final int? selected;
   final double scale;
 
@@ -360,7 +470,8 @@ class _ChartPainter extends CustomPainter {
     // Line end labels, pushed apart so that they never overlap.
     final ends = <({double y, TextPainter label, Color color})>[];
     for (final (index, series) in window.series.indexed) {
-      final color = _colorOf(series, index);
+      final color = _colorOf(vision, series, index);
+      final shaped = vision != ColorVision.off;
       final line = Paint()
         ..color = color
         ..strokeWidth = 2.5 * scale
@@ -377,11 +488,16 @@ class _ChartPainter extends CustomPainter {
           } else {
             path.lineTo(offset.dx, offset.dy);
           }
-          if (run.length == 1 || point.phase == selected) {
+          if (shaped) {
+            canvas.drawPath(
+              _mark(offset, index, (point.phase == selected ? 5 : 4) * scale),
+              dot,
+            );
+          } else if (run.length == 1 || point.phase == selected) {
             canvas.drawCircle(offset, 3.5 * scale, dot);
           }
         }
-        canvas.drawPath(path, line);
+        canvas.drawPath(shaped ? _dashed(path, index, scale) : path, line);
         lastPoint = run.last;
       }
       if (lastPoint != null) {
@@ -410,5 +526,6 @@ class _ChartPainter extends CustomPainter {
       old.window.end != window.end ||
       old.window.series != window.series ||
       old.selected != selected ||
+      old.vision != vision ||
       old.textStyle != textStyle;
 }

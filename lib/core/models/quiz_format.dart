@@ -66,6 +66,12 @@ sealed class QuizFormat extends Equatable {
       voteSeconds: json.readInt('voteSeconds'),
       rerolls: json.readInt('rerolls'),
       extraTexts: json.readInt('extraTexts'),
+      weights: switch (json.readObjectOrNull('weights')) {
+        null => const {},
+        final weights => {
+          for (final id in weights.keys) id: weights.readInt(id),
+        },
+      },
     ),
     final unknown => throw JsonContractException(
       'Unknown quiz format "$unknown".',
@@ -211,6 +217,7 @@ final class MemeFormat extends QuizFormat {
     this.voteSeconds = 20,
     this.rerolls = 30,
     this.extraTexts = 3,
+    this.weights = const {},
   });
 
   /// Wire tag of the format.
@@ -234,6 +241,30 @@ final class MemeFormat extends QuizFormat {
   /// Free text boxes a player may add to a template (0–5).
   final int extraTexts;
 
+  /// Shares of the sets (schema 29, #164): a weight (0–[maxWeight]) for
+  /// every set by id, whatever its size; 0 is never drawn. Empty: every
+  /// template has the same chance, so a set counts by its size.
+  final Map<String, int> weights;
+
+  /// The highest weight of a set.
+  static const maxWeight = 100;
+
+  /// Problems of the shares [weights] for [sets]; empty when valid.
+  static List<String> weightErrors(
+    Iterable<MemeSetRef> sets,
+    Map<String, int> weights,
+  ) => [
+    if (weights.isNotEmpty) ...[
+      if (weights.length != sets.length ||
+          sets.any((set) => !weights.containsKey(set.id)))
+        'Die Anteile müssen genau die Meme-Sets der Party nennen.',
+      if (weights.values.any((weight) => weight < 0 || weight > maxWeight))
+        'Ein Anteil liegt zwischen 0 und 100.',
+      if (weights.values.every((weight) => weight == 0))
+        'Mindestens ein Meme-Set braucht einen Anteil über 0.',
+    ],
+  ];
+
   @override
   String get label => 'Meme-Party';
 
@@ -251,9 +282,11 @@ final class MemeFormat extends QuizFormat {
     if (rerolls < 0 || rerolls > 999) 'Neu ziehen: 0 bis 999 Mal pro Runde.',
     if (extraTexts < 0 || extraTexts > 5)
       'Höchstens fünf eigene Zusatztexte pro Meme.',
+    ...weightErrors(sets, weights),
   ];
 
-  /// Returns a copy with selected fields replaced.
+  /// Returns a copy with selected fields replaced. Own shares follow a
+  /// change of the [sets]: a new one gets an average share.
   MemeFormat copyWith({
     List<MemeSetRef>? sets,
     int? rounds,
@@ -261,7 +294,9 @@ final class MemeFormat extends QuizFormat {
     int? voteSeconds,
     int? rerolls,
     int? extraTexts,
+    Map<String, int>? weights,
   }) => MemeFormat(
+    weights: _weightsFor(sets ?? this.sets, weights ?? this.weights),
     sets: sets ?? this.sets,
     rounds: rounds ?? this.rounds,
     writeSeconds: writeSeconds ?? this.writeSeconds,
@@ -269,6 +304,19 @@ final class MemeFormat extends QuizFormat {
     rerolls: rerolls ?? this.rerolls,
     extraTexts: extraTexts ?? this.extraTexts,
   );
+
+  static Map<String, int> _weightsFor(
+    List<MemeSetRef> sets,
+    Map<String, int> weights,
+  ) {
+    final kept = [for (final set in sets) ?weights[set.id]];
+    final sum = kept.fold(0, (sum, weight) => sum + weight);
+    if (sum == 0) return const {};
+    return {
+      for (final set in sets)
+        set.id: weights[set.id] ?? (sum / kept.length).ceil(),
+    };
+  }
 
   @override
   JsonMap toJson() => {
@@ -279,6 +327,7 @@ final class MemeFormat extends QuizFormat {
     'voteSeconds': voteSeconds,
     'rerolls': rerolls,
     'extraTexts': extraTexts,
+    if (weights.isNotEmpty) 'weights': weights,
   };
 
   @override
@@ -289,5 +338,6 @@ final class MemeFormat extends QuizFormat {
     voteSeconds,
     rerolls,
     extraTexts,
+    weights,
   ];
 }

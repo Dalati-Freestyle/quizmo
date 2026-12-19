@@ -12,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
+import '../common/player_avatar.dart';
 import '../common/creative_gallery.dart';
 import '../common/pin_picture.dart';
 import '../common/hint_views.dart';
@@ -339,9 +340,7 @@ class SolutionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final revealed = game.round.status == RoundStatus.revealed;
-    final label = question is TrueFalseQuestion
-        ? context.tr(question.solutionLabel)
-        : question.solutionLabel;
+    final label = solutionText(context, question);
     return RoundInfoCard(
       key: const ValueKey('round-card-solution'),
       kind: RoundInfoKind.solution,
@@ -356,7 +355,9 @@ class SolutionCard extends StatelessWidget {
       subtitleColor: revealed ? null : QuizmoColors.of(context).warning,
       child: game.round.snowflake != null
           ? Text(context.tr('Keine Lösung: Die seltenste Antwort gewinnt.'))
-          : label.trim().isEmpty
+          : label.trim().isEmpty &&
+                // A creative task has no solution but a gallery.
+                !(question is CreativeQuestion && game.round.gallery.isNotEmpty)
           ? Text(
               context.tr('Keine Lösung hinterlegt.'),
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
@@ -364,12 +365,13 @@ class SolutionCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SelectableText(
-                  label,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
+                if (label.trim().isNotEmpty)
+                  SelectableText(
+                    label,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
-                ),
                 // The host sees the place and every guess right away.
                 if (question case final LocationQuestion location) ...[
                   const SizedBox(height: 8),
@@ -791,6 +793,7 @@ class _BuzzerAnswers extends StatelessWidget {
                     ),
                     const SizedBox(width: QuizmoSpace.sm),
                   ],
+                  PlayerAvatar(press.playerId),
                   Expanded(
                     child: Text(
                       _nameOf(game, press.playerId),

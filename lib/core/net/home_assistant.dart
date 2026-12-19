@@ -97,6 +97,15 @@ final class HomeAssistantSender {
     _sending = false;
   }
 
+  /// Drops what still waits, sends [event] as the last one and closes.
+  Future<void> closeWith(QuizmoEvent event) async {
+    if (_closed) return;
+    _closed = true;
+    _queue.clear();
+    if (config.isUsable) await test(event);
+    _client.close();
+  }
+
   void close() {
     _closed = true;
     _queue.clear();

@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 import '../../core/engine/meme_text_areas.dart';
 import '../../core/models/models.dart';
 import '../common/adaptive_layout.dart';
+import '../common/claim_drag.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import 'meme_box_controls.dart';
 import 'meme_view.dart';
 
 /// Edits the boxes of [image]; pops with the edited template, or `null`.
@@ -84,78 +86,83 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
       template: widget.image,
       boxes: boxes,
       texts: [for (final box in boxes) box.defaultText.isEmpty ? _sample : ''],
-      overlay: (context, size) => Stack(
-        children: [
-          // Drawing a new box on free space.
-          // Drawing a new box on free space. Raw pointer events: no gesture
-          // arena, so the box follows the pointer from the first pixel.
-          Positioned.fill(
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (event) {
-                _drawStart = event.localPosition;
-                setState(() => selected = null);
-              },
-              onPointerMove: (event) {
-                final start = _drawStart;
-                if (start == null) return;
-                final end = Offset(
-                  event.localPosition.dx.clamp(0, size.width),
-                  event.localPosition.dy.clamp(0, size.height),
-                );
-                setState(() {
-                  _drawing = MemeTextBox(
-                    left: (start.dx < end.dx ? start.dx : end.dx) / size.width,
-                    top: (start.dy < end.dy ? start.dy : end.dy) / size.height,
-                    right: (start.dx > end.dx ? start.dx : end.dx) / size.width,
-                    bottom:
-                        (start.dy > end.dy ? start.dy : end.dy) / size.height,
+      // Drawing, moving and resizing never scroll the page (touch screens).
+      overlay: (context, size) => ClaimDrag(
+        child: Stack(
+          children: [
+            // Drawing a new box on free space. Raw pointer events: no gesture
+            // arena, so the box follows the pointer from the first pixel.
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (event) {
+                  _drawStart = event.localPosition;
+                  setState(() => selected = null);
+                },
+                onPointerMove: (event) {
+                  final start = _drawStart;
+                  if (start == null) return;
+                  final end = Offset(
+                    event.localPosition.dx.clamp(0, size.width),
+                    event.localPosition.dy.clamp(0, size.height),
                   );
-                });
-              },
-              onPointerUp: (_) {
-                final drawn = _drawing;
-                _drawStart = null;
-                setState(() => _drawing = null);
-                if (drawn != null && drawn.validationErrors.isEmpty) {
-                  _add(drawn);
-                }
-              },
-              onPointerCancel: (_) {
-                _drawStart = null;
-                setState(() => _drawing = null);
-              },
-            ),
-          ),
-          for (final (index, box) in boxes.indexed)
-            _BoxHandle(
-              key: ValueKey('meme-box-$index'),
-              box: box,
-              size: size,
-              index: index,
-              selected: index == selected,
-              color: colors.marquee,
-              onColor: colors.onMarquee,
-              onSelect: () => setState(() => selected = index),
-              onChanged: (next) => _set(index, next),
-            ),
-          if (_drawing case final box?)
-            Positioned.fromRect(
-              rect: Rect.fromLTRB(
-                box.left * size.width,
-                box.top * size.height,
-                box.right * size.width,
-                box.bottom * size.height,
+                  setState(() {
+                    _drawing = MemeTextBox(
+                      left:
+                          (start.dx < end.dx ? start.dx : end.dx) / size.width,
+                      top:
+                          (start.dy < end.dy ? start.dy : end.dy) / size.height,
+                      right:
+                          (start.dx > end.dx ? start.dx : end.dx) / size.width,
+                      bottom:
+                          (start.dy > end.dy ? start.dy : end.dy) / size.height,
+                    );
+                  });
+                },
+                onPointerUp: (_) {
+                  final drawn = _drawing;
+                  _drawStart = null;
+                  setState(() => _drawing = null);
+                  if (drawn != null && drawn.validationErrors.isEmpty) {
+                    _add(drawn);
+                  }
+                },
+                onPointerCancel: (_) {
+                  _drawStart = null;
+                  setState(() => _drawing = null);
+                },
               ),
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: colors.marquee, width: 2),
+            ),
+            for (final (index, box) in boxes.indexed)
+              _BoxHandle(
+                key: ValueKey('meme-box-$index'),
+                box: box,
+                size: size,
+                index: index,
+                selected: index == selected,
+                color: colors.marquee,
+                onColor: colors.onMarquee,
+                onSelect: () => setState(() => selected = index),
+                onChanged: (next) => _set(index, next),
+              ),
+            if (_drawing case final box?)
+              Positioned.fromRect(
+                rect: Rect.fromLTRB(
+                  box.left * size.width,
+                  box.top * size.height,
+                  box.right * size.width,
+                  box.bottom * size.height,
+                ),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: colors.marquee, width: 2),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
     void save() {
@@ -267,7 +274,14 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
               const SizedBox(height: QuizmoSpace.md),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.lg),
-                child: picture,
+                // The whole picture is a drawing area, so a tall one must leave
+                // room to scroll the page by.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight * 0.7,
+                  ),
+                  child: picture,
+                ),
               ),
               list,
             ],
@@ -620,11 +634,6 @@ class _BoxFields extends StatelessWidget {
         },
       ),
     );
-    final theme = Theme.of(context);
-    final label = theme.textTheme.labelLarge;
-    final note = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -687,85 +696,7 @@ class _BoxFields extends StatelessWidget {
           onChanged: (text) => onChanged(box.copyWith(defaultText: text)),
         ),
         const SizedBox(height: QuizmoSpace.sm),
-        // Chips as for the font below: three segments in one line cut the
-        // longest label off in the side column and on a phone.
-        Wrap(
-          spacing: QuizmoSpace.sm,
-          runSpacing: QuizmoSpace.xs,
-          children: [
-            for (final (value, text) in const [
-              (MemeTextStyle.outline, 'Weiß mit Rand'),
-              (MemeTextStyle.plainDark, 'Schwarz'),
-              (MemeTextStyle.plainLight, 'Weiß'),
-            ])
-              ChoiceChip(
-                label: Text(context.tr(text)),
-                selected: box.style == value,
-                onSelected: (_) => onChanged(box.copyWith(style: value)),
-              ),
-          ],
-        ),
-        const SizedBox(height: QuizmoSpace.lg),
-        Text(context.tr('Schrift'), style: label),
-        const SizedBox(height: QuizmoSpace.xs),
-        MemeFontChips(
-          selected: box.font,
-          onSelected: (font) => onChanged(box.copyWith(font: font)),
-        ),
-        const SizedBox(height: QuizmoSpace.xs),
-        Text(
-          context.tr(
-            'Impact, Arial und Serif sind Systemschriften: Geräte ohne sie (z. B. Browser) zeigen Roboto.',
-          ),
-          style: note,
-        ),
-        const SizedBox(height: QuizmoSpace.sm),
-        // Text on a white box, e.g. over a busy part of the picture.
-        SwitchListTile(
-          key: const ValueKey('meme-box-white'),
-          contentPadding: EdgeInsets.zero,
-          value: box.whiteBackground,
-          onChanged: (value) => onChanged(
-            box.copyWith(
-              whiteBackground: value,
-              style: value ? MemeTextStyle.plainDark : box.style,
-            ),
-          ),
-          title: Text(context.tr('Weißer Kasten hinter dem Text')),
-        ),
-        const SizedBox(height: QuizmoSpace.sm),
-        SegmentedButton<MemeTextAlign>(
-          segments: [
-            ButtonSegment(
-              value: MemeTextAlign.left,
-              icon: const Icon(Icons.format_align_left),
-              tooltip: context.tr('Links'),
-            ),
-            ButtonSegment(
-              value: MemeTextAlign.center,
-              icon: const Icon(Icons.format_align_center),
-              tooltip: context.tr('Mitte'),
-            ),
-            ButtonSegment(
-              value: MemeTextAlign.right,
-              icon: const Icon(Icons.format_align_right),
-              tooltip: context.tr('Rechts'),
-            ),
-          ],
-          selected: {box.align},
-          onSelectionChanged: (value) =>
-              onChanged(box.copyWith(align: value.single)),
-        ),
-        const SizedBox(height: QuizmoSpace.lg),
-        Text(context.tr('Drehung: {0}°', [box.rotation.round()]), style: label),
-        Slider(
-          value: box.rotation.clamp(-45, 45),
-          min: -45,
-          max: 45,
-          divisions: 90,
-          label: '${box.rotation.round()}°',
-          onChanged: (value) => onChanged(box.copyWith(rotation: value)),
-        ),
+        MemeBoxAppearance(box: box, onChanged: onChanged),
       ],
     );
   }

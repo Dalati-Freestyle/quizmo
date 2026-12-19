@@ -11,6 +11,7 @@ library;
 
 import 'package:equatable/equatable.dart';
 
+import 'color_vision.dart';
 import 'game_state.dart';
 import 'json.dart';
 import 'look_style.dart';
@@ -129,8 +130,13 @@ final class LobbyCarry {
     this.resumeTokenHashes = const {},
     this.chatEnabled = true,
     this.chatOnTv = false,
+    this.teamChat = true,
+    this.showAwards = true,
+    this.allowAvatars = true,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
     this.tvSounds = true,
+    this.tvLight = false,
+    this.tvColorVision = ColorVision.off,
     this.lookStyle = LookStyle.quizStandard,
     this.allowTeamRename = true,
     this.allowTeamCreation = true,
@@ -144,17 +150,7 @@ final class LobbyCarry {
     required String quizName,
     Map<String, String> resumeTokenHashes = const {},
   }) => LobbyCarry(
-    players: {
-      for (final player in game.players.values)
-        player.id: Player(
-          id: player.id,
-          name: player.name,
-          teamId: player.teamId,
-          isConnected: player.isConnected,
-          clockOffsetMicros: player.clockOffsetMicros,
-          roundTripMicros: player.roundTripMicros,
-        ),
-    },
+    players: {for (final player in game.players.values) player.id: player},
     teams: game.teams,
     totals: game.isFinished
         ? game.lobbyTotals.plus(game, quizName)
@@ -162,8 +158,13 @@ final class LobbyCarry {
     resumeTokenHashes: resumeTokenHashes,
     chatEnabled: game.chatEnabled,
     chatOnTv: game.chatOnTv,
+    teamChat: game.teamChat,
+    showAwards: game.showAwards,
+    allowAvatars: game.allowAvatars,
     reactionPolicy: game.reactionPolicy,
     tvSounds: game.tvSounds,
+    tvLight: game.tvLight,
+    tvColorVision: game.tvColorVision,
     lookStyle: game.lookStyle,
     allowTeamRename: game.allowTeamRename,
     allowTeamCreation: game.allowTeamCreation,
@@ -178,8 +179,13 @@ final class LobbyCarry {
   final Map<String, String> resumeTokenHashes;
   final bool chatEnabled;
   final bool chatOnTv;
+  final bool teamChat;
+  final bool showAwards;
+  final bool allowAvatars;
   final ReactionPolicy reactionPolicy;
   final bool tvSounds;
+  final bool tvLight;
+  final ColorVision tvColorVision;
   final LookStyle lookStyle;
   final bool allowTeamRename;
   final bool allowTeamCreation;
@@ -202,12 +208,6 @@ final class LobbyCarry {
     for (final player in players.values)
       player.id: teams.containsKey(player.teamId)
           ? player
-          : Player(
-              id: player.id,
-              name: player.name,
-              isConnected: player.isConnected,
-              clockOffsetMicros: player.clockOffsetMicros,
-              roundTripMicros: player.roundTripMicros,
-            ),
+          : player.copyWith(teamId: null),
   };
 }
