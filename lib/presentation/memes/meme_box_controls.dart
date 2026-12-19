@@ -225,6 +225,41 @@ List<Widget> memeBoxMoveButtons(
   ];
 }
 
+/// The colour of the text in [box] (#218). On a white box the text is always
+/// black, so the other colours are off there.
+class MemeStyleChips extends StatelessWidget {
+  /// Offers the colours for [box].
+  const MemeStyleChips({required this.box, required this.onChanged, super.key});
+
+  final MemeTextBox box;
+  final ValueChanged<MemeTextBox> onChanged;
+
+  // Chips as for the font: three segments in one line cut the longest label
+  // off in the side column and on a phone.
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: QuizmoSpace.sm,
+    runSpacing: QuizmoSpace.xs,
+    children: [
+      for (final (value, text) in const [
+        (MemeTextStyle.outline, 'Weiß mit Rand'),
+        (MemeTextStyle.plainDark, 'Schwarz'),
+        (MemeTextStyle.plainLight, 'Weiß'),
+      ])
+        ChoiceChip(
+          key: ValueKey('meme-style-${value.name}'),
+          label: Text(context.tr(text)),
+          selected: box.whiteBackground
+              ? value == MemeTextStyle.plainDark
+              : box.style == value,
+          onSelected: box.whiteBackground && value != MemeTextStyle.plainDark
+              ? null
+              : (_) => onChanged(box.copyWith(style: value)),
+        ),
+    ],
+  );
+}
+
 /// How the text of a box looks: style, font, white box, alignment, rotation.
 class MemeBoxAppearance extends StatelessWidget {
   /// Edits the look of [box].
@@ -247,24 +282,7 @@ class MemeBoxAppearance extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Chips as for the font below: three segments in one line cut the
-        // longest label off in the side column and on a phone.
-        Wrap(
-          spacing: QuizmoSpace.sm,
-          runSpacing: QuizmoSpace.xs,
-          children: [
-            for (final (value, text) in const [
-              (MemeTextStyle.outline, 'Weiß mit Rand'),
-              (MemeTextStyle.plainDark, 'Schwarz'),
-              (MemeTextStyle.plainLight, 'Weiß'),
-            ])
-              ChoiceChip(
-                label: Text(context.tr(text)),
-                selected: box.style == value,
-                onSelected: (_) => onChanged(box.copyWith(style: value)),
-              ),
-          ],
-        ),
+        MemeStyleChips(box: box, onChanged: onChanged),
         const SizedBox(height: QuizmoSpace.lg),
         Text(context.tr('Schrift'), style: label),
         const SizedBox(height: QuizmoSpace.xs),

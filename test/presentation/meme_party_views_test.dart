@@ -14,6 +14,7 @@ import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/simulation/preview_session.dart';
 import 'package:quizmo/presentation/common/quizmo_theme.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
+import 'package:quizmo/presentation/memes/meme_box_controls.dart';
 import 'package:quizmo/presentation/memes/meme_host.dart';
 import 'package:quizmo/presentation/memes/meme_library_access.dart';
 import 'package:quizmo/presentation/memes/meme_look.dart';
@@ -430,6 +431,55 @@ void main() {
     expect(suggestion.boxes.take(2), MemeTextBox.classic);
   });
 
+  testWidgets('an own text takes the same colours as in the creator (#218)', (
+    tester,
+  ) async {
+    late StateSetter rebuild;
+    var box = const MemeTextBox(
+      left: 0.3,
+      top: 0.4,
+      right: 0.7,
+      bottom: 0.55,
+      whiteBackground: true,
+      style: MemeTextStyle.plainDark,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return MemeStyleChips(
+                box: box,
+                onChanged: (next) => setState(() => box = next),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    Finder chip(MemeTextStyle style) =>
+        find.byKey(ValueKey('meme-style-${style.name}'));
+    // On the white box only black can be read, so nothing else is offered.
+    await tester.tap(chip(MemeTextStyle.plainLight), warnIfMissed: false);
+    await tester.pump();
+    expect(box.style, MemeTextStyle.plainDark);
+    expect(
+      tester.widget<ChoiceChip>(chip(MemeTextStyle.plainDark)).selected,
+      isTrue,
+    );
+    rebuild(() => box = box.copyWith(whiteBackground: false));
+    await tester.pump();
+    await tester.tap(chip(MemeTextStyle.plainDark));
+    await tester.pump();
+    for (final style in [MemeTextStyle.plainLight, MemeTextStyle.outline]) {
+      await tester.tap(chip(style));
+      await tester.pump();
+      expect(box.style, style);
+    }
+  });
+
   testWidgets('template boxes can be removed, own boxes take any format', (
     tester,
   ) async {
@@ -481,6 +531,7 @@ void main() {
     if (find.byKey(const ValueKey('meme-extra-0')).evaluate().isEmpty) {
       await tester.tap(find.byKey(const ValueKey('meme-add-extra')));
       await tester.pumpAndSettle();
+      expect(find.byType(MemeStyleChips), findsOneWidget);
     }
     Rect extraRect() =>
         tester.getRect(find.byKey(const ValueKey('meme-extra-box-0')));

@@ -858,6 +858,8 @@ class _ExtraEditor extends StatelessWidget {
                   labelText: context.tr('Eigener Text {0}', [index + 1]),
                 ),
               ),
+              MemeStyleChips(box: box, onChanged: onChanged),
+              const SizedBox(height: QuizmoSpace.sm),
               MemeFontChips(
                 selected: box.font,
                 onSelected: (font) => onChanged(box.copyWith(font: font)),
