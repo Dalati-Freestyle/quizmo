@@ -269,6 +269,10 @@ extension _MemeRules on QuizEngineBloc {
               ...meme.rerollsUsed,
               event.playerId: (meme.rerollsUsed[event.playerId] ?? 0) + 1,
             },
+            rerolledCounts: {
+              ...meme.rerolledCounts,
+              current: (meme.rerolledCounts[current] ?? 0) + 1,
+            },
             shownCounts: shown,
           ),
         ),
@@ -362,6 +366,13 @@ extension _MemeRules on QuizEngineBloc {
     };
     _memeDrafts.clear();
     final used = {...meme.usedCounts};
+    // A template nobody wrote on is not used (#220).
+    final handedIn = {...meme.handedInCounts};
+    for (final MapEntry(key: player, value: entry) in entries.entries) {
+      if (meme.entries.containsKey(player) || !entry.isUntouched) {
+        handedIn[entry.imageId] = (handedIn[entry.imageId] ?? 0) + 1;
+      }
+    }
     for (final entry in entries.values) {
       used[entry.imageId] = (used[entry.imageId] ?? 0) + 1;
     }
@@ -373,6 +384,7 @@ extension _MemeRules on QuizEngineBloc {
     final voting = meme.copyWith(
       entries: entries,
       usedCounts: used,
+      handedInCounts: handedIn,
       votingOrder: order,
       votingLateness: {
         ...meme.votingLateness,

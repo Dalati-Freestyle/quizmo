@@ -285,6 +285,13 @@ final class MemeEntry extends Equatable {
   /// all of it; `null`: as the template. The [extras] stand on that part.
   final MemeCrop? crop;
 
+  /// Whether the player changed nothing on the template.
+  bool get isUntouched =>
+      texts.every((text) => text.trim().isEmpty) &&
+      extras.isEmpty &&
+      removedBoxes.isEmpty &&
+      crop == null;
+
   /// The part of [template] to draw, `null` for the whole picture.
   MemeCrop? cropOn(MemeImage? template) {
     final shown = crop ?? template?.crop;
@@ -510,6 +517,8 @@ final class MemeState extends Equatable {
     this.buddies = const {},
     this.deadlineMicros,
     this.usedCounts = const {},
+    this.rerolledCounts = const {},
+    this.handedInCounts = const {},
     this.shownCounts = const {},
     this.results = const [],
     this.history = const [],
@@ -571,6 +580,8 @@ final class MemeState extends Equatable {
     buddies: _readMap(json, 'buddies', (value) => value as String),
     deadlineMicros: json.readIntOrNull('deadlineMicros'),
     usedCounts: _readMap(json, 'usedCounts', (value) => value as int),
+    rerolledCounts: _readCounts(json, 'rerolledCounts'),
+    handedInCounts: _readCounts(json, 'handedInCounts'),
     shownCounts: _readMap(
       json,
       'shownCounts',
@@ -850,8 +861,15 @@ final class MemeState extends Equatable {
   /// clock; `null` without a limit.
   final int? deadlineMicros;
 
-  /// How often each template was handed in this game (host only).
+  /// How often each template was handed in this game, empty ones of a round
+  /// that ran out included (host only, for the draw).
   final Map<String, int> usedCounts;
+
+  /// How often a player drew another template instead of each one, and how
+  /// many memes somebody really made with it (#220): for the library, over a
+  /// restart of the party, never sent to guests.
+  final Map<String, int> rerolledCounts;
+  final Map<String, int> handedInCounts;
 
   /// How often each template was shown to each player: player → template →
   /// count (host only).
@@ -957,6 +975,8 @@ final class MemeState extends Equatable {
     Map<String, String>? buddies,
     Object? deadlineMicros = _unset,
     Map<String, int>? usedCounts,
+    Map<String, int>? rerolledCounts,
+    Map<String, int>? handedInCounts,
     Map<String, Map<String, int>>? shownCounts,
     List<MemeResult>? results,
     List<List<MemeResult>>? history,
@@ -1020,6 +1040,8 @@ final class MemeState extends Equatable {
         ? this.deadlineMicros
         : deadlineMicros as int?,
     usedCounts: usedCounts ?? this.usedCounts,
+    rerolledCounts: rerolledCounts ?? this.rerolledCounts,
+    handedInCounts: handedInCounts ?? this.handedInCounts,
     shownCounts: shownCounts ?? this.shownCounts,
     results: results ?? this.results,
     history: history ?? this.history,
@@ -1050,6 +1072,8 @@ final class MemeState extends Equatable {
     missingSets: missingSets,
     templateVerdicts: templateVerdicts,
     boxSuggestions: boxSuggestions,
+    rerolledCounts: rerolledCounts,
+    handedInCounts: handedInCounts,
     serverSetIds: serverSetIds,
     downloadLinks: downloadLinks,
     setSizes: setSizes,
@@ -1246,6 +1270,8 @@ final class MemeState extends Equatable {
     'buddies': buddies,
     'deadlineMicros': deadlineMicros,
     'usedCounts': usedCounts,
+    if (rerolledCounts.isNotEmpty) 'rerolledCounts': rerolledCounts,
+    if (handedInCounts.isNotEmpty) 'handedInCounts': handedInCounts,
     'shownCounts': shownCounts,
     'results': [for (final result in results) result.toJson()],
     if (history.isNotEmpty)
@@ -1300,6 +1326,8 @@ final class MemeState extends Equatable {
     buddies,
     deadlineMicros,
     usedCounts,
+    rerolledCounts,
+    handedInCounts,
     shownCounts,
     results,
     history,

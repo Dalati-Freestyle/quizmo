@@ -1,7 +1,9 @@
-/// Tidying up the meme library (#196): one template after the other, the
-/// badly rated ones first, each kept, edited or deleted. Nothing changes the
+/// Tidying up the meme library (#196): one template after the other, what
+/// needs a look first (#221), each kept, edited or deleted. Nothing changes the
 /// library before [applyMemeCleanup]. Pure Dart.
 library;
+
+import 'dart:math' as math;
 
 import '../models/json.dart';
 import '../models/meme.dart';
@@ -19,38 +21,133 @@ enum MemeCleanupChoice {
   later,
 }
 
-/// The templates of every set of [library] to look at, in this order: bad
-/// verdicts (most first, then the higher share), box proposals, templates
-/// nobody rated, and the well rated ones. Templates kept in an earlier clean
-/// up are left out until somebody finds them bad or proposes boxes again;
-/// [all] brings them back.
+/// Why a template comes up in the clean up, the strongest first (#221).
+enum MemeCleanupReason {
+  /// Players proposed boxes nobody looked at yet.
+  newProposal,
+
+  /// More bad than good verdicts, some of them new.
+  mostlyBad,
+
+  /// Players often drew another template instead.
+  oftenRerolled,
+
+  /// New bad verdicts, but more good ones.
+  someBad,
+
+  /// Nobody looked at it so far.
+  neverReviewed,
+
+  /// Looked at before (only when every template is shown again).
+  again,
+}
+
+/// The weights of the order of the clean up, all in one place (#221).
+abstract final class MemeCleanupWeights {
+  /// New box proposals bring a template to the front, whatever else is known.
+  static const newProposal = 100000;
+
+  /// Mostly bad verdicts come next, the more new ones the earlier.
+  static const mostlyBad = 50000;
+  static const perOpenBad = 100;
+  static const maxOpenBad = 99;
+
+  /// What people looked at or rated goes back strongly.
+  static const perReview = -300;
+  static const maxReviews = 20;
+  static const perVerdict = -100;
+  static const maxVerdicts = 20;
+
+  /// Mostly good verdicts as well.
+  static const mostlyGood = -1500;
+
+  /// Often used goes back a little, often drawn away comes forward a little.
+  static const perUse = -10;
+  static const maxUses = 40;
+  static const perReroll = 10;
+  static const maxRerolls = 40;
+
+  /// From this many on "often drawn away" is a reason of its own.
+  static const oftenRerolled = 3;
+}
+
+/// Whether [feedback] counts as mostly bad with verdicts still open.
+bool _mostlyBad(MemeTemplateFeedback feedback, {required bool all}) =>
+    (all ? feedback.bad : feedback.openBad) > 0 && feedback.badShare > 0.5;
+
+bool _proposed(MemeTemplateFeedback feedback, {required bool all}) =>
+    all ? feedback.proposals.isNotEmpty : feedback.hasNewProposals;
+
+/// How early a template with [feedback] comes up; larger is earlier. [all]
+/// counts verdicts and proposals that were dealt with before as new.
+int memeCleanupPriority(MemeTemplateFeedback feedback, {bool all = false}) {
+  var priority = 0;
+  if (_proposed(feedback, all: all)) {
+    priority += MemeCleanupWeights.newProposal;
+  }
+  if (_mostlyBad(feedback, all: all)) {
+    final open = all ? feedback.bad : feedback.openBad;
+    priority +=
+        MemeCleanupWeights.mostlyBad +
+        MemeCleanupWeights.perOpenBad *
+            math.min<int>(open, MemeCleanupWeights.maxOpenBad) +
+        (feedback.badShare * 99).round();
+  } else {
+    priority +=
+        MemeCleanupWeights.perVerdict *
+        math.min<int>(
+          feedback.good + feedback.bad,
+          MemeCleanupWeights.maxVerdicts,
+        );
+    if (feedback.good > feedback.bad) priority += MemeCleanupWeights.mostlyGood;
+  }
+  return priority +
+      MemeCleanupWeights.perReview *
+          math.min<int>(feedback.reviews, MemeCleanupWeights.maxReviews) +
+      MemeCleanupWeights.perUse *
+          math.min<int>(feedback.used, MemeCleanupWeights.maxUses) +
+      MemeCleanupWeights.perReroll *
+          math.min<int>(feedback.rerolled, MemeCleanupWeights.maxRerolls);
+}
+
+/// The strongest reason to look at a template with [feedback].
+MemeCleanupReason memeCleanupReason(MemeTemplateFeedback feedback) =>
+    feedback.hasNewProposals
+    ? MemeCleanupReason.newProposal
+    : _mostlyBad(feedback, all: false)
+    ? MemeCleanupReason.mostlyBad
+    : feedback.rerolled >= MemeCleanupWeights.oftenRerolled &&
+          feedback.rerolled > feedback.used
+    ? MemeCleanupReason.oftenRerolled
+    : feedback.openBad > 0
+    ? MemeCleanupReason.someBad
+    : feedback.reviews == 0
+    ? MemeCleanupReason.neverReviewed
+    : MemeCleanupReason.again;
+
+/// The templates of every set of [library] to look at, by
+/// [memeCleanupPriority]; equal ones keep the order of the sets. Templates
+/// kept in an earlier clean up are left out until somebody finds them bad or
+/// proposes boxes again; [all] brings them back.
 List<String> memeCleanupQueue(MemeLibrary library, {bool all = false}) {
-  MemeTemplateFeedback of(String id) =>
-      library.feedback[id] ?? const MemeTemplateFeedback();
-  int bad(MemeTemplateFeedback feedback) =>
-      all ? feedback.bad : feedback.openBad;
-  int group(MemeTemplateFeedback feedback) => bad(feedback) > 0
-      ? 0
-      : feedback.proposals.isNotEmpty
-      ? 1
-      : feedback.isEmpty
-      ? 2
-      : 3;
-  final ids = {
-    for (final set in library.sortedSets)
-      for (final id in set.imageIds)
-        if (library.images.containsKey(id) && (all || of(id).needsReview)) id,
-  }.toList();
+  final priorities = <String, int>{};
+  for (final set in library.sortedSets) {
+    for (final id in set.imageIds) {
+      if (priorities.containsKey(id) || !library.images.containsKey(id)) {
+        continue;
+      }
+      final feedback = library.feedback[id] ?? const MemeTemplateFeedback();
+      if (all || feedback.needsReview) {
+        priorities[id] = memeCleanupPriority(feedback, all: all);
+      }
+    }
+  }
+  final ids = priorities.keys.toList();
   final place = {for (final (index, id) in ids.indexed) id: index};
   return ids..sort((a, b) {
-    final (fa, fb) = (of(a), of(b));
-    final byGroup = group(fa).compareTo(group(fb));
-    if (byGroup != 0) return byGroup;
-    final byBad = bad(fb).compareTo(bad(fa));
-    if (byBad != 0) return byBad;
-    final byShare = fb.badShare.compareTo(fa.badShare);
-    if (byShare != 0) return byShare;
-    return place[a]!.compareTo(place[b]!); // sort() is not stable
+    final byPriority = priorities[b]!.compareTo(priorities[a]!);
+    // sort() is not stable.
+    return byPriority != 0 ? byPriority : place[a]!.compareTo(place[b]!);
   });
 }
 
@@ -230,11 +327,15 @@ MemeLibrary applyMemeCleanup(
           next.feedback[id]?.withoutBoxes(boxes, crop: cleanup.crops[id]),
         );
   }
-  for (final id in cleanup.kept) {
+  // Keeping and editing are a look of a person, once each (#219); putting off
+  // is none.
+  for (final id in {...cleanup.kept, ...cleanup.changed}) {
     if (!next.images.containsKey(id)) continue;
+    final feedback = (next.feedback[id] ?? const MemeTemplateFeedback())
+        .withReview();
     next = next.withTemplateFeedback(
       id,
-      (next.feedback[id] ?? const MemeTemplateFeedback()).reviewed(now),
+      cleanup.kept.contains(id) ? feedback.reviewed(now) : feedback,
     );
   }
   return cleanup.removed.isEmpty ? next : next.deleteTemplates(cleanup.removed);

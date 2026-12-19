@@ -763,11 +763,18 @@ final class MemeLibrary extends Equatable {
     if (added.isEmpty) return this;
     final next = {...feedback};
     for (final MapEntry(key: id, value: party) in added.entries) {
-      var merged = (next[id] ?? const MemeTemplateFeedback()).withVerdicts(
-        party.good,
-        party.bad,
-        party.lastAt ?? DateTime.now().toUtc(),
+      var merged = (next[id] ?? const MemeTemplateFeedback()).withPlays(
+        rerolled: party.rerolled,
+        used: party.used,
       );
+      // Only what players said has a date.
+      if (party.good + party.bad > 0) {
+        merged = merged.withVerdicts(
+          party.good,
+          party.bad,
+          party.lastAt ?? DateTime.now().toUtc(),
+        );
+      }
       for (final proposal in party.proposals) {
         for (var i = 0; i < proposal.count; i++) {
           merged = merged.withProposal(
@@ -790,8 +797,7 @@ final class MemeLibrary extends Equatable {
     feedback: {
       for (final entry in feedback.entries)
         if (entry.key != imageId) entry.key: entry.value,
-      if (value != null && (!value.isEmpty || value.reviewedAt != null))
-        imageId: value,
+      if (value != null && !value.isBlank) imageId: value,
     },
   );
 

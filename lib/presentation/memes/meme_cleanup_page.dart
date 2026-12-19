@@ -14,6 +14,7 @@ import '../../core/models/models.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_editor.dart';
+import 'meme_feedback_page.dart';
 import 'meme_library_access.dart';
 import 'meme_library_store.dart';
 import 'meme_look.dart';
@@ -638,6 +639,21 @@ class _TemplateCard extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
         const SizedBox(height: QuizmoSpace.xs),
+        // Why it is on (#221).
+        Text(
+          context.tr(switch (memeCleanupReason(feedback)) {
+            MemeCleanupReason.newProposal => 'Neuer Feldvorschlag',
+            MemeCleanupReason.mostlyBad => 'Überwiegend schlecht bewertet',
+            MemeCleanupReason.oftenRerolled => 'Oft weggerollt',
+            MemeCleanupReason.someBad => 'Neue schlechte Bewertungen',
+            MemeCleanupReason.neverReviewed => 'Noch nie geprüft',
+            MemeCleanupReason.again => 'Schon geprüft',
+          }),
+          key: const ValueKey('meme-cleanup-reason'),
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
         Wrap(
           spacing: QuizmoSpace.md,
           runSpacing: QuizmoSpace.xs,
@@ -658,6 +674,8 @@ class _TemplateCard extends StatelessWidget {
                 text: context.tr('{0} gut', [feedback.good]),
               ),
             ],
+            for (final (icon, text) in memePlayFacts(context, feedback))
+              _Fact(icon: icon, text: text),
             if (edited)
               _Fact(
                 icon: Icons.edit_outlined,

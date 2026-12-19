@@ -98,7 +98,8 @@ class _MemeFeedbackPageState extends State<MemeFeedbackPage> {
     await _change((library) {
       var next = library;
       for (final id in ids) {
-        next = next.withTemplateFeedback(id, null);
+        // How often it was played and checked is no feedback to deal with.
+        next = next.withTemplateFeedback(id, next.feedback[id]?.discarded());
       }
       return next;
     });
@@ -371,6 +372,11 @@ class _FeedbackCard extends StatelessWidget {
                               ]),
                               style: theme.textTheme.bodySmall,
                             ),
+                          for (final (icon, text) in memePlayFacts(
+                            context,
+                            feedback,
+                          ))
+                            _Count(icon: icon, text: text),
                           if (feedback.proposals.isNotEmpty)
                             _Count(
                               icon: Icons.text_fields,
@@ -421,6 +427,20 @@ class _FeedbackCard extends StatelessWidget {
     );
   }
 }
+
+/// How often a template was used, drawn away and checked (#219, #220), as
+/// icon and words; only what happened.
+List<(IconData, String)> memePlayFacts(
+  BuildContext context,
+  MemeTemplateFeedback feedback,
+) => [
+  if (feedback.used > 0)
+    (Icons.mood, context.tr('{0}× benutzt', [feedback.used])),
+  if (feedback.rerolled > 0)
+    (Icons.casino_outlined, context.tr('{0}× weggerollt', [feedback.rerolled])),
+  if (feedback.reviews > 0)
+    (Icons.fact_check_outlined, context.tr('{0}× geprüft', [feedback.reviews])),
+];
 
 class _Count extends StatelessWidget {
   const _Count({required this.icon, required this.text, this.strong = false});

@@ -3022,5 +3022,14 @@
   "Meinen Zuschnitt mit Textfeldern für diese Vorlage vorschlagen": "Meinen Zuschnitt mit Textfeldern für diese Vorlage vorschlagen",
   "Die Spielleitung sieht Zuschnitt und Felder (ohne deine Texte) und kann sie für alle übernehmen.": "Die Spielleitung sieht Zuschnitt und Felder (ohne deine Texte) und kann sie für alle übernehmen.",
   "Mit neuem Zuschnitt": "Mit neuem Zuschnitt",
-  "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.": "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben."
+  "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.": "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.",
+  "{0}× benutzt": "{0}× benutzt",
+  "{0}× weggerollt": "{0}× weggerollt",
+  "{0}× geprüft": "{0}× geprüft",
+  "Neuer Feldvorschlag": "Neuer Feldvorschlag",
+  "Überwiegend schlecht bewertet": "Überwiegend schlecht bewertet",
+  "Oft weggerollt": "Oft weggerollt",
+  "Neue schlechte Bewertungen": "Neue schlechte Bewertungen",
+  "Noch nie geprüft": "Noch nie geprüft",
+  "Schon geprüft": "Schon geprüft"
 }

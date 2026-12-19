@@ -433,6 +433,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   closes (`memeFeedbackOf`). `MemeFeedbackPage` (library menu "Vorlagen-Feedback ansehen" and the notice above the
   sets) is the one place to react across all sets: filters bad / proposals / all, apply or drop a proposal
   (`applyProposal`), discard feedback, remove templates from every set (`removeTemplates`, several at once).
+* Counts of a template (#219, #220): reviews in the clean up (kept or edited, once per applied clean up), rerolled and
+  used (a meme handed in with it; `MemeState.rerolledCounts` / `handedInCounts`, host-only). Every count is kept **per
+  device** (`own` and `others` by device id) and only grows, so `mergedWith` takes the larger one and a repeated sync
+  counts nothing twice. Never add up two libraries.
 * Shares of the sets (#164, schema 29): `MemeFormat.weights` (0–100 per set id, empty = by size), overridden for the
   session by `SetMemeWeightsEvent` (`MemeState.weights`, `quizWeights` to go back, both host-only). `MemeState.templates`
   stands set by set and `setSizes` says how many belong to each (a template in several sets counts for the first);
@@ -443,7 +447,9 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   the trash; quizzes follow through `withMergedSets` (`MemeLibraryAccess.update(follow:)`), the dialog is
   `mergeMemeSets` (`meme_merge_dialog.dart`), opened from the library menu and from a set's menu.
 * Clean up (#196): `MemeCleanupPage` (library menu "Meme-Vorlagen aufräumen") shows one template after the other;
-  rules are pure Dart in `core/engine/meme_cleanup.dart`: `memeCleanupQueue` (bad verdicts, proposals, unrated, good),
+  rules are pure Dart in `core/engine/meme_cleanup.dart`: `memeCleanupQueue` (by `memeCleanupPriority`, all weights in
+  `MemeCleanupWeights`, #221: new proposals, mostly bad, then often drawn away; reviewed, rated, good and used ones last;
+  the card names `memeCleanupReason`),
   `MemeCleanup` (decisions, edits, undo) and `applyMemeCleanup`, the only write (one step, at most one new version per
   set). `deleteTemplates` also drops the picture unless a set in the trash needs it. A kept template is marked
   (`MemeTemplateFeedback.reviewedAt` / `reviewedBad`) and comes back only with new bad verdicts (`openBad`, also the

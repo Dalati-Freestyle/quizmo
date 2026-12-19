@@ -3022,5 +3022,14 @@
   "Meinen Zuschnitt mit Textfeldern für diese Vorlage vorschlagen": "Suggest my crop with its text boxes for this template",
   "Die Spielleitung sieht Zuschnitt und Felder (ohne deine Texte) und kann sie für alle übernehmen.": "The quizmaster sees the crop and the boxes (without your texts) and can apply them for everybody.",
   "Mit neuem Zuschnitt": "With a new crop",
-  "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.": "The crop must lie inside the picture and have a size."
+  "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.": "The crop must lie inside the picture and have a size.",
+  "{0}× benutzt": "used {0}×",
+  "{0}× weggerollt": "rerolled {0}×",
+  "{0}× geprüft": "checked {0}×",
+  "Neuer Feldvorschlag": "New box suggestion",
+  "Überwiegend schlecht bewertet": "Mostly rated bad",
+  "Oft weggerollt": "Often rerolled",
+  "Neue schlechte Bewertungen": "New bad ratings",
+  "Noch nie geprüft": "Never checked",
+  "Schon geprüft": "Already checked"
 }

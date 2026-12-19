@@ -45,15 +45,139 @@ void main() {
     return b.addToSet(second.id, [bad, good]).withFeedback(feedback);
   }
 
-  test('bad ones first, then proposals, unrated and good ones', () {
-    expect(memeCleanupQueue(library()), [
-      worse.id, // 5 bad
-      half.id, // 2 bad, the higher share
-      bad.id,
+  test('proposals, mostly bad, unrated, then what people rated (#221)', () {
+    final order = [
       proposed.id,
+      half.id, // 2 of 3 bad
       unrated.id,
-      good.id,
-    ]);
+      good.id, // 3 verdicts
+      bad.id, // 5 verdicts, more good than bad
+      worse.id, // 14 verdicts, more good than bad
+    ];
+    expect(memeCleanupQueue(library()), order);
+    expect(memeCleanupQueue(library()), order, reason: 'always the same');
+  });
+
+  group('priority (#221)', () {
+    const none = MemeTemplateFeedback();
+    int of(MemeTemplateFeedback feedback) => memeCleanupPriority(feedback);
+    MemeTemplateFeedback proposal(MemeTemplateFeedback on) =>
+        on.withProposal(const [_box], now);
+
+    test('1: a new proposal brings even a loved template to the front', () {
+      final loved = proposal(
+        const MemeTemplateFeedback(good: 40, reviews: 9, used: 90),
+      );
+      expect(of(loved), greaterThan(of(const MemeTemplateFeedback(bad: 99))));
+      expect(memeCleanupReason(loved), MemeCleanupReason.newProposal);
+      // Dealt with: no longer new.
+      final kept = loved.reviewed(now.add(const Duration(days: 1)));
+      expect(of(kept), lessThan(of(none)));
+    });
+
+    test('mostly bad and not looked at stays in front, worst first', () {
+      const bad = MemeTemplateFeedback(good: 1, bad: 3);
+      const worse = MemeTemplateFeedback(good: 1, bad: 4);
+      expect(of(worse), greaterThan(of(bad)));
+      expect(
+        of(bad),
+        greaterThan(of(const MemeTemplateFeedback(rerolled: 99))),
+      );
+      expect(memeCleanupReason(bad), MemeCleanupReason.mostlyBad);
+      expect(of(bad.reviewed(now)), lessThan(of(none)));
+    });
+
+    test('2: looked at or rated goes back strongly', () {
+      expect(of(const MemeTemplateFeedback(reviews: 1)), lessThan(of(none)));
+      expect(
+        of(const MemeTemplateFeedback(reviews: 2)),
+        lessThan(of(const MemeTemplateFeedback(reviews: 1))),
+      );
+      expect(
+        of(const MemeTemplateFeedback(good: 1, bad: 1)),
+        lessThan(of(none)),
+      );
+    });
+
+    test('3: mostly good goes back further', () {
+      expect(
+        of(const MemeTemplateFeedback(good: 3, bad: 1)),
+        lessThan(of(const MemeTemplateFeedback(good: 2, bad: 2))),
+      );
+    });
+
+    test('4: often used goes back, but less than a look', () {
+      const used = MemeTemplateFeedback(used: 5);
+      expect(of(used), lessThan(of(none)));
+      expect(of(used), greaterThan(of(const MemeTemplateFeedback(reviews: 1))));
+    });
+
+    test('often drawn away comes forward a little', () {
+      const away = MemeTemplateFeedback(rerolled: 6);
+      expect(of(away), greaterThan(of(none)));
+      expect(memeCleanupReason(away), MemeCleanupReason.oftenRerolled);
+      expect(
+        of(const MemeTemplateFeedback(rerolled: 40, reviews: 2)),
+        lessThan(of(none)),
+      );
+    });
+
+    test('the reasons of the rest', () {
+      expect(memeCleanupReason(none), MemeCleanupReason.neverReviewed);
+      expect(
+        memeCleanupReason(const MemeTemplateFeedback(good: 5, bad: 1)),
+        MemeCleanupReason.someBad,
+      );
+      expect(
+        memeCleanupReason(const MemeTemplateFeedback().withReview()),
+        MemeCleanupReason.again,
+      );
+    });
+  });
+
+  group('looks of a person (#219)', () {
+    int reviews(MemeLibrary library, MemeImage image) =>
+        library.feedback[image.id]?.reviews ?? 0;
+
+    test('keeping and editing count once, putting off does not', () {
+      final session = MemeCleanup([good.id, bad.id, half.id, unrated.id])
+        ..edit(good.id, const [_box])
+        ..decide(MemeCleanupChoice.keep) // kept and edited: one look
+        ..edit(bad.id, const [_box])
+        ..decide(MemeCleanupChoice.later) // edited only
+        ..decide(MemeCleanupChoice.later)
+        ..decide(MemeCleanupChoice.keep)
+        ..undo();
+      final resumed = MemeCleanup.resume(
+        library(),
+        jsonDecode(jsonEncode(session.toJson())) as Map<String, dynamic>,
+      )!;
+      final after = applyMemeCleanup(library(), resumed, now: now);
+      expect(reviews(after, good), 1);
+      expect(reviews(after, bad), 1);
+      expect(reviews(after, half), 0);
+      expect(reviews(after, unrated), 0, reason: 'taken back');
+      // Editing without keeping does not hide the template.
+      expect(memeCleanupQueue(after), contains(bad.id));
+
+      final again = MemeCleanup([good.id])..decide(MemeCleanupChoice.keep);
+      final twice = applyMemeCleanup(after, again, now: now);
+      expect(reviews(twice, good), 2);
+      final (merged, _) = twice.mergeSets(twice.sets.keys.toSet(), 'Alle');
+      expect(reviews(merged, good), 2);
+      expect(reviews(MemeLibrary.decode(merged.encode()), good), 2);
+    });
+
+    test('a template kept before reviews were counted starts with one', () {
+      final old = MemeTemplateFeedback.fromJson({
+        'good': 2,
+        'reviewedAtMicros': at.microsecondsSinceEpoch,
+      });
+      expect(old.reviews, 1);
+      expect(old.good, 2);
+      expect(MemeTemplateFeedback.fromJson(old.toJson()), old);
+      expect(MemeTemplateFeedback.fromJson(const {'bad': 1}).reviews, 0);
+    });
   });
 
   test('undo takes a decision back and keeps the edited boxes', () {
@@ -76,8 +200,7 @@ void main() {
 
   test('applying deletes from every set, saves boxes, marks kept ones', () {
     final before = library();
-    final queue = memeCleanupQueue(before);
-    final session = MemeCleanup(queue)
+    final session = MemeCleanup([worse.id, half.id, bad.id, proposed.id])
       ..decide(MemeCleanupChoice.remove) // worse
       ..decide(MemeCleanupChoice.keep) // half
       ..decide(MemeCleanupChoice.remove) // bad, in both sets
@@ -152,14 +275,14 @@ void main() {
         ..decide(MemeCleanupChoice.remove)
         ..decide(MemeCleanupChoice.later)
         ..decide(MemeCleanupChoice.keep)
-        ..edit(proposed.id, const [_box]);
+        ..edit(good.id, const [_box]);
       final next = again(stored, session)!;
       expect(next.queue, session.queue);
-      expect(next.current, proposed.id);
+      expect(next.current, good.id);
       expect(next.choices, session.choices);
       expect(next.edits, session.edits);
       next.undo();
-      expect(next.current, bad.id);
+      expect(next.current, unrated.id);
       expect(next.kept, isEmpty);
     });
 
@@ -170,14 +293,14 @@ void main() {
         ..decide(MemeCleanupChoice.keep);
       final fresh = _template(99);
       final changed = before
-          .deleteTemplates({worse.id})
+          .deleteTemplates({proposed.id})
           .addToSet(before.sets.keys.first, [fresh])
           // Now the worst one, but the place stays where it was.
           .withFeedback({good.id: MemeTemplateFeedback(bad: 50, lastAt: now)});
       final next = again(changed, session)!;
       expect(next.removed, isEmpty);
       expect(next.kept, {half.id});
-      expect(next.current, bad.id);
+      expect(next.current, unrated.id);
       expect(next.queue, contains(fresh.id));
       expect(next.queue.toSet(), hasLength(next.queue.length));
     });
