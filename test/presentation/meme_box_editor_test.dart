@@ -6,12 +6,18 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/presentation/memes/meme_view.dart';
 import 'package:image/image.dart' as img;
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/memes/meme_box_editor.dart';
 
 void main() {
+  // Loaded once for real: a font that arrives during a test asks for another
+  // frame after its end.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ensureMemeFonts);
+
   final image = MemeImage(
     asset: MediaAsset.upload(
       Uint8List.fromList(img.encodePng(img.Image(width: 400, height: 400))),

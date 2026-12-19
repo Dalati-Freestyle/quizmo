@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: '3.47.5'
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   # Of the two schedules only the one that fits today's offset goes on. It is

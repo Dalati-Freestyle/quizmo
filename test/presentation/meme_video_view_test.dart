@@ -13,6 +13,11 @@ import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/memes/meme_view.dart';
 
 void main() {
+  // Loaded once for real: a font that arrives during a test asks for another
+  // frame after its end.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ensureMemeFonts);
+
   final poster = MediaAsset.upload(
     Uint8List.fromList(img.encodePng(img.Image(width: 32, height: 16))),
     'png',

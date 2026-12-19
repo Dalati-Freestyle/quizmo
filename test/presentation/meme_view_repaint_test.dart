@@ -20,6 +20,11 @@ class _CountingPainter extends CustomPainter {
 }
 
 void main() {
+  // Loaded once for real: a font that arrives during a test asks for another
+  // frame after its end.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ensureMemeFonts);
+
   testWidgets(
     'a new frame of an animated template does not repaint the texts above it',
     (tester) async {

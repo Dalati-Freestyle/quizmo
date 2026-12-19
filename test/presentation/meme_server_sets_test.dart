@@ -108,6 +108,11 @@ Widget _app(Widget home) => MaterialApp(
 );
 
 void main() {
+  // Loaded once for real: a font that arrives during a test asks for another
+  // frame after its end.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ensureMemeFonts);
+
   testWidgets('a TV without a library loads from the LAN host (#192)', (
     tester,
   ) async {

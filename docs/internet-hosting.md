@@ -28,7 +28,7 @@ Caddy volumes containing certificates. The app runs without root, a writable
 root filesystem or Linux capabilities, with CPU, memory and process limits.
 Check `/api/health` from your monitor. The Docker build installs the official
 Flutter Git tag on Ubuntu instead of depending on a third-party Flutter image.
-`FLUTTER_VERSION` defaults to 3.47.5; CI passes the same version used by its
+`FLUTTER_VERSION` defaults to 3.50.3; CI passes the same version used by its
 native builds as a Docker build argument. Pin Ubuntu images to reviewed digests
 in production and update them regularly. Build this image on Linux (or a Linux
 Docker builder).

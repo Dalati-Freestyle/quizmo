@@ -17,6 +17,11 @@ analyzer:
     - web/**
     - macos/**
     - windows/**
+  errors:
+    # Flutter 3.50 deprecates its own copy of Material and Cupertino in favour
+    # of the packages material_ui and cupertino_ui. Moving over changes the look
+    # of widgets and is a task of its own; remove this with it.
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the
