@@ -162,6 +162,7 @@ class SocketHub {
     NowMicros now = systemNowMicros,
     void Function(ServerLogEntry entry)? onLog,
     GuestWifiCubit? guestWifi,
+    this.memePictures = false,
     this.limits = const RoomLimits(),
     this.joinLine = true,
   }) : _engine = engine,
@@ -286,6 +287,10 @@ class SocketHub {
   final void Function(ServerLogEntry entry)? _onLog;
 
   /// Guest Wi-Fi shown on TV screens; only the LAN host passes one.
+  /// Whether this host serves TVs the meme pictures they show (LAN only,
+  /// #192).
+  final bool memePictures;
+
   final GuestWifiCubit? _guestWifi;
   StreamSubscription<GuestWifi?>? _guestWifiSubscription;
   final Map<String, _Connection> _connections = <String, _Connection>{};
@@ -1291,7 +1296,11 @@ class SocketHub {
         connection.spectatorCodeHash = _engine.access.state.codeHash;
         connection.send(
           WatchAcceptedMessage(
-            accessToken: _engine.access.issueReadCredential(connection.id),
+            accessToken: _engine.access.issueReadCredential(
+              connection.id,
+              spectator: true,
+            ),
+            memePictures: memePictures,
           ),
         );
         connection.send(_snapshotFor(connection));

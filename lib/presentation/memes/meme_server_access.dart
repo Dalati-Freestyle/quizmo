@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/models/models.dart';
+import '../../core/net/meme_lan_store.dart';
 import '../../core/net/meme_server_store.dart';
 
 /// Access to the server's meme store for the whole app.
@@ -212,6 +213,95 @@ final class MemeServerSetFailure implements Exception {
   String toString() => 'MemeServerSetFailure($setName): $cause';
 }
 
+/// Gives the TV below the LAN host's meme pictures (#192), so a smart TV or a
+/// stick without a meme library shows a Meme-Party. Nothing is loaded before
+/// the stage shows it, and a picture of the device's own library comes first.
+class TvMemePictures extends StatefulWidget {
+  /// Loads from [host] with [credential]; without one (a host on the
+  /// internet, an older one) the TV shows its own library only.
+  const TvMemePictures({
+    required this.host,
+    required this.credential,
+    required this.child,
+    super.key,
+  });
+
+  final Uri? host;
+
+  /// Asked for every request: a reconnected TV gets a new one.
+  final String? Function() credential;
+  final Widget child;
+
+  static MemeServerAccess? _accessOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_TvMemeScope>()?.access;
+
+  @override
+  State<TvMemePictures> createState() => _TvMemePicturesState();
+}
+
+class _TvMemePicturesState extends State<TvMemePictures> {
+  LanMemeStore? _store;
+  MemeServerAccess? _access;
+
+  void _sync() {
+    final host = widget.credential() == null ? null : widget.host;
+    if (host == null) {
+      // A TV that is reconnecting keeps what it has.
+      if (widget.host != null) return;
+      _close();
+      return;
+    }
+    if (_store != null) return;
+    final store = LanMemeStore(
+      host,
+      credential: () => widget.credential(),
+      credentialHeader: 'x-quizmo-tv',
+    );
+    _store = store;
+    _access = MemeServerAccess(store);
+  }
+
+  void _close() {
+    final store = _store;
+    _store = null;
+    _access = null;
+    if (store != null) unawaited(store.close());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(TvMemePictures oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A new read credential changes the query, not the host.
+    if (oldWidget.host?.authority != widget.host?.authority) _close();
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _TvMemeScope(access: _access, child: widget.child);
+}
+
+class _TvMemeScope extends InheritedWidget {
+  const _TvMemeScope({required this.access, required super.child});
+
+  final MemeServerAccess? access;
+
+  @override
+  bool updateShouldNotify(_TvMemeScope old) => !identical(old.access, access);
+}
+
 /// Tells the meme views below whether the party plays sets from the server:
 /// only then a picture this device does not hold is loaded by id (a party
 /// of local sets keeps showing "missing on this device").
@@ -235,6 +325,23 @@ class MemeServerPictures extends InheritedWidget {
            (meme?.usesServerSets ?? false) ||
            ((meme?.streamed ?? false) && lan != null),
        access = (meme?.streamed ?? false) ? lan : null;
+
+  /// The scope of the TV stage for [meme]: pictures of server sets come from
+  /// the web client's server, all others from the LAN host when it serves
+  /// them ([TvMemePictures], #192).
+  static Widget forTv(
+    BuildContext context,
+    MemeState? meme, {
+    required Widget child,
+  }) {
+    final lan = TvMemePictures._accessOf(context);
+    final fromServer = meme?.usesServerSets ?? false;
+    return MemeServerPictures(
+      enabled: fromServer || lan != null,
+      access: fromServer ? null : lan,
+      child: child,
+    );
+  }
 
   final bool enabled;
 

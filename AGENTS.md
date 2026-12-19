@@ -344,8 +344,12 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   teaches an AI to write `quizmo-meme-boxes.json` (own `version`, `core/data/meme_box_suggestions.dart`), matched
   by file name; applied on the set page (tagged pictures only when asked) or read along with a folder/ZIP import.
   `test/core/data/ai_meme_guide_test.dart` reads every example of both guides; keep them in step.
-* **Pictures never travel through the game.** Every device (players, the TV as a tab/window on the host device)
-  renders memes from its own library (`MemeView`); the wire carries template ids, boxes and texts only. Players
+* **Pictures never travel through the game.** Every device renders memes from its own library (`MemeView`); the wire
+  carries template ids, boxes and texts only. The exceptions below load single pictures beside the game. **TVs** (#192): a
+  LAN host (never the relay: `WatchAcceptedMessage.memePictures`) serves a watching TV the pictures it shows, one by one
+  and never ahead (`MemeState.mayShowOnTv`: the meme on stage, results, played rounds), through the picture route below
+  with the TV's own read credential (`x-quizmo-tv`, `SessionAccess.spectatorOf`; a player's credential never works there);
+  `TvMemePictures` / `MemeServerPictures.forTv` in the TV page. Players
   report their sets (`MemeSetsAction`); devices without them are not dealt in and see an import button.
 * **Sets from the host in the LAN** (#209): the embedded LAN host (never the relay or the preview) offers each of
   the party's local sets as an archive of its own beside the game (`?set=<id>`: `GET /api/memes/archive?check=1`

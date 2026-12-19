@@ -133,6 +133,11 @@ class QuizClient {
   String? _playerId;
   String? _resumeToken;
   String? _accessToken;
+  bool _hostServesMemes = false;
+
+  /// The credential a TV loads meme pictures from the LAN host with (#192);
+  /// `null` when the host serves none.
+  String? get tvMemeCredential => _hostServesMemes ? _accessToken : null;
   Uri get mediaBaseUri => _accessToken == null
       ? baseUri
       : baseUri.replace(
@@ -977,8 +982,9 @@ class QuizClient {
         _emitStatus(QuizClientStatus.connected);
       case CoHostSnapshotMessage():
         if (!_coHostSnapshots.isClosed) _coHostSnapshots.add(message);
-      case WatchAcceptedMessage(:final accessToken):
+      case WatchAcceptedMessage(:final accessToken, :final memePictures):
         _accessToken = accessToken;
+        _hostServesMemes = memePictures;
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);

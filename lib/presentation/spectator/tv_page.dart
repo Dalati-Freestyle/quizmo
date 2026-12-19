@@ -45,6 +45,7 @@ import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
 import '../common/quizmo_theme.dart';
 import '../common/quiz_design_theme.dart';
+import '../memes/meme_server_access.dart';
 import '../memes/meme_tv_stage.dart';
 import '../common/question_result_view.dart';
 
@@ -336,12 +337,18 @@ class _TvViewState extends State<_TvView> {
                                       hostNowMicros: () =>
                                           state.hostNowMicros(DateTime.now()),
                                       output: _sound,
-                                      child: TvScreen(
-                                        state: state,
-                                        joinUri: widget.joinUri,
-                                        reactions: context
+                                      child: TvMemePictures(
+                                        host: state.mediaBaseUri,
+                                        credential: () => context
                                             .read<SpectatorSessionCubit>()
-                                            .reactions,
+                                            .memeCredential,
+                                        child: TvScreen(
+                                          state: state,
+                                          joinUri: widget.joinUri,
+                                          reactions: context
+                                              .read<SpectatorSessionCubit>()
+                                              .reactions,
+                                        ),
                                       ),
                                     ),
                                   ),

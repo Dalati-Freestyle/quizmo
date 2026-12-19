@@ -734,6 +734,16 @@ final class MemeState extends Equatable {
     );
   }
 
+  /// Whether a TV in the LAN may fetch the template [id] from the host now
+  /// (#192): the meme on stage, the results and the rounds played, never a
+  /// template somebody still captions.
+  bool mayShowOnTv(String id) =>
+      id.isNotEmpty &&
+      (forGuests().templates.containsKey(id) ||
+          history.any(
+            (round) => round.any((result) => result.entry.imageId == id),
+          ));
+
   /// The templates of every set with its weight, or `null` when every
   /// template has the same chance.
   List<({List<String> pool, int weight})>? get weightedPools {

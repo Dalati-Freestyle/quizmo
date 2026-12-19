@@ -13,6 +13,10 @@ import '../../core/engine/quiz_engine_bloc.dart';
 /// an address (a header stays out of server logs and browser histories).
 const playerCredentialHeader = 'x-quizmo-player';
 
+/// The header that carries the read credential of a watching TV (#192), under
+/// the same rules.
+const tvCredentialHeader = 'x-quizmo-tv';
+
 /// The header value for [playerId] and [resumeToken].
 String playerCredential(String playerId, String resumeToken) =>
     '$playerId:$resumeToken';

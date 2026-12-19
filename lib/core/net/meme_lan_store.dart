@@ -1,6 +1,6 @@
-/// Meme pictures from the LAN host (experimental, #211): a device without the
-/// party's sets loads single pictures by id from the host it plays with
-/// (`/api/memes/picture/<sha256>`, joined players only). Every picture is
+/// Meme pictures from the LAN host: a player's device without the party's sets
+/// (experimental, #211) or a TV (#192) loads single pictures by id from the
+/// host it plays with (`/api/memes/picture/<sha256>`). Every picture is
 /// checked against its id, kept in a byte-bounded memory cache and, where the
 /// device allows it, in a disk cache ([MemePictureDisk]) that survives a
 /// reload of the page until the party ends.
@@ -85,10 +85,12 @@ final class MemeLanStats {
 /// [MemeServerStore] over the LAN host's picture route.
 final class LanMemeStore implements MemeServerStore {
   /// Creates the store for the host at [host]; [credential] gives the
-  /// player's `<id>:<resume token>` at the moment of each request.
+  /// player's `<id>:<resume token>` (or a TV's read credential, in the
+  /// [credentialHeader] `x-quizmo-tv`) at the moment of each request.
   LanMemeStore(
     Uri host, {
     required this.credential,
+    this.credentialHeader = 'x-quizmo-player',
     this.disk,
     http.Client? client,
     this.maxCacheBytes = 48 * 1024 * 1024,
@@ -102,6 +104,9 @@ final class LanMemeStore implements MemeServerStore {
 
   /// `<playerId>:<resume token>`, asked for every request.
   final String? Function() credential;
+
+  /// The header the [credential] goes into.
+  final String credentialHeader;
 
   /// The disk cache, if this device keeps pictures.
   final MemePictureDisk? disk;
@@ -204,7 +209,7 @@ final class LanMemeStore implements MemeServerStore {
           response = await _client
               .get(
                 _base.replace(path: '/api/memes/picture/$id'),
-                headers: {'x-quizmo-player': ?credential()},
+                headers: {credentialHeader: ?credential()},
               )
               .timeout(timeout);
         } on Object catch (error) {

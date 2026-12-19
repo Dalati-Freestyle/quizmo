@@ -157,6 +157,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
       now: _now,
       onLog: _emitLog,
       guestWifi: _guestWifi,
+      memePictures: _memePictures != null,
       limits: _limits,
       joinLine: joinLine,
     );

@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
 import 'package:quizmo/core/data/meme_library_repository.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
@@ -22,6 +24,7 @@ import 'package:quizmo/presentation/memes/meme_player_view.dart';
 import 'package:quizmo/presentation/memes/meme_server_access.dart';
 import 'package:quizmo/presentation/memes/meme_set_picker.dart';
 import 'package:quizmo/presentation/memes/meme_template_review.dart';
+import 'package:quizmo/presentation/memes/meme_tv_stage.dart';
 import 'package:quizmo/presentation/memes/meme_view.dart';
 import 'package:quizmo/presentation/player/player_page.dart';
 import 'package:quizmo/presentation/player/player_session_cubit.dart';
@@ -105,6 +108,55 @@ Widget _app(Widget home) => MaterialApp(
 );
 
 void main() {
+  testWidgets('a TV without a library loads from the LAN host (#192)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    MemeLibraryAccess.use(MemeLibraryAccess(MemeLibraryRepository.memory()));
+    final picture = _picture(90);
+    final game = GameState(
+      meme: MemeState(
+        sets: const [MemeSetRef(id: 's', versionId: 'v', name: 'Set')],
+        templates: {picture.id: picture.withoutData()},
+        phase: MemePhase.voting,
+        round: 1,
+        votingOrder: const ['0'],
+        entries: {'0': MemeEntry(imageId: picture.id)},
+      ),
+    );
+    final asked = <String>[];
+    Widget stage(String? credential) => MaterialApp(
+      localizationsDelegates: const [AppLocalizations.delegate],
+      home: Scaffold(
+        body: TvMemePictures(
+          host: Uri.parse('http://192.168.2.2:8080/?access=x'),
+          credential: () => credential,
+          child: TvMemeStage(game: game),
+        ),
+      ),
+    );
+    // A host that serves none (the relay): nothing is tried.
+    await tester.pumpWidget(stage(null));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('meme-missing-template')), findsOneWidget);
+
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(stage('tv-token'));
+        await tester.pumpAndSettle();
+      },
+      () => MockClient((request) async {
+        asked.add('${request.url.path} ${request.headers['x-quizmo-tv']}');
+        return http.Response.bytes(picture.asset.bytes!, 200);
+      }),
+    );
+    expect(asked, ['/api/memes/picture/${picture.id} tv-token']);
+    expect(find.byKey(const ValueKey('meme-missing-template')), findsNothing);
+    expect(find.byKey(const ValueKey('meme-failed-template')), findsNothing);
+  });
+
   late List<MemeImage> remote;
   late MemeServerSet big;
   late _FakeStore store;

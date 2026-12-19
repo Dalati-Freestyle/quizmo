@@ -1,6 +1,7 @@
 /// The TV stage of a Meme-Party (#116): the round's status, the meme being
 /// rated and the results. Renders from the guest snapshot only; the pictures
-/// come from the meme library of the device the TV runs on (the host's).
+/// come from the meme library of the device the TV runs on, or one by one
+/// from the LAN host (#192).
 library;
 
 import 'package:flutter/material.dart';
@@ -27,8 +28,10 @@ class TvMemeStage extends StatelessWidget {
   Widget build(BuildContext context) => MemeLook(
     style: game.meme!.style,
     design: game.design,
-    // Pictures of server sets are loaded by id when the snapshot shows them.
-    child: MemeServerPictures.forParty(
+    // Pictures this device lacks are loaded by id when the snapshot shows
+    // them.
+    child: MemeServerPictures.forTv(
+      context,
       game.meme,
       child: Builder(
         builder: (context) => MemeBackdrop(child: _stage(context)),

@@ -1,8 +1,8 @@
-/// Meme pictures from the LAN host (experimental, #211):
-/// `GET /api/memes/picture/<sha256>` answers a joined player of a streamed
-/// party with one picture, video or poster it may hold now
-/// ([MemeState.mayStream]), unchanged and streamed from the host's media store
-/// file. Everything else is a plain 404, as if the route did not exist.
+/// Meme pictures from the LAN host: `GET /api/memes/picture/<sha256>` answers
+/// with one picture, video or poster, unchanged and streamed from the host's
+/// media store file. A joined player of a streamed party (experimental, #211)
+/// gets what it may hold now ([MemeState.mayStream]), a watching TV (#192) in
+/// every party what it shows ([MemeState.mayShowOnTv]). Everything else is a plain 404, as if the route did not exist.
 library;
 
 import 'dart:async';
@@ -28,7 +28,7 @@ final class MemePictureRoute {
   /// The host's meme library.
   final MemeLibraryLoader library;
 
-  /// Parallel requests one player may have; more wait for a moment (429).
+  /// Parallel requests one device may have; more wait for a moment (429).
   static const maxParallel = 3;
 
   static final _assetId = RegExp(r'^[0-9a-f]{64}$');
@@ -39,14 +39,24 @@ final class MemePictureRoute {
     final gone = Response.notFound('Not found');
     final engine = this.engine();
     final meme = engine.state.game.meme;
-    if (meme == null || !meme.streamed || !_assetId.hasMatch(id)) return gone;
-    final player = joinedPlayerOf(request, engine);
-    if (player == null) return gone;
+    if (meme == null || !_assetId.hasMatch(id)) return gone;
+    final tv = engine.access.spectatorOf(request.headers[tvCredentialHeader]);
+    final player = tv == null && meme.streamed
+        ? joinedPlayerOf(request, engine)
+        : null;
+    if (tv == null && player == null) return gone;
+    // Who asks, for the limit; a connection id is never a player id.
+    final device = player ?? 'tv:$tv';
     final template =
         meme.templates[id] ??
         meme.templates.values.where((t) => t.poster?.id == id).firstOrNull;
-    if (template == null || !meme.mayStream(player, template.id)) return gone;
-    if ((_inFlight[player] ?? 0) >= maxParallel) {
+    if (template == null ||
+        !(player == null
+            ? meme.mayShowOnTv(template.id)
+            : meme.mayStream(player, template.id))) {
+      return gone;
+    }
+    if ((_inFlight[device] ?? 0) >= maxParallel) {
       return Response(429, headers: const {'retry-after': '1'});
     }
     final image = (await library()).images[template.id];
@@ -64,9 +74,9 @@ final class MemePictureRoute {
       length = bytes.length;
       body = Stream<List<int>>.value(bytes);
     }
-    _inFlight[player] = (_inFlight[player] ?? 0) + 1;
+    _inFlight[device] = (_inFlight[device] ?? 0) + 1;
     return Response.ok(
-      _counted(body, player),
+      _counted(body, device),
       headers: {
         'content-type': asset.mimeType,
         'content-length': '$length',
@@ -88,15 +98,15 @@ final class MemePictureRoute {
     return null;
   }
 
-  Stream<List<int>> _counted(Stream<List<int>> body, String player) async* {
+  Stream<List<int>> _counted(Stream<List<int>> body, String device) async* {
     try {
       yield* body;
     } finally {
-      final left = (_inFlight[player] ?? 1) - 1;
+      final left = (_inFlight[device] ?? 1) - 1;
       if (left <= 0) {
-        _inFlight.remove(player);
+        _inFlight.remove(device);
       } else {
-        _inFlight[player] = left;
+        _inFlight[device] = left;
       }
     }
   }

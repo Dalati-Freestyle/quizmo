@@ -205,6 +205,9 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     return reconnect();
   }
 
+  /// See [QuizClient.tvMemeCredential].
+  String? get memeCredential => _client?.tvMemeCredential;
+
   final Set<Object> _blockedMedia = {};
 
   /// Called when a player on this TV could (not) start by itself.
