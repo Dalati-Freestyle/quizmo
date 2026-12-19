@@ -294,6 +294,7 @@ final class PlannedMemePicture {
     required this.mimeType,
     required this.name,
     this.boxes = const [],
+    this.crop,
     this.expectedId,
     this.posterPaths = const [],
   });
@@ -309,6 +310,9 @@ final class PlannedMemePicture {
 
   /// Its text boxes; empty when it is not tagged.
   final List<MemeTextBox> boxes;
+
+  /// The part of the picture it shows, `null` for all of it.
+  final MemeCrop? crop;
 
   /// The SHA-256 the archive promises (`set.json`); `null` for plain folders.
   final String? expectedId;
@@ -461,6 +465,7 @@ PlannedMemeSet _planArchiveSet(
         ? jsonDecode(readText(sidecarPath)) as JsonMap
         : null;
     if (sidecar != null) used.add(sidecarPath);
+    final (boxes, crop) = MemeImage.layoutFromJson(sidecar ?? const {});
     final posters = mimeType == _video
         ? _posterPaths(all, folder, file)
         : const <String>[];
@@ -471,9 +476,8 @@ PlannedMemeSet _planArchiveSet(
         mimeType: mimeType,
         expectedId: id,
         name: sidecar?.readStringOrNull('name') ?? _stem(file),
-        boxes: sidecar?['boxes'] == null
-            ? const []
-            : sidecar!.readList('boxes', MemeTextBox.fromJson),
+        boxes: boxes,
+        crop: crop,
         posterPaths: posters,
       ),
     );
@@ -490,6 +494,7 @@ PlannedMemeSet _planArchiveSet(
       ...MemeImage(
         asset: MediaAsset(id: picture.expectedId!, mimeType: picture.mimeType),
         boxes: picture.boxes,
+        crop: picture.crop,
       ).validationErrors,
   ];
   if (errors.isNotEmpty) {
@@ -544,18 +549,17 @@ MemeStorePlan _planPlainFolders(
     final folder = slash < 0 ? fallbackName : path.substring(0, slash);
     final file = path.substring(directory.length);
     var boxes = const <MemeTextBox>[];
+    MemeCrop? crop;
     final sidecarPath = '$directory${_stem(file)}.json';
     if (all.contains(sidecarPath)) {
       try {
         final sidecar = jsonDecode(readText(sidecarPath)) as JsonMap;
-        if (sidecar['boxes'] != null) {
-          boxes = sidecar.readList('boxes', MemeTextBox.fromJson);
-        }
+        (boxes, crop) = MemeImage.layoutFromJson(sidecar);
       } on Object {
         boxes = const [];
       }
     }
-    if (boxes.isEmpty) {
+    if (boxes.isEmpty && crop == null) {
       boxes =
           suggested[directory]?[memeMatchName(file)] ??
           suggested['']?[memeMatchName(file)] ??
@@ -570,6 +574,7 @@ MemeStorePlan _planPlainFolders(
             mimeType: mimeType,
             name: _stem(file),
             boxes: boxes,
+            crop: crop,
             posterPaths: mimeType == _video
                 ? _posterPaths(all, directory, file)
                 : const [],

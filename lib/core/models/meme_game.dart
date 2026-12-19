@@ -79,6 +79,7 @@ final class MemeBoxSuggestion extends Equatable {
     required this.playerId,
     required this.round,
     required this.boxes,
+    this.crop,
   });
 
   /// Restores a suggestion from [json].
@@ -87,10 +88,12 @@ final class MemeBoxSuggestion extends Equatable {
     playerId: json.readString('playerId'),
     round: json.readInt('round'),
     boxes: json.readList('boxes', MemeTextBox.fromJson),
+    crop: _cropOrNull(json),
   );
 
-  /// The boxes of [template] and the [extras] of a handed in meme, at most
-  /// the eight boxes a template may have; `null` without extras.
+  /// The boxes of [template] and the [extras] of a handed in meme on its
+  /// [crop] (#214; `null`: the template's), at most the eight boxes a
+  /// template may have; `null` when the player changed nothing.
   ///
   /// Boxes of the template the player removed ([removed], #140) are left
   /// out, so a suggestion may also take boxes away.
@@ -98,10 +101,12 @@ final class MemeBoxSuggestion extends Equatable {
     MemeImage template,
     List<MemeExtraText> extras, {
     Set<int> removed = const {},
-  }) => extras.isEmpty && removed.isEmpty
+    MemeCrop? crop,
+  }) => extras.isEmpty && removed.isEmpty && crop == null
       ? null
       : [
-          for (final (index, box) in template.effectiveBoxes.indexed)
+          for (final (index, box)
+              in template.boxesIn(crop ?? template.crop).indexed)
             if (!removed.contains(index)) box,
           for (final extra in extras) extra.box,
         ].take(memeMaxBoxes).toList();
@@ -116,16 +121,20 @@ final class MemeBoxSuggestion extends Equatable {
 
   final List<MemeTextBox> boxes;
 
+  /// The part of the picture the [boxes] stand on; `null`: all of it.
+  final MemeCrop? crop;
+
   /// Serializes the suggestion.
   JsonMap toJson() => {
     'imageId': imageId,
     'playerId': playerId,
     'round': round,
     'boxes': [for (final box in boxes) box.toJson()],
+    'crop': ?crop?.toJson(),
   };
 
   @override
-  List<Object?> get props => [imageId, playerId, round, boxes];
+  List<Object?> get props => [imageId, playerId, round, boxes, crop];
 }
 
 /// Points of the ratings, set by the host (not part of the quiz).
@@ -238,6 +247,7 @@ final class MemeEntry extends Equatable {
     this.texts = const [],
     this.extras = const [],
     this.removedBoxes = const {},
+    this.crop,
     this.authorId,
   });
 
@@ -254,6 +264,7 @@ final class MemeEntry extends Equatable {
             for (final index in json['removedBoxes'] as List<Object?>)
               index as int,
           },
+    crop: _cropOrNull(json),
     authorId: json.readStringOrNull('authorId'),
   );
 
@@ -270,6 +281,16 @@ final class MemeEntry extends Equatable {
   /// (#140); they show nothing, not even their default text.
   final Set<int> removedBoxes;
 
+  /// The part of the picture the player shows (#214), [MemeCrop.full] for
+  /// all of it; `null`: as the template. The [extras] stand on that part.
+  final MemeCrop? crop;
+
+  /// The part of [template] to draw, `null` for the whole picture.
+  MemeCrop? cropOn(MemeImage? template) {
+    final shown = crop ?? template?.crop;
+    return shown == null || shown.isFull ? null : shown;
+  }
+
   /// The author; withheld from guests until the round result.
   final String? authorId;
 
@@ -282,6 +303,7 @@ final class MemeEntry extends Equatable {
     if (extras.length > maxExtras) 'Zu viele Zusatztexte.',
     for (final text in [...texts, for (final extra in extras) extra.text])
       if (text.length > memeTextMaxLength) 'Ein Text ist zu lang.',
+    ?crop?.problem,
   ];
 
   /// Returns a copy with the author set or removed.
@@ -290,6 +312,17 @@ final class MemeEntry extends Equatable {
     texts: texts,
     extras: extras,
     removedBoxes: removedBoxes,
+    crop: crop,
+    authorId: authorId,
+  );
+
+  /// Returns a copy with another crop.
+  MemeEntry withCrop(MemeCrop? crop) => MemeEntry(
+    imageId: imageId,
+    texts: texts,
+    extras: extras,
+    removedBoxes: removedBoxes,
+    crop: crop,
     authorId: authorId,
   );
 
@@ -300,11 +333,37 @@ final class MemeEntry extends Equatable {
     if (extras.isNotEmpty) 'extras': [for (final e in extras) e.toJson()],
     if (removedBoxes.isNotEmpty)
       'removedBoxes': (removedBoxes.toList()..sort()),
+    'crop': ?crop?.toJson(),
     if (authorId != null) 'authorId': authorId,
   };
 
   @override
-  List<Object?> get props => [imageId, texts, extras, removedBoxes, authorId];
+  List<Object?> get props => [
+    imageId,
+    texts,
+    extras,
+    removedBoxes,
+    crop,
+    authorId,
+  ];
+}
+
+MemeCrop? _cropOrNull(JsonMap json) => switch (json.readObjectOrNull('crop')) {
+  final JsonMap value => MemeCrop.fromJson(value),
+  null => null,
+};
+
+/// What is drawn of [entry]: the part of the picture (`null`: all of it) and
+/// the template's boxes on it. [boxes] are the ones a result was rated with,
+/// which already stand on the crop of its entry.
+({MemeCrop? crop, List<MemeTextBox> boxes}) memeEntryLayout(
+  MemeEntry entry,
+  MemeImage? template, {
+  List<MemeTextBox> boxes = const [],
+}) {
+  if (boxes.isNotEmpty) return (crop: entry.cropOn(null), boxes: boxes);
+  final crop = entry.cropOn(template);
+  return (crop: crop, boxes: template?.boxesIn(crop) ?? MemeTextBox.classic);
 }
 
 /// The texts a finished meme shows, in drawing order (#140): the boxes of
@@ -383,8 +442,8 @@ final class MemeResult extends Equatable {
   /// Whether the author gave a Meme Buddy this round.
   final bool gaveBuddy;
 
-  /// The template's boxes when the meme was rated, so a later change of the
-  /// template's boxes never moves its texts; empty in older game saves (the
+  /// The template's boxes (on the crop of the [entry]) when the meme was
+  /// rated, so a later change of the template never moves its texts; empty in older game saves (the
   /// template's current boxes are used then).
   final List<MemeTextBox> boxes;
 

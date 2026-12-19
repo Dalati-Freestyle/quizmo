@@ -69,13 +69,10 @@ void main() {
     ];
 
     test('quoted fields keep separators, quotes and line breaks', () {
-      expect(
-        cells('a;"b;c";"say ""hi""";"line 1\r\nline 2"\r\nx;;y;\r\n'),
-        [
-          ['a', 'b;c', 'say "hi"', 'line 1\nline 2'],
-          ['x', '', 'y', ''],
-        ],
-      );
+      expect(cells('a;"b;c";"say ""hi""";"line 1\r\nline 2"\r\nx;;y;\r\n'), [
+        ['a', 'b;c', 'say "hi"', 'line 1\nline 2'],
+        ['x', '', 'y', ''],
+      ]);
     });
 
     test('every line end works and a last line needs none', () {
@@ -132,7 +129,8 @@ void main() {
   });
 
   group('encoding', () {
-    const text = 'Frage;Lösung\nWie heißt „Köln“ auf Französisch?;Cologne – €\n';
+    const text =
+        'Frage;Lösung\nWie heißt „Köln“ auf Französisch?;Cologne – €\n';
 
     test('UTF-8 with and without byte order mark', () {
       expect(decodeTableText(_utf8(text)), (
@@ -278,7 +276,16 @@ void main() {
     });
 
     test('written numbers are read back exactly', () {
-      for (final value in [0.0, 1500.0, 1.5, -0.25, 1.234, 123.456, 1e-7, 1e15]) {
+      for (final value in [
+        0.0,
+        1500.0,
+        1.5,
+        -0.25,
+        1.234,
+        123.456,
+        1e-7,
+        1e15,
+      ]) {
         for (final german in [true, false]) {
           final text = tableNumberText(value, german: german)!;
           expect(parseTableNumber(text).value, value, reason: text);
@@ -371,7 +378,10 @@ void main() {
         );
 
         final choice = _rowOf(import, 2).question! as MultipleChoiceQuestion;
-        expect(choice.prompt, 'Welche Stadt ist die Hauptstadt von Österreich?');
+        expect(
+          choice.prompt,
+          'Welche Stadt ist die Hauptstadt von Österreich?',
+        );
         expect(choice.options.map((option) => option.label), [
           'Zürich',
           'Wien',
@@ -550,7 +560,10 @@ void main() {
         _errors(import, 12).single,
         startsWith('Der Typ „Zuordnung“ lässt sich noch nicht'),
       );
-      expect(_errors(import, 13).single, startsWith('Unbekannter Typ „Quatsch“'));
+      expect(
+        _errors(import, 13).single,
+        startsWith('Unbekannter Typ „Quatsch“'),
+      );
       expect(_errors(import, 14), ['Der Typ fehlt.']);
       expect(_errors(import, 15), ['Der Fragetext fehlt.']);
       expect(_errors(import, 16), [
@@ -560,7 +573,9 @@ void main() {
       ]);
       expect(
         _errors(import, 17).first,
-        startsWith('Die Zeile hat Inhalt in Spalte P, die Kopfzeile aber nur 15'),
+        startsWith(
+          'Die Zeile hat Inhalt in Spalte P, die Kopfzeile aber nur 15',
+        ),
       );
       expect(
         _errors(import, 18).single,
@@ -592,12 +607,21 @@ void main() {
         (_rowOf(result, 2).question! as MultipleChoiceQuestion).solutionLabel,
         'C',
       );
-      expect(_errors(result, 3).single, contains('in mehreren Antworten (A, B)'));
-      expect(_errors(result, 4).single, contains('nennt eine Antwort mehrfach'));
+      expect(
+        _errors(result, 3).single,
+        contains('in mehreren Antworten (A, B)'),
+      );
+      expect(
+        _errors(result, 4).single,
+        contains('nennt eine Antwort mehrfach'),
+      );
       expect(_errors(result, 5).single, contains('weder ein Buchstabe'));
       expect(_errors(result, 6), ['Die Lösung fehlt.']);
       expect(_errors(result, 7).single, contains('weder Wahr noch Falsch'));
-      expect(_errors(result, 8).single, contains('Antwort B (von) und Antwort C'));
+      expect(
+        _errors(result, 8).single,
+        contains('Antwort B (von) und Antwort C'),
+      );
       // The model's own validation, reused.
       expect(_errors(result, 9), [
         'Der Zielwert muss im gültigen Bereich liegen.',
@@ -672,10 +696,7 @@ void main() {
     test('without the needed columns nothing is converted', () {
       final sheet = readTableFile(_utf8('Frage;Antwort\nWer?;Ich\n'));
       final mapping = detectMapping(sheet);
-      expect(mapping.columns, {
-        TableField.question: 0,
-        TableField.solution: 1,
-      });
+      expect(mapping.columns, {TableField.question: 0, TableField.solution: 1});
       expect(mapping.problems, hasLength(1));
       expect(convertTable(sheet, mapping, german: true).rows, isEmpty);
       // The user picks one kind for every row.
@@ -721,7 +742,10 @@ void main() {
       final quiz = _import(bytes, poolMetadata: false);
       expect(_rowOf(quiz, 2).tags, isEmpty);
       expect(_rowOf(quiz, 2).difficulty, isNull);
-      expect(_rowOf(quiz, 2).notes.single.message, contains('nur im Fragenpool'));
+      expect(
+        _rowOf(quiz, 2).notes.single.message,
+        contains('nur im Fragenpool'),
+      );
       expect(_rowOf(quiz, 3).notes, isEmpty);
 
       final snowflake = _import(bytes, poolMetadata: false, snowflake: true);
@@ -738,7 +762,11 @@ void main() {
     test('written cells are read back with their types', () {
       const rows = [
         [TextCell('Text'), NumberCell(1.5), BoolCell(true)],
-        [TextCell.empty, TextCell('<&> "quoted"\nzweite Zeile'), NumberCell(-3)],
+        [
+          TextCell.empty,
+          TextCell('<&> "quoted"\nzweite Zeile'),
+          NumberCell(-3),
+        ],
         [TextCell('=1+1'), TextCell(' Rand '), BoolCell(false)],
       ];
       final sheet = readTableFile(encodeXlsx(rows, sheetName: 'Fragen & mehr'));
@@ -899,10 +927,7 @@ void main() {
       final bytes = encodeCsv(export.rows);
       final written = readCsv(bytes).rows[1].cells;
       for (final cell in written) {
-        expect(
-          (cell as TextCell).text,
-          isNot(matches(RegExp(r'^[=+\-@]\D'))),
-        );
+        expect((cell as TextCell).text, isNot(matches(RegExp(r'^[=+\-@]\D'))));
       }
       final back =
           _import(bytes).rows.single.question! as MultipleChoiceQuestion;
@@ -963,7 +988,10 @@ void main() {
         'Ohne Lösung?',
         'Sieben?',
       ]);
-      expect(export.skipped[1].reasons.single.message, 'Die Frage hat keine Lösung.');
+      expect(
+        export.skipped[1].reasons.single.message,
+        'Die Frage hat keine Lösung.',
+      );
       expect(export.reduced.single.title, 'Mit Fett und Tempo?');
       expect(export.reduced.single.reasons.map((reason) => reason.message), [
         'Manuelle Bewertung',

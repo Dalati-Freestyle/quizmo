@@ -3015,5 +3015,12 @@
   "Dein Meme Buddy (zählt {0} Likes)": "Your Meme Buddy (counts as {0} likes)",
   "Buddy zählt … Likes": "Buddy counts as … likes",
   "Du kannst in dieser Runde noch einen Meme Buddy vergeben.": "You can still give a Meme Buddy this round.",
-  "Ein Meme Buddy zählt 0 bis 10 Likes.": "A Meme Buddy counts as 0 to 10 likes."
+  "Ein Meme Buddy zählt 0 bis 10 Likes.": "A Meme Buddy counts as 0 to 10 likes.",
+  "Zieh den Rahmen über den Teil, den dein Meme zeigen soll. Textfelder außerhalb rücken an den Rand.": "Drag the frame over the part your meme should show. Text boxes outside of it move to the edge.",
+  "Zuschnitt übernehmen": "Apply crop",
+  "Bild zuschneiden": "Crop picture",
+  "Meinen Zuschnitt mit Textfeldern für diese Vorlage vorschlagen": "Suggest my crop with its text boxes for this template",
+  "Die Spielleitung sieht Zuschnitt und Felder (ohne deine Texte) und kann sie für alle übernehmen.": "The quizmaster sees the crop and the boxes (without your texts) and can apply them for everybody.",
+  "Mit neuem Zuschnitt": "With a new crop",
+  "Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.": "The crop must lie inside the picture and have a size."
 }

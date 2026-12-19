@@ -50,88 +50,84 @@ void main() {
     return value;
   }
 
-  test(
-    '60 devices join at the same moment: nobody is turned away, and the '
-    'buzzer order follows the host timestamps, not the arrival',
-    () async {
-      const count = 60;
-      final crowd = [for (var i = 0; i < count; i++) client()];
-      final queued = <int>{};
-      for (var i = 0; i < count; i++) {
-        crowd[i].joinQueue.listen((place) {
-          if (place != null) queued.add(i);
-        });
-      }
-      await Future.wait([
-        for (var i = 0; i < count; i++)
-          crowd[i].connect(
-            name: 'P${i.toString().padLeft(2, '0')}',
-            handshakeProbes: 2,
-          ),
-      ]);
+  test('60 devices join at the same moment: nobody is turned away, and the '
+      'buzzer order follows the host timestamps, not the arrival', () async {
+    const count = 60;
+    final crowd = [for (var i = 0; i < count; i++) client()];
+    final queued = <int>{};
+    for (var i = 0; i < count; i++) {
+      crowd[i].joinQueue.listen((place) {
+        if (place != null) queued.add(i);
+      });
+    }
+    await Future.wait([
+      for (var i = 0; i < count; i++)
+        crowd[i].connect(
+          name: 'P${i.toString().padLeft(2, '0')}',
+          handshakeProbes: 2,
+        ),
+    ]);
 
-      expect(crowd.every((c) => c.playerId != null), isTrue);
-      // No timeout, no second attempt: the line answered everybody.
-      expect(crowd.every((c) => c.joinAttempts == 1), isTrue);
-      expect(engine.state.game.players.length, count);
-      expect(server.connectionCount, count);
+    expect(crowd.every((c) => c.playerId != null), isTrue);
+    // No timeout, no second attempt: the line answered everybody.
+    expect(crowd.every((c) => c.joinAttempts == 1), isTrue);
+    expect(engine.state.game.players.length, count);
+    expect(server.connectionCount, count);
 
-      // The 61st player meets the limit (60 player places of 64 devices) …
-      final beyond = client();
-      await expectLater(
-        beyond.connect(name: 'Zu viel', handshakeProbes: 1),
-        throwsA(
-          isA<JoinRejectedException>().having((e) => e.code, 'code', 'roomFull'),
+    // The 61st player meets the limit (60 player places of 64 devices) …
+    final beyond = client();
+    await expectLater(
+      beyond.connect(name: 'Zu viel', handshakeProbes: 1),
+      throwsA(
+        isA<JoinRejectedException>().having((e) => e.code, 'code', 'roomFull'),
+      ),
+    );
+    // … a refusal is final, never retried.
+    expect(beyond.joinAttempts, 1);
+    // … while a TV still finds one of the kept places.
+    final tv = client();
+    await tv.watch();
+    expect(tv.status, QuizClientStatus.connected);
+
+    // Rule 3: the presses are sent in index order, but stamped in the
+    // opposite order. The queue must follow the stamps.
+    engine
+      ..add(const StartGameEvent())
+      ..add(const StartRoundEvent('buzz'));
+    await engine.stream
+        .firstWhere((s) => s.game.round.status.acceptsInput)
+        .timeout(const Duration(seconds: 10));
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    final latest = DateTime.now().microsecondsSinceEpoch;
+    for (var i = 0; i < count; i++) {
+      crowd[i].submitAnswer(
+        (playerId, _, offset) => BuzzerPress(
+          playerId: playerId,
+          questionId: 'buzz',
+          // Host instant `latest - i ms`: whoever sends later pressed
+          // earlier.
+          clientTimestampMicros: latest - i * 1000 + offset,
+          clockOffsetMicros: offset,
         ),
       );
-      // … a refusal is final, never retried.
-      expect(beyond.joinAttempts, 1);
-      // … while a TV still finds one of the kept places.
-      final tv = client();
-      await tv.watch();
-      expect(tv.status, QuizClientStatus.connected);
-
-      // Rule 3: the presses are sent in index order, but stamped in the
-      // opposite order. The queue must follow the stamps.
-      engine
-        ..add(const StartGameEvent())
-        ..add(const StartRoundEvent('buzz'));
-      await engine.stream
-          .firstWhere((s) => s.game.round.status.acceptsInput)
-          .timeout(const Duration(seconds: 10));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      final latest = DateTime.now().microsecondsSinceEpoch;
-      for (var i = 0; i < count; i++) {
-        crowd[i].submitAnswer(
-          (playerId, _, offset) => BuzzerPress(
-            playerId: playerId,
-            questionId: 'buzz',
-            // Host instant `latest - i ms`: whoever sends later pressed
-            // earlier.
-            clientTimestampMicros: latest - i * 1000 + offset,
-            clockOffsetMicros: offset,
-          ),
-        );
-      }
-      final deadline = DateTime.now().add(const Duration(seconds: 15));
-      while (engine.state.game.round.buzzerQueue.length < count &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-      final queue = engine.state.game.round.buzzerQueue;
-      expect(queue.length, count);
-      final stamps = [for (final press in queue) press.hostTimestampMicros];
-      expect(stamps, [...stamps]..sort());
-      expect(
-        [for (final press in queue) engine.state.game.players[press.playerId]!.name],
-        [
-          for (var i = count - 1; i >= 0; i--)
-            'P${i.toString().padLeft(2, '0')}',
-        ],
-      );
-    },
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+    }
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    while (engine.state.game.round.buzzerQueue.length < count &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final queue = engine.state.game.round.buzzerQueue;
+    expect(queue.length, count);
+    final stamps = [for (final press in queue) press.hostTimestampMicros];
+    expect(stamps, [...stamps]..sort());
+    expect(
+      [
+        for (final press in queue)
+          engine.state.game.players[press.playerId]!.name,
+      ],
+      [for (var i = count - 1; i >= 0; i--) 'P${i.toString().padLeft(2, '0')}'],
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a host that answers only on the second attempt is joined after a '
       'pause, without an error', () async {
@@ -166,39 +162,44 @@ void main() {
     expect(late.status, QuizClientStatus.connected);
   });
 
-  test('a host that never answers is reported after the last attempt', () async {
-    final port = server.endpoint!.port;
-    await server.stop();
-    final lost = QuizClient(
-      baseUri: Uri.parse('http://127.0.0.1:$port'),
-      backoff: RetryBackoff(
-        base: const Duration(milliseconds: 20),
-        max: const Duration(milliseconds: 20),
-      ),
-    );
-    clients.add(lost);
-    await expectLater(
-      lost.connect(name: 'Ada', handshakeProbes: 1, joinAttempts: 2),
-      throwsA(anything),
-    );
-    expect(lost.joinAttempts, 2);
-    expect(lost.status, QuizClientStatus.failed);
-  });
+  test(
+    'a host that never answers is reported after the last attempt',
+    () async {
+      final port = server.endpoint!.port;
+      await server.stop();
+      final lost = QuizClient(
+        baseUri: Uri.parse('http://127.0.0.1:$port'),
+        backoff: RetryBackoff(
+          base: const Duration(milliseconds: 20),
+          max: const Duration(milliseconds: 20),
+        ),
+      );
+      clients.add(lost);
+      await expectLater(
+        lost.connect(name: 'Ada', handshakeProbes: 1, joinAttempts: 2),
+        throwsA(anything),
+      );
+      expect(lost.joinAttempts, 2);
+      expect(lost.status, QuizClientStatus.failed);
+    },
+  );
 
   test('an old client simply ignores the place in the line', () {
     // Clients before 1.9.0 drop every server message they do not know
     // (`QuizClient._onFrame` catches the decoding error): this is what such
     // a client does with the new message.
-    final frame = const JoinQueuedMessage(position: 7, waitMillis: 1200)
-        .encode();
+    final frame = const JoinQueuedMessage(
+      position: 7,
+      waitMillis: 1200,
+    ).encode();
     expect(frame, contains('"type":"joinQueued"'));
     final decoded = ServerMessage.decode(frame) as JoinQueuedMessage;
     expect(decoded.position, 7);
     expect(decoded.waitMillis, 1200);
     expect(
-      (ServerMessage.decode('{"type":"joinQueued","position":3}')
-              as JoinQueuedMessage)
-          .waitMillis,
+      (ServerMessage.decode(
+        '{"type":"joinQueued","position":3}',
+      ) as JoinQueuedMessage).waitMillis,
       isNull,
     );
     expect(

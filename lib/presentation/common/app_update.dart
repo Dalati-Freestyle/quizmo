@@ -169,9 +169,7 @@ Future<void> showUpdateNotes(
       title: Text(context.tr('Neu in Quizmo {0}', [release.label])),
       content: SizedBox(
         width: 520,
-        child: SingleChildScrollView(
-          child: QuizMarkdown(notes),
-        ),
+        child: SingleChildScrollView(child: QuizMarkdown(notes)),
       ),
       actions: [
         TextButton(

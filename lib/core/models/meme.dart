@@ -256,6 +256,143 @@ final class MemeTextBox extends Equatable {
   ];
 }
 
+/// The part of a picture a meme shows (#214), in picture coordinates from 0
+/// to 1. The picture itself is never cut: every device draws only this part,
+/// so it works for GIFs and videos as well.
+final class MemeCrop extends Equatable {
+  /// Creates a crop.
+  const MemeCrop({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  /// Restores a crop from [json].
+  factory MemeCrop.fromJson(JsonMap json) {
+    final crop = MemeCrop(
+      left: readFiniteDouble(json, 'left'),
+      top: readFiniteDouble(json, 'top'),
+      right: readFiniteDouble(json, 'right'),
+      bottom: readFiniteDouble(json, 'bottom'),
+    );
+    if (crop.problem case final problem?) throw JsonContractException(problem);
+    return crop;
+  }
+
+  /// The whole picture.
+  static const full = MemeCrop(left: 0, top: 0, right: 1, bottom: 1);
+
+  /// Smallest width and height, as shares of the picture.
+  static const double minSide = 0.15;
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  double get width => right - left;
+  double get height => bottom - top;
+
+  /// Whether nothing is cut off.
+  bool get isFull => left <= 0 && top <= 0 && right >= 1 && bottom >= 1;
+
+  /// What is wrong with the crop, or `null`.
+  String? get problem =>
+      !(left >= 0 && top >= 0 && right <= 1 && bottom <= 1) ||
+          width < minSide - 0.001 ||
+          height < minSide - 0.001
+      ? 'Der Zuschnitt muss innerhalb des Bildes liegen und eine Größe haben.'
+      : null;
+
+  /// The crop moved by ([dx], [dy]), kept inside the picture.
+  MemeCrop movedBy(double dx, double dy) {
+    final x = (left + dx).clamp(0.0, 1 - width);
+    final y = (top + dy).clamp(0.0, 1 - height);
+    return MemeCrop(left: x, top: y, right: x + width, bottom: y + height);
+  }
+
+  /// The crop with one corner moved by ([dx], [dy]): the left or the right
+  /// edge and the upper or the lower one follow, never past [minSide].
+  MemeCrop withCornerMoved(
+    double dx,
+    double dy, {
+    required bool atLeft,
+    required bool atTop,
+  }) => MemeCrop(
+    left: atLeft ? (left + dx).clamp(0.0, right - minSide) : left,
+    top: atTop ? (top + dy).clamp(0.0, bottom - minSide) : top,
+    right: atLeft ? right : (right + dx).clamp(left + minSide, 1.0),
+    bottom: atTop ? bottom : (bottom + dy).clamp(top + minSide, 1.0),
+  );
+
+  /// Serializes the crop.
+  JsonMap toJson() => {
+    'left': MemeTextBox._round(left),
+    'top': MemeTextBox._round(top),
+    'right': MemeTextBox._round(right),
+    'bottom': MemeTextBox._round(bottom),
+  };
+
+  @override
+  List<Object?> get props => [left, top, right, bottom];
+}
+
+/// [boxes] that stand on the part [from] of a picture, placed on the part
+/// [to] of it (`null`: the whole picture). They keep their place on the
+/// picture; what would lie outside moves to the edge, so no text gets lost.
+List<MemeTextBox> remapMemeBoxes(
+  List<MemeTextBox> boxes, {
+  MemeCrop? from,
+  MemeCrop? to,
+}) {
+  final source = from ?? MemeCrop.full;
+  final target = to ?? MemeCrop.full;
+  if (source == target) return boxes;
+  (double, double) side(
+    double start,
+    double end,
+    double sourceStart,
+    double sourceSize,
+    double targetStart,
+    double targetSize,
+  ) {
+    final size = ((end - start) * sourceSize / targetSize).clamp(0.02, 1.0);
+    final at = (sourceStart + start * sourceSize - targetStart) / targetSize;
+    final low = at.clamp(0.0, 1 - size);
+    return (low, low + size);
+  }
+
+  return [
+    for (final box in boxes)
+      switch ((
+        side(
+          box.left,
+          box.right,
+          source.left,
+          source.width,
+          target.left,
+          target.width,
+        ),
+        side(
+          box.top,
+          box.bottom,
+          source.top,
+          source.height,
+          target.top,
+          target.height,
+        ),
+      )) {
+        ((final left, final right), (final top, final bottom)) => box.copyWith(
+          left: left,
+          top: top,
+          right: math.min(right, 1),
+          bottom: math.min(bottom, 1),
+        ),
+      },
+  ];
+}
+
 /// Most text boxes a template may have.
 const memeMaxBoxes = 8;
 
@@ -279,10 +416,12 @@ final class MemeImage extends Equatable {
     this.name = '',
     this.boxes = const [],
     this.poster,
+    this.crop,
   });
 
   /// Restores a template from [json].
   factory MemeImage.fromJson(JsonMap json) {
+    final (boxes, crop) = layoutFromJson(json);
     final image = MemeImage(
       asset: MediaAsset.fromJson(json.readObject('asset')),
       poster: switch (json.readObjectOrNull('poster')) {
@@ -290,14 +429,40 @@ final class MemeImage extends Equatable {
         null => null,
       },
       name: json.readStringOrNull('name') ?? '',
-      boxes: json['boxes'] == null
-          ? const []
-          : json.readList('boxes', MemeTextBox.fromJson),
+      boxes: boxes,
+      crop: crop,
     );
     final errors = image.validationErrors;
     if (errors.isNotEmpty) throw JsonContractException(errors.join(' '));
     return image;
   }
+
+  /// Reads the text boxes and the crop of a template (also from the sidecar
+  /// file of an archive).
+  static (List<MemeTextBox>, MemeCrop?) layoutFromJson(JsonMap json) {
+    final cropped = json.readObjectOrNull('crop');
+    final source = cropped ?? json;
+    return (
+      source['boxes'] == null
+          ? const []
+          : source.readList('boxes', MemeTextBox.fromJson),
+      cropped == null ? null : MemeCrop.fromJson(cropped),
+    );
+  }
+
+  /// The text boxes and the crop for a file or the wire. Apps before 1.10.1
+  /// know no crop: they find the boxes at their place on the whole picture in
+  /// `boxes`, newer ones read the boxes of the crop inside of `crop`.
+  JsonMap layoutToJson() => {
+    'boxes': [
+      for (final box in remapMemeBoxes(boxes, from: crop)) box.toJson(),
+    ],
+    if (crop case final crop?)
+      'crop': {
+        ...crop.toJson(),
+        'boxes': [for (final box in boxes) box.toJson()],
+      },
+  };
 
   /// Picture bytes; its id is the SHA-256 of these bytes and the id of the
   /// template.
@@ -307,8 +472,11 @@ final class MemeImage extends Equatable {
   final String name;
 
   /// The text boxes; empty means "not tagged yet" and plays with
-  /// [MemeTextBox.classic].
+  /// [MemeTextBox.classic]. They stand on the part the [crop] shows.
   final List<MemeTextBox> boxes;
+
+  /// The part of the picture to show; `null` for the whole one.
+  final MemeCrop? crop;
 
   /// Still frame of a video template (PNG, JPEG or WebP), if known.
   final MediaAsset? poster;
@@ -327,9 +495,21 @@ final class MemeImage extends Equatable {
   /// Whether somebody defined the text boxes of this picture.
   bool get isTagged => boxes.isNotEmpty;
 
+  /// Width by height of what is shown with [crop] (`null`: all of it).
+  double? shownRatio(MemeCrop? crop) => switch (asset.aspectRatio) {
+    final ratio? when crop != null => ratio * crop.width / crop.height,
+    final ratio => ratio,
+  };
+
   /// The boxes the players fill.
   List<MemeTextBox> get effectiveBoxes =>
       boxes.isEmpty ? MemeTextBox.classic : boxes;
+
+  /// [effectiveBoxes] when [crop] is shown instead of the own one. The
+  /// classic boxes always stand at the top and bottom of what is shown.
+  List<MemeTextBox> boxesIn(MemeCrop? crop) => boxes.isEmpty
+      ? MemeTextBox.classic
+      : remapMemeBoxes(boxes, from: this.crop, to: crop);
 
   /// Problems of the template; empty when it is valid.
   List<String> get validationErrors => [
@@ -341,6 +521,7 @@ final class MemeImage extends Equatable {
     ],
     if (boxes.length > memeMaxBoxes) 'Höchstens acht Textfelder pro Bild.',
     for (final box in boxes) ...box.validationErrors,
+    ?crop?.problem,
   ];
 
   /// Returns a copy with other [boxes], [name] or [poster].
@@ -353,6 +534,17 @@ final class MemeImage extends Equatable {
     name: name ?? this.name,
     boxes: boxes ?? this.boxes,
     poster: poster ?? this.poster,
+    crop: crop,
+  );
+
+  /// The template with other [boxes] that stand on [crop] (`null` or all of
+  /// it: the whole picture).
+  MemeImage withLayout(List<MemeTextBox> boxes, MemeCrop? crop) => MemeImage(
+    asset: asset,
+    name: name,
+    boxes: boxes,
+    poster: poster,
+    crop: crop == null || crop.isFull ? null : crop,
   );
 
   /// This template with the poster of [other] when it has none itself (the
@@ -373,6 +565,7 @@ final class MemeImage extends Equatable {
     ),
     name: name,
     boxes: boxes,
+    crop: crop,
     poster: switch (poster) {
       final poster? => MediaAsset(
         id: poster.id,
@@ -389,11 +582,18 @@ final class MemeImage extends Equatable {
     if (poster case final poster?)
       'poster': poster.toJson(includeData: includeData),
     if (name.isNotEmpty) 'name': name,
-    if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
+    if (boxes.isNotEmpty || crop != null) ...layoutToJson(),
   };
 
   @override
-  List<Object?> get props => [asset.id, asset.hasData, name, boxes, poster];
+  List<Object?> get props => [
+    asset.id,
+    asset.hasData,
+    name,
+    boxes,
+    poster,
+    crop,
+  ];
 }
 
 /// A set as a meme quiz refers to it.
@@ -570,7 +770,11 @@ final class MemeLibrary extends Equatable {
       );
       for (final proposal in party.proposals) {
         for (var i = 0; i < proposal.count; i++) {
-          merged = merged.withProposal(proposal.boxes, proposal.lastAt);
+          merged = merged.withProposal(
+            proposal.boxes,
+            proposal.lastAt,
+            crop: proposal.crop,
+          );
         }
       }
       next[id] = merged;
@@ -597,7 +801,7 @@ final class MemeLibrary extends Equatable {
     final image = images[imageId];
     if (image == null) return this;
     final rest = feedback[imageId]?.withoutProposal(proposal);
-    return withImage(image.copyWith(boxes: proposal.boxes))
+    return withImage(image.withLayout(proposal.boxes, proposal.crop))
         .withTemplateFeedback(imageId, rest);
   }
 
@@ -730,13 +934,15 @@ final class MemeLibrary extends Equatable {
 
   /// Takes a picture somebody made a meme of (#206) into the set [setId], or
   /// into a new set called [newSetName]. [boxes] are the text boxes of that
-  /// meme: they become the boxes of the template, without any text. Untouched
+  /// meme on its [crop]: they become the boxes of the template, without any
+  /// text. Untouched
   /// [MemeTextBox.classic] boxes leave the template untagged.
   (MemeLibrary, MemeSet) withOwnTemplate(
     MemeImage image,
     List<MemeTextBox> boxes, {
     required String newSetName,
     String? setId,
+    MemeCrop? crop,
     math.Random? random,
   }) {
     var library = this;
@@ -749,8 +955,9 @@ final class MemeLibrary extends Equatable {
         boxes.indexed.every((e) => e.$2 == MemeTextBox.classic[e.$1]);
     library = library
         .withImage(
-          image.copyWith(
-            boxes: classic ? const [] : boxes.take(memeMaxBoxes).toList(),
+          image.withLayout(
+            classic ? const [] : boxes.take(memeMaxBoxes).toList(),
+            crop,
           ),
         )
         .addToSet(set.id, [image], random: random);

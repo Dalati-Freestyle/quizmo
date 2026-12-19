@@ -171,9 +171,7 @@ class _VibrationStrengthTileState extends State<VibrationStrengthTile> {
               const SizedBox(width: QuizmoSpace.md),
               OutlinedButton.icon(
                 key: const ValueKey('vibration-test'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                ),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: available ? _test : null,
                 icon: const Icon(Icons.vibration),
                 label: Text(context.tr('Testen')),

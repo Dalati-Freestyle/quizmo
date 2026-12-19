@@ -17,6 +17,7 @@ final class MemeBoxProposal extends Equatable {
     required this.boxes,
     required this.count,
     required this.lastAt,
+    this.crop,
   });
 
   factory MemeBoxProposal.fromJson(JsonMap json) => MemeBoxProposal(
@@ -26,9 +27,16 @@ final class MemeBoxProposal extends Equatable {
       json.readInt('lastAtMicros'),
       isUtc: true,
     ),
+    crop: switch (json.readObjectOrNull('crop')) {
+      final JsonMap value => MemeCrop.fromJson(value),
+      null => null,
+    },
   );
 
   final List<MemeTextBox> boxes;
+
+  /// The part of the picture the [boxes] stand on (#214); `null`: all of it.
+  final MemeCrop? crop;
 
   /// How many players proposed exactly these boxes.
   final int count;
@@ -38,10 +46,11 @@ final class MemeBoxProposal extends Equatable {
     'boxes': [for (final box in boxes) box.toJson()],
     'count': count,
     'lastAtMicros': lastAt.microsecondsSinceEpoch,
+    'crop': ?crop?.toJson(),
   };
 
   @override
-  List<Object?> get props => [boxes, count, lastAt];
+  List<Object?> get props => [boxes, count, lastAt, crop];
 }
 
 /// The feedback on one template.
@@ -112,18 +121,25 @@ final class MemeTemplateFeedback extends Equatable {
         reviewedBad: reviewedBad,
       );
 
-  MemeTemplateFeedback withProposal(List<MemeTextBox> boxes, DateTime at) {
+  MemeTemplateFeedback withProposal(
+    List<MemeTextBox> boxes,
+    DateTime at, {
+    MemeCrop? crop,
+  }) {
     final next = [...proposals];
-    final index = next.indexWhere((p) => _sameBoxes(p.boxes, boxes));
+    final index = next.indexWhere(
+      (p) => p.crop == crop && _sameBoxes(p.boxes, boxes),
+    );
     if (index >= 0) {
       final known = next[index];
       next[index] = MemeBoxProposal(
         boxes: known.boxes,
         count: known.count + 1,
         lastAt: at,
+        crop: crop,
       );
     } else {
-      next.add(MemeBoxProposal(boxes: boxes, count: 1, lastAt: at));
+      next.add(MemeBoxProposal(boxes: boxes, count: 1, lastAt: at, crop: crop));
     }
     next.sort((a, b) => b.count.compareTo(a.count));
     return MemeTemplateFeedback(
@@ -149,9 +165,11 @@ final class MemeTemplateFeedback extends Equatable {
         reviewedBad: reviewedBad,
       );
 
-  /// Without the proposal of exactly [boxes], if there is one.
-  MemeTemplateFeedback withoutBoxes(List<MemeTextBox> boxes) {
-    final known = proposals.where((p) => _sameBoxes(p.boxes, boxes));
+  /// Without the proposal of exactly [boxes] on [crop], if there is one.
+  MemeTemplateFeedback withoutBoxes(List<MemeTextBox> boxes, {MemeCrop? crop}) {
+    final known = proposals.where(
+      (p) => p.crop == crop && _sameBoxes(p.boxes, boxes),
+    );
     return known.isEmpty ? this : withoutProposal(known.first);
   }
 
@@ -213,7 +231,7 @@ Map<String, MemeTemplateFeedback> memeFeedbackOf(MemeState meme, DateTime at) {
   for (final suggestion in meme.boxSuggestions) {
     result[suggestion.imageId] =
         (result[suggestion.imageId] ?? const MemeTemplateFeedback())
-            .withProposal(suggestion.boxes, at);
+            .withProposal(suggestion.boxes, at, crop: suggestion.crop);
   }
   return result;
 }

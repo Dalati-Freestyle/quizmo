@@ -22,6 +22,7 @@ import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
 import '../settings/experimental_settings.dart';
 import 'meme_box_controls.dart';
+import 'meme_cropper.dart';
 import 'meme_download_links.dart';
 import 'meme_host.dart';
 import 'meme_host_download.dart';
@@ -414,6 +415,7 @@ class _Writing extends StatefulWidget {
   List<String> texts,
   List<MemeExtraText> extras,
   Set<int> removed,
+  MemeCrop? crop,
 })?
 _keptCaption;
 
@@ -426,7 +428,14 @@ class _WritingState extends State<_Writing> {
   /// Boxes of the template the player removed from the own meme (#140).
   final removed = <int>{};
 
-  /// The player proposes the own extra boxes as the template's text boxes.
+  /// The part of the picture the own meme shows (#214), `null`: as the
+  /// template.
+  MemeCrop? crop;
+
+  /// The frame while the player crops.
+  MemeCrop? _cropping;
+
+  /// The player proposes the own crop and extra boxes for the template.
   bool _suggest = false;
 
   MemeState get meme => widget.state.game!.meme!;
@@ -449,6 +458,7 @@ class _WritingState extends State<_Writing> {
         )..addListener(_changed),
     ];
     removed.addAll(kept?.removed ?? const {});
+    crop = kept?.crop;
     for (final extra in kept?.extras ?? const <MemeExtraText>[]) {
       extras.add((
         extra.box,
@@ -465,6 +475,7 @@ class _WritingState extends State<_Writing> {
         MemeExtraText(box: box, text: controller.text),
     ],
     removed: {...removed},
+    crop: crop,
   );
 
   @override
@@ -492,7 +503,28 @@ class _WritingState extends State<_Writing> {
           MemeExtraText(box: box, text: controller.text),
     ],
     removedBoxes: {...removed},
+    crop: crop,
   );
+
+  /// Takes the frame: the own texts keep their place on the picture.
+  void _takeCrop() {
+    final next = _cropping!;
+    final from = crop ?? template!.crop;
+    setState(() {
+      _cropping = null;
+      final moved = remapMemeBoxes(
+        [for (final (box, _) in extras) box],
+        from: from,
+        to: next,
+      );
+      for (final (index, box) in moved.indexed) {
+        extras[index] = (box, extras[index].$2);
+      }
+      // As the template again: nothing of its own to hand in.
+      crop = next == (template!.crop ?? MemeCrop.full) ? null : next;
+    });
+    _changed();
+  }
 
   void _send({required bool done}) {
     if (imageId == null || !mounted) return;
@@ -501,13 +533,16 @@ class _WritingState extends State<_Writing> {
       MemeSubmitAction(
         entry: entry,
         done: done,
-        suggestBoxes:
-            done &&
-            _suggest &&
-            (entry.extras.isNotEmpty || entry.removedBoxes.isNotEmpty),
+        suggestBoxes: done && _suggest && _ownLayout(entry),
       ),
     );
   }
+
+  /// Whether [entry] differs from the template in crop or boxes.
+  static bool _ownLayout(MemeEntry entry) =>
+      entry.extras.isNotEmpty ||
+      entry.removedBoxes.isNotEmpty ||
+      entry.crop != null;
 
   void _addExtra() {
     setState(() {
@@ -549,8 +584,33 @@ class _WritingState extends State<_Writing> {
       0,
       meme.rerolls - (meme.rerollsUsed[playerId] ?? 0),
     );
-    final boxes = template.effectiveBoxes;
     final entry = _entry();
+    final layout = memeEntryLayout(entry, template);
+    final boxes = layout.boxes;
+    final cropping = handedIn ? null : _cropping;
+    if (cropping != null) {
+      void change(MemeCrop next) => setState(() => _cropping = next);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Deadline(meme: meme),
+          _Stage(
+            child: MemeCropPicture(
+              template: template,
+              crop: cropping,
+              onChanged: change,
+            ),
+          ),
+          const SizedBox(height: QuizmoSpace.md),
+          MemeCropControls(
+            crop: cropping,
+            onChanged: change,
+            onDone: _takeCrop,
+            onCancel: () => setState(() => _cropping = null),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -579,6 +639,7 @@ class _WritingState extends State<_Writing> {
                 // a template that is loaded from the server.
                 template: template,
                 boxes: boxes,
+                crop: layout.crop,
                 texts: entry.texts,
                 removedBoxes: removed,
                 extras: [
@@ -691,6 +752,13 @@ class _WritingState extends State<_Writing> {
             spacing: QuizmoSpace.sm,
             runSpacing: QuizmoSpace.sm,
             children: [
+              OutlinedButton.icon(
+                key: const ValueKey('meme-crop'),
+                onPressed: () =>
+                    setState(() => _cropping = layout.crop ?? MemeCrop.full),
+                icon: const Icon(Icons.crop),
+                label: Text(context.tr('Bild zuschneiden')),
+              ),
               if (extras.length < meme.extraTexts)
                 OutlinedButton.icon(
                   key: const ValueKey('meme-add-extra'),
@@ -700,7 +768,7 @@ class _WritingState extends State<_Writing> {
                 ),
             ],
           ),
-          if (entry.extras.isNotEmpty || entry.removedBoxes.isNotEmpty)
+          if (_ownLayout(entry))
             CheckboxListTile(
               key: const ValueKey('meme-suggest-boxes'),
               contentPadding: EdgeInsets.zero,
@@ -708,11 +776,17 @@ class _WritingState extends State<_Writing> {
               value: _suggest,
               onChanged: (value) => setState(() => _suggest = value ?? false),
               title: Text(
-                context.tr('Meine Textfelder für diese Vorlage vorschlagen'),
+                context.tr(
+                  entry.crop == null
+                      ? 'Meine Textfelder für diese Vorlage vorschlagen'
+                      : 'Meinen Zuschnitt mit Textfeldern für diese Vorlage vorschlagen',
+                ),
               ),
               subtitle: Text(
                 context.tr(
-                  'Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.',
+                  entry.crop == null
+                      ? 'Die Spielleitung sieht die Felder (ohne deine Texte) und kann sie für alle übernehmen.'
+                      : 'Die Spielleitung sieht Zuschnitt und Felder (ohne deine Texte) und kann sie für alle übernehmen.',
                 ),
               ),
             ),

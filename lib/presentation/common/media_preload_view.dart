@@ -118,9 +118,7 @@ class MediaPreloadView extends StatelessWidget {
                 '{0} Online-Medien (YouTube, Karten) laden erst im Quiz.',
                 [manifest.onlineCount],
               ),
-              style: style?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: style?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
         ],
       ),

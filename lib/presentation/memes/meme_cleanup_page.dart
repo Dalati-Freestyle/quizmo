@@ -172,10 +172,7 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
   /// The template [id] with the boxes of this clean up.
   MemeImage? _template(MemeLibrary library, String id) {
     final image = library.images[id];
-    final boxes = session?.edits[id];
-    return image == null || boxes == null
-        ? image
-        : image.copyWith(boxes: boxes);
+    return image == null ? null : session?.edited(image) ?? image;
   }
 
   Future<void> _edit() async {
@@ -190,7 +187,7 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
       ),
     );
     if (edited == null || !mounted) return;
-    _change((session) => session.edit(id, edited.boxes));
+    _change((session) => session.edit(id, edited.boxes, crop: edited.crop));
   }
 
   Future<void> _apply() async {
@@ -498,8 +495,10 @@ class _MemeCleanupPageState extends State<MemeCleanupPage>
                 library: library,
                 edited: session.edits.containsKey(id),
                 share: share,
-                onProposal: (proposal) =>
-                    _change((session) => session.edit(id, proposal.boxes)),
+                onProposal: (proposal) => _change(
+                  (session) =>
+                      session.edit(id, proposal.boxes, crop: proposal.crop),
+                ),
               ),
             ),
           ),
@@ -604,6 +603,7 @@ class _TemplateCard extends StatelessWidget {
               imageId: id,
               template: image,
               boxes: boxes,
+              crop: image?.crop,
               texts: [
                 for (final box in boxes) box.defaultText.isEmpty ? _sample : '',
               ],

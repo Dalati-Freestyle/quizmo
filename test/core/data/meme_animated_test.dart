@@ -272,7 +272,10 @@ void main() {
         ),
       ) as Map<String, Object?>;
       json['schemaVersion'] = 27;
-      expect(parseQuizImport(jsonEncode(json)).schemaVersion, Quiz.currentSchemaVersion);
+      expect(
+        parseQuizImport(jsonEncode(json)).schemaVersion,
+        Quiz.currentSchemaVersion,
+      );
     });
   });
 }

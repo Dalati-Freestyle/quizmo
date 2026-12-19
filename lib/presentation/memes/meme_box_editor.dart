@@ -12,6 +12,7 @@ import '../common/claim_drag.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_box_controls.dart';
+import 'meme_cropper.dart';
 import 'meme_view.dart';
 
 /// Edits the boxes of [image]; pops with the edited template, or `null`.
@@ -28,6 +29,12 @@ class MemeBoxEditorPage extends StatefulWidget {
 
 class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
   late List<MemeTextBox> boxes = [...widget.image.boxes];
+
+  /// The part of the picture the template shows (#214), `null`: all of it.
+  late MemeCrop? crop = widget.image.crop;
+
+  /// The frame while cropping.
+  MemeCrop? _cropping;
   int? selected;
   Offset? _drawStart;
   MemeTextBox? _drawing;
@@ -51,7 +58,8 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
     final still = widget.image.stillBytes;
     final suggested = still == null
         ? const <MemeTextBox>[]
-        : suggestMemeTextBoxes(still);
+        // Found on the whole picture.
+        : remapMemeBoxes(suggestMemeTextBoxes(still), to: crop);
     if (suggested.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.tr('Keine weißen Flächen gefunden.'))),
@@ -73,8 +81,51 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
     );
   }
 
+  /// Takes the frame: the boxes keep their place on the picture.
+  void _takeCrop() => setState(() {
+    final next = _cropping!;
+    boxes = [...remapMemeBoxes(boxes, from: crop, to: next)];
+    crop = next.isFull ? null : next;
+    _cropping = null;
+  });
+
+  Widget _cropPage(BuildContext context, MemeCrop cropping) {
+    void change(MemeCrop next) => setState(() => _cropping = next);
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(context.tr('Bild zuschneiden')),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Center(
+                child: MemeCropPicture(
+                  template: widget.image,
+                  crop: cropping,
+                  onChanged: change,
+                ),
+              ),
+            ),
+            const SizedBox(height: QuizmoSpace.md),
+            MemeCropControls(
+              crop: cropping,
+              onChanged: change,
+              onDone: _takeCrop,
+              onCancel: () => setState(() => _cropping = null),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_cropping case final cropping?) return _cropPage(context, cropping);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     // The marks on the picture are in the lit colour (the accent of the
@@ -85,6 +136,7 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
       imageId: widget.image.id,
       template: widget.image,
       boxes: boxes,
+      crop: crop,
       texts: [for (final box in boxes) box.defaultText.isEmpty ? _sample : ''],
       // Drawing, moving and resizing never scroll the page (touch screens).
       overlay: (context, size) => ClaimDrag(
@@ -166,7 +218,7 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
       ),
     );
     void save() {
-      final edited = widget.image.copyWith(boxes: boxes);
+      final edited = widget.image.withLayout(boxes, crop);
       if (edited.validationErrors.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -188,6 +240,12 @@ class _MemeBoxEditorPageState extends State<MemeBoxEditorPage> {
               : context.tr('Textfelder: {0}', [widget.image.name]),
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('meme-crop'),
+            tooltip: context.tr('Bild zuschneiden'),
+            onPressed: () => setState(() => _cropping = crop ?? MemeCrop.full),
+            icon: const Icon(Icons.crop),
+          ),
           if (compact)
             IconButton(
               key: const ValueKey('meme-box-suggest'),

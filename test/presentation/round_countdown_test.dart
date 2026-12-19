@@ -102,7 +102,9 @@ void main() {
     expect(find.byKey(const ValueKey('round-countdown')), findsNothing);
   });
 
-  testWidgets('an expired clock shows a 0 in the error colours on phones', (tester) async {
+  testWidgets('an expired clock shows a 0 in the error colours on phones', (
+    tester,
+  ) async {
     Future<void> pumpAt(double width) async {
       tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;

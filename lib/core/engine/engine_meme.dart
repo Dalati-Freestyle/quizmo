@@ -305,6 +305,7 @@ extension _MemeRules on QuizEngineBloc {
             template,
             entry.extras,
             removed: entry.removedBoxes,
+            crop: entry.crop,
           )
         : null;
     final next = meme.copyWith(
@@ -322,6 +323,7 @@ extension _MemeRules on QuizEngineBloc {
                 playerId: event.playerId,
                 round: meme.round,
                 boxes: suggested,
+                crop: entry.cropOn(template),
               ),
             ],
     );
@@ -498,10 +500,15 @@ extension _MemeRules on QuizEngineBloc {
         ratedShare: rated,
         gaveBuddy: gaveBuddy,
       );
+      final entry = meme.entries[author]!;
+      final template = meme.templates[entry.imageId];
+      final layout = memeEntryLayout(entry, template);
       results.add(
         MemeResult(
           authorId: author,
-          entry: meme.entries[author]!.withAuthor(author),
+          // The crop is fixed with the boxes: a later change of the template
+          // moves nothing.
+          entry: entry.withCrop(layout.crop).withAuthor(author),
           likes: tally.likes,
           neutrals: tally.neutrals,
           dislikes: tally.dislikes,
@@ -509,9 +516,7 @@ extension _MemeRules on QuizEngineBloc {
           points: points,
           ratedShare: rated,
           gaveBuddy: gaveBuddy,
-          boxes:
-              meme.templates[meme.entries[author]!.imageId]?.effectiveBoxes ??
-              const [],
+          boxes: template == null ? const [] : layout.boxes,
         ),
       );
       scores = scores.apply(
@@ -805,7 +810,7 @@ extension _MemeRules on QuizEngineBloc {
       );
       return;
     }
-    final changed = template.copyWith(boxes: event.boxes);
+    final changed = template.withLayout(event.boxes, event.crop);
     if (changed.validationErrors.isNotEmpty) {
       emit(state.copyWith(notice: 'Diese Textfelder sind ungültig.'));
       return;
@@ -819,6 +824,7 @@ extension _MemeRules on QuizEngineBloc {
             boxSuggestions: [
               for (final suggestion in meme.boxSuggestions)
                 if (suggestion.imageId != event.imageId ||
+                    suggestion.crop != changed.crop ||
                     !_sameBoxes(suggestion.boxes, event.boxes))
                   suggestion,
             ],

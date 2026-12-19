@@ -41,11 +41,10 @@ void main() {
     Future<void> run() {
       late final Future<void> mine;
       return mine = running =
-          Future<void>.delayed(const Duration(milliseconds: 150)).whenComplete(
-            () {
-              if (identical(running, mine)) running = null;
-            },
-          );
+          Future<void>.delayed(const Duration(milliseconds: 150))
+              .whenComplete(() {
+                if (identical(running, mine)) running = null;
+              });
     }
 
     engine.persistRecovery = () {

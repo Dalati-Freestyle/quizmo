@@ -25,8 +25,8 @@ import 'meme_view.dart';
 /// down, smaller ones keep their size.
 const memeRenderMaxSide = 2048;
 
-/// [template] (with bytes) with [texts] in [boxes] and the [extras] as one
-/// PNG. A GIF gives its first frame, a video its poster (or a grey area
+/// The part [crop] of [template] (with bytes; `null`: all of it) with [texts]
+/// in [boxes] and the [extras] as one PNG. A GIF gives its first frame, a video its poster (or a grey area
 /// without one).
 Future<Uint8List> renderMemePng({
   required MemeImage template,
@@ -34,6 +34,7 @@ Future<Uint8List> renderMemePng({
   List<String> texts = const [],
   List<MemeExtraText> extras = const [],
   Set<int> removedBoxes = const {},
+  MemeCrop? crop,
   int maxSide = memeRenderMaxSide,
 }) async {
   await ensureMemeFonts();
@@ -43,21 +44,27 @@ Future<Uint8List> renderMemePng({
     picture = (await codec.getNextFrame()).image;
     codec.dispose();
   }
-  final ratio = template.asset.aspectRatio ?? 4 / 3;
+  final ratio = template.shownRatio(crop) ?? 4 / 3;
+  final part = crop ?? MemeCrop.full;
   final (sourceWidth, sourceHeight) = picture == null
       ? (1280.0, 1280 / ratio)
-      : (picture.width.toDouble(), picture.height.toDouble());
+      : (picture.width * part.width, picture.height * part.height);
   final scale = math.min(1.0, maxSide / math.max(sourceWidth, sourceHeight));
   final size = Size(
-    (sourceWidth * scale).roundToDouble(),
-    (sourceHeight * scale).roundToDouble(),
+    math.max(1, (sourceWidth * scale).roundToDouble()),
+    math.max(1, (sourceHeight * scale).roundToDouble()),
   );
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder, Offset.zero & size);
   if (picture != null) {
     canvas.drawImageRect(
       picture,
-      Rect.fromLTWH(0, 0, sourceWidth, sourceHeight),
+      Rect.fromLTWH(
+        part.left * picture.width,
+        part.top * picture.height,
+        sourceWidth,
+        sourceHeight,
+      ),
       Offset.zero & size,
       Paint()..filterQuality = FilterQuality.high,
     );
@@ -124,8 +131,9 @@ MemeFile _gif(Uint8List bytes) =>
 
 // Top level jobs for the background: they take nothing along but their
 // arguments (#159).
-Uint8List? _gifOfTemplate(({Uint8List gif, Uint8List overlay}) job) =>
-    composeMemeGif(job.gif, job.overlay);
+Uint8List? _gifOfTemplate(
+  ({Uint8List gif, Uint8List overlay, MemeCrop? crop}) job,
+) => composeMemeGif(job.gif, job.overlay, crop: job.crop);
 
 Uint8List? _gifOfFrames(
   ({
@@ -135,6 +143,7 @@ Uint8List? _gifOfFrames(
     int frameDurationMs,
     List<int>? durationsMs,
     Uint8List overlay,
+    MemeCrop? crop,
   })
   job,
 ) => composeMemeGifFromFrames(
@@ -144,6 +153,7 @@ Uint8List? _gifOfFrames(
   frameDurationMs: job.frameDurationMs,
   durationsMs: job.durationsMs,
   overlayPng: job.overlay,
+  crop: job.crop,
 );
 
 /// The meme in the format of its template (#147): an animated GIF template
@@ -157,7 +167,19 @@ Future<MemeFile> renderMemeFile({
   List<String> texts = const [],
   List<MemeExtraText> extras = const [],
   Set<int> removedBoxes = const {},
+  MemeCrop? crop,
 }) async {
+  // What the meme shows of a frame of this size, scaled for a GIF. Frames
+  // are read larger when only a part of them is shown.
+  final part = crop ?? MemeCrop.full;
+  ({int width, int height}) shown(int width, int height) => memeGifSize(
+    math.max(1, (width * part.width).round()),
+    math.max(1, (height * part.height).round()),
+  );
+  final frameSide = math.min(
+    2 * memeGifMaxSide,
+    (memeGifMaxSide / math.max(part.width, part.height)).ceil(),
+  );
   Future<Uint8List> overlay(int width, int height) => renderMemeOverlayPng(
     width: width,
     height: height,
@@ -174,7 +196,7 @@ Future<MemeFile> renderMemeFile({
       final codec = await ui.instantiateImageCodec(bytes);
       final frames = codec.frameCount;
       final first = (await codec.getNextFrame()).image;
-      final size = memeGifSize(first.width, first.height);
+      final size = shown(first.width, first.height);
       first.dispose();
       codec.dispose();
       if (frames > 1) {
@@ -183,14 +205,16 @@ Future<MemeFile> renderMemeFile({
         final gif = await computeInBackground(_gifOfTemplate, (
           gif: bytes,
           overlay: layer,
+          crop: crop,
         ));
         if (gif != null) return _gif(gif);
       }
     } else if (template.asset.mimeType == 'image/webp' && bytes != null) {
-      final webp = await _webpFrames(bytes);
+      final webp = await _webpFrames(bytes, maxSide: frameSide);
       if (webp != null) {
         moves = true;
-        final layer = await overlay(webp.width, webp.height);
+        final size = shown(webp.width, webp.height);
+        final layer = await overlay(size.width, size.height);
         final gif = await computeInBackground(_gifOfFrames, (
           frames: webp.frames,
           width: webp.width,
@@ -198,6 +222,7 @@ Future<MemeFile> renderMemeFile({
           frameDurationMs: 100,
           durationsMs: webp.durationsMs,
           overlay: layer,
+          crop: crop,
         ));
         if (gif != null) return _gif(gif);
       }
@@ -205,10 +230,11 @@ Future<MemeFile> renderMemeFile({
       final video = await captureMemeVideoFrames(
         bytes,
         mimeType: template.asset.mimeType,
-        maxSide: memeGifMaxSide,
+        maxSide: frameSide,
       );
       if (video != null && video.frames.length > 1) {
-        final layer = await overlay(video.width, video.height);
+        final size = shown(video.width, video.height);
+        final layer = await overlay(size.width, size.height);
         final gif = await computeInBackground(_gifOfFrames, (
           frames: video.frames,
           width: video.width,
@@ -216,6 +242,7 @@ Future<MemeFile> renderMemeFile({
           frameDurationMs: video.frameDurationMs,
           durationsMs: null,
           overlay: layer,
+          crop: crop,
         ));
         if (gif != null) return _gif(gif);
       }
@@ -231,6 +258,7 @@ Future<MemeFile> renderMemeFile({
       texts: texts,
       extras: extras,
       removedBoxes: removedBoxes,
+      crop: crop,
     ),
     extension: 'png',
     mimeType: 'image/png',
@@ -243,12 +271,12 @@ Future<MemeFile> renderMemeFile({
 Future<
   ({List<Uint8List> frames, List<int> durationsMs, int width, int height})?
 >
-_webpFrames(Uint8List bytes) async {
+_webpFrames(Uint8List bytes, {required int maxSide}) async {
   var codec = await ui.instantiateImageCodec(bytes);
   try {
     if (codec.frameCount < 2) return null;
     final first = (await codec.getNextFrame()).image;
-    final size = memeGifSize(first.width, first.height);
+    final size = memeGifSize(first.width, first.height, maxSide: maxSide);
     first.dispose();
     codec.dispose();
     codec = await ui.instantiateImageCodec(
@@ -362,7 +390,8 @@ Future<Uint8List?> renderMemeResult(MemeResult result, MemeState? meme) async {
   if (template == null) return null;
   return renderMemePng(
     template: template,
-    boxes: _resultBoxes(result, meme, template),
+    boxes: _resultLayout(result, meme, template).boxes,
+    crop: _resultLayout(result, meme, template).crop,
     texts: result.entry.texts,
     extras: result.entry.extras,
     removedBoxes: result.entry.removedBoxes,
@@ -378,20 +407,23 @@ Future<MemeFile?> renderMemeResultFile(
   if (template == null) return null;
   return renderMemeFile(
     template: template,
-    boxes: _resultBoxes(result, meme, template),
+    boxes: _resultLayout(result, meme, template).boxes,
+    crop: _resultLayout(result, meme, template).crop,
     texts: result.entry.texts,
     extras: result.entry.extras,
     removedBoxes: result.entry.removedBoxes,
   );
 }
 
-List<MemeTextBox> _resultBoxes(
+({MemeCrop? crop, List<MemeTextBox> boxes}) _resultLayout(
   MemeResult result,
   MemeState? meme,
   MemeImage template,
-) => result.boxes.isNotEmpty
-    ? result.boxes
-    : (meme?.templates[result.entry.imageId] ?? template).effectiveBoxes;
+) => memeEntryLayout(
+  result.entry,
+  meme?.templates[result.entry.imageId] ?? template,
+  boxes: result.boxes,
+);
 
 /// The template of [result] with its bytes, from the library or the server.
 Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {

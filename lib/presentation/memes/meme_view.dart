@@ -343,6 +343,7 @@ class MemeView extends StatelessWidget {
     this.texts = const [],
     this.extras = const [],
     this.removedBoxes = const {},
+    this.crop,
     this.template,
     this.showHints = false,
     this.overlay,
@@ -357,22 +358,28 @@ class MemeView extends StatelessWidget {
     MemeImage? template, {
     List<MemeTextBox>? boxes,
     Key? key,
-  }) => MemeView(
-    key: key,
-    imageId: entry.imageId,
-    boxes: boxes != null && boxes.isNotEmpty
-        ? boxes
-        : template?.effectiveBoxes ?? MemeTextBox.classic,
-    texts: entry.texts,
-    extras: entry.extras,
-    removedBoxes: entry.removedBoxes,
-    template: template,
-  );
+  }) {
+    final layout = memeEntryLayout(entry, template, boxes: boxes ?? const []);
+    return MemeView(
+      key: key,
+      imageId: entry.imageId,
+      boxes: layout.boxes,
+      crop: layout.crop,
+      texts: entry.texts,
+      extras: entry.extras,
+      removedBoxes: entry.removedBoxes,
+      template: template,
+    );
+  }
 
   final String imageId;
   final List<MemeTextBox> boxes;
   final List<String> texts;
   final List<MemeExtraText> extras;
+
+  /// The part of the picture to show (#214), `null` for all of it. The
+  /// [boxes] and [extras] stand on that part.
+  final MemeCrop? crop;
 
   /// Boxes of the template the player removed (#140); never drawn.
   final Set<int> removedBoxes;
@@ -470,7 +477,7 @@ class MemeView extends StatelessWidget {
           ),
         );
       }
-      final ratio = image.asset.aspectRatio ?? 4 / 3;
+      final ratio = image.shownRatio(crop) ?? 4 / 3;
       // While captioning ([showHints]) empty boxes show their hint; a
       // finished meme leaves boxes without text out (#140).
       final all = showHints
@@ -512,10 +519,12 @@ class MemeView extends StatelessWidget {
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (image.isVideo)
-                    _VideoPicture(image: image)
-                  else
-                    _Picture(bytes: image.asset.bytes!),
+                  MemeCropped(
+                    crop: crop,
+                    child: image.isVideo
+                        ? _VideoPicture(image: image)
+                        : _Picture(bytes: image.asset.bytes!),
+                  ),
                   for (final (box, text, typed) in all)
                     _BoxText(
                       box: box,
@@ -534,6 +543,40 @@ class MemeView extends StatelessWidget {
       );
     },
   );
+}
+
+/// Shows only the part [crop] of [child], which fills the whole picture. The
+/// tree stays the same with and without a crop, so a video keeps running.
+class MemeCropped extends StatelessWidget {
+  /// Cuts [child]; `null` shows all of it.
+  const MemeCropped({required this.crop, required this.child, super.key});
+
+  final MemeCrop? crop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final crop = this.crop ?? MemeCrop.full;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth / crop.width;
+        final height = constraints.maxHeight / crop.height;
+        return ClipRect(
+          child: Stack(
+            children: [
+              Positioned(
+                left: -crop.left * width,
+                top: -crop.top * height,
+                width: width,
+                height: height,
+                child: child,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// The edge of a meme on a page: rounded corners and a hairline, so the
@@ -701,7 +744,7 @@ class _VideoPictureState extends State<_VideoPicture> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        MemeStill(image: widget.image, showVideoBadge: false),
+        MemeStill(image: widget.image, showVideoBadge: false, whole: true),
         if (running)
           FittedBox(
             fit: BoxFit.fill,
@@ -740,11 +783,15 @@ class MemeStill extends StatefulWidget {
     this.fit = BoxFit.fill,
     this.cacheHeight,
     this.showVideoBadge = true,
+    this.whole = false,
     super.key,
   });
 
   final MemeImage image;
   final BoxFit fit;
+
+  /// Shows all of the picture although the template is cropped (#214).
+  final bool whole;
 
   /// Decoding height in pixels (thumbnails), or `null` for full size.
   final int? cacheHeight;
@@ -766,6 +813,23 @@ class _MemeStillState extends State<MemeStill> {
 
   @override
   Widget build(BuildContext context) {
+    final crop = image.crop;
+    if (crop == null || widget.whole) return _still(context, widget.fit);
+    final cropped = MemeCropped(
+      crop: crop,
+      child: _still(context, BoxFit.fill),
+    );
+    return widget.fit == BoxFit.fill
+        ? cropped
+        : Center(
+            child: AspectRatio(
+              aspectRatio: image.shownRatio(crop) ?? 4 / 3,
+              child: cropped,
+            ),
+          );
+  }
+
+  Widget _still(BuildContext context, BoxFit fit) {
     final scheme = Theme.of(context).colorScheme;
     final bytes = image.stillBytes;
     final picture = bytes == null
@@ -802,7 +866,7 @@ class _MemeStillState extends State<MemeStill> {
                         width: width,
                         height: height,
                       ),
-                fit: widget.fit,
+                fit: fit,
                 gaplessPlayback: true,
                 semanticLabel: image.name.isEmpty ? null : image.name,
               );

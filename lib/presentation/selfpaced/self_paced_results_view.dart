@@ -40,7 +40,10 @@ class SelfPacedResultsView extends StatelessWidget {
               padding: const EdgeInsets.all(QuizmoSpace.xl),
               child: Row(
                 children: [
-                  Icon(Icons.group_off_outlined, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.group_off_outlined,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: QuizmoSpace.md),
                   Expanded(
                     child: Text(

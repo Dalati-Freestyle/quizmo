@@ -395,10 +395,7 @@ class _ModerationCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.notifications_active,
-                      color: scheme.onTertiary,
-                    ),
+                    Icon(Icons.notifications_active, color: scheme.onTertiary),
                     const SizedBox(width: QuizmoSpace.md),
                     Expanded(
                       child: Text(
@@ -496,7 +493,11 @@ class _ModerationCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 16, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.info_outline,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: QuizmoSpace.sm),
               Expanded(
                 child: Text(
@@ -597,7 +598,11 @@ class _Controls extends StatelessWidget {
   }
 
   /// "Right" or "wrong" for one answer: icon, fill and tooltip.
-  Widget _verdict(BuildContext context, String playerId, {required bool right}) {
+  Widget _verdict(
+    BuildContext context,
+    String playerId, {
+    required bool right,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final colors = QuizmoColors.of(context);
     final selected = grades[playerId] == right;
@@ -686,9 +691,7 @@ class _Controls extends StatelessWidget {
           // No divider lines of the tile inside the panel.
           data: theme.copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(
-              horizontal: QuizmoSpace.sm,
-            ),
+            tilePadding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.sm),
             leading: const Icon(Icons.exposure),
             title: Text(context.tr('Punkte korrigieren')),
             children: [

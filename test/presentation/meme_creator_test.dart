@@ -213,6 +213,32 @@ void main() {
     expect(key('meme-creator-keep'), findsNothing);
   });
 
+  testWidgets('a cropped picture is saved as cropped (#214)', (tester) async {
+    await open(tester, start: filled());
+    await tester.tap(key('meme-creator-tile-${katze.id}'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('meme-crop'));
+    await tester.pumpAndSettle();
+    // Not savable before the frame is taken.
+    expect(
+      tester.widget<FilledButton>(key('meme-creator-save')).onPressed,
+      isNull,
+    );
+    final picture = tester.getRect(key('meme-crop-picture'));
+    final drag = await tester.startGesture(
+      tester.getCenter(key('meme-crop-bottom-right')),
+    );
+    await drag.moveBy(Offset(-picture.width / 2, 0));
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(key('meme-crop-done'));
+    await tester.pumpAndSettle();
+    await tapAndWork(tester, key('meme-creator-save'));
+    final file = img.decodePng(saved.single.$2)!;
+    expect(file.height, 200);
+    expect(file.width, closeTo(155, 6));
+  });
+
   testWidgets('unsaved texts are not thrown away by accident', (tester) async {
     await open(tester, start: filled());
     await tester.tap(key('meme-creator-tile-${drake.id}'));

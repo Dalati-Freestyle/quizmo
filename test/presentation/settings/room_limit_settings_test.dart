@@ -18,9 +18,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         localizationsDelegates: [AppLocalizations.delegate],
-        home: Scaffold(
-          body: SingleChildScrollView(child: RoomLimitSettings()),
-        ),
+        home: Scaffold(body: SingleChildScrollView(child: RoomLimitSettings())),
       ),
     );
     await tester.pumpAndSettle();

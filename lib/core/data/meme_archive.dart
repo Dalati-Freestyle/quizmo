@@ -169,7 +169,7 @@ void writeMemeArchive(
           const JsonEncoder.withIndent('  ').convert({
             'id': image.id,
             'name': image.name,
-            'boxes': [for (final box in image.boxes) box.toJson()],
+            ...image.layoutToJson(),
           }),
         ),
       );
@@ -315,6 +315,7 @@ IncomingMemeSet _readSet(
     }
     final asset = keep?.call(read) ?? read;
     final sidecar = _sidecar(files, folder, file);
+    final (boxes, crop) = MemeImage.layoutFromJson(sidecar ?? const {});
     images.add(
       MemeImage(
         asset: asset,
@@ -322,9 +323,8 @@ IncomingMemeSet _readSet(
             ? _poster(files, folder, file, keep)
             : null,
         name: sidecar?.readStringOrNull('name') ?? _stem(file),
-        boxes: sidecar?['boxes'] == null
-            ? const []
-            : sidecar!.readList('boxes', MemeTextBox.fromJson),
+        boxes: boxes,
+        crop: crop,
       ),
     );
   }
@@ -406,14 +406,13 @@ MemeArchive memeSetsFromFiles(
       sidecar = null;
     }
     List<MemeTextBox> boxes;
+    MemeCrop? crop;
     try {
-      boxes = sidecar?['boxes'] == null
-          ? const []
-          : sidecar!.readList('boxes', MemeTextBox.fromJson);
+      (boxes, crop) = MemeImage.layoutFromJson(sidecar ?? const {});
     } on Object {
       boxes = const [];
     }
-    if (boxes.isEmpty) {
+    if (boxes.isEmpty && crop == null) {
       boxes =
           suggested[directory]?[memeMatchName(file)] ??
           suggested['']?[memeMatchName(file)] ??
@@ -426,6 +425,7 @@ MemeArchive memeSetsFromFiles(
         asset: asset,
         name: _stem(file),
         boxes: boxes,
+        crop: crop,
         poster: asset.mimeType == _video
             ? _poster(files, directory, file, keep)
             : null,

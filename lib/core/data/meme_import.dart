@@ -7,8 +7,8 @@
 ///   exactly the pictures and version of the file, surplus local pictures
 ///   leave it), merged (local pictures stay, new ones join, a new version),
 ///   copied (new id) or skipped.
-/// * Pictures in the library whose text boxes differ from the file keep
-///   either the local or the imported boxes, never a mix.
+/// * Pictures in the library whose text boxes or crop differ from the file
+///   keep either the local or the imported ones, never a mix.
 library;
 
 import 'dart:math' as math;
@@ -115,7 +115,8 @@ MemeSetImportPlan _plan(
     boxConflicts: [
       for (final image in incoming.images)
         if (library.images[image.id] case final known?
-            when known.boxes != image.boxes && image.isTagged)
+            when (known.boxes != image.boxes || known.crop != image.crop) &&
+                (image.isTagged || image.crop != null))
           MemeBoxConflict(local: known, imported: image),
     ],
   );
@@ -165,7 +166,7 @@ MemeLibrary applyMemeImport(
       } else {
         var kept = known.withPosterOf(image);
         if (boxChoices[image.id] == MemeBoxChoice.imported) {
-          kept = kept.copyWith(boxes: image.boxes);
+          kept = kept.withLayout(image.boxes, image.crop);
         }
         if (kept != known) changed.add(kept);
       }

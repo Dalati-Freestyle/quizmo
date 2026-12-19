@@ -8,7 +8,6 @@ import '../../core/data/media_store_io.dart';
 
 /// The apps keep the media in `media/` next to the libraries.
 MediaStore createMediaStore() => FileMediaStore(
-  () async => Directory(
-    p.join((await getApplicationSupportDirectory()).path, 'media'),
-  ),
+  () async =>
+      Directory(p.join((await getApplicationSupportDirectory()).path, 'media')),
 );

@@ -392,7 +392,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
   order `memeVotingOrder` (random; the best of several orders balances the host-only `MemeState.votingLateness`, #139); points
   `memeRoundPoints` in `scoring_rules.dart` (rating points × (1 + multiplier × approval), × share of memes rated,
-  minus the buddy deduction). Rating points, multiplier, buddy deduction, "no time limits" and "Bewerten ohne Zeitlimit" are host settings
+  minus the buddy deduction; a Meme Buddy counts as `MemeScoring.buddyLikes` likes, 1.5 by default, #213). Rating points, multiplier, buddy deduction, "no time limits" and "Bewerten ohne Zeitlimit" are host settings
   (`SetMemeScoringEvent`, `SetMemeNoTimeLimitsEvent`, `SetMemeManualVotingEvent`), not part of the quiz.
   Rounds, times, rerolls and extra texts are the quiz's defaults (`MemeFormat`) that the host may override for the
   session in `MemeHostSettings` (`SetMemeRoundSettingsEvent`, #160, kept in `MemeState`, so recovery restores them):
@@ -416,6 +416,13 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   verdict) and survive a reset. The host reviews them in `MemeTemplateReviewPage` (button in `MemeHostSettings`,
   filters all / rated bad / suggestions); applying (`ApplyMemeBoxesEvent`, between rounds only) changes the library
   and the running game. `MemeResult.boxes` keeps the boxes a meme was rated with, so later changes never move texts.
+* Crops (#214): `MemeCrop` is the part of a picture to show; the picture itself is never cut, so GIFs and videos work
+  and the id stays. `MemeImage.crop` belongs to the template like its boxes, `MemeEntry.crop` to one meme (`null`: as the
+  template, `MemeCrop.full`: all of it); suggestions, proposals and clean up edits carry theirs. **Boxes and extra texts
+  always stand on the part that is shown**: move them with `remapMemeBoxes`, set both together with
+  `MemeImage.withLayout`, and take what to draw from `memeEntryLayout` / `MemeImage.boxesIn`; every `MemeView` outside of
+  `.entry` gets its `crop` explicitly. Text box detection and AI files speak about the whole picture. In files and on the
+  wire (`layoutToJson`) `boxes` stay on the whole picture for apps before 1.10.1. Tool: `meme_cropper.dart`.
   Since 1.8.1 the feedback of every party also goes into the meme library (`MemeLibrary.feedback`,
   `MemeTemplateFeedback`: good/bad counts and box proposals, equal proposals add up, no player names; never in an
   archive): the host dashboard saves it once per engine when the party ends, the lobby moves on or the dashboard
@@ -453,7 +460,10 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   Since 1.8.1 a save keeps the format of its template (#147, `renderMemeFile`): an animated GIF template becomes an
   animated GIF with the texts on every frame (`core/data/meme_gif.dart`, octree palette, at most `memeGifMaxSide` px
   and `memeGifMaxFrames`, composed in `runInBackground`), a video template too where the device can read its frames
-  (browsers, `captureMemeVideoFrames`); apps save the poster as PNG. The texts come from the same painter as the PNG.
+  (`captureMemeVideoFrames`: browsers through a canvas, Windows through Media Foundation in
+  `windows/runner/video_frames.cpp` by FFI, Android in `VideoFrames.kt`, #217); an animated WebP becomes a GIF as well. Where
+  that fails the file is a PNG marked `MemeFile.frozen`, and every save, share and export must say so. The texts come from the
+  same painter as the PNG.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs

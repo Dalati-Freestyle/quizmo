@@ -151,6 +151,7 @@ class MemeServerAccess {
       asset: asset,
       name: template?.name ?? '',
       boxes: template?.boxes ?? const [],
+      crop: template?.crop,
       poster: still != null && poster != null && asset.mimeType == 'video/mp4'
           ? _asset(still.id, still.mimeType, poster)
           : null,

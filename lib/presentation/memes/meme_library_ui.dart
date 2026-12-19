@@ -359,7 +359,7 @@ class _Thumb extends StatelessWidget {
       borderRadius: BorderRadius.circular(QuizmoRadius.sm),
       child: SizedBox(
         height: height,
-        width: height * (image.asset.aspectRatio ?? 1),
+        width: height * (image.shownRatio(image.crop) ?? 1),
         child: MemeStill(
           image: image,
           fit: BoxFit.cover,
@@ -1135,7 +1135,7 @@ class _BoxPreview extends StatelessWidget {
     final colors = QuizmoColors.of(context);
     final strength = image.isTagged ? 1.0 : 0.55;
     return AspectRatio(
-      aspectRatio: image.asset.aspectRatio ?? 4 / 3,
+      aspectRatio: image.shownRatio(image.crop) ?? 4 / 3,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;

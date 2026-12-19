@@ -115,7 +115,10 @@ MemeBoxApplication applyMemeBoxSuggestions(
     if (suggestion == null) continue;
     matched.add(image.name.toLowerCase());
     if (image.isTagged && !overwrite) continue;
-    result = result.withImage(image.copyWith(boxes: suggestion));
+    // The AI saw the whole picture.
+    result = result.withImage(
+      image.copyWith(boxes: remapMemeBoxes(suggestion, to: image.crop)),
+    );
     applied++;
   }
   return (

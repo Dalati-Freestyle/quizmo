@@ -25,8 +25,9 @@ import '../editor/selection_dropdown.dart';
 typedef PickedTable = ({String name, Future<Uint8List> Function() read});
 
 /// Opens the file picker for a table (replaced in tests).
-Future<PickedTable?> Function(String dialogTitle) tableFilePicker =
-    (dialogTitle) => pickTableFile(dialogTitle: dialogTitle);
+Future<PickedTable?> Function(String dialogTitle) tableFilePicker = (
+  dialogTitle,
+) => pickTableFile(dialogTitle: dialogTitle);
 
 /// Saves or downloads a table file (replaced in tests).
 Future<bool> Function(
@@ -64,9 +65,8 @@ String tableIssueText(BuildContext context, TableIssue issue) =>
     ]);
 
 /// Tells that a table was saved or downloaded.
-void tellTableSaved(BuildContext context) =>
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(context.tr('Tabelle gespeichert.'))));
+void tellTableSaved(BuildContext context) => ScaffoldMessenger.maybeOf(context)
+    ?.showSnackBar(SnackBar(content: Text(context.tr('Tabelle gespeichert.'))));
 
 /// Saves the template in the app language, as CSV or as a workbook.
 /// Returns `false` on cancel.
@@ -382,8 +382,7 @@ class _TableImportPageState extends State<TableImportPage> {
                       intoQuiz: widget.intoQuiz,
                       included:
                           rows[index].isValid &&
-                          (_includeDuplicates ||
-                              rows[index].duplicate == null),
+                          (_includeDuplicates || rows[index].duplicate == null),
                     ),
                   ),
                 ),
@@ -558,10 +557,7 @@ class _FileCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '$fileName · $facts',
-            key: const ValueKey('table-file-facts'),
-          ),
+          Text('$fileName · $facts', key: const ValueKey('table-file-facts')),
           if (sheet.encoding == TableEncoding.windows1252)
             _Notice(
               key: const ValueKey('table-encoding-notice'),
@@ -648,7 +644,9 @@ class _MappingCard extends StatelessWidget {
   /// `B · Frage`: the letter and what stands in the first row.
   String _columnName(BuildContext context, int column) {
     final letters = columnLetters(column);
-    final first = sheet.rows.isEmpty ? TextCell.empty : sheet.rows.first[column];
+    final first = sheet.rows.isEmpty
+        ? TextCell.empty
+        : sheet.rows.first[column];
     final sample = switch (first) {
       TextCell(:final text) => restoreCell(text.trim()),
       NumberCell(:final value) => '$value',
@@ -795,14 +793,14 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final total = import.rows.length;
-    final taken = import.newCount + (includeDuplicates ? import.duplicateCount : 0);
+    final taken =
+        import.newCount + (includeDuplicates ? import.duplicateCount : 0);
     final summary = [
       context.tr('{0} von {1} Zeilen werden importiert.', [taken, total]),
       if (import.errorCount > 0)
-        context.tr(
-          '{0} Zeilen haben Fehler und werden nicht importiert.',
-          [import.errorCount],
-        ),
+        context.tr('{0} Zeilen haben Fehler und werden nicht importiert.', [
+          import.errorCount,
+        ]),
       if (import.duplicateCount > 0 && !includeDuplicates)
         context.tr('{0} Duplikate werden übersprungen.', [
           import.duplicateCount,
@@ -913,9 +911,7 @@ class _RowTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: scheme.outlineVariant),
-            ),
+            border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
           ),
           child: Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
@@ -932,7 +928,8 @@ class _RowTile extends StatelessWidget {
                         [
                           context.tr('Zeile {0}', [row.number]),
                           context.tr(label),
-                          if (row.kind case final kind?) context.tr(kind.german),
+                          if (row.kind case final kind?)
+                            context.tr(kind.german),
                           if (row.isValid && !included)
                             context.tr('wird nicht importiert'),
                         ].join(' · '),

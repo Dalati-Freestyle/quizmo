@@ -75,7 +75,7 @@ final class MemeCleanup {
     final edits = {
       for (final entry in json.readList('edits', (entry) => entry))
         if (known.contains(entry.readString('id')))
-          entry.readString('id'): entry.readList('boxes', MemeTextBox.fromJson),
+          entry.readString('id'): MemeImage.layoutFromJson(entry),
     };
     if (decided.isEmpty && edits.isEmpty) return null;
     final open = [
@@ -86,7 +86,8 @@ final class MemeCleanup {
     final rest = open.remove(current) ? [current!, ...open] : open;
     return MemeCleanup([...decided.keys, ...rest], all: all)
       ..choices.addAll(decided)
-      ..edits.addAll(edits)
+      ..edits.addAll({for (final e in edits.entries) e.key: e.value.$1})
+      ..crops.addAll({for (final e in edits.entries) e.key: ?e.value.$2})
       .._position = decided.length;
   }
 
@@ -106,9 +107,19 @@ final class MemeCleanup {
         {
           'id': id,
           'boxes': [for (final box in boxes) box.toJson()],
+          'crop': ?_cropToJson(crops[id], boxes),
         },
     ],
   };
+
+  /// Read by [MemeImage.layoutFromJson].
+  static JsonMap? _cropToJson(MemeCrop? crop, List<MemeTextBox> boxes) =>
+      crop == null
+      ? null
+      : {
+          ...crop.toJson(),
+          'boxes': [for (final box in boxes) box.toJson()],
+        };
 
   /// Whether templates kept before are shown again.
   final bool all;
@@ -121,6 +132,10 @@ final class MemeCleanup {
 
   /// Edited boxes by template.
   final Map<String, List<MemeTextBox>> edits = {};
+
+  /// Crops of edited templates (#214); an edited one without an entry shows
+  /// the whole picture.
+  final Map<String, MemeCrop> crops = {};
 
   int _position = 0;
 
@@ -177,8 +192,21 @@ final class MemeCleanup {
   /// Keeps [id] after all (the summary).
   void rescue(String id) => choices[id] = MemeCleanupChoice.keep;
 
-  /// New [boxes] for [id].
-  void edit(String id, List<MemeTextBox> boxes) => edits[id] = boxes;
+  /// New [boxes] for [id], standing on [crop] (`null`: the whole picture).
+  void edit(String id, List<MemeTextBox> boxes, {MemeCrop? crop}) {
+    edits[id] = boxes;
+    if (crop == null || crop.isFull) {
+      crops.remove(id);
+    } else {
+      crops[id] = crop;
+    }
+  }
+
+  /// [image] with the changes of this clean up.
+  MemeImage edited(MemeImage image) => switch (edits[image.id]) {
+    final boxes? => image.withLayout(boxes, crops[image.id]),
+    null => image,
+  };
 }
 
 /// [library] after the decisions of [cleanup], in one step: every set gets at
@@ -196,8 +224,11 @@ MemeLibrary applyMemeCleanup(
     final boxes = cleanup.edits[id]!;
     if (image == null) continue;
     next = next
-        .withImage(image.copyWith(boxes: boxes))
-        .withTemplateFeedback(id, next.feedback[id]?.withoutBoxes(boxes));
+        .withImage(cleanup.edited(image))
+        .withTemplateFeedback(
+          id,
+          next.feedback[id]?.withoutBoxes(boxes, crop: cleanup.crops[id]),
+        );
   }
   for (final id in cleanup.kept) {
     if (!next.images.containsKey(id)) continue;

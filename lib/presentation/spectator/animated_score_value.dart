@@ -31,8 +31,7 @@ class _AnimatedScoreValueState extends State<AnimatedScoreValue>
 
   double get _value =>
       _from +
-      (widget.points - _from) *
-          QuizmoMotion.enter.transform(_controller.value);
+      (widget.points - _from) * QuizmoMotion.enter.transform(_controller.value);
 
   @override
   void didUpdateWidget(AnimatedScoreValue oldWidget) {

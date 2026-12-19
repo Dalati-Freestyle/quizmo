@@ -388,7 +388,8 @@ class _FeedbackCard extends StatelessWidget {
             for (final proposal in feedback.proposals)
               _ProposalRow(
                 image: image,
-                current: image?.effectiveBoxes ?? const [],
+                // On the proposed crop, so only real changes count.
+                current: image?.boxesIn(proposal.crop) ?? const [],
                 proposal: proposal,
                 onApply: image == null ? null : () => onApply(proposal),
                 onDrop: () => onDropProposal(proposal),
@@ -471,6 +472,7 @@ class _ProposalRow extends StatelessWidget {
               imageId: image!.id,
               template: image,
               boxes: proposal.boxes,
+              crop: proposal.crop,
               texts: [for (final _ in proposal.boxes) 'Text'],
             ),
     );
@@ -490,6 +492,11 @@ class _ProposalRow extends StatelessWidget {
           context.tr('{0} entfernt, {1} neu oder verschoben', [removed, added]),
           style: theme.textTheme.bodySmall,
         ),
+        if (proposal.crop != image?.crop)
+          Text(
+            context.tr('Mit neuem Zuschnitt'),
+            style: theme.textTheme.bodySmall,
+          ),
         const SizedBox(height: QuizmoSpace.xs),
         Wrap(
           spacing: QuizmoSpace.sm,

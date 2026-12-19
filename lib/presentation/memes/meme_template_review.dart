@@ -252,6 +252,7 @@ class _TemplateTile extends StatelessWidget {
                       child: MemeBoxesPreview(
                         imageId: template.id,
                         boxes: template.effectiveBoxes,
+                        crop: template.crop,
                         template: template,
                       ),
                     ),
@@ -327,12 +328,16 @@ class MemeBoxesPreview extends StatelessWidget {
   const MemeBoxesPreview({
     required this.imageId,
     required this.boxes,
+    this.crop,
     this.template,
     super.key,
   });
 
   final String imageId;
   final List<MemeTextBox> boxes;
+
+  /// The part of the picture the [boxes] stand on, `null`: all of it.
+  final MemeCrop? crop;
 
   /// What the game knows about the template (for a picture that is loaded
   /// from the server).
@@ -344,6 +349,7 @@ class MemeBoxesPreview extends StatelessWidget {
     return MemeView(
       imageId: imageId,
       boxes: boxes,
+      crop: crop,
       template: template,
       showHints: true,
       overlay: (context, size) => Stack(
@@ -395,17 +401,17 @@ class MemeTemplateDetailPage extends StatelessWidget {
   final QuizEngineBloc engine;
   final String imageId;
 
-  /// Gives the template [boxes] in this device's library and the game. A
+  /// Gives the template [boxes] on [crop] in this device's library and the game. A
   /// template that only lives on the server changes for this game only.
-  Future<void> _apply(List<MemeTextBox> boxes) async {
+  Future<void> _apply(List<MemeTextBox> boxes, MemeCrop? crop) async {
     await MemeLibraryAccess.instance.update(
       (library) => switch (library.images[imageId]) {
         // The boxes belong to the picture: no new set version.
-        final image? => library.withImage(image.copyWith(boxes: boxes)),
+        final image? => library.withImage(image.withLayout(boxes, crop)),
         null => library,
       },
     );
-    engine.add(ApplyMemeBoxesEvent(imageId: imageId, boxes: boxes));
+    engine.add(ApplyMemeBoxesEvent(imageId: imageId, boxes: boxes, crop: crop));
   }
 
   Future<void> _edit(BuildContext context, MemeImage current) async {
@@ -428,12 +434,12 @@ class MemeTemplateDetailPage extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => MemeLook(
           child: MemeBoxEditorPage(
-            image: picture.copyWith(boxes: current.boxes),
+            image: picture.withLayout(current.boxes, current.crop),
           ),
         ),
       ),
     );
-    if (edited != null) await _apply(edited.boxes);
+    if (edited != null) await _apply(edited.boxes, edited.crop);
   }
 
   @override
@@ -459,7 +465,7 @@ class MemeTemplateDetailPage extends StatelessWidget {
             in (meme.templateVerdicts[imageId] ?? const {}).entries)
           '${game.players[player]?.name ?? player}: ${context.tr(verdict == MemeTemplateVerdict.good ? 'gut' : 'schlecht')}',
       ];
-      Widget picture(List<MemeTextBox> boxes) => ConstrainedBox(
+      Widget picture(List<MemeTextBox> boxes, MemeCrop? crop) => ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 320),
         child: Center(
           heightFactor: 1,
@@ -467,6 +473,7 @@ class MemeTemplateDetailPage extends StatelessWidget {
             child: MemeBoxesPreview(
               imageId: imageId,
               boxes: boxes,
+              crop: crop,
               template: template,
             ),
           ),
@@ -488,7 +495,7 @@ class MemeTemplateDetailPage extends StatelessWidget {
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: QuizmoSpace.sm),
-              picture(template.effectiveBoxes),
+              picture(template.effectiveBoxes, template.crop),
               const SizedBox(height: QuizmoSpace.sm),
               MemeVerdictLine(
                 good: verdicts.good,
@@ -548,7 +555,7 @@ class MemeTemplateDetailPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        picture(suggestion.boxes),
+                        picture(suggestion.boxes, suggestion.crop),
                         const SizedBox(height: QuizmoSpace.sm),
                         Text(
                           context.tr('Von {0}, Runde {1}: {2} Textfelder', [
@@ -558,6 +565,8 @@ class MemeTemplateDetailPage extends StatelessWidget {
                             suggestion.boxes.length,
                           ]),
                         ),
+                        if (suggestion.crop != template.crop)
+                          Text(context.tr('Mit neuem Zuschnitt')),
                         const SizedBox(height: QuizmoSpace.sm),
                         Wrap(
                           spacing: QuizmoSpace.sm,
@@ -569,7 +578,10 @@ class MemeTemplateDetailPage extends StatelessWidget {
                               ),
                               onPressed: locked
                                   ? null
-                                  : () => _apply(suggestion.boxes),
+                                  : () => _apply(
+                                      suggestion.boxes,
+                                      suggestion.crop,
+                                    ),
                               icon: const Icon(Icons.check),
                               label: Text(context.tr('Übernehmen')),
                             ),
