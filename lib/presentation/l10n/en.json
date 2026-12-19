@@ -2177,7 +2177,6 @@
   "Ergebnis der Runde {0}.": "Result of round {0}.",
   "Die Meme-Party ist zu Ende.": "The meme party is over.",
   "Meme-Party: Punkte und Geräte": "Meme party: points and devices",
-  "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + 2 × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.": "Points of a meme = rating points × (1 + multiplier × approval). Approval = (likes + 2 × buddies − dislikes) / possible raters. Whoever does not rate everything gets a share; without a Meme Buddy the deduction applies.",
   "Like": "Like",
   "Neutral": "Neutral",
   "Dislike": "Dislike",
@@ -2291,7 +2290,6 @@
   "Größer": "Larger",
   "Eigenen Text löschen": "Delete own text",
   "Das ist dein Meme. Du bewertest es nicht.": "This is your meme. You do not rate it.",
-  "Dein Meme Buddy (zählt doppelt)": "Your Meme Buddy (counts double)",
   "Meme Buddy schon vergeben": "Meme Buddy already given",
   "Zum Meme Buddy machen": "Make it your Meme Buddy",
   "Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.": "Give a Meme Buddy every round, otherwise points are deducted.",
@@ -3012,5 +3010,10 @@
   "Ansehen": "View",
   "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Saved as a still picture. The animation could not be created here.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.": "Shared as a still picture. The animation could not be created here.",
-  "{0} davon nur als Standbild.": "{0} of them only as a still picture."
+  "{0} davon nur als Standbild.": "{0} of them only as a still picture.",
+  "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.": "Points of a meme = rating points × (1 + multiplier × approval). Approval = (likes + {0} × buddies − dislikes) / possible raters. Whoever does not rate everything gets a share; without a Meme Buddy the deduction applies.",
+  "Dein Meme Buddy (zählt {0} Likes)": "Your Meme Buddy (counts as {0} likes)",
+  "Buddy zählt … Likes": "Buddy counts as … likes",
+  "Du kannst in dieser Runde noch einen Meme Buddy vergeben.": "You can still give a Meme Buddy this round.",
+  "Ein Meme Buddy zählt 0 bis 10 Likes.": "A Meme Buddy counts as 0 to 10 likes."
 }

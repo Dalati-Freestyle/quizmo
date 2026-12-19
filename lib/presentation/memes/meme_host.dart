@@ -542,7 +542,7 @@ class MemeHostSettings extends StatelessWidget {
       width: 150,
       child: TextFormField(
         key: ValueKey('meme-scoring-$key-$value'),
-        initialValue: '$value',
+        initialValue: decimal ? context.decimals('$value') : '$value',
         keyboardType: TextInputType.numberWithOptions(
           signed: true,
           decimal: decimal,
@@ -562,12 +562,14 @@ class MemeHostSettings extends StatelessWidget {
       int? neutral,
       int? dislike,
       double? multiplier,
+      double? buddy,
       int? malus,
     }) => MemeScoring(
       like: like ?? scoring.like,
       neutral: neutral ?? scoring.neutral,
       dislike: dislike ?? scoring.dislike,
       multiplier: multiplier ?? scoring.multiplier,
+      buddyLikes: buddy ?? scoring.buddyLikes,
       buddyMalusPercent: malus ?? scoring.buddyMalusPercent,
     );
     // Rounds, times, rerolls and extra texts of this session (#160).
@@ -603,7 +605,8 @@ class MemeHostSettings extends StatelessWidget {
         children: [
           Text(
             context.tr(
-              'Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + 2 × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.',
+              'Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.',
+              [DecimalText(memeBuddyLikes(scoring))],
             ),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -638,6 +641,13 @@ class MemeHostSettings extends StatelessWidget {
                 context.tr('Multiplikator'),
                 scoring.multiplier,
                 (v) => copy(multiplier: v.toDouble()),
+                decimal: true,
+              ),
+              number(
+                'buddy',
+                context.tr('Buddy zählt … Likes'),
+                scoring.buddyLikes,
+                (v) => copy(buddy: v.toDouble()),
                 decimal: true,
               ),
               number(
@@ -1113,6 +1123,12 @@ class MemeTally extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How many likes a Meme Buddy counts: `2`, `1.5`.
+String memeBuddyLikes(MemeScoring scoring) {
+  final likes = scoring.buddyLikes;
+  return likes == likes.roundToDouble() ? '${likes.round()}' : '$likes';
 }
 
 /// "Likes: 3 · Neutral: 1 · Dislikes: 0 · Meme Buddys: 1": the ratings of a

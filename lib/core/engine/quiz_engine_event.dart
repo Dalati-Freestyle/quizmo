@@ -1127,7 +1127,7 @@ final class CloseMemeWritingEvent extends QuizEngineEvent {
 }
 
 /// A player rates the meme on stage ([votingIndex]); [buddy] gives it the
-/// player's Meme Buddy of the round (counts as two likes).
+/// player's Meme Buddy of the round ([MemeScoring.buddyLikes] likes).
 final class RateMemeEvent extends QuizEngineEvent {
   const RateMemeEvent({
     required this.playerId,

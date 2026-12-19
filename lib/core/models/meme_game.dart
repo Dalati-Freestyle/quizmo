@@ -136,7 +136,8 @@ final class MemeScoring extends Equatable {
     this.neutral = 1,
     this.dislike = 0,
     this.multiplier = 1,
-    this.buddyMalusPercent = 25,
+    this.buddyLikes = 1.5,
+    this.buddyMalusPercent = 10,
   });
 
   /// Restores the rule from [json].
@@ -145,10 +146,14 @@ final class MemeScoring extends Equatable {
     neutral: json.readInt('neutral'),
     dislike: json.readInt('dislike'),
     multiplier: readFiniteDouble(json, 'multiplier'),
+    // Before 1.10.1 a buddy always counted as two likes.
+    buddyLikes: json['buddyLikes'] == null
+        ? 2
+        : readFiniteDouble(json, 'buddyLikes'),
     buddyMalusPercent: json.readInt('buddyMalusPercent'),
   );
 
-  /// Points per like; a Meme Buddy counts twice.
+  /// Points per like; a Meme Buddy counts as [buddyLikes] likes.
   final int like;
 
   /// Points per neutral rating.
@@ -160,6 +165,9 @@ final class MemeScoring extends Equatable {
   /// Points × (1 + multiplier × approval share).
   final double multiplier;
 
+  /// How many likes a Meme Buddy is worth (0–10, #213).
+  final double buddyLikes;
+
   /// Share of the round points lost without giving a Meme Buddy (0–100).
   final int buddyMalusPercent;
 
@@ -169,6 +177,8 @@ final class MemeScoring extends Equatable {
       if (value.abs() > 1000) 'Punkte pro Bewertung: −1000 bis 1000.',
     if (!multiplier.isFinite || multiplier < 0 || multiplier > 100)
       'Der Multiplikator liegt zwischen 0 und 100.',
+    if (!buddyLikes.isFinite || buddyLikes < 0 || buddyLikes > 10)
+      'Ein Meme Buddy zählt 0 bis 10 Likes.',
     if (buddyMalusPercent < 0 || buddyMalusPercent > 100)
       'Der Buddy-Abzug liegt zwischen 0 und 100 %.',
   ];
@@ -179,6 +189,7 @@ final class MemeScoring extends Equatable {
     'neutral': neutral,
     'dislike': dislike,
     'multiplier': multiplier,
+    'buddyLikes': buddyLikes,
     'buddyMalusPercent': buddyMalusPercent,
   };
 
@@ -188,6 +199,7 @@ final class MemeScoring extends Equatable {
     neutral,
     dislike,
     multiplier,
+    buddyLikes,
     buddyMalusPercent,
   ];
 }

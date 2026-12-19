@@ -115,12 +115,12 @@ void main() {
       expect(meme().phase, MemePhase.roundResult);
       expect(meme().results, hasLength(3));
       // Two likes each (×2 points), approval 100 % (×2), but nobody gave a
-      // Meme Buddy: −25 % → 4 × 2 × 0.75 = 6.
+      // Meme Buddy: −10 % → 4 × 2 × 0.9 = 7.2.
       for (final result in meme().results) {
         expect(result.likes, 2);
         expect(result.gaveBuddy, isFalse);
-        expect(result.points, 6);
-        expect(engine.state.game.scores.scoreOf(result.authorId), 6);
+        expect(result.points, 7);
+        expect(engine.state.game.scores.scoreOf(result.authorId), 7);
       }
     },
   );

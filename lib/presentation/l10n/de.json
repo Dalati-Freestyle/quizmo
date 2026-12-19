@@ -2177,7 +2177,6 @@
   "Ergebnis der Runde {0}.": "Ergebnis der Runde {0}.",
   "Die Meme-Party ist zu Ende.": "Die Meme-Party ist zu Ende.",
   "Meme-Party: Punkte und Geräte": "Meme-Party: Punkte und Geräte",
-  "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + 2 × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.": "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + 2 × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.",
   "Like": "Like",
   "Neutral": "Neutral",
   "Dislike": "Dislike",
@@ -2291,7 +2290,6 @@
   "Größer": "Größer",
   "Eigenen Text löschen": "Eigenen Text löschen",
   "Das ist dein Meme. Du bewertest es nicht.": "Das ist dein Meme. Du bewertest es nicht.",
-  "Dein Meme Buddy (zählt doppelt)": "Dein Meme Buddy (zählt doppelt)",
   "Meme Buddy schon vergeben": "Meme Buddy schon vergeben",
   "Zum Meme Buddy machen": "Zum Meme Buddy machen",
   "Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.": "Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.",
@@ -3012,5 +3010,10 @@
   "Ansehen": "Ansehen",
   "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.": "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.",
-  "{0} davon nur als Standbild.": "{0} davon nur als Standbild."
+  "{0} davon nur als Standbild.": "{0} davon nur als Standbild.",
+  "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.": "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.",
+  "Dein Meme Buddy (zählt {0} Likes)": "Dein Meme Buddy (zählt {0} Likes)",
+  "Buddy zählt … Likes": "Buddy zählt … Likes",
+  "Du kannst in dieser Runde noch einen Meme Buddy vergeben.": "Du kannst in dieser Runde noch einen Meme Buddy vergeben.",
+  "Ein Meme Buddy zählt 0 bis 10 Likes.": "Ein Meme Buddy zählt 0 bis 10 Likes."
 }

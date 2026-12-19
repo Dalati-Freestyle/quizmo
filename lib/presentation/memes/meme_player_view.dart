@@ -1029,7 +1029,9 @@ class _VotingState extends State<_Voting> {
     );
     final buddyLabel = Text(
       buddyHere
-          ? context.tr('Dein Meme Buddy (zählt doppelt)')
+          ? context.tr('Dein Meme Buddy (zählt {0} Likes)', [
+              DecimalText(memeBuddyLikes(meme.scoring)),
+            ])
           : buddyElsewhere
           ? context.tr('Meme Buddy schon vergeben')
           : context.tr('Zum Meme Buddy machen'),
@@ -1136,7 +1138,10 @@ class _VotingState extends State<_Voting> {
               padding: const EdgeInsets.only(top: QuizmoSpace.sm),
               child: Text(
                 context.tr(
-                  'Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.',
+                  // The host may switch the deduction off.
+                  meme.scoring.buddyMalusPercent > 0
+                      ? 'Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.'
+                      : 'Du kannst in dieser Runde noch einen Meme Buddy vergeben.',
                 ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
