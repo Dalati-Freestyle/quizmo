@@ -22,6 +22,7 @@ import 'meme_library_access.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_share.dart';
+import 'meme_video_encoder.dart';
 import 'meme_video_frames.dart';
 import 'meme_view.dart';
 
@@ -97,7 +98,10 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
   /// Counts the changes: what was exported stays valid until the next one.
   int _revision = 0;
   int _exported = 0;
-  (int, MemeFile)? _rendered;
+  (int, MemeMotion, MemeFile)? _rendered;
+
+  /// The format of a moving meme.
+  MemeMotion motion = MemeMotion.mp4;
 
   MemeImage get template => widget.template;
 
@@ -200,7 +204,9 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
   /// once.
   Future<MemeFile> _render() async {
     final revision = _revision;
-    if (_rendered case (final known, final file) when known == revision) {
+    final format = motion;
+    if (_rendered case (final known, final made, final file)
+        when known == revision && made == format) {
       return file;
     }
     final boxes = [for (final text in texts) text.box];
@@ -217,11 +223,12 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
       boxes: boxes,
       texts: words,
       crop: shown,
+      motion: format,
     );
     if (file.frozen && picture.stillBytes == null) {
       throw StateError('The video cannot be read and has no poster.');
     }
-    _rendered = (revision, file);
+    _rendered = (revision, format, file);
     return file;
   }
 
@@ -286,12 +293,9 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             : context.tr('Teilen hat nicht geklappt. Speichere das Meme.'),
       );
     }
-    if (outcome == MemeShareOutcome.shared && file.frozen && mounted) {
-      _tell(
-        context.tr(
-          'Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.',
-        ),
-      );
+    if (memeSharedNote(file) case final note?
+        when outcome == MemeShareOutcome.shared && mounted) {
+      _tell(context.tr(note));
     }
     return outcome == MemeShareOutcome.shared;
   });
@@ -506,6 +510,10 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             ),
             const SizedBox(height: QuizmoSpace.lg),
           ],
+          if (memeMoves(template) && !_stillOnly) ...[
+            _motionChoice(quiet),
+            const SizedBox(height: QuizmoSpace.lg),
+          ],
           for (final (index, text) in texts.indexed) _field(index, text),
           Wrap(
             spacing: QuizmoSpace.sm,
@@ -644,6 +652,41 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
       ),
     );
   }
+
+  /// Video or GIF, or why it can only be a GIF here.
+  Widget _motionChoice(TextStyle? quiet) => memeVideoEncoder.available
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SegmentedButton<MemeMotion>(
+              key: const ValueKey('meme-creator-motion'),
+              segments: [
+                ButtonSegment(
+                  value: MemeMotion.mp4,
+                  icon: const Icon(Icons.movie_outlined),
+                  label: Text(context.tr('Video (MP4)')),
+                ),
+                ButtonSegment(
+                  value: MemeMotion.gif,
+                  icon: const Icon(Icons.gif_box_outlined),
+                  label: Text(context.tr('GIF')),
+                ),
+              ],
+              selected: {motion},
+              onSelectionChanged: busy
+                  ? null
+                  : (choice) => setState(() => motion = choice.single),
+            ),
+            const SizedBox(height: QuizmoSpace.xs),
+            Text(context.tr(memeMotionHint), style: quiet),
+          ],
+        )
+      : Text(
+          context.tr(
+            'Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.',
+          ),
+          style: quiet,
+        );
 
   Widget _actions() => Padding(
     padding: const EdgeInsets.fromLTRB(

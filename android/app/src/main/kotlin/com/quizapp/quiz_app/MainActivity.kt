@@ -26,6 +26,9 @@ class MainActivity : FlutterActivity() {
     /** The export waiting for its save dialog (#210): source, then result. */
     private var pendingSave: Pair<File, MethodChannel.Result>? = null
 
+    /** Moving memes as MP4 files. */
+    private val memeVideos = MemeVideoCalls()
+
     /** The link that started the app, until Dart takes it. */
     private var startLink: String? = null
 
@@ -129,7 +132,7 @@ class MainActivity : FlutterActivity() {
                         stopService(Intent(this, HostService::class.java))
                         result.success(true)
                     }
-                    else -> result.notImplemented()
+                    else -> if (!memeVideos.handle(call, result)) result.notImplemented()
                 }
             }
     }

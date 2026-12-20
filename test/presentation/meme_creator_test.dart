@@ -15,9 +15,12 @@ import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/memes/meme_creator_page.dart';
 import 'package:quizmo/presentation/memes/meme_library_access.dart';
 import 'package:quizmo/presentation/memes/meme_server_access.dart';
+import 'package:quizmo/presentation/memes/meme_video_encoder.dart';
 import 'package:quizmo/presentation/memes/meme_view.dart';
 import 'package:quizmo/presentation/quizmaster/editor/quiz_library_cubit.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
+
+import '../helpers/fake_meme_video_encoder.dart';
 
 MemeImage _picture(
   int width,
@@ -186,6 +189,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(drakeTile, findsNothing);
     expect(catTile, findsOneWidget);
+  });
+
+  testWidgets('a moving meme is a video, or a GIF when chosen', (tester) async {
+    final device = memeVideoEncoder;
+    addTearDown(() => memeVideoEncoder = device);
+    final encoder = memeVideoEncoder = FakeMemeVideoEncoder();
+    final frames = img.Image(width: 120, height: 80)
+      ..clear(img.ColorRgb8(200, 0, 0))
+      ..frameDuration = 100;
+    frames.addFrame(
+      img.Image(width: 120, height: 80)
+        ..clear(img.ColorRgb8(0, 0, 200))
+        ..frameDuration = 100,
+    );
+    final gif = MemeImage(
+      asset: MediaAsset.upload(img.encodeGif(frames), 'gif'),
+      name: 'tanz',
+    );
+    final (empty, set) = const MemeLibrary().createSet('GIFs');
+    final start = empty.addToSet(set.id, [gif]);
+    await open(tester, start: start, size: const Size(390, 844));
+    await tester.tap(key('meme-creator-tile-${gif.id}'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    final choice = key('meme-creator-motion');
+    expect(choice, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tapAndWork(tester, key('meme-creator-save'));
+    expect(saved.single.$1, endsWith('.mp4'));
+    expect(saved.single.$3, 'video/mp4');
+
+    await tester.ensureVisible(choice);
+    await tester.tap(find.descendant(of: choice, matching: find.text('GIF')));
+    await tester.pump();
+    await tapAndWork(tester, key('meme-creator-save'));
+    expect(saved.last.$1, endsWith('.gif'));
+    expect(saved.last.$3, 'image/gif');
+    expect(encoder.writers, hasLength(1));
+
+    // No encoder: no choice, but the reason.
+    memeVideoEncoder = FakeMemeVideoEncoder(available: false);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, start: start);
+    await tester.tap(key('meme-creator-tile-${gif.id}'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(choice, findsNothing);
+    expect(find.textContaining('No video can be created here'), findsOneWidget);
+    await tapAndWork(tester, key('meme-creator-save'));
+    expect(saved.single.$1, endsWith('.gif'));
+    expect(find.textContaining('Saved as a GIF.'), findsOneWidget);
   });
 
   testWidgets('a captioned template becomes a picture file', (tester) async {

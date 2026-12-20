@@ -2394,7 +2394,6 @@
   "{0} Memes exportiert.": "{0} memes exported.",
   "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} memes exported, {1} missing (template not on this device).",
   "Alle Memes exportieren (ZIP)": "Export all memes (ZIP)",
-  "Als Bild speichern": "Save as picture",
   "Duplikate werden zusammengeführt …": "Merging duplicates …",
   "Bilder werden verglichen: {0} von {1}": "Comparing pictures: {0} of {1}",
   "Stil der Party": "Party style",
@@ -3098,5 +3097,15 @@
   "„{0}“ hat deine Bibliothek übernommen.": "“{0}” has taken over your library.",
   "Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.": "A whole library only goes from app to app. For a browser, export it as a file on the other device.",
   "Ansehen, was sich ändert": "See what changes",
-  "Die Datei kann nicht gelesen werden.": "The file cannot be read."
+  "Die Datei kann nicht gelesen werden.": "The file cannot be read.",
+  "Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.": "Saved as a GIF. A video could not be created here.",
+  "Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.": "Shared as a GIF. A video could not be created here.",
+  "Wie speichern?": "How should it be saved?",
+  "Als GIF": "As a GIF",
+  "Als Video": "As a video",
+  "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "The video (MP4) is sharp and small. A GIF is much larger and coarser, but also plays by itself where videos have to be tapped first.",
+  "{0} davon als GIF, ein Video ließ sich hier nicht erstellen.": "{0} of them as a GIF, a video could not be created here.",
+  "Video (MP4)": "Video (MP4)",
+  "GIF": "GIF",
+  "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.": "No video can be created here. Your meme is saved as a GIF."
 }

@@ -13,11 +13,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';
 import '../../core/data/meme_gif.dart';
+import '../../core/data/mp4.dart';
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
 import 'meme_server_access.dart';
+import 'meme_video_encoder.dart';
 import 'meme_video_frames.dart';
 import 'meme_view.dart';
 
@@ -99,6 +101,27 @@ Future<Uint8List> renderMemeOverlayPng({
   List<MemeExtraText> extras = const [],
   Set<int> removedBoxes = const {},
 }) async {
+  final image = await _textLayer(
+    width: width,
+    height: height,
+    boxes: boxes,
+    texts: texts,
+    extras: extras,
+    removedBoxes: removedBoxes,
+  );
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+Future<ui.Image> _textLayer({
+  required int width,
+  required int height,
+  required List<MemeTextBox> boxes,
+  required List<String> texts,
+  required List<MemeExtraText> extras,
+  required Set<int> removedBoxes,
+}) async {
   await ensureMemeFonts();
   final size = Size(width.toDouble(), height.toDouble());
   final recorder = ui.PictureRecorder();
@@ -111,23 +134,43 @@ Future<Uint8List> renderMemeOverlayPng({
   )) {
     _paintBox(canvas, size, box, text);
   }
-  final image = await recorder.endRecording().toImage(width, height);
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  return data!.buffer.asUint8List();
+  return recorder.endRecording().toImage(width, height);
+}
+
+/// The file format of a moving meme.
+enum MemeMotion {
+  /// H.264 video without sound: small and in the template's own size. The
+  /// default wherever the person does not choose.
+  mp4,
+
+  /// Animated GIF: much larger, smaller picture, fewer frames.
+  gif,
+}
+
+/// Whether a meme of [template] moves, as far as that is known without
+/// decoding it: videos, GIFs and WebP files that say so in their header.
+bool memeMoves(MemeImage template) {
+  if (template.isVideo || template.asset.mimeType == 'image/gif') return true;
+  if (template.asset.mimeType != 'image/webp') return false;
+  final bytes = template.asset.bytes;
+  // "VP8X" and its animation flag.
+  return bytes != null &&
+      bytes.length > 20 &&
+      bytes[12] == 0x56 &&
+      bytes[15] == 0x58 &&
+      bytes[20] & 2 != 0;
 }
 
 /// A meme ready to be saved: its bytes, file ending and type. [frozen] when
-/// the template moves but only a still picture could be made of it (#217).
+/// the template moves but only a still picture could be made of it (#217),
+/// [noVideo] when a video was wanted but only a GIF could be made.
 typedef MemeFile = ({
   Uint8List bytes,
   String extension,
   String mimeType,
   bool frozen,
+  bool noVideo,
 });
-
-MemeFile _gif(Uint8List bytes) =>
-    (bytes: bytes, extension: 'gif', mimeType: 'image/gif', frozen: false);
 
 // Top level jobs for the background: they take nothing along but their
 // arguments (#159).
@@ -156,11 +199,13 @@ Uint8List? _gifOfFrames(
   crop: job.crop,
 );
 
-/// The meme in the format of its template (#147): an animated GIF template
-/// or WebP gives an animated GIF with the texts on every frame, a video as
-/// well where the device can read its frames ([canReadVideoFrames]);
-/// everything else is a PNG. A template that moves but could not be animated
-/// is marked as `frozen`, so the person is told (#217).
+/// The meme as a file: a template that moves gives a file that moves, as
+/// [motion] says, with the texts on every frame; everything else is a PNG.
+///
+/// A video needs an encoder on the device ([memeVideoEncoder]); without one
+/// the meme becomes a GIF and is marked as `noVideo`. Where the device cannot
+/// even read the frames ([canReadVideoFrames]) it is a still picture, marked
+/// as `frozen` (#217). Whoever saves or shares the file says both.
 Future<MemeFile> renderMemeFile({
   required MemeImage template,
   required List<MemeTextBox> boxes,
@@ -168,7 +213,43 @@ Future<MemeFile> renderMemeFile({
   List<MemeExtraText> extras = const [],
   Set<int> removedBoxes = const {},
   MemeCrop? crop,
+  MemeMotion motion = MemeMotion.mp4,
 }) async {
+  if (motion == MemeMotion.mp4 && memeVideoEncoder.available) {
+    try {
+      final mp4 = await _renderMp4(
+        template,
+        crop ?? MemeCrop.full,
+        (width, height) => _textLayer(
+          width: width,
+          height: height,
+          boxes: boxes,
+          texts: texts,
+          extras: extras,
+          removedBoxes: removedBoxes,
+        ),
+      );
+      if (mp4 != null) {
+        return (
+          bytes: mp4,
+          extension: 'mp4',
+          mimeType: 'video/mp4',
+          frozen: false,
+          noVideo: false,
+        );
+      }
+    } on Object catch (error) {
+      // The GIF below still moves, marked as such.
+      debugPrint('Meme video export failed: $error');
+    }
+  }
+  MemeFile animation(Uint8List bytes) => (
+    bytes: bytes,
+    extension: 'gif',
+    mimeType: 'image/gif',
+    frozen: false,
+    noVideo: motion == MemeMotion.mp4,
+  );
   // What the meme shows of a frame of this size, scaled for a GIF. Frames
   // are read larger when only a part of them is shown.
   final part = crop ?? MemeCrop.full;
@@ -207,7 +288,7 @@ Future<MemeFile> renderMemeFile({
           overlay: layer,
           crop: crop,
         ));
-        if (gif != null) return _gif(gif);
+        if (gif != null) return animation(gif);
       }
     } else if (template.asset.mimeType == 'image/webp' && bytes != null) {
       final webp = await _webpFrames(bytes, maxSide: frameSide);
@@ -224,7 +305,7 @@ Future<MemeFile> renderMemeFile({
           overlay: layer,
           crop: crop,
         ));
-        if (gif != null) return _gif(gif);
+        if (gif != null) return animation(gif);
       }
     } else if (template.isVideo && bytes != null) {
       final video = await captureMemeVideoFrames(
@@ -244,7 +325,7 @@ Future<MemeFile> renderMemeFile({
           overlay: layer,
           crop: crop,
         ));
-        if (gif != null) return _gif(gif);
+        if (gif != null) return animation(gif);
       }
     }
   } on Object catch (error) {
@@ -263,7 +344,107 @@ Future<MemeFile> renderMemeFile({
     extension: 'png',
     mimeType: 'image/png',
     frozen: moves,
+    noVideo: false,
   );
+}
+
+/// [template] as a video that shows [crop], with the [texts] drawn for its
+/// size; `null` when it does not move. One frame is held at a time.
+Future<Uint8List?> _renderMp4(
+  MemeImage template,
+  MemeCrop crop,
+  Future<ui.Image> Function(int width, int height) texts,
+) async {
+  final bytes = template.asset.bytes;
+  if (bytes == null || !memeMoves(template)) return null;
+  ({int width, int height}) shown(int width, int height) => memeVideoSize(
+    math.max(1, (width * crop.width).round()),
+    math.max(1, (height * crop.height).round()),
+  );
+  if (template.isVideo) {
+    final source = readMp4Video(bytes);
+    if (source == null) throw const FormatException('Not a readable MP4.');
+    final size = shown(source.width, source.height);
+    final layer = await texts(size.width, size.height);
+    try {
+      return await memeVideoEncoder.encodeVideo(bytes, (
+        source: source,
+        crop: crop,
+        width: size.width,
+        height: size.height,
+        fps: source.frameTimes.isEmpty || source.duration <= 0
+            ? 30
+            : source.frameTimes.length * 1000000 / source.duration,
+        texts: layer,
+      ));
+    } finally {
+      layer.dispose();
+    }
+  }
+
+  final codec = await ui.instantiateImageCodec(bytes);
+  MemeVideoWriter? writer;
+  ui.Image? layer;
+  try {
+    if (codec.frameCount < 2) return null;
+    var time = Duration.zero;
+    for (var i = 0; i < codec.frameCount; i++) {
+      final frame = await codec.getNextFrame();
+      final picture = frame.image;
+      try {
+        // Frames without a duration are shown like browsers do.
+        final duration = frame.duration > Duration.zero
+            ? frame.duration
+            : const Duration(milliseconds: 100);
+        final size = shown(picture.width, picture.height);
+        layer ??= await texts(size.width, size.height);
+        writer ??= await memeVideoEncoder.open(
+          width: size.width,
+          height: size.height,
+          fps: 1000000 / duration.inMicroseconds,
+        );
+        final composed = await _compose(picture, crop, layer);
+        try {
+          await writer.add(composed, time, duration);
+        } finally {
+          composed.dispose();
+        }
+        time += duration;
+      } finally {
+        picture.dispose();
+      }
+      if (time >= memeVideoMaxDuration) break;
+    }
+    final finished = writer!;
+    writer = null;
+    return await finished.finish();
+  } finally {
+    await writer?.cancel();
+    layer?.dispose();
+    codec.dispose();
+  }
+}
+
+/// The [crop] of [picture] below [layer], in the size of [layer]. Videos know
+/// no transparency: what is see-through becomes white.
+Future<ui.Image> _compose(ui.Image picture, MemeCrop crop, ui.Image layer) {
+  final target = Offset.zero & Size(layer.width * 1.0, layer.height * 1.0);
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder, target)
+    ..drawRect(target, Paint()..color = Colors.white)
+    ..drawImageRect(
+      picture,
+      Rect.fromLTRB(
+        crop.left * picture.width,
+        crop.top * picture.height,
+        crop.right * picture.width,
+        crop.bottom * picture.height,
+      ),
+      target,
+      Paint()..filterQuality = FilterQuality.medium,
+    )
+    ..drawImage(layer, Offset.zero, Paint());
+  return recorder.endRecording().toImage(layer.width, layer.height);
 }
 
 /// The frames of an animated WebP as the platform composes them, scaled for
@@ -398,15 +579,17 @@ Future<Uint8List?> renderMemeResult(MemeResult result, MemeState? meme) async {
   );
 }
 
-/// [result] as a file in the format of its template ([renderMemeFile]).
+/// [result] as a file, moving like its template ([renderMemeFile]).
 Future<MemeFile?> renderMemeResultFile(
   MemeResult result,
-  MemeState? meme,
-) async {
+  MemeState? meme, {
+  MemeMotion motion = MemeMotion.mp4,
+}) async {
   final template = await _resultTemplate(result, meme);
   if (template == null) return null;
   return renderMemeFile(
     template: template,
+    motion: motion,
     boxes: _resultLayout(result, meme, template).boxes,
     crop: _resultLayout(result, meme, template).crop,
     texts: result.entry.texts,
@@ -467,26 +650,28 @@ String memeResultFileName(
     'runde-${'$round'.padLeft(2, '0')}-platz-$place-'
     '${memeFileStem(authorName)}.$extension';
 
-/// Every meme of [game]'s Meme-Party in one ZIP, round by round, each in the
-/// format of its template (animated GIF or PNG, #147);
-/// memes whose template this device lacks are left out (counted in
-/// `missing`), and `frozen` counts moving templates saved as a still.
-Future<({Uint8List zip, int count, int missing, int frozen})> memePartyZip(
-  GameState game,
-) async {
+/// Every meme of [game]'s Meme-Party in one ZIP, round by round, moving ones
+/// as [motion] says and the others as PNG (#147); memes whose template this
+/// device lacks are left out (counted in `missing`), `frozen` counts moving
+/// templates saved as a still and `noVideo` those that became a GIF instead
+/// of a video.
+Future<({Uint8List zip, int count, int missing, int frozen, int noVideo})>
+memePartyZip(GameState game, {MemeMotion motion = MemeMotion.mp4}) async {
   final meme = game.meme;
   final archive = Archive();
   var count = 0;
   var missing = 0;
   var frozen = 0;
+  var noVideo = 0;
   for (final (roundIndex, round) in (meme?.history ?? const []).indexed) {
     for (final (index, result) in round.indexed) {
-      final file = await renderMemeResultFile(result, meme);
+      final file = await renderMemeResultFile(result, meme, motion: motion);
       if (file == null) {
         missing++;
         continue;
       }
       if (file.frozen) frozen++;
+      if (file.noVideo) noVideo++;
       archive.addFile(
         ArchiveFile.bytes(
           memeResultFileName(
@@ -506,6 +691,7 @@ Future<({Uint8List zip, int count, int missing, int frozen})> memePartyZip(
     count: count,
     missing: missing,
     frozen: frozen,
+    noVideo: noVideo,
   );
 }
 
@@ -513,12 +699,57 @@ void _tell(BuildContext context, String message) =>
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(message)));
 
-/// What to say after saving [file]: a still of a moving template says so.
+/// What to say after saving [file]: a still of a moving template and a GIF
+/// instead of a video say so.
 String memeSavedText(MemeFile file) => file.frozen
     ? 'Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.'
+    : file.noVideo
+    ? 'Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.'
     : 'Meme gespeichert.';
 
-/// Saves the meme of [result] in the format of its template (#147).
+/// The note after sharing [file], `null` when there is nothing to explain.
+String? memeSharedNote(MemeFile file) => file.frozen
+    ? 'Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.'
+    : file.noVideo
+    ? 'Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.'
+    : null;
+
+/// Asks for the format of a moving meme; `null` when the person cancels.
+/// Where no video can be made nobody is asked: the meme becomes a GIF and
+/// [memeSavedText] says so.
+Future<MemeMotion?> askMemeMotion(BuildContext context) async {
+  if (!memeVideoEncoder.available) return MemeMotion.mp4;
+  return showDialog<MemeMotion>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(context.tr('Wie speichern?')),
+      content: Text(context.tr(memeMotionHint)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tr('Abbrechen')),
+        ),
+        TextButton(
+          key: const ValueKey('meme-motion-gif'),
+          onPressed: () => Navigator.pop(context, MemeMotion.gif),
+          child: Text(context.tr('Als GIF')),
+        ),
+        FilledButton(
+          key: const ValueKey('meme-motion-mp4'),
+          autofocus: true,
+          onPressed: () => Navigator.pop(context, MemeMotion.mp4),
+          child: Text(context.tr('Als Video')),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What the two formats are good for.
+const memeMotionHint =
+    'Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.';
+
+/// Saves the meme of [result]; a moving one as the person chooses.
 Future<void> saveMemeResult(
   BuildContext context, {
   required MemeResult result,
@@ -526,7 +757,16 @@ Future<void> saveMemeResult(
   required int round,
   required int place,
 }) async {
-  final file = await renderMemeResultFile(result, game.meme);
+  final library = await MemeLibraryAccess.instance.load();
+  final template =
+      library.images[result.entry.imageId] ??
+      game.meme?.templates[result.entry.imageId];
+  if (!context.mounted) return;
+  final motion = template != null && memeMoves(template)
+      ? await askMemeMotion(context)
+      : MemeMotion.mp4;
+  if (motion == null) return;
+  final file = await renderMemeResultFile(result, game.meme, motion: motion);
   if (!context.mounted) return;
   if (file == null) {
     _tell(context, context.tr('Diese Vorlage fehlt auf diesem Gerät.'));
@@ -548,9 +788,19 @@ Future<void> saveMemeResult(
   }
 }
 
-/// Saves every meme of the party as a ZIP (animated GIFs and PNGs).
+/// Saves every meme of the party as a ZIP; moving ones as the person chooses.
 Future<void> exportMemeParty(BuildContext context, GameState game) async {
-  final export = await memePartyZip(game);
+  final library = await MemeLibraryAccess.instance.load();
+  final moves = [
+    for (final round in game.meme?.history ?? const <List<MemeResult>>[])
+      for (final result in round)
+        library.images[result.entry.imageId] ??
+            game.meme?.templates[result.entry.imageId],
+  ].nonNulls.any(memeMoves);
+  if (!context.mounted) return;
+  final motion = moves ? await askMemeMotion(context) : MemeMotion.mp4;
+  if (motion == null) return;
+  final export = await memePartyZip(game, motion: motion);
   if (!context.mounted) return;
   if (export.count == 0) {
     _tell(context, context.tr('Keine Memes zum Exportieren.'));
@@ -574,6 +824,11 @@ Future<void> exportMemeParty(BuildContext context, GameState game) async {
             ),
       if (export.frozen > 0)
         context.tr('{0} davon nur als Standbild.', [export.frozen]),
+      if (export.noVideo > 0)
+        context.tr(
+          '{0} davon als GIF, ein Video ließ sich hier nicht erstellen.',
+          [export.noVideo],
+        ),
     ].join(' '),
   );
 }

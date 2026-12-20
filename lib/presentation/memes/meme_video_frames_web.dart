@@ -26,7 +26,7 @@ Future<MemeVideoFrames?> captureMemeVideoFrames(
     ..preload = 'auto'
     ..src = url;
   try {
-    await _next(element, 'loadeddata');
+    await nextVideoEvent(element, 'loadeddata');
     final sourceWidth = element.videoWidth;
     final sourceHeight = element.videoHeight;
     if (sourceWidth == 0 || sourceHeight == 0) return null;
@@ -42,7 +42,7 @@ Future<MemeVideoFrames?> captureMemeVideoFrames(
     final count = math.max(1, (length * memeVideoFps).floor());
     final frames = <Uint8List>[];
     for (var i = 0; i < count; i++) {
-      final seeked = _next(element, 'seeked');
+      final seeked = nextVideoEvent(element, 'seeked');
       element.currentTime = i / memeVideoFps;
       await seeked;
       context.drawImage(element, 0, 0, width, height);
@@ -67,7 +67,7 @@ Future<MemeVideoFrames?> captureMemeVideoFrames(
 
 /// Completes with the next [event] of [element], or fails on an error or
 /// after a while.
-Future<void> _next(web.HTMLVideoElement element, String event) {
+Future<void> nextVideoEvent(web.HTMLVideoElement element, String event) {
   final done = Completer<void>();
   late final JSFunction onEvent;
   late final JSFunction onError;

@@ -137,9 +137,13 @@ const englishMessages = <String, String>{
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.",
   "Allow media files of any size": "Allow media files of any size",
   "Allow spectators": "Allow spectators",
-  "Als Bild speichern": "Save as picture",
   "Als CSV-Tabelle exportieren": "Export as CSV table",
   "Als Datei exportieren": "Export as a file",
+  "Als GIF": "As a GIF",
+  "Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.":
+      "Saved as a GIF. A video could not be created here.",
+  "Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.":
+      "Shared as a GIF. A video could not be created here.",
   "Als Kopie": "As a copy",
   "Als PDF herunterladen": "Download as PDF",
   "Als Sicherung oder für ein Gerät im Browser.":
@@ -149,6 +153,7 @@ const englishMessages = <String, String>{
       "Saved as a still picture. The animation could not be created here.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.":
       "Shared as a still picture. The animation could not be created here.",
+  "Als Video": "As a video",
   "Als Vorlage speichern": "Save as template",
   "Als ZIP exportieren": "Export as ZIP",
   "Als eigenes neues Set importieren.": "Import as a new set of its own.",
@@ -626,6 +631,7 @@ const englishMessages = <String, String>{
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "The team whose turn it is can select a cell. Stars mark Daily Doubles — only you can see them.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "The team is already covered by a joker in this question.",
+  "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "The video (MP4) is sharp and small. A GIF is much larger and coarser, but also plays by itself where videos have to be tapped first.",
   "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.":
       "The poster must be a PNG, JPEG or WebP picture.",
   "Das Zeitlimit von {0} Minuten ist ungewöhnlich lang. Bitte prüfen, ob es stimmt.": "The time limit of {0} minutes is unusually long. Please check that it is intended.",
@@ -1455,6 +1461,7 @@ const englishMessages = <String, String>{
   "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "For bright rooms. Off, the TV is dark; styles with one brightness only stay as they are.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.":
       "Enter a lower and an upper limit for \"tolerance only\".",
+  "GIF": "GIF",
   "Galerie": "Gallery",
   "Game mode": "Game mode",
   "Game paused for recovery. Reconnect participants before continuing. Media stays paused.": "Game paused for recovery. Reconnect participants before continuing. Media stays paused.",
@@ -1555,6 +1562,8 @@ const englishMessages = <String, String>{
   "Hidden network": "Hidden network",
   "Hide password": "Hide password",
   "Hier ist gerade nichts zu tun.": "Nothing to do here right now.",
+  "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.":
+      "No video can be created here. Your meme is saved as a GIF.",
   "Hier sind noch keine Vorlagen.": "There are no templates here yet.",
   "Hier spielen alle für sich, ohne Teams.":
       "Everybody plays alone here, without teams.",
@@ -3128,6 +3137,7 @@ const englishMessages = <String, String>{
   "Vibriert, wenn du antworten, buzzern oder setzen sollst.":
       "Vibrates when you should answer, buzz or bet.",
   "Video": "Video",
+  "Video (MP4)": "Video (MP4)",
   "Video kann auf diesem Gerät nicht abgespielt werden.":
       "Video cannot be played on this device.",
   "Video konnte nicht geladen werden.": "Video could not be loaded.",
@@ -3269,6 +3279,7 @@ const englishMessages = <String, String>{
   "Wie fandest du die Fragen?": "How did you like the questions?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "As in the quiz. A change is only for this session, from the next drawn template on.",
   "Wie lebhaft?": "How lively?",
+  "Wie speichern?": "How should it be saved?",
   "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.": "How many devices a room hosted by this device takes: players, TVs and co-hosts together. Default: {0}. Applies from the next room you open.",
   "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.": "How likely a drawn template (also when redrawing) comes from which set, no matter how many templates it has.",
   "Wieder erlauben": "Allow again",
@@ -3578,6 +3589,8 @@ const englishMessages = <String, String>{
   "{0} behalten": "{0} to keep",
   "{0} buzzed.": "{0} buzzed.",
   "{0} connected.": "{0} connected.",
+  "{0} davon als GIF, ein Video ließ sich hier nicht erstellen.":
+      "{0} of them as a GIF, a video could not be created here.",
   "{0} davon nur als Standbild.": "{0} of them only as a still picture.",
   "{0} disconnected.": "{0} disconnected.",
   "{0} eingebettete Mediendatei(en) sind vollständig.":
@@ -3878,9 +3891,13 @@ const germanMessages = <String, String>{
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Erlaube den Zugriff auf das lokale Netzwerk in den Systemeinstellungen und aktualisiere die Suche. Alternativ kannst du einen QR-Code, Link oder eine Host-Adresse verwenden.",
   "Allow media files of any size": "Mediendateien beliebiger Größe erlauben",
   "Allow spectators": "Zuschauer zulassen",
-  "Als Bild speichern": "Als Bild speichern",
   "Als CSV-Tabelle exportieren": "Als CSV-Tabelle exportieren",
   "Als Datei exportieren": "Als Datei exportieren",
+  "Als GIF": "Als GIF",
+  "Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.":
+      "Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.",
+  "Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.":
+      "Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.",
   "Als Kopie": "Als Kopie",
   "Als PDF herunterladen": "Als PDF herunterladen",
   "Als Sicherung oder für ein Gerät im Browser.":
@@ -3889,6 +3906,7 @@ const germanMessages = <String, String>{
   "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.":
       "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.",
+  "Als Video": "Als Video",
   "Als Vorlage speichern": "Als Vorlage speichern",
   "Als ZIP exportieren": "Als ZIP exportieren",
   "Als eigenes neues Set importieren.": "Als eigenes neues Set importieren.",
@@ -4361,6 +4379,7 @@ const germanMessages = <String, String>{
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "Das Team am Zug kann ein Feld auswählen. Sterne markieren Daily Doubles – nur du kannst sie sehen.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "Das Team ist in dieser Frage schon von einem Joker belegt.",
+  "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.",
   "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.":
       "Das Vorschaubild muss ein PNG-, JPEG- oder WebP-Bild sein.",
   "Das Zeitlimit von {0} Minuten ist ungewöhnlich lang. Bitte prüfen, ob es stimmt.": "Das Zeitlimit von {0} Minuten ist ungewöhnlich lang. Bitte prüfen, ob es stimmt.",
@@ -5187,6 +5206,7 @@ const germanMessages = <String, String>{
   "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.": "Für helle Räume. Aus ist der TV dunkel; Stile mit nur einer Helligkeit bleiben, wie sie sind.",
   "Für „Nur Toleranz“ Unter- und Obergrenze angeben.":
       "Für „Nur Toleranz“ Unter- und Obergrenze angeben.",
+  "GIF": "GIF",
   "Galerie": "Galerie",
   "Game mode": "Spielmodus",
   "Game paused for recovery. Reconnect participants before continuing. Media stays paused.": "Spiel zur Wiederherstellung pausiert. Teilnehmer vor dem Fortsetzen erneut verbinden. Medien bleiben pausiert.",
@@ -5288,6 +5308,7 @@ const germanMessages = <String, String>{
   "Hidden network": "Verstecktes Netzwerk",
   "Hide password": "Passwort verbergen",
   "Hier ist gerade nichts zu tun.": "Hier ist gerade nichts zu tun.",
+  "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.": "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.",
   "Hier sind noch keine Vorlagen.": "Hier sind noch keine Vorlagen.",
   "Hier spielen alle für sich, ohne Teams.":
       "Hier spielen alle für sich, ohne Teams.",
@@ -6858,6 +6879,7 @@ const germanMessages = <String, String>{
   "Vibriert, wenn du antworten, buzzern oder setzen sollst.":
       "Vibriert, wenn du antworten, buzzern oder setzen sollst.",
   "Video": "Video",
+  "Video (MP4)": "Video (MP4)",
   "Video kann auf diesem Gerät nicht abgespielt werden.":
       "Video kann auf diesem Gerät nicht abgespielt werden.",
   "Video konnte nicht geladen werden.": "Video konnte nicht geladen werden.",
@@ -7001,6 +7023,7 @@ const germanMessages = <String, String>{
   "Wie fandest du die Fragen?": "Wie fandest du die Fragen?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",
   "Wie lebhaft?": "Wie lebhaft?",
+  "Wie speichern?": "Wie speichern?",
   "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.": "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.",
   "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.": "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.",
   "Wieder erlauben": "Wieder erlauben",
@@ -7308,6 +7331,8 @@ const germanMessages = <String, String>{
   "{0} behalten": "{0} behalten",
   "{0} buzzed.": "{0} hat gebuzzert.",
   "{0} connected.": "{0} verbunden.",
+  "{0} davon als GIF, ein Video ließ sich hier nicht erstellen.":
+      "{0} davon als GIF, ein Video ließ sich hier nicht erstellen.",
   "{0} davon nur als Standbild.": "{0} davon nur als Standbild.",
   "{0} disconnected.": "{0} getrennt.",
   "{0} eingebettete Mediendatei(en) sind vollständig.":

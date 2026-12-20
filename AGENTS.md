@@ -467,13 +467,24 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Saving memes: `meme_render.dart` draws template and texts into one PNG with the same layout as `MemeView`
   (`renderMemePng`, at most `memeRenderMaxSide` px, a GIF's first frame, a video's poster) from the device's own
   library; every results card saves one meme, `MemeExportAllButton` (host panel, player final page) zips all rounds.
-  Since 1.8.1 a save keeps the format of its template (#147, `renderMemeFile`): an animated GIF template becomes an
-  animated GIF with the texts on every frame (`core/data/meme_gif.dart`, octree palette, at most `memeGifMaxSide` px
-  and `memeGifMaxFrames`, composed in `runInBackground`), a video template too where the device can read its frames
-  (`captureMemeVideoFrames`: browsers through a canvas, Windows through Media Foundation in
-  `windows/runner/video_frames.cpp` by FFI, Android in `VideoFrames.kt`, #217); an animated WebP becomes a GIF as well. Where
-  that fails the file is a PNG marked `MemeFile.frozen`, and every save, share and export must say so. The texts come from the
-  same painter as the PNG.
+  A template that moves gives a file that moves (#147, `renderMemeFile`), by default an **MP4** (`MemeMotion.mp4`: H.264,
+  yuv420p, BT.709, no sound, index in front), on request a GIF (`MemeMotion.gif`; `askMemeMotion` in the party, a choice
+  in the meme creator). The video keeps size, crop, frame times and number of frames of the template (`memeVideoSize`:
+  even sides, at most `memeVideoMaxSide` px, at least `memeVideoMinSide` because Windows refuses less than 48). Only the
+  device's own codecs encode it (`memeVideoEncoder`, conditional export `meme_video_encoder_*.dart`; never add a codec
+  library): Windows Media Foundation (`windows/runner/meme_video.cpp`, FFI), Android MediaCodec with OpenGL
+  (`MemeVideo.kt`), browsers WebCodecs. WebCodecs exists on secure pages only, so a player on a LAN host
+  (`http://192.168…`) has no encoder. One frame is held at a time: video templates are transcoded natively in one go, the
+  frames of GIF and WebP templates are drawn here and handed over one by one (`MemeVideoWriter`).
+  `core/data/mp4.dart` reads size, turn and frame times of a template, moves the index to the front and writes the MP4 of
+  the browser. Library templates are never converted (their id is the SHA-256 of the file).
+* Without an encoder, or when it fails, the meme becomes a GIF (`core/data/meme_gif.dart`, octree palette, at most
+  `memeGifMaxSide` px and `memeGifMaxFrames`, composed in `runInBackground`; frames of videos from
+  `captureMemeVideoFrames`: browsers through a canvas, Windows `video_frames.cpp`, Android `VideoFrames.kt`, #217) marked
+  `MemeFile.noVideo`; where not even that works it is a PNG marked `MemeFile.frozen`. Every save, share and export must
+  say both. The texts come from the same painter as the PNG. Tests put a `FakeMemeVideoEncoder` into `memeVideoEncoder`;
+  `meme_video_export_test.dart` runs the encoder of Windows when `QUIZMO_MEDIA_DLL` names a library built from
+  `meme_video.cpp`, `video_frames.cpp` and `video_reader.cpp`.
 
 ### Changing the Web Player
 The embedded host serves the Flutter Web player itself, so a guest only needs

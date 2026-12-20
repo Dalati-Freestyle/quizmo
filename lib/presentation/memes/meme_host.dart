@@ -972,7 +972,7 @@ class MemeResultsList extends StatelessWidget {
                   ),
                   IconButton(
                     key: ValueKey('meme-save-${result.authorId}'),
-                    tooltip: context.tr('Als Bild speichern'),
+                    tooltip: context.tr('Meme speichern'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => saveMemeResult(
                       context,

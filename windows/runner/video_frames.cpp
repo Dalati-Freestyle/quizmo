@@ -5,13 +5,7 @@
 // writes the scaled frames as raw RGBA one after the other into a file, so
 // they never travel through a method channel.
 
-#include <windows.h>
-
-#include <mfapi.h>
-#include <mfidl.h>
-#include <mfreadwrite.h>
-#include <propvarutil.h>
-#include <wrl/client.h>
+#include "video_reader.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,54 +17,8 @@ using Microsoft::WRL::ComPtr;
 
 namespace {
 
-struct Picture {
-  UINT32 width = 0;
-  UINT32 height = 0;
-  LONG stride = 0;
-  // The visible part; decoders pad the picture to whole blocks.
-  UINT32 left = 0;
-  UINT32 top = 0;
-  UINT32 visible_width = 0;
-  UINT32 visible_height = 0;
-};
-
-bool ReadFormat(IMFSourceReader* reader, Picture* picture) {
-  ComPtr<IMFMediaType> type;
-  const DWORD stream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
-  if (FAILED(reader->GetCurrentMediaType(stream, &type))) return false;
-  if (FAILED(MFGetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, &picture->width,
-                                &picture->height))) {
-    return false;
-  }
-  if (picture->width == 0 || picture->height == 0) return false;
-  UINT32 stride = 0;
-  picture->stride =
-      SUCCEEDED(type->GetUINT32(MF_MT_DEFAULT_STRIDE, &stride)) && stride != 0
-          ? static_cast<LONG>(static_cast<INT32>(stride))
-          : static_cast<LONG>(picture->width * 4);
-  picture->left = picture->top = 0;
-  picture->visible_width = picture->width;
-  picture->visible_height = picture->height;
-  MFVideoArea area = {};
-  if (SUCCEEDED(type->GetBlob(MF_MT_MINIMUM_DISPLAY_APERTURE,
-                              reinterpret_cast<UINT8*>(&area), sizeof(area),
-                              nullptr)) &&
-      area.Area.cx > 0 && area.Area.cy > 0 && area.OffsetX.value >= 0 &&
-      area.OffsetY.value >= 0 &&
-      area.OffsetX.value + static_cast<UINT32>(area.Area.cx) <=
-          picture->width &&
-      area.OffsetY.value + static_cast<UINT32>(area.Area.cy) <=
-          picture->height) {
-    picture->left = area.OffsetX.value;
-    picture->top = area.OffsetY.value;
-    picture->visible_width = area.Area.cx;
-    picture->visible_height = area.Area.cy;
-  }
-  return true;
-}
-
 // Averages the source pixels below every target pixel: BGRX to opaque RGBA.
-bool Scale(IMFSample* sample, const Picture& from, UINT32 width, UINT32 height,
+bool Scale(IMFSample* sample, const VideoPicture& from, UINT32 width, UINT32 height,
            std::vector<uint8_t>* out) {
   ComPtr<IMFMediaBuffer> buffer;
   if (FAILED(sample->ConvertToContiguousBuffer(&buffer))) return false;
@@ -122,27 +70,11 @@ bool Scale(IMFSample* sample, const Picture& from, UINT32 width, UINT32 height,
 
 int32_t Capture(const wchar_t* source, FILE* out, int32_t max_side, int32_t fps,
                 int32_t max_ms, int32_t* out_width, int32_t* out_height) {
-  ComPtr<IMFAttributes> attributes;
   ComPtr<IMFSourceReader> reader;
-  if (FAILED(MFCreateAttributes(&attributes, 1)) ||
-      FAILED(attributes->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING,
-                                   TRUE)) ||
-      FAILED(MFCreateSourceReaderFromURL(source, attributes.Get(), &reader))) {
-    return -1;
-  }
+  if (FAILED(OpenVideo(source, &reader))) return -1;
   const DWORD stream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
-  reader->SetStreamSelection(
-      static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE);
-  reader->SetStreamSelection(stream, TRUE);
-  ComPtr<IMFMediaType> wanted;
-  if (FAILED(MFCreateMediaType(&wanted)) ||
-      FAILED(wanted->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video)) ||
-      FAILED(wanted->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32)) ||
-      FAILED(reader->SetCurrentMediaType(stream, nullptr, wanted.Get()))) {
-    return -2;
-  }
-  Picture format;
-  if (!ReadFormat(reader.Get(), &format)) return -3;
+  VideoPicture format;
+  if (!ReadVideoFormat(reader.Get(), &format)) return -3;
   const double scale =
       std::min(1.0, static_cast<double>(max_side) /
                         std::max(format.visible_width, format.visible_height));
@@ -169,7 +101,7 @@ int32_t Capture(const wchar_t* source, FILE* out, int32_t max_side, int32_t fps,
       break;
     }
     if ((flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED) &&
-        !ReadFormat(reader.Get(), &format)) {
+        !ReadVideoFormat(reader.Get(), &format)) {
       break;
     }
     if (flags & MF_SOURCE_READERF_ENDOFSTREAM) break;

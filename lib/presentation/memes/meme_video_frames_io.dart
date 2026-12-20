@@ -2,7 +2,6 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,8 +10,8 @@ import 'meme_video_frames_types.dart';
 
 const _channel = MethodChannel('quizmo/system');
 
-/// Where the Windows function lives instead of the app itself (tests).
-@visibleForTesting
+/// Where the Windows functions live instead of the app itself; only tests set
+/// it.
 String? videoFramesLibrary;
 
 /// Whether this device can read the frames of a video.

@@ -2394,7 +2394,6 @@
   "{0} Memes exportiert.": "{0} Memes exportiert.",
   "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).": "{0} Memes exportiert, {1} fehlen (Vorlage nicht auf diesem Gerät).",
   "Alle Memes exportieren (ZIP)": "Alle Memes exportieren (ZIP)",
-  "Als Bild speichern": "Als Bild speichern",
   "Duplikate werden zusammengeführt …": "Duplikate werden zusammengeführt …",
   "Bilder werden verglichen: {0} von {1}": "Bilder werden verglichen: {0} von {1}",
   "Stil der Party": "Stil der Party",
@@ -3098,5 +3097,15 @@
   "„{0}“ hat deine Bibliothek übernommen.": "„{0}“ hat deine Bibliothek übernommen.",
   "Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.": "Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.",
   "Ansehen, was sich ändert": "Ansehen, was sich ändert",
-  "Die Datei kann nicht gelesen werden.": "Die Datei kann nicht gelesen werden."
+  "Die Datei kann nicht gelesen werden.": "Die Datei kann nicht gelesen werden.",
+  "Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.": "Als GIF gespeichert. Ein Video ließ sich hier nicht erstellen.",
+  "Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.": "Als GIF geteilt. Ein Video ließ sich hier nicht erstellen.",
+  "Wie speichern?": "Wie speichern?",
+  "Als GIF": "Als GIF",
+  "Als Video": "Als Video",
+  "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.",
+  "{0} davon als GIF, ein Video ließ sich hier nicht erstellen.": "{0} davon als GIF, ein Video ließ sich hier nicht erstellen.",
+  "Video (MP4)": "Video (MP4)",
+  "GIF": "GIF",
+  "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.": "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert."
 }
