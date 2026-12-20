@@ -98,15 +98,15 @@ List<String> _byRow(JeopardyBoard board) {
 
 /// How many participants (teams or players) the phase on stage still waits
 /// for, or `null` when it does not end by everybody being done: it has a time
-/// limit, belongs to the host or is a pause. Whoever is offline or out of the
-/// game holds nobody up.
+/// limit, belongs to the host or is a pause. Disconnected players are waited
+/// for until the host removes them; who is out of the game holds nobody up.
 int? autopilotWaitsFor(GameState game) {
   if (!game.isStarted || game.isFinished || game.recoveryPaused) return null;
-  bool online(String id) => game.players[id]?.isConnected ?? false;
+  bool joined(String id) => game.players.containsKey(id);
 
   if (game.meme case final meme?) {
     if (meme.deadlineMicros != null) return null;
-    final players = meme.assignments.keys.where(online);
+    final players = meme.assignments.keys.where(joined);
     switch (meme.phase) {
       case MemePhase.writing:
         return players.where((id) => !meme.entries.containsKey(id)).length;
@@ -122,13 +122,13 @@ int? autopilotWaitsFor(GameState game) {
     }
   }
 
-  final teamsOnline = {
-    for (final player in game.connectedPlayers) ?player.teamId,
+  final teamsWithPlayers = {
+    for (final player in game.players.values) ?player.teamId,
   };
   final poker = game.poker;
   if (poker != null && poker.betting) {
     if (!poker.acceptsStakes) return null;
-    return teamsOnline
+    return teamsWithPlayers
         .where((id) => poker.availableFor(id) > 0 && !poker.hasPlaced(id))
         .length;
   }
@@ -138,7 +138,7 @@ int? autopilotWaitsFor(GameState game) {
   if (question == null || !autopilotPlays(game, question)) return null;
   if (round.voting) {
     final voters = {
-      for (final player in game.connectedPlayers) ?game.participantId(player),
+      for (final player in game.players.values) ?game.participantId(player),
     };
     bool mayVote(String voter) => round.gallery.any(
       (entry) => game.participantId(game.players[entry.playerId]) != voter,
@@ -151,7 +151,7 @@ int? autopilotWaitsFor(GameState game) {
     return null;
   }
   final expected = game.expectedAnswerers.where(
-    (answerer) => !answerer.team || teamsOnline.contains(answerer.id),
+    (answerer) => !answerer.team || teamsWithPlayers.contains(answerer.id),
   );
   // Who is out only answers for practice, unless nobody else is left.
   final playing = expected.where((answerer) {
@@ -183,12 +183,12 @@ AutopilotStep? nextAutopilotStep(
   }
 
   // Everybody is done; an empty room waits for its players.
-  final done = game.connectedPlayers.isNotEmpty && autopilotWaitsFor(game) == 0;
+  final done = game.players.isNotEmpty && autopilotWaitsFor(game) == 0;
 
   // A Meme-Party moves through writing and rating by itself while it has
   // clocks (deadlines, everybody done, the pause after a rated meme). Without
-  // them the autopilot moves the vote on, and it goes on when the last one
-  // everybody waited for left (#116, #135, #225).
+  // them the autopilot moves the vote on once everybody rated (#116, #135,
+  // #225).
   if (game.meme case final meme?) {
     return switch (meme.phase) {
       MemePhase.writing when done => const AutopilotStep(
@@ -260,7 +260,7 @@ AutopilotStep? nextAutopilotStep(
       );
     }
     // The engine closes the answers with the last one (teams: after a
-    // countdown). This is for a room whose last open player left.
+    // countdown). This is for players who are out and only practise.
     if (!done || round.answerDeadlineMicros != null) return null;
     return const AutopilotStep(
       EndRoundEvent(),

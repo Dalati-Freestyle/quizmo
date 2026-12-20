@@ -18,6 +18,18 @@ extension _RosterRules on QuizEngineBloc {
         state.game.round.buzzerQueue.isNotEmpty) {
       add(const LockBuzzerEvent());
     }
+    // The answers, memes or ratings only waited for the removed player
+    // (#225): they close as if everybody was done.
+    final game = state.game;
+    if (game.meme != null) {
+      final after = _memeAfterRemoval(game);
+      if (!identical(after, game)) emit(_publish(after));
+    } else if (game.round.status == RoundStatus.acceptingAnswers &&
+        !(game.poker?.betting ?? false) &&
+        game.round.answerDeadlineMicros == null &&
+        _everyoneAnswered(game)) {
+      _closeAnswered(game, emit);
+    }
   }
 
   void _onMergePlayers(MergePlayersEvent event, Emitter<QuizEngineState> emit) {

@@ -58,10 +58,10 @@ void main() {
     ]);
   });
 
-  test('solo games count connected players', () {
+  test('solo games count every player, disconnected ones too (#225)', () {
     expect(
       game(mode: const SoloMode(), answered: ['p1', 'p3']).answerProgress,
-      (answered: 2, expected: 5, teams: false),
+      (answered: 2, expected: 6, teams: false),
     );
   });
 
@@ -70,6 +70,6 @@ void main() {
       mode: const TeamMode(),
       q: const BuzzerQuestion(id: 'q', prompt: 'Wer?'),
     );
-    expect(buzzer.answerProgress, (answered: 0, expected: 5, teams: false));
+    expect(buzzer.answerProgress, (answered: 0, expected: 6, teams: false));
   });
 }

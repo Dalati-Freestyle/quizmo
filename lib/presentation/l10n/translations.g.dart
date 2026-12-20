@@ -171,10 +171,8 @@ const englishMessages = <String, String>{
       "An option ID in question \"{0}\" must not be empty.",
   "An · wartet (z. B. auf das Zeitlimit oder dich)":
       "On · waiting (e.g. for the time limit or you)",
-  "An · wartet, bis alle fertig sind (noch {0})":
-      "On · waiting until everybody is done ({0} to go)",
-  "An · wartet, bis jemand verbunden ist":
-      "On · waiting until somebody is connected",
+  "An · wartet auf Mitspieler": "On · waiting for players",
+  "An · wartet, bis alle fertig sind (noch {0}). Wer nicht verbunden ist, zählt mit, bis du ihn entfernst.": "On · waiting until everybody is done ({0} to go). Whoever is disconnected counts until you remove them.",
   "An · {0} in {1} s": "On · {0} in {1} s",
   "Andere Adressen": "Other addresses",
   "Andere Datei": "Other file",
@@ -2281,7 +2279,7 @@ const englishMessages = <String, String>{
   "Ohne Textfelder": "Without text boxes",
   "Ohne Textfelder (oben/unten)": "Without text boxes (top/bottom)",
   "Ohne Zeitlimit": "No time limit",
-  "Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.": "Without a time limit it goes on as soon as all connected participants are done. These pauses only apply where there is no clear end.",
+  "Ohne Zeitlimit geht es weiter, sobald alle fertig sind, auch wer gerade nicht verbunden ist, bis du ihn entfernst. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.": "Without a time limit it goes on once everybody is done, including whoever is disconnected, until you remove them. These pauses only apply where there is no clear end.",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Without a time limit no clock runs; the host ends the round.",
   "Ohne Zeitlimits": "Without time limits",
@@ -3929,10 +3927,8 @@ const germanMessages = <String, String>{
       "Eine Options-ID in Frage „{0}“ darf nicht leer sein.",
   "An · wartet (z. B. auf das Zeitlimit oder dich)":
       "An · wartet (z. B. auf das Zeitlimit oder dich)",
-  "An · wartet, bis alle fertig sind (noch {0})":
-      "An · wartet, bis alle fertig sind (noch {0})",
-  "An · wartet, bis jemand verbunden ist":
-      "An · wartet, bis jemand verbunden ist",
+  "An · wartet auf Mitspieler": "An · wartet auf Mitspieler",
+  "An · wartet, bis alle fertig sind (noch {0}). Wer nicht verbunden ist, zählt mit, bis du ihn entfernst.": "An · wartet, bis alle fertig sind (noch {0}). Wer nicht verbunden ist, zählt mit, bis du ihn entfernst.",
   "An · {0} in {1} s": "An · {0} in {1} s",
   "Andere Adressen": "Andere Adressen",
   "Andere Datei": "Andere Datei",
@@ -6030,7 +6026,7 @@ const germanMessages = <String, String>{
   "Ohne Textfelder": "Ohne Textfelder",
   "Ohne Textfelder (oben/unten)": "Ohne Textfelder (oben/unten)",
   "Ohne Zeitlimit": "Ohne Zeitlimit",
-  "Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.": "Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.",
+  "Ohne Zeitlimit geht es weiter, sobald alle fertig sind, auch wer gerade nicht verbunden ist, bis du ihn entfernst. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.": "Ohne Zeitlimit geht es weiter, sobald alle fertig sind, auch wer gerade nicht verbunden ist, bis du ihn entfernst. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.",
   "Ohne Zeitlimits": "Ohne Zeitlimits",

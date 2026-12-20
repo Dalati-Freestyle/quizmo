@@ -54,12 +54,11 @@ class _AutopilotPanelState extends State<AutopilotPanel> {
     final game = widget.engine.state.game;
     return switch (autopilotWaitsFor(game)) {
       null => context.tr('An · wartet (z. B. auf das Zeitlimit oder dich)'),
-      _ when game.connectedPlayers.isEmpty => context.tr(
-        'An · wartet, bis jemand verbunden ist',
+      _ when game.players.isEmpty => context.tr('An · wartet auf Mitspieler'),
+      final open => context.tr(
+        'An · wartet, bis alle fertig sind (noch {0}). Wer nicht verbunden ist, zählt mit, bis du ihn entfernst.',
+        [open],
       ),
-      final open => context.tr('An · wartet, bis alle fertig sind (noch {0})', [
-        open,
-      ]),
     };
   }
 
@@ -120,7 +119,7 @@ class _AutopilotPanelState extends State<AutopilotPanel> {
             ),
             Text(
               context.tr(
-                'Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.',
+                'Ohne Zeitlimit geht es weiter, sobald alle fertig sind, auch wer gerade nicht verbunden ist, bis du ihn entfernst. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.',
               ),
               style: Theme.of(context).textTheme.bodySmall,
             ),

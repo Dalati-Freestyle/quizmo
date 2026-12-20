@@ -192,7 +192,7 @@ void main() {
         expect(meme().votingIndex, index);
         for (final voter in ['a', 'b', 'c']) {
           if (voter == author ||
-              !engine.state.game.players[voter]!.isConnected) {
+              !engine.state.game.players.containsKey(voter)) {
             continue;
           }
           await send(
@@ -209,13 +209,16 @@ void main() {
 
     await rateAll();
     expect(meme().phase, MemePhase.roundResult);
-    // The second round: 'c' leaves and holds nobody up.
+    // The second round: 'c' loses the connection and is waited for until
+    // the host removes them.
     await clock.advance(const Duration(seconds: 3));
     expect(meme().round, 2);
     await handIn('a');
     await handIn('b');
     await send(const PlayerLeftEvent('c'));
-    await clock.advance(autopilotDonePause);
+    await clock.advance(const Duration(minutes: 5));
+    expect(meme().phase, MemePhase.writing);
+    await send(const KickPlayerEvent('c'));
     expect(meme().phase, MemePhase.voting);
     await rateAll();
     expect(meme().phase, MemePhase.roundResult);
@@ -237,7 +240,34 @@ void main() {
       addTearDown(engine.close);
     }
 
-    test('whoever leaves holds nobody up, an empty room waits', () async {
+    test(
+      'a disconnected player is waited for until the host removes them',
+      () async {
+        open(
+          (clock) => QuizEngineBloc(
+            questionBank: const [openQuestion],
+            now: () => clock.nowMicros,
+            createTimer: clock.schedule,
+          ),
+        );
+        await send(const PlayerJoinedEvent(Player(id: 'a', name: 'A')));
+        await send(const PlayerJoinedEvent(Player(id: 'b', name: 'B')));
+        await send(const StartGameEvent());
+        await send(const StartRoundEvent('open'));
+        engine.autopilot.start();
+        await send(const PlayerLeftEvent('b'));
+        await send(answer('a', clock));
+        await clock.advance(const Duration(minutes: 30));
+        expect(engine.state.game.round.status, RoundStatus.acceptingAnswers);
+        expect(autopilotWaitsFor(engine.state.game), 1);
+        expect(engine.autopilot.planned, isNull);
+        await send(const KickPlayerEvent('b'));
+        await clock.advance(const Duration(seconds: 1));
+        expect(engine.state.game.round.status, RoundStatus.revealed);
+      },
+    );
+
+    test('the same holds without the autopilot', () async {
       open(
         (clock) => QuizEngineBloc(
           questionBank: const [openQuestion],
@@ -249,17 +279,11 @@ void main() {
       await send(const PlayerJoinedEvent(Player(id: 'b', name: 'B')));
       await send(const StartGameEvent());
       await send(const StartRoundEvent('open'));
-      engine.autopilot.start();
-      await send(answer('a', clock));
-      expect(autopilotWaitsFor(engine.state.game), 1);
-      expect(engine.autopilot.planned, isNull);
-      await send(const PlayerLeftEvent('a'));
       await send(const PlayerLeftEvent('b'));
-      await clock.advance(const Duration(minutes: 5));
+      await send(answer('a', clock));
+      expect(engine.state.game.answerProgress.expected, 2);
       expect(engine.state.game.round.status, RoundStatus.acceptingAnswers);
-      await send(const PlayerJoinedEvent(Player(id: 'a', name: 'A')));
-      expect(engine.autopilot.planned?.event, const EndRoundEvent());
-      await clock.advance(const Duration(seconds: 8));
+      await send(const KickPlayerEvent('b'));
       expect(engine.state.game.round.status, RoundStatus.revealed);
     });
 
@@ -297,7 +321,8 @@ void main() {
       await clock.advance(const Duration(minutes: 5));
       expect(engine.state.game.poker!.betting, isTrue);
       expect(autopilotWaitsFor(engine.state.game), 1);
-      // Sitting out counts as done.
+      // Sitting out counts as done; a team without players is not waited for.
+      await send(const PlayerLeftEvent('b'));
       await bet('b', 0);
       await clock.advance(autopilotDonePause);
       expect(engine.state.game.poker!.betting, isFalse);

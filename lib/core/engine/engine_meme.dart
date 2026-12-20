@@ -14,12 +14,30 @@ extension _MemeRules on QuizEngineBloc {
       if (meme.streamed || (meme.missingSets[id]?.isEmpty ?? true)) id,
   ];
 
-  /// The players of the round on stage who are connected (the ones the game
-  /// waits for).
-  Iterable<String> _memeWaitingFor(GameState game, MemeState meme) => meme
-      .assignments
-      .keys
-      .where((id) => game.players[id]?.isConnected ?? false);
+  /// The players of the round on stage the game waits for: disconnected
+  /// ones too, until the host removes them (#225).
+  Iterable<String> _memeWaitingFor(GameState game, MemeState meme) =>
+      meme.assignments.keys.where(game.players.containsKey);
+
+  /// [game] after a player was removed: a phase that only waited for them
+  /// ends now, as if they had been done.
+  GameState _memeAfterRemoval(GameState game) {
+    final meme = game.meme;
+    if (meme == null) return game;
+    final waiting = _memeWaitingFor(game, meme);
+    switch (meme.phase) {
+      case MemePhase.writing when waiting.every(meme.entries.containsKey):
+        return _closeMemeWriting(game, meme);
+      case MemePhase.voting when !meme.votesComplete:
+        final author = meme.currentAuthorId;
+        final votes = meme.votes[author] ?? const {};
+        return waiting.where((id) => id != author).every(votes.containsKey)
+            ? _withMeme(game, _memeVotesComplete(meme))
+            : game;
+      default:
+        return game;
+    }
+  }
 
   GameState _withMeme(GameState game, MemeState meme) =>
       game.copyWith(meme: meme);

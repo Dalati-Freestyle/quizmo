@@ -574,7 +574,8 @@ final class GameState extends Equatable {
 
   /// Who is expected to answer the round on stage: one entry per team when
   /// teams share their answer (and in Pokerchips, the teams with a stake or
-  /// without chips), otherwise one per connected player who may answer.
+  /// without chips), otherwise one per player who may answer. Disconnected
+  /// players are waited for until the host removes them (#225).
   Set<({String id, bool team})> get expectedAnswerers {
     if (poker case final poker?) {
       return {
@@ -584,7 +585,7 @@ final class GameState extends Equatable {
       };
     }
     return {
-      for (final player in connectedPlayers)
+      for (final player in players.values)
         if (jeopardy?.mayAnswer(participantId(player)) ?? true)
           if (sharedAnswerTeamOf(player.id) case final teamId?)
             (id: teamId, team: true)
