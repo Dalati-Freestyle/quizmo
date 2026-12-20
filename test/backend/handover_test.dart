@@ -1,12 +1,15 @@
 /// Handing a file to one other device in the LAN (#176).
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:quizmo/backend/handover/handover_platform_io.dart';
+import 'package:quizmo/core/data/background.dart';
 import 'package:quizmo/core/handover/handover_client.dart';
 import 'package:quizmo/core/handover/handover_session.dart';
 
@@ -75,6 +78,24 @@ void main() {
     expect(other.phase, HandoverPhase.sending);
     other.finish(ok: true);
     expect(other.phase, HandoverPhase.done);
+  });
+
+  test('only the path goes to the background, not the media', () async {
+    runBackgroundWorkInline = false; // the real isolate
+    addTearDown(() => runBackgroundWorkInline = true);
+    // Like the library service, which holds a future: no isolate takes it.
+    final unsendable = Completer<void>().future;
+    final server = await HandoverServer.start(
+      file: (_) async => _file,
+      offer: (hash, _) => _offer(hash),
+      media: (_) {
+        unsendable.ignore();
+        return null;
+      },
+      port: 0,
+    );
+    addTearDown(server.stop);
+    expect(server.session.offer.sha256, '${sha256.convert(_file)}');
   });
 
   group('between two devices', () {

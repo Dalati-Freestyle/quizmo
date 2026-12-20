@@ -144,8 +144,8 @@ final class HandoverServer {
       if (await file(source.path) case final bytes?) {
         await source.writeAsBytes(bytes, flush: true);
       }
-      final path = source.path;
-      final hash = await runInBackground(() => _hashOf(path));
+      // Not a closure here: it would take [media] along, which no isolate takes.
+      final hash = await computeInBackground(_hashOf, source.path);
       session = HandoverSession(offer(hash, await source.length()));
     } on Object {
       await _delete(folder);
