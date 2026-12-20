@@ -1,7 +1,7 @@
 /// The TV picture at its fixed 1920×1080 size, scaled to the space it gets.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';

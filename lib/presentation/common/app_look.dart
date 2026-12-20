@@ -2,7 +2,7 @@
 /// and dialog. Stands above the `MaterialApp`, so pushed pages find it too.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../memes/meme_look.dart';

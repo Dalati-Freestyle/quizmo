@@ -5,7 +5,7 @@
 /// itself as a list of panels and lets this file decide the column count.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'quizmo_theme.dart';
 

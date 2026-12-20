@@ -2,7 +2,7 @@
 /// players (after the deadline) and the owner.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/self_paced_client.dart';

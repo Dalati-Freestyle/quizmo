@@ -4,7 +4,7 @@
 /// from the LAN host (#192).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';

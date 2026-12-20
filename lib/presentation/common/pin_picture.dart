@@ -2,7 +2,7 @@
 /// shared by players, TV, host and preview.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'quizmo_theme.dart';
 import '../../core/models/models.dart';

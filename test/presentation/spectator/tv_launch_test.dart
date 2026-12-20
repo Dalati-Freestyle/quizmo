@@ -1,7 +1,7 @@
 /// Launch URL detection of the TV screen.
 library;
 
-import 'package:flutter/material.dart' show Brightness;
+import 'package:material_ui/material_ui.dart' show Brightness;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/presentation/spectator/tv_launch.dart';
 

@@ -5,7 +5,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';

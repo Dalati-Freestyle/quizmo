@@ -2,7 +2,7 @@
 /// what it will hold and which quizzes play it afterwards.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/meme_import.dart';
 import '../../core/models/models.dart';

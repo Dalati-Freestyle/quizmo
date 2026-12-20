@@ -5,7 +5,7 @@
 /// shows the result and tells the caller which part of the quiz to open.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/quiz_quality.dart';
 import '../../core/models/models.dart';

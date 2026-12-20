@@ -1,7 +1,7 @@
 /// Widget test for building a Jeopardy quiz in the editor.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
 import 'package:quizmo/core/models/models.dart';

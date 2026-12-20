@@ -1,7 +1,7 @@
 /// The question text on the TV: always complete, never cut off.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/markdown_text.dart';
 import '../common/quiz_markdown.dart';

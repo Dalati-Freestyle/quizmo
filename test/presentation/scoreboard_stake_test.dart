@@ -1,7 +1,7 @@
 /// The standings show every team's stake next to its chips (#82).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/game_protocol_builder.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';

@@ -1,7 +1,7 @@
 /// The preload progress of every device, shown to the host in the lobby.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';

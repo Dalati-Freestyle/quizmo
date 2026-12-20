@@ -3,7 +3,7 @@
 /// gliding, a vote pops up little windows and the winner a whole cascade.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/models.dart';
 import '../../common/quizmo_theme.dart';

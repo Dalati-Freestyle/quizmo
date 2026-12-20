@@ -1,7 +1,7 @@
 /// A text field for Markdown with a toolbar, shortcuts and a preview.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../common/quiz_markdown.dart';

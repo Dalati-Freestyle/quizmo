@@ -1,7 +1,7 @@
 /// On-screen rendering of a finished game's [GameProtocol].
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/game_protocol.dart';
 import '../l10n/app_localizations.dart';

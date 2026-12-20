@@ -1,7 +1,7 @@
 /// Renders an interstitial slide on the TV and on the player devices.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import 'question_media_view.dart';

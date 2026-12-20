@@ -5,7 +5,7 @@
 /// goes on where it was left (#200).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/data/meme_cleanup_progress.dart';

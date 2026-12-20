@@ -2,7 +2,7 @@
 /// the player's page and in the host's report, and the stage of the TV.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/award.dart';
 import '../l10n/app_localizations.dart';

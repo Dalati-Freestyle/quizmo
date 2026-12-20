@@ -3,9 +3,8 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/net/session_uri.dart';
@@ -130,9 +129,7 @@ class _QuizmoAppState extends State<QuizmoApp> {
         localeListResolutionCallback: AppLocalizations.resolveLocale,
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         // Every page and dialog inherits the style of the app (#162). A
         // style with one brightness only brings its own.

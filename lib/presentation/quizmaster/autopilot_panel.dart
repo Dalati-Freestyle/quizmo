@@ -4,7 +4,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../common/quizmo_theme.dart';

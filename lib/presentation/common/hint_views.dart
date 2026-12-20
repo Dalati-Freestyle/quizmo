@@ -1,7 +1,7 @@
 /// Hints of the question on stage, shared by the host, player and TV views.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';

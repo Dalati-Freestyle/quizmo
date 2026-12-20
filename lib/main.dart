@@ -5,7 +5,7 @@
 /// and `lib/presentation` (Flutter UI).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'presentation/app.dart';
 import 'presentation/common/platform_media.dart';

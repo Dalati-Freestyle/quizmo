@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/quiz_repository.dart';
 import '../common/quizmo_theme.dart';

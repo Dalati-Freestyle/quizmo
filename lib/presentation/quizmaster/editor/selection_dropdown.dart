@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A labeled, scrollable selection field used throughout the quiz editor.
 class SelectionDropdown<T> extends StatelessWidget {

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.10.1+197
+version: 1.10.1+198
 
 environment:
   sdk: ^3.13.4
@@ -30,9 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
 
+  # Flutter's Material widgets, a package of their own since Flutter 3.50 (with
+  # cupertino_ui and the translations of both). Never import
+  # package:flutter/material.dart: its widgets do not see this theme.
+  material_ui: ^1.14.0
   # Font of CupertinoIcons, used by Flutter's adaptive widgets (e.g. on iOS).
   cupertino_icons: ^1.0.8
   # `bloc` is declared explicitly so that `lib/core/` can depend on the pure

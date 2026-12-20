@@ -8,7 +8,7 @@ import '../common/hint_views.dart';
 import '../common/reveal_media.dart';
 import '../common/question_media_view.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 

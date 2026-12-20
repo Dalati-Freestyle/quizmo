@@ -3,7 +3,7 @@
 /// screen reader path); suggests boxes for white areas.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/meme_text_areas.dart';
 import '../../core/models/models.dart';

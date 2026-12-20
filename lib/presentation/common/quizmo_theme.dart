@@ -15,7 +15,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/color_vision.dart';
 
@@ -526,6 +526,9 @@ ThemeData buildQuizmoTheme(
       side: BorderSide(color: scheme.outlineVariant),
     ),
     dialogTheme: DialogThemeData(
+      // Darker than the 32 % of material_ui: a dialog has to stand out from a
+      // dark page too.
+      barrierColor: Colors.black54,
       backgroundColor: scheme.surfaceContainerHigh,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
@@ -535,6 +538,7 @@ ThemeData buildQuizmoTheme(
       titleTextStyle: text.headlineSmall,
     ),
     bottomSheetTheme: BottomSheetThemeData(
+      modalBarrierColor: Colors.black54,
       backgroundColor: scheme.surfaceContainerHigh,
       surfaceTintColor: Colors.transparent,
     ),

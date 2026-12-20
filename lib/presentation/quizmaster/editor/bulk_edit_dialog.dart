@@ -1,7 +1,7 @@
 /// Edits the framing settings of many questions at once.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'category_field.dart';
 

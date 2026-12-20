@@ -1,7 +1,7 @@
 /// Renders the Jeopardy phases of the TV canvas and the shared board widget.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:quizmo/core/models/models.dart';

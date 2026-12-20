@@ -1,7 +1,7 @@
 /// A score on the TV that counts to its new value when it changes.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../common/quizmo_theme.dart';
 

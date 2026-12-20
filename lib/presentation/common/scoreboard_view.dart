@@ -1,7 +1,7 @@
 /// Shared score rendering for the host dashboard and the player screen.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 

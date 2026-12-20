@@ -36,7 +36,7 @@ lib/
 └── main.dart            # Entry point
 
 ### Critical Rules:
-* **Rule 1 (UI Isolation):** `lib/core/` and `lib/backend/` MUST NOT import `package:flutter/material.dart` or any UI framework code. They must remain pure Dart so they can run headlessly in standalone server/Docker environments.
+* **Rule 1 (UI Isolation):** `lib/core/` and `lib/backend/` MUST NOT import `package:material_ui/material_ui.dart` or any UI framework code. They must remain pure Dart so they can run headlessly in standalone server/Docker environments.
 * **Rule 2 (Polymorphism):** All question types, game modes, and scoring rules must use sealed classes / pattern matching (Dart 3 `sealed` hierarchies with hand written JSON; no `freezed`, no generated model code). **Never use huge `switch-case` statements based on string IDs** for question rendering or scoring. The single permitted exception is a `fromJson` factory, i.e. the deserialization boundary.
 * **Rule 3 (Clock Sync):** Never sort real-time events (like buzzers) purely by server arrival time. All client events must supply a `calculatedHostTimestamp` derived from the initial NTP-style clock handshake (`clientTimestamp - clockOffset`).
 * **Rule 4 (Web Safety):** Nothing reachable from `main.dart` may import `dart:io` unconditionally. Platform specific capabilities are resolved through conditional exports (see `backend/server_launcher.dart`), because the player client ships as a Flutter Web bundle.
@@ -673,6 +673,10 @@ the release pipeline does this automatically.
 
 
 ### Design system ("circus at night")
+* Widgets come from `package:material_ui/material_ui.dart` (with `cupertino_ui` and the translations of both,
+  `GlobalMaterialLocalizations.delegates`), never from `package:flutter/material.dart` or `flutter_localizations`: those
+  are the deprecated copy inside Flutter, whose widgets do not see the app's theme (`test/core/conditional_imports_test.dart`).
+  A package that still uses the old `Theme` falls back to its defaults; give it its colours explicitly.
 * One source of truth: `presentation/common/quizmo_theme.dart` (`buildQuizmoTheme`, `QuizmoSpace`, `QuizmoRadius`,
   `QuizmoMotion`, `QuizmoColors`, `QuizmoFonts`, `QuizmoBackdrop`, `MarqueeLights`). Views take colours from
   `colorScheme` and `QuizmoColors`, never hex values or `Colors.*` (content such as team colours, QR codes, map and

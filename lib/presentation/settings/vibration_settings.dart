@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/vibration_strength.dart';
@@ -153,6 +153,10 @@ class _VibrationStrengthTileState extends State<VibrationStrengthTile> {
                       ),
                     },
                     helperMaxLines: 2,
+                    // Says why the field is disabled: never greyed out with it.
+                    helperStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   items: [
                     for (final value in VibrationStrength.values)
