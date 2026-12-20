@@ -43,6 +43,7 @@ const englishMessages = <String, String>{
   "Abstimmung beenden & auflösen": "End the vote & reveal",
   "Abstimmung der Spielenden": "Players' vote",
   "Abstimmung läuft: {0} Stimme(n)": "Vote running: {0} vote(s)",
+  "Abstimmung wird beendet": "Ending the vote",
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Deviation for 0 points when the target is 0",
   "Abzug falsch": "Penalty when wrong",
@@ -170,6 +171,10 @@ const englishMessages = <String, String>{
       "An option ID in question \"{0}\" must not be empty.",
   "An · wartet (z. B. auf das Zeitlimit oder dich)":
       "On · waiting (e.g. for the time limit or you)",
+  "An · wartet, bis alle fertig sind (noch {0})":
+      "On · waiting until everybody is done ({0} to go)",
+  "An · wartet, bis jemand verbunden ist":
+      "On · waiting until somebody is connected",
   "An · {0} in {1} s": "On · {0} in {1} s",
   "Andere Adressen": "Other addresses",
   "Andere Datei": "Other file",
@@ -244,7 +249,6 @@ const englishMessages = <String, String>{
   "Antwortmöglichkeiten": "Possible answers",
   "Antwortmöglichkeiten: {0}": "Answer options: {0}",
   "Antwortphase": "Answer phase",
-  "Antwortzeit ohne Zeitlimit: {0} s": "Answer time without time limit: {0} s",
   "Anzahl Fragen": "Number of questions",
   "Anzahl Teams": "Number of teams",
   "Anzeigen": "Show",
@@ -1883,10 +1887,10 @@ const englishMessages = <String, String>{
   "Lösung gezeigt": "Solution shown",
   "Lösung muss jedes Element genau einmal enthalten.":
       "The solution must contain each item exactly once.",
+  "Lösung oder Rundenergebnis zeigen": "Show the solution or round result",
   "Lösung und Einstellungen": "Solution and settings",
   "Lösung wird gezeigt": "Showing the solution",
   "Lösung zeigen": "Show solution",
-  "Lösung zeigen: {0} s": "Show the solution: {0} s",
   "Lösung: Falsch": "Solution: False",
   "Lösung: Wahr": "Solution: True",
   "Lösung: {0}": "Solution: {0}",
@@ -2277,6 +2281,7 @@ const englishMessages = <String, String>{
   "Ohne Textfelder": "Without text boxes",
   "Ohne Textfelder (oben/unten)": "Without text boxes (top/bottom)",
   "Ohne Zeitlimit": "No time limit",
+  "Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.": "Without a time limit it goes on as soon as all connected participants are done. These pauses only apply where there is no clear end.",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Without a time limit no clock runs; the host ends the round.",
   "Ohne Zeitlimits": "Without time limits",
@@ -2327,7 +2332,8 @@ const englishMessages = <String, String>{
   "Password: {0}": "Password: {0}",
   "Pause": "Pause",
   "Pause simulation": "Pause simulation",
-  "Pause vor der Frage: {0} s": "Pause before the question: {0} s",
+  "Pause vor der Frage und auf Folien":
+      "Pause before the question and on slides",
   "Petrol": "Dark teal",
   "Pflicht": "required",
   "Pflichtbereich, nur minimierbar": "Required section, can only be minimised",
@@ -2667,7 +2673,6 @@ const englishMessages = <String, String>{
   "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.": "Nobody has to import sets on the server: every device loads only the pictures it is showing.",
   "Settings": "Settings",
   "Setz jetzt deine Chips.": "Place your chips now.",
-  "Setzen (Pokerchips): {0} s": "Betting (Pokerchips): {0} s",
   "Setzt eure Chips auf diese Kategorie.": "Bet your chips on this category.",
   "Setzt eure Chips.": "Place your chips.",
   "Share the invitation or TV link. Keep this tab open and this device awake while hosting.": "Share the invitation or TV link. Keep this tab open and this device awake while hosting.",
@@ -3795,6 +3800,7 @@ const germanMessages = <String, String>{
   "Abstimmung beenden & auflösen": "Abstimmung beenden & auflösen",
   "Abstimmung der Spielenden": "Abstimmung der Spielenden",
   "Abstimmung läuft: {0} Stimme(n)": "Abstimmung läuft: {0} Stimme(n)",
+  "Abstimmung wird beendet": "Abstimmung wird beendet",
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Abweichung für 0 Punkte bei Zielwert 0",
   "Abzug falsch": "Abzug falsch",
@@ -3923,6 +3929,10 @@ const germanMessages = <String, String>{
       "Eine Options-ID in Frage „{0}“ darf nicht leer sein.",
   "An · wartet (z. B. auf das Zeitlimit oder dich)":
       "An · wartet (z. B. auf das Zeitlimit oder dich)",
+  "An · wartet, bis alle fertig sind (noch {0})":
+      "An · wartet, bis alle fertig sind (noch {0})",
+  "An · wartet, bis jemand verbunden ist":
+      "An · wartet, bis jemand verbunden ist",
   "An · {0} in {1} s": "An · {0} in {1} s",
   "Andere Adressen": "Andere Adressen",
   "Andere Datei": "Andere Datei",
@@ -3995,7 +4005,6 @@ const germanMessages = <String, String>{
   "Antwortmöglichkeiten": "Antwortmöglichkeiten",
   "Antwortmöglichkeiten: {0}": "Antwortmöglichkeiten: {0}",
   "Antwortphase": "Antwortphase",
-  "Antwortzeit ohne Zeitlimit: {0} s": "Antwortzeit ohne Zeitlimit: {0} s",
   "Anzahl Fragen": "Anzahl Fragen",
   "Anzahl Teams": "Anzahl Teams",
   "Anzeigen": "Anzeigen",
@@ -5627,10 +5636,10 @@ const germanMessages = <String, String>{
   "Lösung gezeigt": "Lösung gezeigt",
   "Lösung muss jedes Element genau einmal enthalten.":
       "Lösung muss jedes Element genau einmal enthalten.",
+  "Lösung oder Rundenergebnis zeigen": "Lösung oder Rundenergebnis zeigen",
   "Lösung und Einstellungen": "Lösung und Einstellungen",
   "Lösung wird gezeigt": "Lösung wird gezeigt",
   "Lösung zeigen": "Lösung zeigen",
-  "Lösung zeigen: {0} s": "Lösung zeigen: {0} s",
   "Lösung: Falsch": "Lösung: Falsch",
   "Lösung: Wahr": "Lösung: Wahr",
   "Lösung: {0}": "Lösung: {0}",
@@ -6021,6 +6030,7 @@ const germanMessages = <String, String>{
   "Ohne Textfelder": "Ohne Textfelder",
   "Ohne Textfelder (oben/unten)": "Ohne Textfelder (oben/unten)",
   "Ohne Zeitlimit": "Ohne Zeitlimit",
+  "Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.": "Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.",
   "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.":
       "Ohne Zeitlimit läuft keine Uhr; der Spielleiter beendet die Runde.",
   "Ohne Zeitlimits": "Ohne Zeitlimits",
@@ -6072,7 +6082,7 @@ const germanMessages = <String, String>{
   "Password: {0}": "Passwort: {0}",
   "Pause": "Pause",
   "Pause simulation": "Simulation pausieren",
-  "Pause vor der Frage: {0} s": "Pause vor der Frage: {0} s",
+  "Pause vor der Frage und auf Folien": "Pause vor der Frage und auf Folien",
   "Petrol": "Petrol",
   "Pflicht": "Pflicht",
   "Pflichtbereich, nur minimierbar": "Pflichtbereich, nur minimierbar",
@@ -6410,7 +6420,6 @@ const germanMessages = <String, String>{
   "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.": "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.",
   "Settings": "Einstellungen",
   "Setz jetzt deine Chips.": "Setz jetzt deine Chips.",
-  "Setzen (Pokerchips): {0} s": "Setzen (Pokerchips): {0} s",
   "Setzt eure Chips auf diese Kategorie.":
       "Setzt eure Chips auf diese Kategorie.",
   "Setzt eure Chips.": "Setzt eure Chips.",

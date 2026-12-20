@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
@@ -43,28 +44,23 @@ class _AutopilotPanelState extends State<AutopilotPanel> {
     super.dispose();
   }
 
-  Widget _seconds(
-    String label,
-    Duration value,
-    void Function(Duration) onChanged,
-  ) => Row(
-    children: [
-      SizedBox(width: 220, child: Text(context.tr(label, [value.inSeconds]))),
-      Expanded(
-        child: Slider(
-          value: value.inSeconds.toDouble().clamp(2, 120),
-          min: 2,
-          max: 120,
-          divisions: 59,
-          onChanged: (seconds) => onChanged(Duration(seconds: seconds.round())),
-        ),
-      ),
-    ],
-  );
-
   void _settings(AutopilotSettings settings) {
     setState(() => _autopilot.settings = settings);
     if (_autopilot.enabled) _autopilot.start(settings);
+  }
+
+  /// What the autopilot waits for while it has nothing planned.
+  String _waiting(BuildContext context) {
+    final game = widget.engine.state.game;
+    return switch (autopilotWaitsFor(game)) {
+      null => context.tr('An · wartet (z. B. auf das Zeitlimit oder dich)'),
+      _ when game.connectedPlayers.isEmpty => context.tr(
+        'An · wartet, bis jemand verbunden ist',
+      ),
+      final open => context.tr('An · wartet, bis alle fertig sind (noch {0})', [
+        open,
+      ]),
+    };
   }
 
   @override
@@ -100,7 +96,7 @@ class _AutopilotPanelState extends State<AutopilotPanel> {
             !autopilot.enabled
                 ? context.tr('Aus: Du steuerst das Quiz.')
                 : planned == null
-                ? context.tr('An · wartet (z. B. auf das Zeitlimit oder dich)')
+                ? _waiting(context)
                 : context.tr('An · {0} in {1} s', [
                     context.tr(planned.label),
                     seconds,
@@ -122,58 +118,100 @@ class _AutopilotPanelState extends State<AutopilotPanel> {
               onChanged: (on) =>
                   setState(() => on ? autopilot.start() : autopilot.stop()),
             ),
-            _seconds(
-              'Pause vor der Frage: {0} s',
-              settings.pauseBeforeQuestion,
-              (value) => _settings(
-                AutopilotSettings(
-                  pauseBeforeQuestion: value,
-                  pauseAfterReveal: settings.pauseAfterReveal,
-                  openAnswerTime: settings.openAnswerTime,
-                  bettingTime: settings.bettingTime,
-                ),
+            Text(
+              context.tr(
+                'Ohne Zeitlimit geht es weiter, sobald alle verbundenen Teilnehmer fertig sind. Diese Pausen gelten nur dort, wo es kein klares Ende gibt.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: QuizmoSpace.md),
+            _PauseField(
+              key: const ValueKey('autopilot-pause-before'),
+              label: 'Pause vor der Frage und auf Folien',
+              value: settings.pauseBeforeQuestion,
+              onChanged: (pause) => _settings(
+                _autopilot.settings.copyWith(pauseBeforeQuestion: pause),
               ),
             ),
-            _seconds(
-              'Lösung zeigen: {0} s',
-              settings.pauseAfterReveal,
-              (value) => _settings(
-                AutopilotSettings(
-                  pauseBeforeQuestion: settings.pauseBeforeQuestion,
-                  pauseAfterReveal: value,
-                  openAnswerTime: settings.openAnswerTime,
-                  bettingTime: settings.bettingTime,
-                ),
+            const SizedBox(height: QuizmoSpace.md),
+            _PauseField(
+              key: const ValueKey('autopilot-pause-after'),
+              label: 'Lösung oder Rundenergebnis zeigen',
+              value: settings.pauseAfterReveal,
+              onChanged: (pause) => _settings(
+                _autopilot.settings.copyWith(pauseAfterReveal: pause),
               ),
             ),
-            _seconds(
-              'Antwortzeit ohne Zeitlimit: {0} s',
-              settings.openAnswerTime,
-              (value) => _settings(
-                AutopilotSettings(
-                  pauseBeforeQuestion: settings.pauseBeforeQuestion,
-                  pauseAfterReveal: settings.pauseAfterReveal,
-                  openAnswerTime: value,
-                  bettingTime: settings.bettingTime,
-                ),
-              ),
-            ),
-            if (widget.engine.state.game.poker != null)
-              _seconds(
-                'Setzen (Pokerchips): {0} s',
-                settings.bettingTime,
-                (value) => _settings(
-                  AutopilotSettings(
-                    pauseBeforeQuestion: settings.pauseBeforeQuestion,
-                    pauseAfterReveal: settings.pauseAfterReveal,
-                    openAnswerTime: settings.openAnswerTime,
-                    bettingTime: value,
-                  ),
-                ),
-              ),
           ],
         ),
       ),
     );
   }
+}
+
+/// A pause in whole seconds. It applies when the host is done typing (enter or
+/// leaving the field), never for the first digit of a longer number.
+class _PauseField extends StatefulWidget {
+  const _PauseField({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final Duration value;
+  final ValueChanged<Duration> onChanged;
+
+  @override
+  State<_PauseField> createState() => _PauseFieldState();
+}
+
+class _PauseFieldState extends State<_PauseField> {
+  late final _text = TextEditingController(text: '${widget.value.inSeconds}');
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _apply();
+    });
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final pause = AutopilotSettings.parsePause(_text.text);
+    if (pause != null && pause != widget.value) widget.onChanged(pause);
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _text,
+    focusNode: _focus,
+    keyboardType: TextInputType.number,
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(4),
+    ],
+    decoration: InputDecoration(
+      labelText: context.tr(widget.label),
+      suffixText: context.tr('Sekunden'),
+      errorText: AutopilotSettings.parsePause(_text.text) == null
+          ? context.tr('Gib eine ganze Zahl von {0} bis {1} ein.', [
+              AutopilotSettings.minimumPause.inSeconds,
+              AutopilotSettings.maximumPause.inSeconds,
+            ])
+          : null,
+    ),
+    onChanged: (_) => setState(() {}),
+    onSubmitted: (_) => _apply(),
+    onTapOutside: (_) => _focus.unfocus(),
+  );
 }

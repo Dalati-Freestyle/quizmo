@@ -894,7 +894,10 @@ the release pipeline does this automatically.
 
 ### Autopilot (#103)
 * `Autopilot` (`core/engine/autopilot.dart`, owned by the engine as `engine.autopilot`) only adds ordinary engine
-  events after configurable pauses; `nextAutopilotStep(game, now)` is the pure rule. It uses the engine's clock and
+  events; `nextAutopilotStep(game, now)` is the pure rule. A phase with a clear end ends with its time limit or, without
+  one, once every connected participant is done (`autopilotWaitsFor`, #225: answers, stakes, votes of creative tasks,
+  memes; offline and eliminated ones hold nobody up, an empty room waits). Only phases without an end have a pause
+  (`AutopilotSettings`: before a question and on slides, solution); never add a guessed answer time again. It uses the engine's clock and
   timers, so the preview simulates it. Questions a host must judge (`requiresManualGrading`, buzzer
   `answeredByEveryone == false`, verbal mode) are skipped (`autopilotPlays`); when only those are left the quiz
   finishes early. Jeopardy cells are taken row by row through `SelectJeopardyCellEvent`, Daily Doubles wager the row.

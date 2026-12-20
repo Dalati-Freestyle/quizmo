@@ -144,7 +144,6 @@ class _BenchAppState extends State<_BenchApp> {
       const AutopilotSettings(
         pauseBeforeQuestion: Duration(seconds: 1),
         pauseAfterReveal: Duration(seconds: 2),
-        openAnswerTime: Duration(seconds: 6),
       ),
     );
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) async {
