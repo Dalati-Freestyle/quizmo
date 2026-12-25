@@ -2,6 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/net/session_uri.dart';
 
 void main() {
+  test('a typed host address may leave out http:// in the own network', () {
+    for (final (input, expected) in [
+      ('http://192.168.1.42:8080', 'http://192.168.1.42:8080'),
+      (' 192.168.1.42:9000 ', 'http://192.168.1.42:9000'),
+      ('192.168.1.42', 'http://192.168.1.42:8080'),
+      ('tablet.local:8080', 'http://tablet.local:8080'),
+      ('https://quiz.example.com/rooms/a', 'https://quiz.example.com/rooms/a'),
+      ('quiz.example.com', null),
+      ('ftp://192.168.1.42', null),
+      ('http://user@192.168.1.42', null),
+      ('', null),
+    ]) {
+      expect(parseHostAddress(input)?.toString(), expected, reason: input);
+    }
+  });
+
   test(
     'internet TV URL preserves HTTPS, port and room but removes view arguments',
     () {

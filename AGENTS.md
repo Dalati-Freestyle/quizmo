@@ -324,6 +324,8 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * `MemeFormat` is the one format without questions: it plays meme template **sets** (`MemeSetRef`: fixed set id +
   version UUID). It is the documented exception to "every question kind works in every format"; meme rounds never
   enter the question pool, question statistics or the self-paced mode. A meme quiz has no teams, jokers or slides.
+  Hosting one needs no quiz: the library opened for hosting offers "Meme-Party ohne Quiz starten", which hands back an
+  unsaved quiz without sets; `prepareMemeHosting` asks for them as before every party.
 * Templates (`MemeImage`, `core/models/meme.dart`): the picture bytes are stored **unchanged** (no re-encoding), the
   id is their SHA-256 and the **text boxes belong to the picture** (one picture, one set of boxes everywhere).
   PNG, JPEG, WebP and, since schema 28, GIF (`image/gif`, plays through `Image.memory`) and silent MP4 loops

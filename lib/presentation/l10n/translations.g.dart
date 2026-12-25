@@ -1974,6 +1974,7 @@ const englishMessages = <String, String>{
   "Meme-Party beenden": "End meme party",
   "Meme-Party hosten": "Host meme party",
   "Meme-Party mit Sets exportieren (ZIP)": "Export meme party with sets (ZIP)",
+  "Meme-Party ohne Quiz starten": "Start a meme party without a quiz",
   "Meme-Party · Runde {0} von {1}": "Meme party · round {0} of {1}",
   "Meme-Party „{0}“": "Meme party “{0}”",
   "Meme-Party: Punkte und Geräte": "Meme party: points and devices",
@@ -2464,6 +2465,7 @@ const englishMessages = <String, String>{
   "Quizmo logo": "Quizmo logo",
   "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo downloads the update from GitHub and verifies its checksum. Android then asks whether the update may be installed; quizzes and settings are kept.",
   "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo downloads the update from GitHub, verifies its checksum and installs it. The app closes for this and a running game ends. Windows asks for administrator rights; Quizmo starts again afterwards.",
+  "Quizmo sucht noch dein letztes Spiel ({0}). Du kannst trotzdem einem anderen beitreten.": "Quizmo is still looking for your last game ({0}). You can join another one anyway.",
   "Quizmo {0} installieren?": "Install Quizmo {0}?",
   "Quizmo {0} ist aktuell.": "Quizmo {0} is up to date.",
   "Quizmo {0} ist verfügbar": "Quizmo {0} is available",
@@ -3319,6 +3321,8 @@ const englishMessages = <String, String>{
       "Select all correct answers and lock them in.",
   "Wähle auf dem anderen Gerät „An Gerät im WLAN senden“. Scanne dann den Code mit der Kamera oder füge den Link hier ein.": "Choose “Send to a device on the Wi-Fi” on the other device. Then scan the code with the camera or paste the link here.",
   "Wähle mindestens zwei Sets.": "Choose at least two sets.",
+  "Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.":
+      "Just choose the meme sets and go. {0} rounds with the standard times.",
   "Wählt alle richtigen Antworten.": "Pick all right answers.",
   "Wählt die Antwort, die sonst niemand wählt.":
       "Pick the answer nobody else picks.",
@@ -5721,6 +5725,7 @@ const germanMessages = <String, String>{
   "Meme-Party hosten": "Meme-Party hosten",
   "Meme-Party mit Sets exportieren (ZIP)":
       "Meme-Party mit Sets exportieren (ZIP)",
+  "Meme-Party ohne Quiz starten": "Meme-Party ohne Quiz starten",
   "Meme-Party · Runde {0} von {1}": "Meme-Party · Runde {0} von {1}",
   "Meme-Party „{0}“": "Meme-Party „{0}“",
   "Meme-Party: Punkte und Geräte": "Meme-Party: Punkte und Geräte",
@@ -6212,6 +6217,7 @@ const germanMessages = <String, String>{
   "Quizmo logo": "Quizmo-Logo",
   "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.": "Quizmo lädt das Update von GitHub und prüft die Prüfsumme. Android fragt danach, ob das Update installiert werden darf; Quizzes und Einstellungen bleiben erhalten.",
   "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.": "Quizmo lädt das Update von GitHub, prüft die Prüfsumme und installiert es. Die App wird dafür geschlossen, ein laufendes Spiel endet. Windows fragt nach Administratorrechten; danach startet Quizmo neu.",
+  "Quizmo sucht noch dein letztes Spiel ({0}). Du kannst trotzdem einem anderen beitreten.": "Quizmo sucht noch dein letztes Spiel ({0}). Du kannst trotzdem einem anderen beitreten.",
   "Quizmo {0} installieren?": "Quizmo {0} installieren?",
   "Quizmo {0} ist aktuell.": "Quizmo {0} ist aktuell.",
   "Quizmo {0} ist verfügbar": "Quizmo {0} ist verfügbar",
@@ -7066,6 +7072,7 @@ const germanMessages = <String, String>{
       "Wähle alle richtigen Antworten und logge sie ein.",
   "Wähle auf dem anderen Gerät „An Gerät im WLAN senden“. Scanne dann den Code mit der Kamera oder füge den Link hier ein.": "Wähle auf dem anderen Gerät „An Gerät im WLAN senden“. Scanne dann den Code mit der Kamera oder füge den Link hier ein.",
   "Wähle mindestens zwei Sets.": "Wähle mindestens zwei Sets.",
+  "Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.": "Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.",
   "Wählt alle richtigen Antworten.": "Wählt alle richtigen Antworten.",
   "Wählt die Antwort, die sonst niemand wählt.":
       "Wählt die Antwort, die sonst niemand wählt.",

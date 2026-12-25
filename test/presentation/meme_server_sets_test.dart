@@ -259,6 +259,23 @@ void main() {
       expect(store.requested, isEmpty);
     });
 
+    testWidgets('chooses the sets of a party without a quiz', (tester) async {
+      final result = await openDialog(tester, quizOf(const []));
+      final host = find.byKey(const ValueKey('meme-prepare-host'));
+      expect(tester.widget<FilledButton>(host).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('meme-pick-server-big')));
+      await tester.pumpAndSettle();
+      await tester.tap(host);
+      await tester.pumpAndSettle();
+      expect((result()!.format as MemeFormat).sets, [big.ref]);
+    });
+
+    testWidgets('can import sets when there are none at all', (tester) async {
+      store.offline = true;
+      await openDialog(tester, quizOf(const []));
+      expect(find.byKey(const ValueKey('meme-prepare-import')), findsOneWidget);
+    });
+
     testWidgets('adds a server set to a local one', (tester) async {
       var (library, set) = const MemeLibrary().createSet('classic');
       library = library.addToSet(set.id, [_picture(80)]);

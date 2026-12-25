@@ -77,7 +77,12 @@ import '../common/location_map.dart';
 /// not tear down the navigation stack.
 class PlayerPage extends StatelessWidget {
   /// Creates the player screen, optionally pre-filled with [initialHostUri].
-  const PlayerPage({this.initialHostUri, this.onHome, super.key});
+  const PlayerPage({
+    this.initialHostUri,
+    this.restoresSession = false,
+    this.onHome,
+    super.key,
+  });
 
   /// Opens the main menu when this is the first page (an invitation link);
   /// otherwise the back arrow leads there.
@@ -86,19 +91,32 @@ class PlayerPage extends StatelessWidget {
   /// Host address to pre-fill, for example when joining the local host.
   final Uri? initialHostUri;
 
+  /// Whether [initialHostUri] is only where this device played last, not a
+  /// host somebody chose: a game found in the LAN may replace it.
+  final bool restoresSession;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<PlayerSessionCubit>(
       create: (_) => PlayerSessionCubit()..restore(host: initialHostUri),
-      child: _PlayerView(initialHostUri: initialHostUri, onHome: onHome),
+      child: _PlayerView(
+        initialHostUri: initialHostUri,
+        restoresSession: restoresSession,
+        onHome: onHome,
+      ),
     );
   }
 }
 
 class _PlayerView extends StatefulWidget {
-  const _PlayerView({this.initialHostUri, this.onHome});
+  const _PlayerView({
+    required this.restoresSession,
+    this.initialHostUri,
+    this.onHome,
+  });
 
   final Uri? initialHostUri;
+  final bool restoresSession;
   final VoidCallback? onHome;
 
   @override
@@ -395,6 +413,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                     : _JoinForm(
                         state: state,
                         initialHostUri: widget.initialHostUri,
+                        restoresSession: widget.restoresSession,
                       ),
               ),
             ),
@@ -472,10 +491,15 @@ class _ErrorNotice extends StatelessWidget {
 }
 
 class _JoinForm extends StatefulWidget {
-  const _JoinForm({required this.state, this.initialHostUri});
+  const _JoinForm({
+    required this.state,
+    required this.restoresSession,
+    this.initialHostUri,
+  });
 
   final PlayerSessionState state;
   final Uri? initialHostUri;
+  final bool restoresSession;
 
   @override
   State<_JoinForm> createState() => _JoinFormState();
@@ -503,6 +527,8 @@ class _JoinFormState extends State<_JoinForm> {
   /// default host port.
   String _defaultHost() {
     if (widget.initialHostUri != null) {
+      // The host of the last game may be long gone or have a new address.
+      _autoFilled = widget.restoresSession;
       return widget.initialHostUri.toString();
     }
     final fromQuery = Uri.base.queryParameters['host'];
@@ -517,12 +543,39 @@ class _JoinFormState extends State<_JoinForm> {
     return '';
   }
 
-  /// Whether the host field still holds a value nobody chose (empty, or the
-  /// one host the LAN search found); only then may the search replace it.
+  /// Whether the host field still holds a value nobody chose (empty, the
+  /// host of the last game, or the one host the LAN search found); only then
+  /// may the search replace it.
   bool _autoFilled = false;
 
+  /// Clears the address of a host that stayed away. The search starts over
+  /// every 20 seconds and knows no host for a moment then; without the wait
+  /// the address vanished under the finger of whoever was joining.
+  Timer? _hostGone;
+  static const _hostGoneAfter = Duration(seconds: 8);
+
   void _reachableHostsChanged(List<Uri> hosts) {
+    if (hosts.isEmpty) {
+      _hostGone ??= Timer(_hostGoneAfter, () {
+        _hostGone = null;
+        if (mounted) _fillHost(const []);
+      });
+      return;
+    }
+    _hostGone?.cancel();
+    _hostGone = null;
+    _fillHost(hosts);
+  }
+
+  void _fillHost(List<Uri> hosts) {
     if (!_autoFilled) return;
+    // The search does not know the host of the last game (it may even be on
+    // the internet), so finding nothing says nothing about it.
+    if (hosts.isEmpty &&
+        widget.restoresSession &&
+        _hostController.text == widget.initialHostUri.toString()) {
+      return;
+    }
     final next = lanAutoFill(
       current: _hostController.text.trim(),
       hosts: hosts,
@@ -532,6 +585,7 @@ class _JoinFormState extends State<_JoinForm> {
 
   @override
   void dispose() {
+    _hostGone?.cancel();
     _hostController.dispose();
     _nameController.dispose();
     super.dispose();
@@ -542,8 +596,8 @@ class _JoinFormState extends State<_JoinForm> {
   /// Only the host field is validated: a spectator needs neither a name nor a
   /// team, and never shows up in the roster.
   void _spectate() {
-    final uri = Uri.tryParse(_hostController.text.trim());
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+    final uri = parseHostAddress(_hostController.text);
+    if (uri == null) {
       _hostKey.currentState?.validate();
       return;
     }
@@ -553,7 +607,7 @@ class _JoinFormState extends State<_JoinForm> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final uri = Uri.parse(_hostController.text.trim());
+    final uri = parseHostAddress(_hostController.text)!;
     await context.read<PlayerSessionCubit>().connect(
       baseUri: uri,
       name: cleanDisplayName(_nameController.text),
@@ -564,9 +618,13 @@ class _JoinFormState extends State<_JoinForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isBusy =
-        widget.state.status == QuizClientStatus.connecting ||
-        widget.state.status == QuizClientStatus.reconnecting;
+    // Only a join the player started makes the form wait. While the app looks
+    // for the last game (`reconnecting`), which may never come back, joining
+    // another one stays possible.
+    final isBusy = widget.state.status == QuizClientStatus.connecting;
+    final lastHost = widget.state.status == QuizClientStatus.reconnecting
+        ? context.read<PlayerSessionCubit>().hostUri
+        : null;
 
     final scheme = theme.colorScheme;
     // The one main action of the screen, tall enough for a thumb.
@@ -621,6 +679,17 @@ class _JoinFormState extends State<_JoinForm> {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
+                          if (lastHost != null) ...[
+                            const SizedBox(height: QuizmoSpace.md),
+                            Text(
+                              context.tr(
+                                'Quizmo sucht noch dein letztes Spiel ({0}). Du kannst trotzdem einem anderen beitreten.',
+                                [lastHost.authority],
+                              ),
+                              key: const ValueKey('looking-for-last-game'),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
                           const SizedBox(height: QuizmoSpace.xl),
                           // First what only the guest knows: the name.
                           TextFormField(
@@ -678,11 +747,7 @@ class _JoinFormState extends State<_JoinForm> {
                               ),
                             ),
                             validator: (value) {
-                              final uri = Uri.tryParse(value?.trim() ?? '');
-                              if (uri == null ||
-                                  !['http', 'https'].contains(uri.scheme) ||
-                                  uri.host.isEmpty ||
-                                  uri.userInfo.isNotEmpty) {
+                              if (parseHostAddress(value ?? '') == null) {
                                 return context.tr(
                                   "Enter a full URL including http://",
                                 );

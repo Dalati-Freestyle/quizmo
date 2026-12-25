@@ -143,6 +143,11 @@ class _PrepareDialogState extends State<_PrepareDialog> {
         for (final ref in library?.missing(format.sets) ?? format.sets)
           if (!onServer.contains(ref.id)) ref,
       ];
+      // A party started without a quiz on a device without any sets.
+      final nothingToChoose =
+          format.sets.isEmpty &&
+          (library?.sets.isEmpty ?? false) &&
+          MemeServerAccess.instance.catalog.value.isEmpty;
       final ready = format.sets.isNotEmpty && missing.isEmpty && !_loading;
       final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
@@ -218,7 +223,7 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                     ),
                   ),
                 ],
-                if (missing.isNotEmpty) ...[
+                if (missing.isNotEmpty || nothingToChoose) ...[
                   const SizedBox(height: QuizmoSpace.md),
                   OutlinedButton.icon(
                     key: const ValueKey('meme-prepare-import'),
@@ -228,7 +233,13 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                       saveQuizzes: widget.saveQuizzes,
                     ),
                     icon: const Icon(Icons.file_open_outlined),
-                    label: Text(context.tr('Fehlende Sets importieren (ZIP)')),
+                    label: Text(
+                      context.tr(
+                        nothingToChoose
+                            ? 'Meme-Sets importieren (ZIP)'
+                            : 'Fehlende Sets importieren (ZIP)',
+                      ),
+                    ),
                   ),
                 ],
               ],

@@ -240,6 +240,7 @@ class _SessionHomeState extends State<_SessionHome> {
             child: snapshot.data != null && !_menu
                 ? PlayerPage(
                     initialHostUri: snapshot.data!.host,
+                    restoresSession: true,
                     onHome: _openMenu,
                   )
                 : const RoleSelectionPage(),

@@ -389,6 +389,31 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                           ],
                         ),
                         const SizedBox(height: QuizmoSpace.lg),
+                        // A Meme-Party needs no quiz: the sets are chosen
+                        // in the next step.
+                        if (selectForHosting &&
+                            filter != _LibraryFilter.quizzes) ...[
+                          Card(
+                            child: ListTile(
+                              key: const ValueKey('host-quick-meme-party'),
+                              leading: const Icon(Icons.mood),
+                              title: Text(
+                                context.tr('Meme-Party ohne Quiz starten'),
+                              ),
+                              subtitle: Text(
+                                context.tr(
+                                  'Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.',
+                                  [const MemeFormat().rounds],
+                                ),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: state.isBusy
+                                  ? null
+                                  : () => _hostQuickMemeParty(context),
+                            ),
+                          ),
+                          const SizedBox(height: QuizmoSpace.md),
+                        ],
                         if (filter != _LibraryFilter.quizzes &&
                             memes != null) ...[
                           // What players said about templates waits here
@@ -581,6 +606,23 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
       return;
     }
     if (choice.start) Navigator.of(context).pop(quiz);
+  }
+
+  /// Hands back a Meme-Party that is not in the library and has no sets yet;
+  /// `prepareMemeHosting` asks for them before every Meme-Party.
+  void _hostQuickMemeParty(BuildContext context) {
+    final timestamp = now().toUtc();
+    Navigator.of(context).pop(
+      Quiz(
+        id: createId(),
+        name: context.tr('Meme-Party'),
+        description: context.tr('Meme-Party ohne Quiz starten'),
+        category: context.tr('Meme-Party'),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        format: const MemeFormat(),
+      ),
+    );
   }
 
   Future<void> _openEditor(

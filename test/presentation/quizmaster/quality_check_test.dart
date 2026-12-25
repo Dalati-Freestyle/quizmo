@@ -95,6 +95,18 @@ Future<void> tapHost(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a Meme-Party is hosted without a quiz in the library', (
+    tester,
+  ) async {
+    useLargeScreen(tester);
+    final results = await pumpLibrary(tester, const []);
+    await tester.tap(find.byKey(const ValueKey('host-quick-meme-party')));
+    await tester.pumpAndSettle();
+    final quiz = results.single!;
+    expect(quiz.format, const MemeFormat());
+    expect(quiz.questions, isEmpty);
+  });
+
   testWidgets('the result list names severity, place and explanation', (
     tester,
   ) async {

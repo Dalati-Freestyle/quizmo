@@ -622,12 +622,18 @@ hosts remain distinguishable. Select a **Reachable** entry, enter a player
 name and continue to team selection. Reachability is checked against
 `/api/health`; an unreachable entry cannot be selected.
 
-The advertisement contains only a service name, type, hostname and port:
-no TXT payload, invitation secrets, recovery/resume tokens, answers or quiz
-content. Discovery is a convenience, not authentication. QR codes, links and
+The advertisement contains only a service name, type, hostname, port and one
+TXT entry `ip` with the host's IPv4 addresses (the ones on its dashboard): the
+system resolves a service to a single address, which may be an IPv6 one the
+host does not listen on. Never invitation secrets, recovery/resume tokens,
+answers or quiz content. Discovery is a convenience, not authentication. QR codes, links and
 manual URLs remain available. Browser clients never invoke NSD and show the
 manual-join fallback; Linux/headless Dart/Docker hosts do not advertise through
 this Flutter plugin.
+
+The app opens with the last player session and looks for its host without end
+(it may be back any moment). The join form stays usable meanwhile, and a single
+host found in the LAN replaces the address of the last game.
 
 **Refresh LAN games** restarts discovery and clears cached entries. Lost-service
 events remove entries immediately; a fresh browse every 20 seconds rechecks
@@ -678,7 +684,7 @@ results when running it.
    manual join and existing links/QR still work. Inspect DNS-SD records with
    `dns-sd -B _quizmo._tcp` and `dns-sd -L "<instance>" _quizmo._tcp local.`
    (or a LAN service browser): only public discovery
-   metadata, no TXT secrets or solutions. Verify renaming/collision suffixes
+   metadata, no TXT entry besides `ip`. Verify renaming/collision suffixes
    remain readable with long and non-ASCII quiz names.
 
 Local regression coverage: `flutter test test/presentation/lan_discovery_test.dart test/presentation/nsd_lan_discovery_test.dart test/backend/lan_discovery_join_test.dart`

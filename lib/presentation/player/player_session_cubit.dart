@@ -371,13 +371,21 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   int _reconnectAttempts = 0;
   bool _intentionalDisconnect = false;
   bool _connecting = false;
+
+  /// Counts the calls of [connect]. The player may join another host while
+  /// an attempt (or a retry of the last session) still runs; what an older
+  /// one reports afterwards must not touch the newer one.
+  int _connectCall = 0;
   Timer? _submissionTimer;
   bool _restoringSnapshot = true;
 
   Future<void> restore({Uri? host}) async {
+    final call = _connectCall;
     try {
       final saved = await _store.read();
       if (isClosed ||
+          // Somebody joined a host meanwhile.
+          call != _connectCall ||
           saved == null ||
           (host != null && !samePlayerSession(saved.host, host))) {
         return;
@@ -443,6 +451,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   Future<void> _reconnect() async {
     final client = _client;
     final saved = _saved;
+    final call = _connectCall;
     if (client == null ||
         saved == null ||
         _connecting ||
@@ -457,8 +466,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         resumePlayerId: saved.playerId,
         resumeToken: saved.token,
       );
-      if (!isClosed) emit(state.copyWith(clearError: true));
+      if (!isClosed && call == _connectCall) {
+        emit(state.copyWith(clearError: true));
+      }
     } on Object catch (error) {
+      if (call != _connectCall) return;
       if (error is JoinRejectedException && error.code == 'hostClosed') {
         _stopForClosedRoom(error.message);
         return;
@@ -473,12 +485,14 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         );
       }
     } finally {
-      _connecting = false;
-      // The client status is synchronous; the cubit state only follows once
-      // the status stream delivered "connected", so checking it here would
-      // schedule a retry that drops the working connection again.
-      if (!isClosed && client.status != QuizClientStatus.connected) {
-        _scheduleReconnect();
+      if (call == _connectCall) {
+        _connecting = false;
+        // The client status is synchronous; the cubit state only follows once
+        // the status stream delivered "connected", so checking it here would
+        // schedule a retry that drops the working connection again.
+        if (!isClosed && client.status != QuizClientStatus.connected) {
+          _scheduleReconnect();
+        }
       }
     }
   }
@@ -542,7 +556,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     String? joinCode,
     bool lobbyOnly = false,
   }) async {
+    final call = ++_connectCall;
     await _teardown();
+    if (isClosed || call != _connectCall) return;
     _intentionalDisconnect = false;
     _connecting = true;
     if (_saved == null) {
@@ -552,13 +568,21 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         /* Storage failures are reported when saving. */
       }
     }
-    if (isClosed) return;
+    if (isClosed || call != _connectCall) return;
     if (_saved == null ||
         !samePlayerSession(_saved!.host, baseUri) ||
         _saved?.name != name) {
       _saved = null;
     }
-    emit(PlayerSessionState(status: QuizClientStatus.connecting));
+    // Looking for the last session is not a join the player waits for: the
+    // join form stays usable meanwhile.
+    emit(
+      PlayerSessionState(
+        status: _saved == null
+            ? QuizClientStatus.connecting
+            : QuizClientStatus.reconnecting,
+      ),
+    );
 
     _baseUri = baseUri;
     // A first connection is given up after a while; a known session keeps
@@ -710,7 +734,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       } else {
         await client.connect(name: name, teamId: teamId, joinCode: joinCode);
       }
-      if (!isClosed && client.playerId != null) {
+      if (!isClosed && call == _connectCall && client.playerId != null) {
         emit(
           state.copyWith(
             status: client.status,
@@ -722,6 +746,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         await _remember();
       }
     } on Object catch (error) {
+      if (call != _connectCall) return;
       if (error is JoinRejectedException && error.code == 'hostClosed') {
         _stopForClosedRoom(error.message);
         return;
@@ -742,10 +767,12 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         ),
       );
     } finally {
-      _attemptLimit?.cancel();
-      _attemptLimit = null;
-      _connecting = false;
-      if (client.status != QuizClientStatus.connected) _scheduleReconnect();
+      if (call == _connectCall) {
+        _attemptLimit?.cancel();
+        _attemptLimit = null;
+        _connecting = false;
+        if (client.status != QuizClientStatus.connected) _scheduleReconnect();
+      }
     }
   }
 
