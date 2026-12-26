@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:nsd/nsd.dart' as nsd;
 
@@ -31,11 +32,14 @@ final class NsdLanDiscovery implements LanDiscoveryBackend {
   final Future<List<LanAddressCandidate>> Function() _ownAddresses;
 
   @override
-  bool get isSupported =>
-      Platform.isAndroid ||
-      Platform.isIOS ||
-      Platform.isMacOS ||
-      Platform.isWindows;
+  // Not dart:io Platform: widget tests then behave the same on every system.
+  bool get isSupported => switch (defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.macOS ||
+    TargetPlatform.windows => true,
+    TargetPlatform.linux || TargetPlatform.fuchsia => false,
+  };
 
   @override
   Stream<void> get networkChanges {
