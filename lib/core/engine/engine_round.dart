@@ -674,6 +674,24 @@ extension _RoundRules on QuizEngineBloc {
     emit(
       _publish(
         GameState(
+          // What the host set for the session and the overall standing of the
+          // lobby stay, like in the next quiz of a lobby.
+          verbalAnswers: game.verbalAnswers,
+          categorySlides: game.categorySlides,
+          reactionPolicy: game.reactionPolicy,
+          chatEnabled: game.chatEnabled,
+          chatOnTv: game.chatOnTv,
+          teamChat: game.teamChat,
+          showAwards: game.showAwards,
+          allowAvatars: game.allowAvatars,
+          tvSounds: game.tvSounds,
+          tvLight: game.tvLight,
+          tvColorVision: game.tvColorVision,
+          lookStyle: game.lookStyle,
+          lobbyTotals: game.lobbyTotals,
+          mutedPlayerIds: game.mutedPlayerIds,
+          allowTeamRename: game.allowTeamRename,
+          allowTeamCreation: game.allowTeamCreation,
           mode: game.mode,
           revealMode: game.revealMode,
           snowflake: game.snowflake,
@@ -685,7 +703,7 @@ extension _RoundRules on QuizEngineBloc {
                   teams.keys,
                   minStake: game.poker!.minStake,
                   maxStake: game.poker!.maxStake,
-                ),
+                ).copyWith(stakeVisibility: game.poker!.stakeVisibility),
           jokers: game.jokers == null
               ? null
               : JokerState(jokers: game.jokers!.jokers),

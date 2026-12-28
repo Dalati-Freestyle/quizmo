@@ -118,6 +118,8 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
    The recovery of the old quiz closes before the next one starts (`SessionRecovery(continuesLobby:)`).
    `GameState.lobbyTotals` (`LobbyTotals`, `core/models/lobby.dart`, public) is the overall standing in place points
    (n for the winner of n participants), so every format counts the same; an aborted quiz does not count.
+   Ask `GameState.isOver` whether a game was played to its end: a Meme-Party ends with `MemePhase.finished` and keeps
+   its own final views, without `isFinished`.
    `LobbyTotalsView` shows it on the host's end banner, the TV lobby and the player's final page.
 
 ### Quality check (#5)
@@ -854,7 +856,11 @@ the release pipeline does this automatically.
 * "Rückgängig" (`UndoRosterChangeEvent`) takes back the host's last roster change, kept in memory by `_logRoster`, as
   long as `QuizEngineBloc.undoableRosterChange` allows it (no later roster change, question start, scoring or
   correction). It restores teams, memberships, names, scores, poker, Jeopardy and joker state, keeps connections and
-  players who joined meanwhile, and removes the entry from the roster log.
+  players who joined meanwhile, and removes the entry from the roster log. It takes back only what the change did
+  (`RosterChangeKind`): stakes placed and teams founded since stay.
+* Whatever takes a missing participant away (kick, merge, move to another team) calls `_closeWhenNobodyIsMissing`.
+* A reset (`_onResetGame`) keeps the host's session settings, the lobby totals and the muted players; a new host setting
+  has to be kept there as well.
 
 ### Drafts
 * Input that is not sent yet (`AnswerDraft`) is reported by the players (`DraftMessage`, at most every 300 ms) and kept
@@ -904,6 +910,9 @@ the release pipeline does this automatically.
   timers, so the preview simulates it. Questions a host must judge (`requiresManualGrading`, buzzer
   `answeredByEveryone == false`, verbal mode) are skipped (`autopilotPlays`); when only those are left the quiz
   finishes early. Jeopardy cells are taken row by row through `SelectJeopardyCellEvent`, Daily Doubles wager the row.
+  A player's pick is confirmed (declined when only a host can play the question; the host's dialog closes by itself),
+  answers on a board are closed with `RevealRoundEvent` so the others can steal, and slides at the end are shown before
+  it finishes. A running pause never starts over because of an unrelated change of the state.
 * The switch and the pauses are in the live round section (`AutopilotPanel`), shared by dashboard and preview.
   Self-paced play without a running host is the self-paced mode (#113) below.
 

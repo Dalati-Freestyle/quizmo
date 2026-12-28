@@ -181,6 +181,15 @@ void main() {
     expect(engine.state.game.jeopardy!.pendingPickQuestionId, isNull);
     engine.add(const SelectJeopardyCellEvent('q', playerId: 'p'));
     await tester.pumpAndSettle();
+    // The player goes (or the autopilot confirms): nothing is left to decide.
+    engine.add(const KickPlayerEvent('p'));
+    await tester.pumpAndSettle();
+    expect(engine.state.game.jeopardy!.pendingPickQuestionId, isNull);
+    expect(find.text('Fragenauswahl bestätigen'), findsNothing);
+    engine.add(const PlayerJoinedEvent(Player(id: 'p', name: 'Player')));
+    await tester.pumpAndSettle();
+    engine.add(const SelectJeopardyCellEvent('q', playerId: 'p'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bestätigen'));
     await tester.pumpAndSettle();
     expect(engine.state.game.round.question!.id, 'q');

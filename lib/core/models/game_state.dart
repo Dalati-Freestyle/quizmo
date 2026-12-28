@@ -748,6 +748,10 @@ final class GameState extends Equatable {
         completedQuestionIds.contains,
       );
 
+  /// Whether the game is played to its end. A Meme-Party ends with its last
+  /// round and keeps its own final views, without [isFinished].
+  bool get isOver => isFinished || meme?.phase == MemePhase.finished;
+
   /// Whether the host can end the game before every question is played
   /// (after a confirmation; a running round is cancelled without scoring).
   bool get canFinishEarly => isStarted && !isFinished && !recoveryPaused;

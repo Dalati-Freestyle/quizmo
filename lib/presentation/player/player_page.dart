@@ -164,8 +164,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// Opens the main menu; somebody who plays is asked first.
   Future<void> _goHome(BuildContext context, PlayerSessionState state) async {
-    final playing =
-        state.playerId != null && !(state.game?.isFinished ?? false);
+    final playing = state.playerId != null && !(state.game?.isOver ?? false);
     if (playing) {
       final leave = await showDialog<bool>(
         context: context,

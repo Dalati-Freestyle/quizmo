@@ -584,29 +584,34 @@ class JeopardyPickConfirmation extends StatelessWidget {
           final accepted = await showDialog<bool>(
             context: context,
             barrierDismissible: false,
-            builder: (dialogContext) => AlertDialog(
-              title: Text(context.tr("Fragenauswahl bestätigen")),
-              content: Text(
-                context.tr(
-                  "{0} hat {1} für {2} Punkte gewählt.\n\n{3}\n\nBitte bestätige die Auswahl, um die Frage zu öffnen.",
-                  [
-                    state.game.players[playerId]?.name ?? "Spieler",
-                    pick.board.categoryNameOf(id),
-                    pick.board.pointsFor(id),
-                    markdownToPlain(question?.prompt ?? ''),
-                  ],
+            builder: (dialogContext) => _WhilePickWaits(
+              engine: engine,
+              questionId: id,
+              playerId: playerId,
+              child: AlertDialog(
+                title: Text(context.tr("Fragenauswahl bestätigen")),
+                content: Text(
+                  context.tr(
+                    "{0} hat {1} für {2} Punkte gewählt.\n\n{3}\n\nBitte bestätige die Auswahl, um die Frage zu öffnen.",
+                    [
+                      state.game.players[playerId]?.name ?? "Spieler",
+                      pick.board.categoryNameOf(id),
+                      pick.board.pointsFor(id),
+                      markdownToPlain(question?.prompt ?? ''),
+                    ],
+                  ),
                 ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: Text(context.tr("Ablehnen")),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: Text(context.tr("Bestätigen")),
+                  ),
+                ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: Text(context.tr("Ablehnen")),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(context.tr("Bestätigen")),
-                ),
-              ],
             ),
           );
           if (!engine.isClosed) {
@@ -624,6 +629,39 @@ class JeopardyPickConfirmation extends StatelessWidget {
           access: engine.access,
           child: GradingHost(engine: engine, child: child),
         ),
+      );
+}
+
+/// Closes the dialog around [child] once the pick no longer waits for the
+/// host: the autopilot confirmed it, or the player was removed.
+class _WhilePickWaits extends StatelessWidget {
+  const _WhilePickWaits({
+    required this.engine,
+    required this.questionId,
+    required this.playerId,
+    required this.child,
+  });
+
+  final QuizEngineBloc engine;
+  final String questionId;
+  final String playerId;
+  final Widget child;
+
+  bool _waits(QuizEngineState state) =>
+      state.game.jeopardy?.pendingPickQuestionId == questionId &&
+      state.game.jeopardy?.pendingPickPlayerId == playerId;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocListener<QuizEngineBloc, QuizEngineState>(
+        bloc: engine,
+        listenWhen: (previous, current) => _waits(previous) && !_waits(current),
+        listener: (context, _) {
+          if (ModalRoute.of(context)?.isCurrent ?? false) {
+            Navigator.pop(context);
+          }
+        },
+        child: child,
       );
 }
 

@@ -707,7 +707,7 @@ class _HostDashboardView extends StatelessWidget {
                         OutdatedWebClientBanner(webClientVersion: version),
                       // The quiz is over: the next one in the same lobby
                       // (#141, #143), with the overall standing.
-                      if (game.isFinished)
+                      if (game.isOver)
                         _NextQuizBanner(
                           game: game,
                           quizName: quizName,
@@ -820,7 +820,7 @@ class _HostDashboardView extends StatelessWidget {
 extension on _HostDashboardView {
   /// Lets the host pick the next quiz for the same lobby (#141, #143).
   Future<void> _pickNextQuiz(BuildContext context, GameState game) async {
-    if (game.isStarted && !game.isFinished) {
+    if (game.isStarted && !game.isOver) {
       final go = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(

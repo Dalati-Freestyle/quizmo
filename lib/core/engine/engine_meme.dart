@@ -648,7 +648,11 @@ extension _MemeRules on QuizEngineBloc {
       _publish(
         _withMeme(
           state.game,
-          _withMemeClock(meme.copyWith(manualVoting: event.value)),
+          // Only the vote depends on this switch: the clock of the captions
+          // keeps running as it was.
+          meme.phase == MemePhase.voting
+              ? _withMemeClock(meme.copyWith(manualVoting: event.value))
+              : meme.copyWith(manualVoting: event.value),
         ),
       ),
     );
@@ -757,7 +761,29 @@ extension _MemeRules on QuizEngineBloc {
     if (meme.phase == MemePhase.voting && meme.votesComplete) {
       return _memeVotesComplete(meme);
     }
-    return meme.copyWith(deadlineMicros: _memeDeadline(meme, meme.phase));
+    final deadline = _memeDeadline(meme, meme.phase);
+    return meme.copyWith(
+      deadlineMicros: deadline,
+      // A fresh clock: later changes of the time count from here.
+      phaseStartedAtMicros: deadline == null
+          ? meme.phaseStartedAtMicros
+          : _now(),
+    );
+  }
+
+  /// [meme] after a recovery: its clocks go on with the time they had left
+  /// when the game stopped ([delta] later), or start over with [restart].
+  MemeState? _resumedMeme(MemeState? meme, int delta, {required bool restart}) {
+    if (meme == null) return null;
+    int? shift(int? micros) => micros == null ? null : micros + delta;
+    final shifted = meme.copyWith(
+      deadlineMicros: shift(meme.deadlineMicros),
+      votesCompleteAtMicros: shift(meme.votesCompleteAtMicros),
+      phaseStartedAtMicros: shift(meme.phaseStartedAtMicros),
+    );
+    return restart && meme.deadlineMicros != null
+        ? _withMemeClock(shifted)
+        : shifted;
   }
 
   void _onReportMemeSets(

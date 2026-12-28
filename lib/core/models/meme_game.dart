@@ -454,6 +454,20 @@ final class MemeResult extends Equatable {
   /// template's current boxes are used then).
   final List<MemeTextBox> boxes;
 
+  /// The same result of the player [id].
+  MemeResult withAuthor(String id) => MemeResult(
+    authorId: id,
+    entry: entry.withAuthor(id),
+    likes: likes,
+    neutrals: neutrals,
+    dislikes: dislikes,
+    buddies: buddies,
+    points: points,
+    ratedShare: ratedShare,
+    gaveBuddy: gaveBuddy,
+    boxes: boxes,
+  );
+
   /// Serializes the result.
   JsonMap toJson() => {
     'authorId': authorId,
@@ -1056,6 +1070,53 @@ final class MemeState extends Equatable {
   /// The state before the first round: settings, sets, templates, the
   /// devices' readiness and the feedback on the templates stay, everything
   /// played is gone.
+  /// The party the host ended early: a round that is not settled gives no
+  /// points, the settled ones stay.
+  MemeState cancelled() => phase == MemePhase.finished
+      ? this
+      : copyWith(
+          phase: MemePhase.finished,
+          results: history.lastOrNull ?? const [],
+          deadlineMicros: null,
+          votesCompleteAtMicros: null,
+        );
+
+  /// This party after the host merged player [source] into [target]: the
+  /// memes of settled rounds belong to [target], and so does the place in the
+  /// round on stage when [target] had none.
+  MemeState withPlayerMerged(String source, String target) {
+    String moved(String id) => id == source ? target : id;
+    List<MemeResult> settled(List<MemeResult> results) => [
+      for (final result in results)
+        result.authorId == source ? result.withAuthor(target) : result,
+    ];
+    Map<String, V> keyed<V>(Map<String, V> map) => {
+      for (final MapEntry(:key, :value) in map.entries)
+        if (key != source || !map.containsKey(target)) moved(key): value,
+    };
+    final takesOver =
+        assignments.containsKey(source) && !assignments.containsKey(target);
+    final merged = copyWith(
+      results: settled(results),
+      history: [for (final round in history) settled(round)],
+    );
+    if (!takesOver) return merged;
+    return merged.copyWith(
+      assignments: keyed(assignments),
+      rerollsUsed: keyed(rerollsUsed),
+      rerollQueue: keyed(rerollQueue),
+      entries: keyed(entries),
+      votingOrder: [for (final id in votingOrder) moved(id)],
+      votes: keyed({
+        for (final MapEntry(:key, :value) in votes.entries) key: keyed(value),
+      }),
+      buddies: {
+        for (final MapEntry(:key, :value) in keyed(buddies).entries)
+          key: moved(value),
+      },
+    );
+  }
+
   MemeState reset() => MemeState(
     sets: sets,
     templates: templates,

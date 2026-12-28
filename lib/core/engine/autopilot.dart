@@ -234,6 +234,20 @@ AutopilotStep? nextAutopilotStep(
         : null;
   }
   final jeopardy = game.jeopardy;
+  // A player picked a cell: without a quizmaster nobody else confirms it.
+  // Questions only the host can play are declined.
+  if (jeopardy?.pendingPickQuestionId case final id?) {
+    final picked = game.questionById(id);
+    return AutopilotStep(
+      ConfirmQuestionPickEvent(
+        questionId: id,
+        playerId: jeopardy!.pendingPickPlayerId ?? '',
+        accepted: picked != null && autopilotPlays(game, picked),
+      ),
+      autopilotDonePause,
+      'Fragenauswahl wird bestätigt',
+    );
+  }
   if (jeopardy?.pendingDailyDoubleId case final id?) {
     return AutopilotStep(
       PlaceDailyDoubleWagerEvent(
@@ -245,13 +259,18 @@ AutopilotStep? nextAutopilotStep(
     );
   }
   if (question != null && round.status == RoundStatus.acceptingAnswers) {
+    // On a board the others may steal after a miss, which only the reveal
+    // offers; ending the round would skip it.
+    final QuizEngineEvent close = jeopardy == null
+        ? const EndRoundEvent()
+        : const RevealRoundEvent();
     // A question the host started by hand stays with the host.
     if (!autopilotPlays(game, question)) return null;
     if (question.hasTimeLimit) {
       // The engine closes a hard limit itself.
       if (!question.softTimeLimit) return null;
       return AutopilotStep(
-        const EndRoundEvent(),
+        close,
         left(
           question.timeLimit + const Duration(seconds: 1),
           round.timerStartedAtHostMicros ?? round.startedAtHostMicros,
@@ -262,8 +281,8 @@ AutopilotStep? nextAutopilotStep(
     // The engine closes the answers with the last one (teams: after a
     // countdown). This is for players who are out and only practise.
     if (!done || round.answerDeadlineMicros != null) return null;
-    return const AutopilotStep(
-      EndRoundEvent(),
+    return AutopilotStep(
+      close,
       autopilotDonePause,
       'Antworten werden geschlossen',
     );
@@ -294,13 +313,31 @@ AutopilotStep? nextAutopilotStep(
       : settings.pauseBeforeQuestion;
   final next = autopilotNextQuestion(game);
   if (next == null) {
+    // Slides at the end (without a question) come before the end.
+    final ids = {for (final question in game.questionBank) question.id};
+    final last = game.slides
+        .where(
+          (slide) =>
+              slide.category == null &&
+              !ids.contains(slide.beforeQuestionId) &&
+              !game.shownSlideIds.contains(slide.id),
+        )
+        .firstOrNull;
+    if (last != null) {
+      return AutopilotStep(
+        ShowSlideEvent(last.id),
+        game.showsSlide ? settings.pauseBeforeQuestion : pause,
+        'Folie wird gezeigt',
+      );
+    }
+    final ending = game.showsSlide ? settings.pauseBeforeQuestion : pause;
     // Questions only the host can play stay unplayed.
     return game.canFinish
-        ? AutopilotStep(const FinishQuizEvent(), pause, 'Quiz wird beendet')
+        ? AutopilotStep(const FinishQuizEvent(), ending, 'Quiz wird beendet')
         : game.canFinishEarly
         ? AutopilotStep(
             const FinishQuizEvent(early: true),
-            pause,
+            ending,
             'Quiz wird beendet',
           )
         : null;
@@ -352,6 +389,9 @@ final class Autopilot {
   AutopilotStep? planned;
   int? dueMicros;
 
+  /// What [planned] belongs to, `null` once it happened.
+  Object? _moment;
+
   bool get enabled => _subscription != null;
 
   /// Fires whenever [enabled] or [planned] changes.
@@ -369,12 +409,32 @@ final class Autopilot {
     _timer?.cancel();
     planned = null;
     dueMicros = null;
+    _moment = null;
     if (!_changes.isClosed) _changes.add(null);
   }
 
   void _plan(GameState game) {
-    _timer?.cancel();
     final step = nextAutopilotStep(game, now(), settings: settings);
+    // A pause runs on when something else changes meanwhile (somebody joins
+    // or reconnects); otherwise a busy lobby would never get past it.
+    final moment = step == null
+        ? null
+        : (
+            step.event,
+            step.delay,
+            game.round.startedAtHostMicros,
+            game.round.status,
+            game.activeSlide?.id,
+            game.meme?.phase,
+            game.meme?.round,
+          );
+    if (moment != null &&
+        moment == _moment &&
+        step!.delay != autopilotDonePause) {
+      return;
+    }
+    _timer?.cancel();
+    _moment = moment;
     planned = step;
     // Never faster than this, even when a step is refused.
     final delay = step == null || step.delay > minimumDelay
@@ -383,6 +443,7 @@ final class Autopilot {
     dueMicros = delay == null ? null : now() + delay.inMicroseconds;
     if (step != null) {
       _timer = createTimer(delay!, () {
+        _moment = null;
         if (enabled) add(step.event);
       });
     }

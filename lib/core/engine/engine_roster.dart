@@ -18,8 +18,12 @@ extension _RosterRules on QuizEngineBloc {
         state.game.round.buzzerQueue.isNotEmpty) {
       add(const LockBuzzerEvent());
     }
-    // The answers, memes or ratings only waited for the removed player
-    // (#225): they close as if everybody was done.
+    _closeWhenNobodyIsMissing(emit);
+  }
+
+  /// After a player was removed, merged or moved: answers, memes or ratings
+  /// that only waited for them close as if everybody was done (#225).
+  void _closeWhenNobodyIsMissing(Emitter<QuizEngineState> emit) {
     final game = state.game;
     if (game.meme != null) {
       final after = _memeAfterRemoval(game);
@@ -113,9 +117,11 @@ extension _RosterRules on QuizEngineBloc {
               if (game.round.lockedOutPlayerIds.contains(source.id)) target.id,
             },
           ),
+          meme: cleaned.meme?.withPlayerMerged(source.id, target.id),
         ),
       ),
     );
+    _closeWhenNobodyIsMissing(emit);
   }
 
   GameState _removePlayer(GameState game, String id) {
@@ -293,6 +299,7 @@ extension _RosterRules on QuizEngineBloc {
       completed: logged.completedQuestionIds.length,
       history: logged.scores.history.length,
       corrections: logged.corrections.length,
+      teamIds: logged.teams.keys.toSet(),
     );
     return logged;
   }
@@ -314,31 +321,90 @@ extension _RosterRules on QuizEngineBloc {
     _rosterUndo = null;
     final before = undo.before;
     final game = state.game;
+    final id = undo.change.subjectId;
+    // Names, colours and new teams can change while a question runs: only
+    // that change is taken back, never the stakes, picks or jokers since.
+    final restored = switch (undo.change.kind) {
+      RosterChangeKind.teamRenamed || RosterChangeKind.teamRecolored =>
+        game.copyWith(teams: {...game.teams, id: ?before.teams[id]}),
+      RosterChangeKind.playerRenamed => game.copyWith(
+        players: {
+          ...game.players,
+          id: ?game.players[id]?.copyWith(name: before.players[id]?.name),
+        },
+      ),
+      RosterChangeKind.teamCreated => _withoutCreatedTeam(game, before, id),
+      RosterChangeKind.teamRemoved ||
+      RosterChangeKind.teamsMerged ||
+      RosterChangeKind.teamsDrawn => _withFormerTeams(
+        game,
+        before,
+        // Teams players founded since the change stay.
+        founded: {
+          for (final team in game.teams.values)
+            if (!undo.teamIds.contains(team.id)) team.id: team,
+        },
+      ),
+    };
     emit(
       _publish(
-        game.copyWith(
-          teams: before.teams,
-          // Connections and clock sync stay as they are now; players who
-          // joined meanwhile stay, without a team that no longer exists.
-          players: {
-            for (final player in game.players.values)
-              player.id: player.copyWith(
-                name: before.players[player.id]?.name ?? player.name,
-                teamId: before.players.containsKey(player.id)
-                    ? before.players[player.id]!.teamId
-                    : before.teams.containsKey(player.teamId)
-                    ? player.teamId
-                    : null,
-              ),
-          },
-          scores: before.scores,
-          poker: before.poker,
-          jeopardy: before.jeopardy,
-          jokers: before.jokers,
-          rosterLog: before.rosterLog,
-        ),
+        restored.copyWith(rosterLog: before.rosterLog),
         notice: 'Letzte Änderung zurückgenommen.',
       ),
+    );
+  }
+
+  /// [game] without the new team [id]; its members go back to the team they
+  /// had [before].
+  GameState _withoutCreatedTeam(GameState game, GameState before, String id) {
+    final removed = _withoutTeam(game, id, merge: false);
+    return removed.copyWith(
+      players: {
+        for (final player in removed.players.values)
+          player.id:
+              game.players[player.id]!.teamId == id &&
+                  removed.teams.containsKey(before.players[player.id]?.teamId)
+              ? player.copyWith(teamId: before.players[player.id]!.teamId)
+              : player,
+      },
+    );
+  }
+
+  /// [game] with the teams, scores and format state from [before] teams were
+  /// removed, merged or drawn (between questions only), plus the teams
+  /// [founded] since. Connections and clock sync stay as they are now.
+  GameState _withFormerTeams(
+    GameState game,
+    GameState before, {
+    required Map<String, Team> founded,
+  }) {
+    final teams = {...before.teams, ...founded};
+    var scores = before.scores;
+    for (final id in game.players.keys) {
+      scores = scores.withParticipant(id);
+    }
+    return game.copyWith(
+      teams: teams,
+      players: {
+        for (final player in game.players.values)
+          player.id: player.copyWith(
+            teamId: before.players.containsKey(player.id)
+                ? before.players[player.id]!.teamId
+                : teams.containsKey(player.teamId)
+                ? player.teamId
+                : null,
+          ),
+      },
+      scores: scores,
+      poker: before.poker?.copyWith(
+        stakeVisibility: game.poker?.stakeVisibility,
+        chips: {
+          ...before.poker!.chips,
+          for (final id in founded.keys) id: ?game.poker?.chips[id],
+        },
+      ),
+      jeopardy: before.jeopardy,
+      jokers: before.jokers,
     );
   }
 
@@ -811,6 +877,7 @@ extension _RosterRules on QuizEngineBloc {
         ),
       ),
     );
+    if (player.teamId != event.teamId) _closeWhenNobodyIsMissing(emit);
   }
 
   /// Cancels a round that is not revealed yet, for an early end of the game:
@@ -833,6 +900,7 @@ extension _RosterRules on QuizEngineBloc {
     }
     final round = game.round;
     return game.copyWith(
+      meme: game.meme?.cancelled(),
       round: running ? RoundState.idle : round,
       // A cancelled question was never scored, so report, protocol and
       // awards do not judge its answers. Verdicts at the buzzer already gave

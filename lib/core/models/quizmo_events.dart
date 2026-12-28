@@ -172,7 +172,7 @@ List<QuizmoEvent> quizmoEvents(GameState? before, GameState after) {
       events.add(QuizmoEvent('quizmo_team_out', _team(after, id)));
     }
   }
-  if (after.isFinished && !(before?.isFinished ?? false)) {
+  if (after.isOver && !(before?.isOver ?? false)) {
     final winner = rankTeams(after).firstOrNull;
     events.add(
       QuizmoEvent('quizmo_game_over', {
@@ -189,7 +189,7 @@ List<QuizmoEvent> quizmoEvents(GameState? before, GameState after) {
 const quizmoAborted = QuizmoEvent('quizmo_game_aborted');
 
 /// Whether leaving [game] now would end it early.
-bool quizmoGameLeft(GameState game) => game.isStarted && !game.isFinished;
+bool quizmoGameLeft(GameState game) => game.isStarted && !game.isOver;
 
 /// Seconds left at which `quizmo_time_remaining` is sent; the last one also
 /// starts the final countdown.

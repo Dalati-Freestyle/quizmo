@@ -34,6 +34,14 @@ final _picture = MediaAsset.upload(
   'png',
 );
 
+/// The file of a medium somebody deleted.
+final class _GoneFile implements MediaSource {
+  const _GoneFile();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
 LibrarySyncService _service(String name) {
   final media = MemoryMediaStore();
   return LibrarySyncService(
@@ -228,5 +236,72 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('zu groß für den Browser'), findsOneWidget);
     expect(taken, isFalse);
+  });
+
+  testWidgets('the export forgets an error once its cause is left out', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(700, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = await tester.runAsync(() async {
+      final service = await _filled('PC', _box);
+      final quiz = (await service.quizzes.loadAll()).single;
+      await service.quizzes.save(
+        quiz.copyWith(
+          questions: [
+            TrueFalseQuestion(
+              id: 'gone',
+              prompt: 'Bild?',
+              correctAnswer: true,
+              media: [
+                ImageAttachment(
+                  asset: MediaAsset.stored(
+                    id: 'a' * 64,
+                    mimeType: 'image/png',
+                    source: const _GoneFile(),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      return service;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => exportLibrary(context, service!),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('öffnen'));
+    await tester.pump();
+    await settle();
+    const gone = 'Ein Bild, Ton oder Video fehlt auf diesem Gerät.';
+    expect(find.text(gone), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('library-export-quizzes')));
+    await tester.tap(find.byKey(const ValueKey('library-export-pool')));
+    await settle();
+    expect(find.text(gone), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('library-export-go')))
+          .enabled,
+      isTrue,
+    );
   });
 }

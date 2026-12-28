@@ -271,7 +271,10 @@ class _ExportDialogState extends State<_ExportDialog> {
   /// The document of what is chosen, for its size; only the latest counts.
   Future<void> _measure() async {
     final asked = ++_asked;
-    setState(() => _document = null);
+    setState(() {
+      _document = null;
+      _error = null;
+    });
     try {
       final document = await widget.document(
         widget.contents.only(

@@ -843,6 +843,11 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
         game.copyWith(
           recoveryPaused: false,
           tvMediaPaused: true,
+          meme: _resumedMeme(
+            game.meme,
+            delta,
+            restart: event.timerPolicy == RecoveryTimerPolicy.restart,
+          ),
           round: round.copyWith(
             startedAtHostMicros: start == null ? null : start + delta,
             timerRestartedAtHostMicros:
@@ -918,6 +923,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     int completed,
     int history,
     int corrections,
+    Set<String> teamIds,
   })?
   _rosterUndo;
 
