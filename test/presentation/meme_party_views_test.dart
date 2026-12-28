@@ -4,7 +4,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -14,6 +14,7 @@ import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/simulation/preview_session.dart';
 import 'package:quizmo/presentation/common/quizmo_theme.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
+import 'package:quizmo/presentation/memes/meme_box_controls.dart';
 import 'package:quizmo/presentation/memes/meme_host.dart';
 import 'package:quizmo/presentation/memes/meme_library_access.dart';
 import 'package:quizmo/presentation/memes/meme_look.dart';
@@ -430,6 +431,135 @@ void main() {
     expect(suggestion.boxes.take(2), MemeTextBox.classic);
   });
 
+  testWidgets('a player crops the template and suggests the crop (#214)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = PreviewSession(quiz, meme: memeStateFor(quiz, library));
+    addTearDown(session.close);
+    final anna = session.addParticipant(name: 'Anna');
+    session.addParticipant(name: 'Ben');
+    session.send(const StartGameEvent());
+    session.send(const StartMemeRoundEvent());
+    await tester.runAsync(session.flush);
+    final player = PlayerSessionCubit.local(
+      playerId: anna,
+      initialGame: session.guestGameFor(anna),
+      snapshots: session.guestSnapshotsFor(anna),
+      send: session.send,
+      now: () => session.clock.nowMicros,
+    );
+    addTearDown(player.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: Scaffold(
+          body: BlocProvider.value(
+            value: player,
+            child: const LocalPlayerBoard(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Finder key(String value) => find.byKey(ValueKey(value));
+    final whole = tester.getSize(key('meme-editor-preview'));
+
+    // Cancelled: nothing changes.
+    await tester.tap(key('meme-crop'));
+    await tester.pumpAndSettle();
+    final picture = tester.getRect(key('meme-crop-picture'));
+    expect(key('meme-submit'), findsNothing);
+    await tester.drag(key('meme-crop-top-left'), Offset(picture.width / 2, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(key('meme-crop-cancel'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(key('meme-editor-preview')), whole);
+
+    // The right half, taken.
+    await tester.tap(key('meme-crop'));
+    await tester.pumpAndSettle();
+    final drag = await tester.startGesture(
+      tester.getCenter(key('meme-crop-top-left')),
+    );
+    await drag.moveBy(Offset(picture.width / 2, 0));
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(key('meme-crop-done'));
+    await tester.pumpAndSettle();
+    final cropped = tester.getSize(key('meme-editor-preview'));
+    expect(
+      cropped.aspectRatio,
+      closeTo(whole.aspectRatio / 2, whole.aspectRatio / 50),
+    );
+
+    await tester.enterText(key('meme-text-0'), 'Oben');
+    await tester.pumpAndSettle();
+    await tester.tap(key('meme-suggest-boxes'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('meme-submit'));
+    await tester.runAsync(session.flush);
+    await tester.pumpAndSettle();
+    final meme = session.engine.state.game.meme!;
+    final crop = meme.entries[anna]!.crop!;
+    expect(crop.left, closeTo(0.5, 0.02));
+    expect(crop.right, 1);
+    final suggestion = meme.boxSuggestions.single;
+    expect(suggestion.crop, crop);
+    expect(suggestion.boxes.take(2), MemeTextBox.classic);
+  });
+
+  testWidgets('an own text takes the same colours as in the creator (#218)', (
+    tester,
+  ) async {
+    late StateSetter rebuild;
+    var box = const MemeTextBox(
+      left: 0.3,
+      top: 0.4,
+      right: 0.7,
+      bottom: 0.55,
+      whiteBackground: true,
+      style: MemeTextStyle.plainDark,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return MemeStyleChips(
+                box: box,
+                onChanged: (next) => setState(() => box = next),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    Finder chip(MemeTextStyle style) =>
+        find.byKey(ValueKey('meme-style-${style.name}'));
+    // On the white box only black can be read, so nothing else is offered.
+    await tester.tap(chip(MemeTextStyle.plainLight), warnIfMissed: false);
+    await tester.pump();
+    expect(box.style, MemeTextStyle.plainDark);
+    expect(
+      tester.widget<ChoiceChip>(chip(MemeTextStyle.plainDark)).selected,
+      isTrue,
+    );
+    rebuild(() => box = box.copyWith(whiteBackground: false));
+    await tester.pump();
+    await tester.tap(chip(MemeTextStyle.plainDark));
+    await tester.pump();
+    for (final style in [MemeTextStyle.plainLight, MemeTextStyle.outline]) {
+      await tester.tap(chip(style));
+      await tester.pump();
+      expect(box.style, style);
+    }
+  });
+
   testWidgets('template boxes can be removed, own boxes take any format', (
     tester,
   ) async {
@@ -481,6 +611,7 @@ void main() {
     if (find.byKey(const ValueKey('meme-extra-0')).evaluate().isEmpty) {
       await tester.tap(find.byKey(const ValueKey('meme-add-extra')));
       await tester.pumpAndSettle();
+      expect(find.byType(MemeStyleChips), findsOneWidget);
     }
     Rect extraRect() =>
         tester.getRect(find.byKey(const ValueKey('meme-extra-box-0')));

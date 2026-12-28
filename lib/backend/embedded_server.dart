@@ -119,6 +119,9 @@ class EmbeddedServer implements EmbeddedQuizServer {
   bool _servesWebClient = false;
 
   @override
+  bool get isReconnecting => false;
+
+  @override
   bool get isRunning => _httpServer != null;
 
   @override
@@ -157,6 +160,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
       now: _now,
       onLog: _emitLog,
       guestWifi: _guestWifi,
+      memePictures: _memePictures != null,
       limits: _limits,
       joinLine: joinLine,
     );
@@ -235,7 +239,22 @@ class EmbeddedServer implements EmbeddedQuizServer {
       );
     // Registered last so that `/api/**` and `/ws` keep priority over the
     // single page application fallback inside the static handler.
-    router.all('/<path|.*>', webClient);
+    router.all('/<path|.*>', (Request request) {
+      // The TV shows the bare address for typing it in. It means this game,
+      // so it leads to the join form like the QR code, not to the main menu.
+      final session = _endpoint?.recoverySessionId;
+      if (session != null &&
+          _servesWebClient &&
+          request.method == 'GET' &&
+          request.url.path.isEmpty &&
+          request.url.query.isEmpty) {
+        return Response.found(
+          Uri(path: '/', queryParameters: {'session': session}),
+          headers: const {'cache-control': 'no-store'},
+        );
+      }
+      return webClient(request);
+    });
     return router.call;
   }
 

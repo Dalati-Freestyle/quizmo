@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/quiz_repository.dart';
 import '../common/quizmo_theme.dart';
@@ -27,9 +27,8 @@ class _ExampleQuizSettingsState extends State<ExampleQuizSettings> {
         context.tr(
           'Recreate the default quizzes. Unedited examples are replaced; edited examples and your own quizzes are kept.',
         ),
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
       const SizedBox(height: QuizmoSpace.md),
       OutlinedButton.icon(

@@ -22,48 +22,50 @@ class _MemoryStore extends PlayerSessionStore {
 }
 
 void main() {
-  test('the session shows the place in the line while the host is busy',
-      () async {
-    final engine = QuizEngineBloc();
-    // A host whose storage takes a moment: the join ahead holds the line.
-    engine.persistRecovery = () =>
-        Future<void>.delayed(const Duration(milliseconds: 1500));
-    final server = EmbeddedServer(engine: engine);
-    final host = (await server.start(port: 0)).loopbackUri;
-    final ahead = QuizClient(baseUri: host);
-    final session = PlayerSessionCubit(store: _MemoryStore());
-    addTearDown(() async {
-      await session.close();
-      await ahead.dispose();
-      await server.dispose();
-      await engine.close();
-    });
+  test(
+    'the session shows the place in the line while the host is busy',
+    () async {
+      final engine = QuizEngineBloc();
+      // A host whose storage takes a moment: the join ahead holds the line.
+      engine.persistRecovery = () =>
+          Future<void>.delayed(const Duration(milliseconds: 1500));
+      final server = EmbeddedServer(engine: engine);
+      final host = (await server.start(port: 0)).loopbackUri;
+      final ahead = QuizClient(baseUri: host);
+      final session = PlayerSessionCubit(store: _MemoryStore());
+      addTearDown(() async {
+        await session.close();
+        await ahead.dispose();
+        await server.dispose();
+        await engine.close();
+      });
 
-    final first = ahead.connect(name: 'Ada', handshakeProbes: 1);
-    await engine.stream
-        .firstWhere((s) => s.game.players.isNotEmpty)
-        .timeout(const Duration(seconds: 10));
+      final first = ahead.connect(name: 'Ada', handshakeProbes: 1);
+      await engine.stream
+          .firstWhere((s) => s.game.players.isNotEmpty)
+          .timeout(const Duration(seconds: 10));
 
-    final places = <JoinQueuedMessage?>[];
-    final statuses = <QuizClientStatus>[];
-    final watching = session.stream.listen((state) {
-      if (places.isEmpty || places.last != state.joinQueue) {
-        places.add(state.joinQueue);
-      }
-      statuses.add(state.status);
-    });
-    await session.connect(baseUri: host, name: 'Bob');
-    await first;
-    await pumpEventQueue();
-    await watching.cancel();
+      final places = <JoinQueuedMessage?>[];
+      final statuses = <QuizClientStatus>[];
+      final watching = session.stream.listen((state) {
+        if (places.isEmpty || places.last != state.joinQueue) {
+          places.add(state.joinQueue);
+        }
+        statuses.add(state.status);
+      });
+      await session.connect(baseUri: host, name: 'Bob');
+      await first;
+      await pumpEventQueue();
+      await watching.cancel();
 
-    final shown = places.whereType<JoinQueuedMessage>().toList();
-    expect(shown, isNotEmpty);
-    expect(shown.first.position, greaterThanOrEqualTo(1));
-    // In: the notice is gone.
-    expect(session.state.joinQueue, isNull);
-    expect(session.state.status, QuizClientStatus.connected);
-    expect(statuses, isNot(contains(QuizClientStatus.failed)));
-    expect(engine.state.game.players.length, 2);
-  });
+      final shown = places.whereType<JoinQueuedMessage>().toList();
+      expect(shown, isNotEmpty);
+      expect(shown.first.position, greaterThanOrEqualTo(1));
+      // In: the notice is gone.
+      expect(session.state.joinQueue, isNull);
+      expect(session.state.status, QuizClientStatus.connected);
+      expect(statuses, isNot(contains(QuizClientStatus.failed)));
+      expect(engine.state.game.players.length, 2);
+    },
+  );
 }

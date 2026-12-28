@@ -5,7 +5,7 @@ library;
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data/background.dart';
 import '../../../core/data/question_pool_repository.dart';
@@ -517,7 +517,7 @@ class _QuestionPoolPageState extends State<QuestionPoolPage> {
     try {
       final saved = await exportJsonFile(
         'fragenpool.quizmo-pool.json',
-        (withStats ? _pool : _pool.withoutStats()).encode(),
+        (withStats ? _pool : _pool.withoutStats()).withJoinedCounts().encode(),
         dialogTitle: context.tr('Fragenpool exportieren'),
       );
       if (saved && mounted) {

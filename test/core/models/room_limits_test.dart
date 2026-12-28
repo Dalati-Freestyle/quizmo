@@ -62,7 +62,10 @@ void main() {
     expect(small.devices, 128);
     expect(small.reservedScreens, 8);
     // Never a reserve that eats a small room.
-    expect(wanted.within(10), const RoomLimits(devices: 10, reservedScreens: 0));
+    expect(
+      wanted.within(10),
+      const RoomLimits(devices: 10, reservedScreens: 0),
+    );
   });
 
   test('the roster holds more than the connected players', () {

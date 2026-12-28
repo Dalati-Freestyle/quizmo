@@ -93,27 +93,48 @@ final class SessionAccess extends Cubit<SessionAccessState> {
       sha256.convert(utf8.encode(code)).toString();
   final Map<String, String> _readCredentials = {};
 
+  /// The connections of [_readCredentials] that belong to a TV.
+  final Set<String> _spectators = {};
+
   bool get requiresCredential =>
       state.codeHash != null ||
       state.locked ||
       state.requireApproval ||
       !state.allowSpectators;
 
-  String issueReadCredential(String connectionId) {
+  /// A new read credential for [connectionId]; [spectator] for a TV, which
+  /// may also load the memes it shows (#192).
+  String issueReadCredential(String connectionId, {bool spectator = false}) {
     final token = base64UrlEncode(
       List.generate(32, (_) => Random.secure().nextInt(256)),
     );
     _readCredentials[connectionId] = digestCredential(token);
+    spectator
+        ? _spectators.add(connectionId)
+        : _spectators.remove(connectionId);
     return token;
   }
 
   /// Takes over the media read credentials of [other] (the next game of a
   /// lobby, #141), so open connections keep loading media.
-  void adoptReadCredentials(SessionAccess other) =>
-      _readCredentials.addAll(other._readCredentials);
+  void adoptReadCredentials(SessionAccess other) {
+    _readCredentials.addAll(other._readCredentials);
+    _spectators.addAll(other._spectators);
+  }
 
-  void revokeReadCredential(String connectionId) =>
-      _readCredentials.remove(connectionId);
+  void revokeReadCredential(String connectionId) {
+    _readCredentials.remove(connectionId);
+    _spectators.remove(connectionId);
+  }
+
+  /// The connection of the watching TV that holds [token], or `null`.
+  String? spectatorOf(String? token) {
+    if (token == null || token.isEmpty || token.length > 128) return null;
+    final digest = digestCredential(token);
+    return _spectators
+        .where((connection) => _readCredentials[connection] == digest)
+        .firstOrNull;
+  }
 
   bool mayRead(String? token) =>
       !requiresCredential ||

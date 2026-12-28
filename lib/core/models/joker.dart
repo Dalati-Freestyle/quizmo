@@ -520,11 +520,6 @@ final class JokerState extends Equatable {
     return Duration(seconds: seconds);
   }
 
-  /// The longest extra time of any team in this question.
-  Duration get maxExtraTime => plays
-      .map((play) => extraTimeFor(play.teamId))
-      .fold(Duration.zero, (a, b) => a > b ? a : b);
-
   /// The answer distribution an [AudienceJoker] showed [teamId], if any.
   Map<String, int>? audienceFor(String? teamId) {
     for (final play in plays) {

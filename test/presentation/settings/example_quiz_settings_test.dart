@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
 import 'package:quizmo/core/models/models.dart';
@@ -64,6 +64,13 @@ void main() {
 }
 
 class _FailingRepository implements QuizRepository {
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
   @override
   Future<void> recreateExamples(DateTime timestamp) async =>
       throw const QuizRepositoryException('Storage unavailable');

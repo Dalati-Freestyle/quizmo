@@ -10,6 +10,7 @@ import 'dart:math';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../models/models.dart';
+import '../net/close_socket.dart';
 import '../net/session_uri.dart';
 import 'collab_ops.dart';
 import 'collab_session.dart';
@@ -312,7 +313,7 @@ final class CollabClient {
     _retry?.cancel();
     _ping?.cancel();
     await _subscription?.cancel();
-    await _channel?.sink.close();
+    await closeSocket(_channel);
     _channel = null;
   }
 

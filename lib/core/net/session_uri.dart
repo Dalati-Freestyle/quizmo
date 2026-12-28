@@ -13,6 +13,30 @@ Uri sessionUri(Uri launch) {
   );
 }
 
+/// The host address in [input] as a guest types it, or `null` when it is none.
+///
+/// A browser takes `192.168.1.42:8080` without `http://`, so the join form
+/// does too, for addresses in the own network only; a missing port is the
+/// one hosts normally use. Everything else needs the full URL.
+Uri? parseHostAddress(String input) {
+  final text = input.trim();
+  final full = text.contains('://');
+  final uri = Uri.tryParse(full ? text : 'http://$text');
+  if (uri == null ||
+      !const ['http', 'https'].contains(uri.scheme) ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return null;
+  }
+  if (full) return uri;
+  final local =
+      RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(uri.host) ||
+      uri.host == 'localhost' ||
+      uri.host.endsWith('.local');
+  if (!local) return null;
+  return uri.hasPort ? uri : uri.replace(port: 8080);
+}
+
 /// Query parameter carrying the access key of a password protected server.
 ///
 /// The reverse proxy (see `deploy/README.md`) trades it for a session cookie,

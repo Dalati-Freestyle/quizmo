@@ -9,6 +9,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/collab/collab_hub.dart';
 import '../../core/models/models.dart';
+import '../../core/net/close_socket.dart';
 import '../../core/net/session_uri.dart';
 import '../web_client_bundle.dart';
 import 'collab_server_contract.dart';
@@ -124,13 +125,15 @@ final class CollabRelay implements CollabTransport {
   @override
   Future<void> stop() async {
     await _hub.end();
+    // The room ends for good instead of waiting for this host to come back.
+    if (_socket != null) _send({'type': 'end'});
     _heartbeat?.cancel();
     await _subscription?.cancel();
     for (final guest in _guests.values) {
       await guest.close();
     }
     _guests.clear();
-    await _socket?.sink.close();
+    await closeSocket(_socket);
     _socket = null;
   }
 }

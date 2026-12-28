@@ -42,6 +42,22 @@ test('reads the failing tests from the end of the log', () => {
   assert.deepEqual(failingTests('All tests passed!'), []);
 });
 
+// Taken from the daily run 51946707305, whose ticket named no test.
+test('reads the failing tests from the log of GitHub Actions', () => {
+  const root = '/home/runner/work/quizmo/quizmo/test/presentation';
+  assert.deepEqual(failingTests([
+    `✅ ${root}/category_field_test.dart: a slide gets a category in its editor`,
+    '::endgroup::',
+    `::group::❌ ${root}/join_form_last_game_test.dart: stays usable and takes the game found in the LAN (failed)`,
+    'The following TestFailure was thrown running a test:',
+    "Expected: 'http://192.168.2.20:8080'",
+    '::endgroup::', '',
+    '::error::2270 tests passed, 1 failed, 2 skipped.',
+  ].join('\n')), [
+    'test/presentation/join_form_last_game_test.dart: stays usable and takes the game found in the LAN',
+  ]);
+});
+
 function fakeGitHub(issues) {
   const calls = [];
   const record = (name, result) => async (args) => {

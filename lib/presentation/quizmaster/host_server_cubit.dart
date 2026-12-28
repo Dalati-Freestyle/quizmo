@@ -46,6 +46,7 @@ final class HostServerState extends Equatable {
     this.error,
     this.logs = const [],
     this.servesWebClient = false,
+    this.reconnecting = false,
     this.outdatedWebClientVersion,
   });
 
@@ -72,6 +73,10 @@ final class HostServerState extends Equatable {
   /// players miss newer features. `null` when it matches or is unknown.
   final String? outdatedWebClientVersion;
 
+  /// Whether an internet host lost its connection and is on its way back
+  /// into the same room; [endpoint] stays valid.
+  final bool reconnecting;
+
   /// Whether hosting is possible on this platform at all.
   bool get isSupported => embeddedServerSupported;
 
@@ -83,6 +88,7 @@ final class HostServerState extends Equatable {
     String? error,
     List<ServerLogEntry>? logs,
     bool? servesWebClient,
+    bool? reconnecting,
     String? outdatedWebClientVersion,
     bool clearOutdatedWebClient = false,
     bool clearEndpoint = false,
@@ -94,6 +100,7 @@ final class HostServerState extends Equatable {
     error: clearError ? null : error ?? this.error,
     logs: logs ?? this.logs,
     servesWebClient: servesWebClient ?? this.servesWebClient,
+    reconnecting: reconnecting ?? this.reconnecting,
     outdatedWebClientVersion: clearOutdatedWebClient
         ? null
         : outdatedWebClientVersion ?? this.outdatedWebClientVersion,
@@ -107,6 +114,7 @@ final class HostServerState extends Equatable {
     error,
     logs,
     servesWebClient,
+    reconnecting,
     outdatedWebClientVersion,
   ];
 }
@@ -282,7 +290,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       );
       // Android would freeze the app in the background (#211).
       await hostingStarted(
-        title: 'Quizmo hostet „$serverName“',
+        title: 'Quizmo: $serverName',
         text: endpoint.lanUri.toString(),
       );
       if (server.servesWebClient) await _checkWebClientVersion();
@@ -294,9 +302,10 @@ class HostServerCubit extends Cubit<HostServerState> {
       emit(
         state.copyWith(
           status: HostServerStatus.failed,
-          error: '$error',
+          error: error is StateError ? error.message : '$error',
           clearEndpoint: true,
           servesWebClient: false,
+          reconnecting: false,
           clearOutdatedWebClient: true,
         ),
       );
@@ -316,6 +325,7 @@ class HostServerCubit extends Cubit<HostServerState> {
         status: HostServerStatus.stopped,
         clearEndpoint: true,
         servesWebClient: false,
+        reconnecting: false,
         clearOutdatedWebClient: true,
       ),
     );
@@ -385,6 +395,7 @@ class HostServerCubit extends Cubit<HostServerState> {
           error: entry.message,
           clearEndpoint: true,
           servesWebClient: false,
+          reconnecting: false,
           clearOutdatedWebClient: true,
         ),
       );
@@ -392,6 +403,7 @@ class HostServerCubit extends Cubit<HostServerState> {
     final logs = [...state.logs, entry];
     emit(
       state.copyWith(
+        reconnecting: _server?.isReconnecting ?? false,
         logs: logs.length > maxLogLines
             ? logs.sublist(logs.length - maxLogLines)
             : logs,

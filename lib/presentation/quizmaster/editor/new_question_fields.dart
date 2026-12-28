@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 
@@ -92,9 +92,16 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
   /// Whether the lines of an ordering are the right order; asked for when
   /// the order is unknown (after a change of the kind).
   late bool orderConfirmed;
+
+  /// The conventions for numbers, fixed while the question is open: a text
+  /// must be read the way it was written into its field.
+  bool? _german;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_german != null) return;
+    _german = Localizations.localeOf(context).languageCode == 'de';
     final q = widget.question;
     valueFormat = q is EstimationQuestion
         ? q.valueFormat
@@ -139,15 +146,22 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
 
   /// [value] in the chosen format: `33:58` for a time, `655` for a number.
   String _value(double? value) =>
-      value == null ? '' : valueFormat.format(value);
+      value == null ? '' : _text(valueFormat, value);
 
-  double? _parse(String text) => valueFormat.parse(text);
+  /// With the decimal separator of the language, so that [_parse] never
+  /// takes `1.234` for thousands.
+  String _text(EstimationValueFormat format, double value) =>
+      AppLocalizations.decimals(format.format(value), _german! ? 'de' : 'en');
 
-  /// `= 38:43` under a time field holding plain seconds such as `2323`.
-  String? _readBack(String text) => switch (valueFormat.readBack(text)) {
-    final time? => context.tr('= {0}', [time]),
-    null => null,
-  };
+  double? _parse(String text) => valueFormat.parse(text, german: _german!);
+
+  /// `= 38:43` under a time field holding plain seconds such as `2323`,
+  /// `= 40000` under `40.000`.
+  String? _readBack(String text) =>
+      switch (valueFormat.readBack(text, german: _german!)) {
+        final read? => context.tr('= {0}', [DecimalText(read)]),
+        null => null,
+      };
 
   String? _optionalNumber(String? text) =>
       (text ?? '').trim().isEmpty || _parse(text!) != null
@@ -164,7 +178,7 @@ class _NewQuestionFieldsState extends State<NewQuestionFields> {
   void _changeFormat(EstimationValueFormat format) {
     String convert(String text) {
       final value = _parse(text);
-      return value == null ? text : format.format(value);
+      return value == null ? text : _text(format, value);
     }
 
     setState(() {

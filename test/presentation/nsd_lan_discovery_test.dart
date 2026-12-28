@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/backend/lan_addresses.dart';
 import 'package:quizmo/core/net/lan_discovery.dart';
 import 'package:quizmo/presentation/discovery/nsd_lan_discovery.dart';
 
@@ -76,15 +77,22 @@ void main() {
     binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
   });
 
-  test('native advertisement has no TXT or join secrets and honors renamed instance', () async {
-    final backend = NsdLanDiscovery();
+  test('native advertisement names only its addresses, no join secrets, and honors renamed instance', () async {
+    final backend = NsdLanDiscovery(
+      ownAddresses: () async => const [
+        LanAddressCandidate(address: '192.0.0.4', interfaceName: 'v4-rmnet0'),
+        LanAddressCandidate(address: '192.168.1.9', interfaceName: 'wlan0'),
+      ],
+    );
     final registration = await backend.publish(name: 'Living room', port: 4321);
     final arguments = Map<String, Object?>.from(calls.single.arguments as Map);
     expect(arguments['service.name'], 'Living room');
     expect(arguments['service.type'], '_quizmo._tcp');
     expect(arguments['service.port'], 4321);
     expect(arguments['service.host'], isNull);
-    expect(arguments['service.txt'], isNull);
+    final txt = Map<String, Object?>.from(arguments['service.txt']! as Map);
+    expect(txt.keys, ['ip']);
+    expect(utf8.decode(txt['ip']! as List<int>), '192.168.1.9,192.0.0.4');
     expect(arguments.keys.toSet(), {
       'handle',
       'service.name',
@@ -131,6 +139,34 @@ void main() {
       await browser.close();
       await subscription.cancel();
       expect(calls.last.method, 'stopDiscovery');
+    },
+  );
+
+  test(
+    'a service resolved to an IPv6 address offers the published IPv4 ones',
+    () async {
+      delayResolve = true;
+      final browser = await NsdLanDiscovery().browse();
+      final subscription = browser.changes.listen((_) {});
+      await callback('onServiceDiscovered', service(handle: discoveryHandle));
+      await Future<void>.delayed(Duration.zero);
+      await callback('onResolveSuccessful', {
+        ...service(handle: resolveHandle),
+        'service.host': 'fe80::1%wlan0',
+        'service.addresses': 'fe80::1',
+        'service.txt': {
+          'ip': Uint8List.fromList(
+            utf8.encode('192.168.1.9,no address,10.0.0.7'),
+          ),
+        },
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(browser.services.single.addresses, [
+        Uri.parse('http://192.168.1.9:8080'),
+        Uri.parse('http://10.0.0.7:8080'),
+      ]);
+      await browser.close();
+      await subscription.cancel();
     },
   );
 

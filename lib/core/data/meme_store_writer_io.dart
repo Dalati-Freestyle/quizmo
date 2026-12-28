@@ -469,6 +469,7 @@ final class _Import {
       poster: poster,
       name: picture.name,
       boxes: picture.boxes,
+      crop: picture.crop,
     );
     final errors = image.validationErrors;
     if (errors.isNotEmpty) {

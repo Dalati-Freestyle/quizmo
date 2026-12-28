@@ -405,7 +405,8 @@ Map<String, double> snowflakeShares(
 typedef MemeTally = ({int likes, int neutrals, int dislikes, int buddies});
 
 /// Counts the ratings of [authorId]'s meme: a voter who gave the meme the
-/// Meme Buddy counts as a buddy (two likes) instead of the own rating.
+/// Meme Buddy counts as a buddy ([MemeScoring.buddyLikes] likes) instead of
+/// the own rating.
 MemeTally tallyMeme(
   String authorId,
   Map<String, MemeVote> votes,
@@ -445,19 +446,25 @@ MemeTally tallyMeme(
   );
 }
 
-/// The approval share of a meme: (likes + 2 × buddies − dislikes) divided by
-/// the [possibleVoters] (everybody but the author), at least 0. Buddies can
-/// lift it above 1.
-double memeApproval(MemeTally tally, int possibleVoters) {
+/// The approval share of a meme: (likes + [buddyLikes] × buddies − dislikes)
+/// divided by the [possibleVoters] (everybody but the author), at least 0.
+/// Buddies can lift it above 1.
+double memeApproval(
+  MemeTally tally,
+  int possibleVoters, {
+  required double buddyLikes,
+}) {
   if (possibleVoters <= 0) return 0;
   final approval =
-      (tally.likes + 2 * tally.buddies - tally.dislikes) / possibleVoters;
+      (tally.likes + buddyLikes * tally.buddies - tally.dislikes) /
+      possibleVoters;
   return approval < 0 ? 0 : approval;
 }
 
 /// What the author of a meme gets for a round:
 ///
-/// base points (likes, neutrals, dislikes, a buddy worth two likes)
+/// base points (likes, neutrals, dislikes, a buddy worth
+/// [MemeScoring.buddyLikes] likes)
 /// × (1 + multiplier × approval share)
 /// × the share of the other memes the author rated
 /// × (1 − buddy malus) when the author gave no Meme Buddy.
@@ -471,10 +478,15 @@ int memeRoundPoints({
   required bool gaveBuddy,
 }) {
   final base =
-      (tally.likes + 2 * tally.buddies) * scoring.like +
+      (tally.likes + scoring.buddyLikes * tally.buddies) * scoring.like +
       tally.neutrals * scoring.neutral +
       tally.dislikes * scoring.dislike;
-  final factor = 1 + scoring.multiplier * memeApproval(tally, possibleVoters);
+  final approval = memeApproval(
+    tally,
+    possibleVoters,
+    buddyLikes: scoring.buddyLikes,
+  );
+  final factor = 1 + scoring.multiplier * approval;
   final malus = gaveBuddy ? 1 : 1 - scoring.buddyMalusPercent / 100;
   return (base * factor * ratedShare.clamp(0, 1) * malus).round();
 }

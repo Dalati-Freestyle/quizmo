@@ -6,7 +6,7 @@
 /// Loaded deferred from the settings.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/models/app_release.dart';

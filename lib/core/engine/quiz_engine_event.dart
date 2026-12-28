@@ -1102,11 +1102,18 @@ final class RateMemeTemplateEvent extends QuizEngineEvent {
 /// The host gives a template other text boxes (from a suggestion or the box
 /// editor); between rounds only.
 final class ApplyMemeBoxesEvent extends QuizEngineEvent {
-  const ApplyMemeBoxesEvent({required this.imageId, required this.boxes});
+  const ApplyMemeBoxesEvent({
+    required this.imageId,
+    required this.boxes,
+    this.crop,
+  });
   final String imageId;
   final List<MemeTextBox> boxes;
+
+  /// The part of the picture the [boxes] stand on (#214); `null`: all of it.
+  final MemeCrop? crop;
   @override
-  List<Object?> get props => [imageId, boxes];
+  List<Object?> get props => [imageId, boxes, crop];
 }
 
 /// The host discards the box suggestion of [playerId] for [imageId].
@@ -1127,7 +1134,7 @@ final class CloseMemeWritingEvent extends QuizEngineEvent {
 }
 
 /// A player rates the meme on stage ([votingIndex]); [buddy] gives it the
-/// player's Meme Buddy of the round (counts as two likes).
+/// player's Meme Buddy of the round ([MemeScoring.buddyLikes] likes).
 final class RateMemeEvent extends QuizEngineEvent {
   const RateMemeEvent({
     required this.playerId,

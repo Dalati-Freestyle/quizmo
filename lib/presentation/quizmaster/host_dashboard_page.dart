@@ -7,7 +7,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../memes/meme_look.dart';
 import '../memes/meme_host.dart';
@@ -30,6 +30,7 @@ import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
 import '../common/game_sounds.dart';
 import '../common/lobby_totals_view.dart';
+import '../common/saved_at.dart';
 import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
@@ -700,6 +701,12 @@ class _HostDashboardView extends StatelessWidget {
                     forceVisible: {
                       if (game.recoveryPaused || recovery.lastError != null)
                         DashboardSection.recovery,
+                      // The players of a continued game wait for the server.
+                      if (game.players.isNotEmpty &&
+                          !game.isOver &&
+                          (serverState.status != HostServerStatus.running ||
+                              serverState.reconnecting))
+                        DashboardSection.server,
                     },
                     leading: [
                       if (serverState.outdatedWebClientVersion
@@ -707,7 +714,7 @@ class _HostDashboardView extends StatelessWidget {
                         OutdatedWebClientBanner(webClientVersion: version),
                       // The quiz is over: the next one in the same lobby
                       // (#141, #143), with the overall standing.
-                      if (game.isFinished)
+                      if (game.isOver)
                         _NextQuizBanner(
                           game: game,
                           quizName: quizName,
@@ -778,6 +785,11 @@ class _HostDashboardView extends StatelessWidget {
                         connectionsAvailable:
                             serverState.status == HostServerStatus.running,
                         tvJoinUri: serverState.endpoint?.lanUri,
+                        startLead: LobbyServerNotice(
+                          state: serverState,
+                          onStart: () =>
+                              context.read<HostServerCubit>().start(),
+                        ),
                         startExtras: [
                           OutlinedButton.icon(
                             key: const ValueKey("open-tech-check"),
@@ -820,7 +832,7 @@ class _HostDashboardView extends StatelessWidget {
 extension on _HostDashboardView {
   /// Lets the host pick the next quiz for the same lobby (#141, #143).
   Future<void> _pickNextQuiz(BuildContext context, GameState game) async {
-    if (game.isStarted && !game.isFinished) {
+    if (game.isStarted && !game.isOver) {
       final go = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -965,9 +977,10 @@ class _RecoveryPanel extends StatelessWidget {
                       ? context.tr('Automatic recovery save: {0}', [
                           recovery.lastSavedAtMicros == null
                               ? '-'
-                              : DateTime.fromMicrosecondsSinceEpoch(
+                              : savedAtText(
+                                  context,
                                   recovery.lastSavedAtMicros!,
-                                ).toLocal().toString(),
+                                ),
                         ])
                       : context.tr(recovery.lastError!.message),
                   style: TextStyle(
@@ -1053,11 +1066,12 @@ class _RecoveryPanel extends StatelessWidget {
                 'Timer choices affect the current round only. Closed rounds stay closed.',
               ),
             ),
-            note(
-              context.tr(
-                'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
+            if (previousJoinUri != null)
+              note(
+                context.tr(
+                  'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
+                ),
               ),
-            ),
             const SizedBox(height: QuizmoSpace.sm),
             RebindRecoveryPanel(engine: engine, game: game),
             for (final policy in RecoveryTimerPolicy.values)

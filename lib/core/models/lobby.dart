@@ -152,7 +152,7 @@ final class LobbyCarry {
   }) => LobbyCarry(
     players: {for (final player in game.players.values) player.id: player},
     teams: game.teams,
-    totals: game.isFinished
+    totals: game.isOver
         ? game.lobbyTotals.plus(game, quizName)
         : game.lobbyTotals,
     resumeTokenHashes: resumeTokenHashes,

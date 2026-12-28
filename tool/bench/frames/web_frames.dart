@@ -26,7 +26,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
@@ -144,7 +144,6 @@ class _BenchAppState extends State<_BenchApp> {
       const AutopilotSettings(
         pauseBeforeQuestion: Duration(seconds: 1),
         pauseAfterReveal: Duration(seconds: 2),
-        openAnswerTime: Duration(seconds: 6),
       ),
     );
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) async {

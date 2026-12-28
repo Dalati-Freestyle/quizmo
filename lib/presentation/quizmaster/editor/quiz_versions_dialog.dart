@@ -2,7 +2,7 @@
 /// summary of what changed. Restoring one saves it as a new version.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data/quiz_history.dart';
 import '../../common/quizmo_theme.dart';

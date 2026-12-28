@@ -1,19 +1,19 @@
 name: Daily tests
 
-# The whole suite on develop every morning at 7:00 German time (#197): betas
+# The whole suite on develop every morning at 6:43 German time (#197): betas
 # only run the tests a change affects. GitHub reads schedules from the default
-# branch only and may start them some minutes late.
+# branch only and may start them hours late, above all at the full hour.
 on:
   schedule:
-    - cron: '0 5 * * *' # 7:00 in summer (UTC+2)
-    - cron: '0 6 * * *' # 7:00 in winter (UTC+1)
+    - cron: '43 4 * * *' # 6:43 in summer (UTC+2)
+    - cron: '43 5 * * *' # 6:43 in winter (UTC+1)
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: '3.47.5'
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   # Of the two schedules only the one that fits today's offset goes on. It is
@@ -28,8 +28,8 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$(TZ=Europe/Berlin date +%z)" in
-            +0200) due='0 5 * * *' ;;
-            *) due='0 6 * * *' ;;
+            +0200) due='43 4 * * *' ;;
+            *) due='43 5 * * *' ;;
           esac
           if [ -z "$SCHEDULE" ] || [ "$SCHEDULE" = "$due" ]; then
             echo 'go=true' >> "$GITHUB_OUTPUT"

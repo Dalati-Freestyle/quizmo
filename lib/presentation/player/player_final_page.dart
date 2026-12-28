@@ -1,7 +1,7 @@
 /// The page players see once the quiz is over.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../common/player_avatar.dart';

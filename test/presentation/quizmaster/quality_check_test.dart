@@ -1,7 +1,7 @@
 /// The quality check (#5) in the editor and at the start gate.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
 import 'package:quizmo/core/engine/quiz_quality.dart';
@@ -95,6 +95,18 @@ Future<void> tapHost(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a Meme-Party is hosted without a quiz in the library', (
+    tester,
+  ) async {
+    useLargeScreen(tester);
+    final results = await pumpLibrary(tester, const []);
+    await tester.tap(find.byKey(const ValueKey('host-quick-meme-party')));
+    await tester.pumpAndSettle();
+    final quiz = results.single!;
+    expect(quiz.format, const MemeFormat());
+    expect(quiz.questions, isEmpty);
+  });
+
   testWidgets('the result list names severity, place and explanation', (
     tester,
   ) async {

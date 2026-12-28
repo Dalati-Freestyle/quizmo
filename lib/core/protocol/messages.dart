@@ -396,6 +396,7 @@ sealed class ServerMessage extends Equatable {
     JoinAcceptedMessage._type => JoinAcceptedMessage.fromJson(json),
     WatchAcceptedMessage._type => WatchAcceptedMessage(
       accessToken: json.readStringOrNull('accessToken'),
+      memePictures: json.readBool('memePictures', orElse: false),
     ),
     GuestWifiMessage._type => GuestWifiMessage(
       json['wifi'] == null ? null : GuestWifi.fromJson(json.readObject('wifi')),
@@ -536,8 +537,11 @@ final class JoinAcceptedMessage extends ServerMessage {
 /// Confirms a [WatchRequest]; the first snapshot follows immediately.
 final class WatchAcceptedMessage extends ServerMessage {
   /// Creates a watch confirmation.
-  const WatchAcceptedMessage({this.accessToken});
+  const WatchAcceptedMessage({this.accessToken, this.memePictures = false});
   final String? accessToken;
+
+  /// Whether the host serves the meme pictures a TV shows (a LAN host, #192).
+  final bool memePictures;
 
   static const String _type = 'watchAccepted';
 
@@ -545,10 +549,11 @@ final class WatchAcceptedMessage extends ServerMessage {
   JsonMap toJson() => {
     'type': _type,
     if (accessToken != null) 'accessToken': accessToken,
+    if (memePictures) 'memePictures': true,
   };
 
   @override
-  List<Object?> get props => [accessToken];
+  List<Object?> get props => [accessToken, memePictures];
 }
 
 /// Guest Wi-Fi the LAN host shows on TV screens; `null` hides the code.

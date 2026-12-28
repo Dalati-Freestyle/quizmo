@@ -254,7 +254,7 @@ extension _RoundRules on QuizEngineBloc {
     final limit =
         round.timerStartedAtHostMicros! +
         question.timeLimit.inMicroseconds +
-        (state.game.jokers?.maxExtraTime.inMicroseconds ?? 0);
+        state.game.roundExtraTime.inMicroseconds;
     return limit < end ? limit : end;
   }
 
@@ -550,6 +550,7 @@ extension _RoundRules on QuizEngineBloc {
   ) {
     final player = before.players[playerId]!;
     final buzzer = kind == CorrectionKind.buzzer;
+    final settledLives = buzzer && before.knockout != after.knockout;
     return after.copyWith(
       corrections: [
         ...before.corrections,
@@ -583,6 +584,8 @@ extension _RoundRules on QuizEngineBloc {
           afterJeopardy: buzzer ? after.jeopardy : null,
           beforePoker: buzzer ? before.poker : null,
           afterPoker: buzzer ? after.poker : null,
+          beforeKnockout: settledLives ? before.knockout : null,
+          afterKnockout: settledLives ? after.knockout : null,
           beforeFinished: before.isFinished,
           afterFinished: after.isFinished,
           wasCompleted: before.completedQuestionIds.contains(
@@ -660,6 +663,7 @@ extension _RoundRules on QuizEngineBloc {
             activePoints: null,
             activeIsDailyDouble: false,
             isStealRound: false,
+            missedId: null,
           ),
         ),
       ),
@@ -674,6 +678,24 @@ extension _RoundRules on QuizEngineBloc {
     emit(
       _publish(
         GameState(
+          // What the host set for the session and the overall standing of the
+          // lobby stay, like in the next quiz of a lobby.
+          verbalAnswers: game.verbalAnswers,
+          categorySlides: game.categorySlides,
+          reactionPolicy: game.reactionPolicy,
+          chatEnabled: game.chatEnabled,
+          chatOnTv: game.chatOnTv,
+          teamChat: game.teamChat,
+          showAwards: game.showAwards,
+          allowAvatars: game.allowAvatars,
+          tvSounds: game.tvSounds,
+          tvLight: game.tvLight,
+          tvColorVision: game.tvColorVision,
+          lookStyle: game.lookStyle,
+          lobbyTotals: game.lobbyTotals,
+          mutedPlayerIds: game.mutedPlayerIds,
+          allowTeamRename: game.allowTeamRename,
+          allowTeamCreation: game.allowTeamCreation,
           mode: game.mode,
           revealMode: game.revealMode,
           snowflake: game.snowflake,
@@ -685,7 +707,7 @@ extension _RoundRules on QuizEngineBloc {
                   teams.keys,
                   minStake: game.poker!.minStake,
                   maxStake: game.poker!.maxStake,
-                ),
+                ).copyWith(stakeVisibility: game.poker!.stakeVisibility),
           jokers: game.jokers == null
               ? null
               : JokerState(jokers: game.jokers!.jokers),

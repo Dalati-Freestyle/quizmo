@@ -6,7 +6,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../backend/server_launcher.dart' show defaultServerPort;
 import '../../core/engine/co_host.dart';
@@ -225,12 +225,19 @@ class _CoHostPageState extends State<CoHostPage> {
 
 /// The phase of the round, readable at a glance: icon, words and a fill.
 class _StatusBand extends StatelessWidget {
-  const _StatusBand({required this.status, required this.answers});
+  const _StatusBand({
+    required this.status,
+    required this.answers,
+    this.betting = false,
+  });
 
   final RoundStatus status;
 
   /// Number of answers, `null` between the questions.
   final int? answers;
+
+  /// Pokerchips: the teams still place their stakes.
+  final bool betting;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +288,9 @@ class _StatusBand extends StatelessWidget {
               child: Text(
                 switch (status) {
                   RoundStatus.idle => context.tr('Zwischen den Fragen'),
-                  RoundStatus.acceptingAnswers => context.tr('Antworten offen'),
+                  RoundStatus.acceptingAnswers => context.tr(
+                    betting ? 'Einsatzphase' : 'Antworten offen',
+                  ),
                   RoundStatus.locked => context.tr('Antworten geschlossen'),
                   RoundStatus.revealed => context.tr('Lösung gezeigt'),
                 },
@@ -374,7 +383,10 @@ class _ModerationCard extends StatelessWidget {
       children: [
         _StatusBand(
           status: round.status,
-          answers: question == null ? null : round.answers.length,
+          betting: game.poker?.betting ?? false,
+          answers: question == null || (game.poker?.betting ?? false)
+              ? null
+              : round.answers.length,
         ),
         if (question != null) ...[
           const SizedBox(height: QuizmoSpace.xl),
@@ -395,10 +407,7 @@ class _ModerationCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.notifications_active,
-                      color: scheme.onTertiary,
-                    ),
+                    Icon(Icons.notifications_active, color: scheme.onTertiary),
                     const SizedBox(width: QuizmoSpace.md),
                     Expanded(
                       child: Text(
@@ -496,7 +505,11 @@ class _ModerationCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 16, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.info_outline,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: QuizmoSpace.sm),
               Expanded(
                 child: Text(
@@ -597,7 +610,11 @@ class _Controls extends StatelessWidget {
   }
 
   /// "Right" or "wrong" for one answer: icon, fill and tooltip.
-  Widget _verdict(BuildContext context, String playerId, {required bool right}) {
+  Widget _verdict(
+    BuildContext context,
+    String playerId, {
+    required bool right,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final colors = QuizmoColors.of(context);
     final selected = grades[playerId] == right;
@@ -686,9 +703,7 @@ class _Controls extends StatelessWidget {
           // No divider lines of the tile inside the panel.
           data: theme.copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(
-              horizontal: QuizmoSpace.sm,
-            ),
+            tilePadding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.sm),
             leading: const Icon(Icons.exposure),
             title: Text(context.tr('Punkte korrigieren')),
             children: [

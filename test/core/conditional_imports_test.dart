@@ -1,3 +1,5 @@
+/// Imports that compile but break something at run time.
+///
 /// Release bundles for browsers are WebAssembly, where `dart.library.html` is
 /// false: a condition on it silently picks the stub that can do nothing.
 library;
@@ -14,6 +16,35 @@ void main() {
           if (RegExp(r'dart\.library\.(html|js)\)')
               .hasMatch(file.readAsStringSync()))
             file.path,
+    ];
+    expect(wrong, isEmpty);
+  });
+
+  test('widgets come from material_ui, never from the copy in Flutter', () {
+    // The old widgets do not see the theme and translations of the app.
+    final wrong = [
+      for (final folder in ['lib', 'test', 'tool'])
+        for (final file in Directory(folder).listSync(recursive: true))
+          if (file is File && file.path.endsWith('.dart'))
+            if (RegExp(
+              r"^(import|export) 'package:(flutter/(material|cupertino)\.dart|flutter_localizations/)",
+              multiLine: true,
+            ).hasMatch(file.readAsStringSync()))
+              file.path,
+    ];
+    expect(wrong, isEmpty);
+  });
+
+  test('core and backend know no widgets', () {
+    final wrong = [
+      for (final folder in ['lib/core', 'lib/backend'])
+        for (final file in Directory(folder).listSync(recursive: true))
+          if (file is File && file.path.endsWith('.dart'))
+            if (RegExp(
+              r"^(import|export) 'package:(material_ui|cupertino_ui|flutter/(material|cupertino|widgets))",
+              multiLine: true,
+            ).hasMatch(file.readAsStringSync()))
+              file.path,
     ];
     expect(wrong, isEmpty);
   });

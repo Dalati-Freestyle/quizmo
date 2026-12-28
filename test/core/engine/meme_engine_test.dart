@@ -115,12 +115,12 @@ void main() {
       expect(meme().phase, MemePhase.roundResult);
       expect(meme().results, hasLength(3));
       // Two likes each (×2 points), approval 100 % (×2), but nobody gave a
-      // Meme Buddy: −25 % → 4 × 2 × 0.75 = 6.
+      // Meme Buddy: −10 % → 4 × 2 × 0.9 = 7.2.
       for (final result in meme().results) {
         expect(result.likes, 2);
         expect(result.gaveBuddy, isFalse);
-        expect(result.points, 6);
-        expect(engine.state.game.scores.scoreOf(result.authorId), 6);
+        expect(result.points, 7);
+        expect(engine.state.game.scores.scoreOf(result.authorId), 7);
       }
     },
   );
@@ -283,6 +283,36 @@ void main() {
     await send(const RerollMemeEvent('p1'));
     expect(engine.state.notice, 'Neu ziehen ist gerade nicht möglich.');
   });
+
+  test(
+    'counts which templates were drawn away and which used (#220)',
+    () async {
+      await start(players: 3, templates: 12);
+      await send(const StartMemeRoundEvent());
+      final away = meme().assignments['p1']!;
+      await send(const RerollMemeEvent('p1'));
+      expect(meme().rerolledCounts, {away: 1});
+      final used = meme().assignments['p1']!;
+      final drafted = meme().assignments['p2']!;
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p1',
+          entry: MemeEntry(imageId: used, texts: const ['x']),
+        ),
+      );
+      await send(
+        SubmitMemeEvent(
+          playerId: 'p2',
+          entry: MemeEntry(imageId: drafted, texts: const ['not sent yet']),
+          done: false,
+        ),
+      );
+      // p3 wrote nothing: dealt only.
+      await send(const CloseMemeWritingEvent());
+      expect(meme().handedInCounts, {used: 1, drafted: 1});
+      expect(meme().usedCounts, hasLength(3), reason: 'the draw still knows');
+    },
+  );
 
   test('when the time runs out drafts and empty templates count', () async {
     await start();

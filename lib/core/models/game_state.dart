@@ -333,6 +333,24 @@ final class GameState extends Equatable {
       (round.buzzerOpenForAll ||
           (jeopardy?.mayAnswer(participantId(players[playerId])) ?? true));
 
+  /// How long the round stays open beyond its time limit: the longest extra
+  /// time of a team that may answer now. In a steal round the picking team's
+  /// joker counts no more.
+  Duration get roundExtraTime {
+    final jokers = this.jokers;
+    if (jokers == null) return Duration.zero;
+    var longest = Duration.zero;
+    for (final play in jokers.plays) {
+      if (!round.buzzerOpenForAll &&
+          !(jeopardy?.mayAnswer(play.teamId) ?? true)) {
+        continue;
+      }
+      final extra = jokers.extraTimeFor(play.teamId);
+      if (extra > longest) longest = extra;
+    }
+    return longest;
+  }
+
   /// Configured teams, keyed by id.
   final Map<String, Team> teams;
 
@@ -574,7 +592,8 @@ final class GameState extends Equatable {
 
   /// Who is expected to answer the round on stage: one entry per team when
   /// teams share their answer (and in Pokerchips, the teams with a stake or
-  /// without chips), otherwise one per connected player who may answer.
+  /// without chips), otherwise one per player who may answer. Disconnected
+  /// players are waited for until the host removes them (#225).
   Set<({String id, bool team})> get expectedAnswerers {
     if (poker case final poker?) {
       return {
@@ -584,7 +603,7 @@ final class GameState extends Equatable {
       };
     }
     return {
-      for (final player in connectedPlayers)
+      for (final player in players.values)
         if (jeopardy?.mayAnswer(participantId(player)) ?? true)
           if (sharedAnswerTeamOf(player.id) case final teamId?)
             (id: teamId, team: true)
@@ -735,6 +754,22 @@ final class GameState extends Equatable {
   final List<ManualCorrection> corrections;
   final List<ReportRound> reportRounds;
 
+  /// Number of questions played up to and including the record [until] (all of
+  /// them by default). A released buzzer and a steal go on with the same
+  /// question, although each has a record of its own.
+  int playedQuestions({int? until}) {
+    var count = 0;
+    for (var i = 0; i <= (until ?? reportRounds.length - 1); i++) {
+      final previous = i == 0 ? null : reportRounds[i - 1].round;
+      final goesOn =
+          previous != null &&
+          previous.question?.id == reportRounds[i].round.question?.id &&
+          previous.status != RoundStatus.revealed;
+      if (!goesOn) count++;
+    }
+    return count;
+  }
+
   /// Protocol of the finished game; only set in guest snapshots once the
   /// game is finished (see `guestSnapshotOf`). The host state never holds it.
   final GameProtocol? protocol;
@@ -746,6 +781,10 @@ final class GameState extends Equatable {
       (jeopardy?.board.questionIds ?? questionBank.map((q) => q.id)).every(
         completedQuestionIds.contains,
       );
+
+  /// Whether the game is played to its end. A Meme-Party ends with its last
+  /// round and keeps its own final views, without [isFinished].
+  bool get isOver => isFinished || meme?.phase == MemePhase.finished;
 
   /// Whether the host can end the game before every question is played
   /// (after a confirmation; a running round is cancelled without scoring).

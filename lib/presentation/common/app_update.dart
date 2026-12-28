@@ -5,7 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -169,9 +169,7 @@ Future<void> showUpdateNotes(
       title: Text(context.tr('Neu in Quizmo {0}', [release.label])),
       content: SizedBox(
         width: 520,
-        child: SingleChildScrollView(
-          child: QuizMarkdown(notes),
-        ),
+        child: SingleChildScrollView(child: QuizMarkdown(notes)),
       ),
       actions: [
         TextButton(

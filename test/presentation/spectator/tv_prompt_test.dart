@@ -2,7 +2,7 @@
 /// question without a board keeps a readable size.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/models/models.dart';
@@ -107,7 +107,9 @@ void main() {
               widget is RichText &&
               RegExp(r'^\d+ / \d+ ').hasMatch(widget.text.toPlainText()),
         );
-        expect(counter, findsWidgets);
+        // Nobody can answer while the teams place their stakes.
+        expect(counter, poker ? findsNothing : findsWidgets);
+        if (poker) return;
         // On screen, after every scaling of the canvas.
         expect(tester.getRect(counter.first).height, greaterThan(20));
       },

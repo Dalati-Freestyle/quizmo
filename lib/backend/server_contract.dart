@@ -205,6 +205,10 @@ abstract interface class EmbeddedQuizServer {
   /// Whether the server is currently listening.
   bool get isRunning;
 
+  /// Whether an internet host lost the relay and is on its way back into the
+  /// same room; the [endpoint] stays valid. Never `true` in the LAN.
+  bool get isReconnecting;
+
   /// The endpoint of the running server, or `null` while stopped.
   ServerEndpoint? get endpoint;
 

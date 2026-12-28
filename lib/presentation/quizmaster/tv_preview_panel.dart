@@ -1,7 +1,7 @@
 /// The admin section "TV preview": what the TV shows right now, small and live.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/game_protocol_builder.dart';
 import '../../core/models/models.dart';

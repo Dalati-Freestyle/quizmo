@@ -16,9 +16,8 @@ void main() {
   });
 
   test('the meme export never encodes the archive in memory in the apps', () {
-    final source = File(
-      'lib/presentation/memes/meme_library_ui.dart',
-    ).readAsStringSync();
+    final source = File('lib/presentation/memes/meme_library_ui.dart')
+        .readAsStringSync();
     final export = source.substring(
       source.indexOf('Future<void> exportMemeSets('),
       source.indexOf('// Top level jobs for the background'),

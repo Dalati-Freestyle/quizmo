@@ -42,6 +42,25 @@ final class MemeCleanupProgress {
     }
   }
 
+  /// The stored clean up as it is (a sync, #223), or `null`.
+  Future<JsonMap?> stored() async {
+    await flush();
+    try {
+      final contents = await _store.read();
+      if (contents == null || contents.isEmpty) return null;
+      final json = jsonDecode(contents);
+      return json is JsonMap ? json : null;
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// Replaces the stored clean up by [json].
+  Future<void> replace(JsonMap? json) async {
+    await flush();
+    await _store.write(json == null ? '' : jsonEncode(json));
+  }
+
   /// Remembers [cleanup] as it stands; `null` forgets the progress.
   void save(MemeCleanup? cleanup) {
     _next = cleanup;

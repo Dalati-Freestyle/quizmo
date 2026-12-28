@@ -6,7 +6,7 @@
 /// templates at once through the selection.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../common/quizmo_theme.dart';
@@ -98,7 +98,8 @@ class _MemeFeedbackPageState extends State<MemeFeedbackPage> {
     await _change((library) {
       var next = library;
       for (final id in ids) {
-        next = next.withTemplateFeedback(id, null);
+        // How often it was played and checked is no feedback to deal with.
+        next = next.withTemplateFeedback(id, next.feedback[id]?.discarded());
       }
       return next;
     });
@@ -371,6 +372,11 @@ class _FeedbackCard extends StatelessWidget {
                               ]),
                               style: theme.textTheme.bodySmall,
                             ),
+                          for (final (icon, text) in memePlayFacts(
+                            context,
+                            feedback,
+                          ))
+                            _Count(icon: icon, text: text),
                           if (feedback.proposals.isNotEmpty)
                             _Count(
                               icon: Icons.text_fields,
@@ -388,7 +394,8 @@ class _FeedbackCard extends StatelessWidget {
             for (final proposal in feedback.proposals)
               _ProposalRow(
                 image: image,
-                current: image?.effectiveBoxes ?? const [],
+                // On the proposed crop, so only real changes count.
+                current: image?.boxesIn(proposal.crop) ?? const [],
                 proposal: proposal,
                 onApply: image == null ? null : () => onApply(proposal),
                 onDrop: () => onDropProposal(proposal),
@@ -420,6 +427,20 @@ class _FeedbackCard extends StatelessWidget {
     );
   }
 }
+
+/// How often a template was used, drawn away and checked (#219, #220), as
+/// icon and words; only what happened.
+List<(IconData, String)> memePlayFacts(
+  BuildContext context,
+  MemeTemplateFeedback feedback,
+) => [
+  if (feedback.used > 0)
+    (Icons.mood, context.tr('{0}× benutzt', [feedback.used])),
+  if (feedback.rerolled > 0)
+    (Icons.casino_outlined, context.tr('{0}× weggerollt', [feedback.rerolled])),
+  if (feedback.reviews > 0)
+    (Icons.fact_check_outlined, context.tr('{0}× geprüft', [feedback.reviews])),
+];
 
 class _Count extends StatelessWidget {
   const _Count({required this.icon, required this.text, this.strong = false});
@@ -471,6 +492,7 @@ class _ProposalRow extends StatelessWidget {
               imageId: image!.id,
               template: image,
               boxes: proposal.boxes,
+              crop: proposal.crop,
               texts: [for (final _ in proposal.boxes) 'Text'],
             ),
     );
@@ -490,6 +512,11 @@ class _ProposalRow extends StatelessWidget {
           context.tr('{0} entfernt, {1} neu oder verschoben', [removed, added]),
           style: theme.textTheme.bodySmall,
         ),
+        if (proposal.crop != image?.crop)
+          Text(
+            context.tr('Mit neuem Zuschnitt'),
+            style: theme.textTheme.bodySmall,
+          ),
         const SizedBox(height: QuizmoSpace.xs),
         Wrap(
           spacing: QuizmoSpace.sm,

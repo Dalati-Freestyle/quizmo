@@ -5,7 +5,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/background.dart';
 import '../../core/data/export_names.dart';
@@ -359,7 +359,7 @@ class _Thumb extends StatelessWidget {
       borderRadius: BorderRadius.circular(QuizmoRadius.sm),
       child: SizedBox(
         height: height,
-        width: height * (image.asset.aspectRatio ?? 1),
+        width: height * (image.shownRatio(image.crop) ?? 1),
         child: MemeStill(
           image: image,
           fit: BoxFit.cover,
@@ -1086,7 +1086,7 @@ class _BoxConflictRow extends StatelessWidget {
                       padding: const EdgeInsets.all(QuizmoSpace.sm),
                       child: Column(
                         children: [
-                          _BoxPreview(image: image),
+                          MemeBoxPreview(image: image),
                           const SizedBox(height: QuizmoSpace.sm),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -1127,15 +1127,16 @@ class _BoxConflictRow extends StatelessWidget {
 
 /// A small picture with its boxes outlined. Boxes nobody drew (the standard
 /// top and bottom text of an untagged picture) are fainter.
-class _BoxPreview extends StatelessWidget {
-  const _BoxPreview({required this.image});
+class MemeBoxPreview extends StatelessWidget {
+  /// Draws the outlines of [image]'s boxes on a still of it.
+  const MemeBoxPreview({required this.image, super.key});
   final MemeImage image;
   @override
   Widget build(BuildContext context) {
     final colors = QuizmoColors.of(context);
     final strength = image.isTagged ? 1.0 : 0.55;
     return AspectRatio(
-      aspectRatio: image.asset.aspectRatio ?? 4 / 3,
+      aspectRatio: image.shownRatio(image.crop) ?? 4 / 3,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
@@ -1757,7 +1758,7 @@ class _TemplateTile extends StatelessWidget {
                   color: scheme.surfaceContainerHighest,
                   child: InkWell(
                     onTap: onEdit,
-                    child: Center(child: _BoxPreview(image: image)),
+                    child: Center(child: MemeBoxPreview(image: image)),
                   ),
                 ),
               ),

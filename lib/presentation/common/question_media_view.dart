@@ -14,7 +14,7 @@ import 'media_timeline.dart';
 import 'media_volume.dart';
 import 'quizmo_theme.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -1060,6 +1060,8 @@ class _BlockedStart extends StatelessWidget {
             const SizedBox(height: 8),
             FilledButton.icon(
               autofocus: true,
+              // No endless width inside of the scaled column.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: onStart,
               icon: const Icon(Icons.volume_up),
               label: Text(

@@ -1,7 +1,7 @@
 /// Local quiz library and entry point to the editor.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../settings/settings_page.dart';
@@ -17,6 +17,8 @@ import '../../common/progress_dialog.dart';
 import '../../common/quizmo_theme.dart';
 import '../../handover/handover_receive_page.dart';
 import '../../handover/handover_send_dialog.dart';
+import '../../library_sync/library_sync_service.dart';
+import '../../library_sync/library_transfer.dart';
 import '../../memes/meme_cleanup_page.dart';
 import '../../memes/meme_feedback_page.dart';
 import '../../memes/meme_library_access.dart';
@@ -377,9 +379,41 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
                                   ),
                                 ),
                               ),
+                            // Everything at once (#222, #224).
+                            ActionChip(
+                              key: const ValueKey('library-all'),
+                              avatar: const Icon(Icons.sync, size: 18),
+                              label: Text(context.tr('Ganze Bibliothek …')),
+                              onPressed: () => _wholeLibrary(context),
+                            ),
                           ],
                         ),
                         const SizedBox(height: QuizmoSpace.lg),
+                        // A Meme-Party needs no quiz: the sets are chosen
+                        // in the next step.
+                        if (selectForHosting &&
+                            filter != _LibraryFilter.quizzes) ...[
+                          Card(
+                            child: ListTile(
+                              key: const ValueKey('host-quick-meme-party'),
+                              leading: const Icon(Icons.mood),
+                              title: Text(
+                                context.tr('Meme-Party ohne Quiz starten'),
+                              ),
+                              subtitle: Text(
+                                context.tr(
+                                  'Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.',
+                                  [const MemeFormat().rounds],
+                                ),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: state.isBusy
+                                  ? null
+                                  : () => _hostQuickMemeParty(context),
+                            ),
+                          ),
+                          const SizedBox(height: QuizmoSpace.md),
+                        ],
                         if (filter != _LibraryFilter.quizzes &&
                             memes != null) ...[
                           // What players said about templates waits here
@@ -574,6 +608,23 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
     if (choice.start) Navigator.of(context).pop(quiz);
   }
 
+  /// Hands back a Meme-Party that is not in the library and has no sets yet;
+  /// `prepareMemeHosting` asks for them before every Meme-Party.
+  void _hostQuickMemeParty(BuildContext context) {
+    final timestamp = now().toUtc();
+    Navigator.of(context).pop(
+      Quiz(
+        id: createId(),
+        name: context.tr('Meme-Party'),
+        description: context.tr('Meme-Party ohne Quiz starten'),
+        category: context.tr('Meme-Party'),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        format: const MemeFormat(),
+      ),
+    );
+  }
+
   Future<void> _openEditor(
     BuildContext context,
     Quiz quiz, {
@@ -619,6 +670,26 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
           ),
         ),
       );
+
+  /// Sync, export or import of everything (#222, #224).
+  Future<void> _wholeLibrary(BuildContext context) async {
+    final cubit = context.read<QuizLibraryCubit>();
+    final action = await askLibraryAction(context);
+    if (action == null || !context.mounted) return;
+    final service = await LibrarySyncService.device(
+      quizzes: cubit.repository,
+      history: cubit.history,
+    );
+    if (!context.mounted) return;
+    switch (action) {
+      case LibraryAction.send:
+        await sendLibraryToDevice(context, service);
+      case LibraryAction.export:
+        await exportLibrary(context, service);
+      case LibraryAction.import:
+        if (await importLibrary(context, service)) await cubit.load();
+    }
+  }
 
   Future<void> _importQuiz(BuildContext context) async {
     try {

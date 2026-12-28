@@ -35,6 +35,7 @@ Future<void> main() async {
   final server = InternetServer(
     publicOrigin: Uri.parse(origin),
     maxGuests: maxGuests,
+    restartGrace: const Duration(minutes: 2),
     accessKey: accessKey == null || accessKey.isEmpty ? null : accessKey,
     selfPaced: selfPaced,
     // Server-hosted meme sets, filled by tool/import_meme_store.dart.

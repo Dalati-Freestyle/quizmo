@@ -1,7 +1,7 @@
 /// "You are number n in the line" while many devices join at once (#152).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/protocol/messages.dart';
 import '../common/quizmo_theme.dart';

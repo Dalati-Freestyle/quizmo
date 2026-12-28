@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/question_pool_repository.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
@@ -252,6 +252,13 @@ void main() {
 
 /// The quiz library without example quizzes.
 class _Library implements QuizRepository {
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
   final List<Quiz> quizzes = [];
 
   @override

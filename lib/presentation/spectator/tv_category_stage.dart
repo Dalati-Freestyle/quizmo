@@ -1,7 +1,7 @@
 /// TV stage for the category phase of a poker question.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../common/joker_texts.dart';

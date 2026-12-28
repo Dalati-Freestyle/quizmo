@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -20,6 +20,11 @@ class _CountingPainter extends CustomPainter {
 }
 
 void main() {
+  // Loaded once for real: a font that arrives during a test asks for another
+  // frame after its end.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ensureMemeFonts);
+
   testWidgets(
     'a new frame of an animated template does not repaint the texts above it',
     (tester) async {

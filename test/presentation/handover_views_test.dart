@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -189,6 +189,13 @@ void main() {
 
 /// Storage that is full once.
 class _FailsOnce implements QuizRepository {
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
   final _inner = InMemoryQuizRepository();
   bool _failed = false;
 

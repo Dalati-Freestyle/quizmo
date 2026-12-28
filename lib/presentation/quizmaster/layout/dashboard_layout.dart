@@ -128,13 +128,14 @@ final class DashboardLayout {
   /// running game exactly four sections precede the scoreboard, whatever the
   /// format or platform, so the scoreboard and the corrections sit side by
   /// side with two and with three columns. Sections that only exist at times
-  /// (media, poker, guest Wi-Fi, report) therefore follow them.
+  /// (media, poker, guest Wi-Fi, report) therefore follow them. The round on
+  /// stage comes first: on a phone everything stands in one column.
   static const defaultOrder = [
     DashboardSection.startQuiz,
-    DashboardSection.sessionAccess,
     DashboardSection.liveRound,
     DashboardSection.questions,
     DashboardSection.players,
+    DashboardSection.sessionAccess,
     DashboardSection.scoreboard,
     DashboardSection.corrections,
     DashboardSection.tvPreview,
@@ -148,7 +149,21 @@ final class DashboardLayout {
     DashboardSection.serverLog,
   ];
 
+  /// The default position before version 2, with the session access above the
+  /// round on stage.
+  static final _firstDefaultOrder = [
+    for (final section in defaultOrder)
+      if (section != DashboardSection.sessionAccess) ...[
+        section,
+        if (section == DashboardSection.startQuiz)
+          DashboardSection.sessionAccess,
+      ],
+  ];
+
   /// Restores a stored layout.
+  ///
+  /// A layout of version 1 whose sections were never moved follows the
+  /// default order of today; its other settings stay.
   ///
   /// Never throws: unknown sections are skipped, invalid values fall back to
   /// defaults, and sections added in a later version appear with their
@@ -187,7 +202,18 @@ final class DashboardLayout {
           ),
         );
       }
-      return DashboardLayout(sections);
+      final layout = DashboardLayout(sections);
+      final neverMoved =
+          json['version'] == 1 &&
+          sections.length == defaultOrder.length &&
+          sections.indexed.every(
+            (entry) => entry.$2.section == _firstDefaultOrder[entry.$1],
+          );
+      return neverMoved
+          ? DashboardLayout([
+              for (final section in defaultOrder) layout[section],
+            ])
+          : layout;
     } on Object {
       return DashboardLayout.standard();
     }
@@ -229,7 +255,7 @@ final class DashboardLayout {
   /// Serializes the layout (also the export file format).
   String encode() => jsonEncode({
     'type': fileType,
-    'version': 1,
+    'version': 2,
     'sections': [for (final entry in sections) entry._toJson()],
   });
 

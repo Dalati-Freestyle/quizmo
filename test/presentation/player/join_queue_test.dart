@@ -1,7 +1,7 @@
 /// What a player reads while waiting in the host's join line (#152).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/protocol/messages.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';

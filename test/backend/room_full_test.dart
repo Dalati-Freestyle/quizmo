@@ -133,39 +133,42 @@ void main() {
     expect(third.error!.code, 'roomFull');
   });
 
-  test('a returning player takes over the place of the own old socket', () async {
-    hub = SocketHub(
-      engine: engine,
-      serverName: 'Host',
-      limits: const RoomLimits(devices: 3, reservedScreens: 2),
-    );
-    final old = device();
-    join(old, 'Ada');
-    await _settle();
-    final accepted = old.received.whereType<JoinAcceptedMessage>().single;
-
-    // The only player place is taken by the stale socket of the same
-    // player: the new socket of that player still gets in.
-    final fresh = device()
-      ..send(
-        JoinRequest(
-          name: 'Ada',
-          resumePlayerId: accepted.playerId,
-          resumeToken: accepted.resumeToken,
-          clockOffsetMicros: 0,
-          roundTripMicros: 1000,
-        ),
+  test(
+    'a returning player takes over the place of the own old socket',
+    () async {
+      hub = SocketHub(
+        engine: engine,
+        serverName: 'Host',
+        limits: const RoomLimits(devices: 3, reservedScreens: 2),
       );
-    await _settle();
-    expect(fresh.joined, isTrue);
-    expect(old.error!.code, 'sessionReplaced');
+      final old = device();
+      join(old, 'Ada');
+      await _settle();
+      final accepted = old.received.whereType<JoinAcceptedMessage>().single;
 
-    // Somebody else does not.
-    final other = device();
-    join(other, 'Bob');
-    await _settle();
-    expect(other.error!.code, 'roomFull');
-  });
+      // The only player place is taken by the stale socket of the same
+      // player: the new socket of that player still gets in.
+      final fresh = device()
+        ..send(
+          JoinRequest(
+            name: 'Ada',
+            resumePlayerId: accepted.playerId,
+            resumeToken: accepted.resumeToken,
+            clockOffsetMicros: 0,
+            roundTripMicros: 1000,
+          ),
+        );
+      await _settle();
+      expect(fresh.joined, isTrue);
+      expect(old.error!.code, 'sessionReplaced');
+
+      // Somebody else does not.
+      final other = device();
+      join(other, 'Bob');
+      await _settle();
+      expect(other.error!.code, 'roomFull');
+    },
+  );
 
   test('the limit can change while the room is open', () async {
     hub = SocketHub(

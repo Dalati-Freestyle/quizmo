@@ -2,7 +2,7 @@
 /// players (after the deadline) and the owner.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/self_paced_client.dart';
@@ -40,7 +40,10 @@ class SelfPacedResultsView extends StatelessWidget {
               padding: const EdgeInsets.all(QuizmoSpace.xl),
               child: Row(
                 children: [
-                  Icon(Icons.group_off_outlined, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.group_off_outlined,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: QuizmoSpace.md),
                   Expanded(
                     child: Text(

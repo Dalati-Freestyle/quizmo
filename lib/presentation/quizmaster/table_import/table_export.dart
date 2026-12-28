@@ -2,7 +2,7 @@
 /// (#105), after saying what the table cannot hold.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data/export_names.dart';
 import '../../../core/data/table/question_table_export.dart';

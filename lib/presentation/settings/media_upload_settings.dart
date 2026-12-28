@@ -1,7 +1,7 @@
 /// Advanced setting: upload media files of any size in the quiz editor.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/media_attachment.dart';

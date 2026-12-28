@@ -1,7 +1,7 @@
 /// Picture question views (#99): tap or grid cell, then confirm.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/presentation/common/pin_picture.dart';
 import 'package:quizmo/presentation/player/questions/new_question_views.dart';

@@ -102,6 +102,11 @@ void main() {
       );
       expect(peer.game!.isFinished, isFalse);
       expect(peer.game!.totalQuestionCount, 1);
+      // No media in this quiz: the offer of the last one is taken back.
+      expect(
+        peer.messages.whereType<MediaPreloadMessage>().last.manifest.items,
+        isEmpty,
+      );
       // The overall standing: Ada first (2 place points), Bob second (1).
       expect(peer.game!.lobbyTotals.games, ['Erstes']);
       expect(peer.game!.lobbyTotals.playerPoints, {adaId: 2, bobId: 1});

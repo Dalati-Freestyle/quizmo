@@ -3,7 +3,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/engine/guest_wifi_cubit.dart';
 import '../../../core/models/guest_wifi.dart';

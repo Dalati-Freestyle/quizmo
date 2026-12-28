@@ -100,6 +100,18 @@ final class QuestionStats extends Equatable {
     return SuggestedDifficulty.hard;
   }
 
+  /// The later one of two states of the same device's statistics: they only
+  /// grow.
+  QuestionStats newerOf(QuestionStats other) {
+    int size(QuestionStats stats) =>
+        stats.games +
+        stats.answers +
+        stats.unscored +
+        stats.thumbsUp +
+        stats.thumbsDown;
+    return size(other) > size(this) ? other : this;
+  }
+
   /// Both statistics together.
   QuestionStats operator +(QuestionStats other) {
     final wrong = {...wrongAnswers};

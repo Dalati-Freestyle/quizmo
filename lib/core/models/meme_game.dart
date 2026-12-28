@@ -79,6 +79,7 @@ final class MemeBoxSuggestion extends Equatable {
     required this.playerId,
     required this.round,
     required this.boxes,
+    this.crop,
   });
 
   /// Restores a suggestion from [json].
@@ -87,10 +88,12 @@ final class MemeBoxSuggestion extends Equatable {
     playerId: json.readString('playerId'),
     round: json.readInt('round'),
     boxes: json.readList('boxes', MemeTextBox.fromJson),
+    crop: _cropOrNull(json),
   );
 
-  /// The boxes of [template] and the [extras] of a handed in meme, at most
-  /// the eight boxes a template may have; `null` without extras.
+  /// The boxes of [template] and the [extras] of a handed in meme on its
+  /// [crop] (#214; `null`: the template's), at most the eight boxes a
+  /// template may have; `null` when the player changed nothing.
   ///
   /// Boxes of the template the player removed ([removed], #140) are left
   /// out, so a suggestion may also take boxes away.
@@ -98,10 +101,12 @@ final class MemeBoxSuggestion extends Equatable {
     MemeImage template,
     List<MemeExtraText> extras, {
     Set<int> removed = const {},
-  }) => extras.isEmpty && removed.isEmpty
+    MemeCrop? crop,
+  }) => extras.isEmpty && removed.isEmpty && crop == null
       ? null
       : [
-          for (final (index, box) in template.effectiveBoxes.indexed)
+          for (final (index, box)
+              in template.boxesIn(crop ?? template.crop).indexed)
             if (!removed.contains(index)) box,
           for (final extra in extras) extra.box,
         ].take(memeMaxBoxes).toList();
@@ -116,16 +121,20 @@ final class MemeBoxSuggestion extends Equatable {
 
   final List<MemeTextBox> boxes;
 
+  /// The part of the picture the [boxes] stand on; `null`: all of it.
+  final MemeCrop? crop;
+
   /// Serializes the suggestion.
   JsonMap toJson() => {
     'imageId': imageId,
     'playerId': playerId,
     'round': round,
     'boxes': [for (final box in boxes) box.toJson()],
+    'crop': ?crop?.toJson(),
   };
 
   @override
-  List<Object?> get props => [imageId, playerId, round, boxes];
+  List<Object?> get props => [imageId, playerId, round, boxes, crop];
 }
 
 /// Points of the ratings, set by the host (not part of the quiz).
@@ -136,7 +145,8 @@ final class MemeScoring extends Equatable {
     this.neutral = 1,
     this.dislike = 0,
     this.multiplier = 1,
-    this.buddyMalusPercent = 25,
+    this.buddyLikes = 1.5,
+    this.buddyMalusPercent = 10,
   });
 
   /// Restores the rule from [json].
@@ -145,10 +155,14 @@ final class MemeScoring extends Equatable {
     neutral: json.readInt('neutral'),
     dislike: json.readInt('dislike'),
     multiplier: readFiniteDouble(json, 'multiplier'),
+    // Before 1.10.1 a buddy always counted as two likes.
+    buddyLikes: json['buddyLikes'] == null
+        ? 2
+        : readFiniteDouble(json, 'buddyLikes'),
     buddyMalusPercent: json.readInt('buddyMalusPercent'),
   );
 
-  /// Points per like; a Meme Buddy counts twice.
+  /// Points per like; a Meme Buddy counts as [buddyLikes] likes.
   final int like;
 
   /// Points per neutral rating.
@@ -160,6 +174,9 @@ final class MemeScoring extends Equatable {
   /// Points × (1 + multiplier × approval share).
   final double multiplier;
 
+  /// How many likes a Meme Buddy is worth (0–10, #213).
+  final double buddyLikes;
+
   /// Share of the round points lost without giving a Meme Buddy (0–100).
   final int buddyMalusPercent;
 
@@ -169,6 +186,8 @@ final class MemeScoring extends Equatable {
       if (value.abs() > 1000) 'Punkte pro Bewertung: −1000 bis 1000.',
     if (!multiplier.isFinite || multiplier < 0 || multiplier > 100)
       'Der Multiplikator liegt zwischen 0 und 100.',
+    if (!buddyLikes.isFinite || buddyLikes < 0 || buddyLikes > 10)
+      'Ein Meme Buddy zählt 0 bis 10 Likes.',
     if (buddyMalusPercent < 0 || buddyMalusPercent > 100)
       'Der Buddy-Abzug liegt zwischen 0 und 100 %.',
   ];
@@ -179,6 +198,7 @@ final class MemeScoring extends Equatable {
     'neutral': neutral,
     'dislike': dislike,
     'multiplier': multiplier,
+    'buddyLikes': buddyLikes,
     'buddyMalusPercent': buddyMalusPercent,
   };
 
@@ -188,6 +208,7 @@ final class MemeScoring extends Equatable {
     neutral,
     dislike,
     multiplier,
+    buddyLikes,
     buddyMalusPercent,
   ];
 }
@@ -226,6 +247,7 @@ final class MemeEntry extends Equatable {
     this.texts = const [],
     this.extras = const [],
     this.removedBoxes = const {},
+    this.crop,
     this.authorId,
   });
 
@@ -242,6 +264,7 @@ final class MemeEntry extends Equatable {
             for (final index in json['removedBoxes'] as List<Object?>)
               index as int,
           },
+    crop: _cropOrNull(json),
     authorId: json.readStringOrNull('authorId'),
   );
 
@@ -258,6 +281,23 @@ final class MemeEntry extends Equatable {
   /// (#140); they show nothing, not even their default text.
   final Set<int> removedBoxes;
 
+  /// The part of the picture the player shows (#214), [MemeCrop.full] for
+  /// all of it; `null`: as the template. The [extras] stand on that part.
+  final MemeCrop? crop;
+
+  /// Whether the player changed nothing on the template.
+  bool get isUntouched =>
+      texts.every((text) => text.trim().isEmpty) &&
+      extras.isEmpty &&
+      removedBoxes.isEmpty &&
+      crop == null;
+
+  /// The part of [template] to draw, `null` for the whole picture.
+  MemeCrop? cropOn(MemeImage? template) {
+    final shown = crop ?? template?.crop;
+    return shown == null || shown.isFull ? null : shown;
+  }
+
   /// The author; withheld from guests until the round result.
   final String? authorId;
 
@@ -270,6 +310,7 @@ final class MemeEntry extends Equatable {
     if (extras.length > maxExtras) 'Zu viele Zusatztexte.',
     for (final text in [...texts, for (final extra in extras) extra.text])
       if (text.length > memeTextMaxLength) 'Ein Text ist zu lang.',
+    ?crop?.problem,
   ];
 
   /// Returns a copy with the author set or removed.
@@ -278,6 +319,17 @@ final class MemeEntry extends Equatable {
     texts: texts,
     extras: extras,
     removedBoxes: removedBoxes,
+    crop: crop,
+    authorId: authorId,
+  );
+
+  /// Returns a copy with another crop.
+  MemeEntry withCrop(MemeCrop? crop) => MemeEntry(
+    imageId: imageId,
+    texts: texts,
+    extras: extras,
+    removedBoxes: removedBoxes,
+    crop: crop,
     authorId: authorId,
   );
 
@@ -288,11 +340,37 @@ final class MemeEntry extends Equatable {
     if (extras.isNotEmpty) 'extras': [for (final e in extras) e.toJson()],
     if (removedBoxes.isNotEmpty)
       'removedBoxes': (removedBoxes.toList()..sort()),
+    'crop': ?crop?.toJson(),
     if (authorId != null) 'authorId': authorId,
   };
 
   @override
-  List<Object?> get props => [imageId, texts, extras, removedBoxes, authorId];
+  List<Object?> get props => [
+    imageId,
+    texts,
+    extras,
+    removedBoxes,
+    crop,
+    authorId,
+  ];
+}
+
+MemeCrop? _cropOrNull(JsonMap json) => switch (json.readObjectOrNull('crop')) {
+  final JsonMap value => MemeCrop.fromJson(value),
+  null => null,
+};
+
+/// What is drawn of [entry]: the part of the picture (`null`: all of it) and
+/// the template's boxes on it. [boxes] are the ones a result was rated with,
+/// which already stand on the crop of its entry.
+({MemeCrop? crop, List<MemeTextBox> boxes}) memeEntryLayout(
+  MemeEntry entry,
+  MemeImage? template, {
+  List<MemeTextBox> boxes = const [],
+}) {
+  if (boxes.isNotEmpty) return (crop: entry.cropOn(null), boxes: boxes);
+  final crop = entry.cropOn(template);
+  return (crop: crop, boxes: template?.boxesIn(crop) ?? MemeTextBox.classic);
 }
 
 /// The texts a finished meme shows, in drawing order (#140): the boxes of
@@ -371,10 +449,24 @@ final class MemeResult extends Equatable {
   /// Whether the author gave a Meme Buddy this round.
   final bool gaveBuddy;
 
-  /// The template's boxes when the meme was rated, so a later change of the
-  /// template's boxes never moves its texts; empty in older game saves (the
+  /// The template's boxes (on the crop of the [entry]) when the meme was
+  /// rated, so a later change of the template never moves its texts; empty in older game saves (the
   /// template's current boxes are used then).
   final List<MemeTextBox> boxes;
+
+  /// The same result of the player [id].
+  MemeResult withAuthor(String id) => MemeResult(
+    authorId: id,
+    entry: entry.withAuthor(id),
+    likes: likes,
+    neutrals: neutrals,
+    dislikes: dislikes,
+    buddies: buddies,
+    points: points,
+    ratedShare: ratedShare,
+    gaveBuddy: gaveBuddy,
+    boxes: boxes,
+  );
 
   /// Serializes the result.
   JsonMap toJson() => {
@@ -439,6 +531,8 @@ final class MemeState extends Equatable {
     this.buddies = const {},
     this.deadlineMicros,
     this.usedCounts = const {},
+    this.rerolledCounts = const {},
+    this.handedInCounts = const {},
     this.shownCounts = const {},
     this.results = const [],
     this.history = const [],
@@ -500,6 +594,8 @@ final class MemeState extends Equatable {
     buddies: _readMap(json, 'buddies', (value) => value as String),
     deadlineMicros: json.readIntOrNull('deadlineMicros'),
     usedCounts: _readMap(json, 'usedCounts', (value) => value as int),
+    rerolledCounts: _readCounts(json, 'rerolledCounts'),
+    handedInCounts: _readCounts(json, 'handedInCounts'),
     shownCounts: _readMap(
       json,
       'shownCounts',
@@ -663,6 +759,16 @@ final class MemeState extends Equatable {
     );
   }
 
+  /// Whether a TV in the LAN may fetch the template [id] from the host now
+  /// (#192): the meme on stage, the results and the rounds played, never a
+  /// template somebody still captions.
+  bool mayShowOnTv(String id) =>
+      id.isNotEmpty &&
+      (forGuests().templates.containsKey(id) ||
+          history.any(
+            (round) => round.any((result) => result.entry.imageId == id),
+          ));
+
   /// The templates of every set with its weight, or `null` when every
   /// template has the same chance.
   List<({List<String> pool, int weight})>? get weightedPools {
@@ -769,8 +875,15 @@ final class MemeState extends Equatable {
   /// clock; `null` without a limit.
   final int? deadlineMicros;
 
-  /// How often each template was handed in this game (host only).
+  /// How often each template was handed in this game, empty ones of a round
+  /// that ran out included (host only, for the draw).
   final Map<String, int> usedCounts;
+
+  /// How often a player drew another template instead of each one, and how
+  /// many memes somebody really made with it (#220): for the library, over a
+  /// restart of the party, never sent to guests.
+  final Map<String, int> rerolledCounts;
+  final Map<String, int> handedInCounts;
 
   /// How often each template was shown to each player: player → template →
   /// count (host only).
@@ -876,6 +989,8 @@ final class MemeState extends Equatable {
     Map<String, String>? buddies,
     Object? deadlineMicros = _unset,
     Map<String, int>? usedCounts,
+    Map<String, int>? rerolledCounts,
+    Map<String, int>? handedInCounts,
     Map<String, Map<String, int>>? shownCounts,
     List<MemeResult>? results,
     List<List<MemeResult>>? history,
@@ -939,6 +1054,8 @@ final class MemeState extends Equatable {
         ? this.deadlineMicros
         : deadlineMicros as int?,
     usedCounts: usedCounts ?? this.usedCounts,
+    rerolledCounts: rerolledCounts ?? this.rerolledCounts,
+    handedInCounts: handedInCounts ?? this.handedInCounts,
     shownCounts: shownCounts ?? this.shownCounts,
     results: results ?? this.results,
     history: history ?? this.history,
@@ -953,6 +1070,53 @@ final class MemeState extends Equatable {
   /// The state before the first round: settings, sets, templates, the
   /// devices' readiness and the feedback on the templates stay, everything
   /// played is gone.
+  /// The party the host ended early: a round that is not settled gives no
+  /// points, the settled ones stay.
+  MemeState cancelled() => phase == MemePhase.finished
+      ? this
+      : copyWith(
+          phase: MemePhase.finished,
+          results: history.lastOrNull ?? const [],
+          deadlineMicros: null,
+          votesCompleteAtMicros: null,
+        );
+
+  /// This party after the host merged player [source] into [target]: the
+  /// memes of settled rounds belong to [target], and so does the place in the
+  /// round on stage when [target] had none.
+  MemeState withPlayerMerged(String source, String target) {
+    String moved(String id) => id == source ? target : id;
+    List<MemeResult> settled(List<MemeResult> results) => [
+      for (final result in results)
+        result.authorId == source ? result.withAuthor(target) : result,
+    ];
+    Map<String, V> keyed<V>(Map<String, V> map) => {
+      for (final MapEntry(:key, :value) in map.entries)
+        if (key != source || !map.containsKey(target)) moved(key): value,
+    };
+    final takesOver =
+        assignments.containsKey(source) && !assignments.containsKey(target);
+    final merged = copyWith(
+      results: settled(results),
+      history: [for (final round in history) settled(round)],
+    );
+    if (!takesOver) return merged;
+    return merged.copyWith(
+      assignments: keyed(assignments),
+      rerollsUsed: keyed(rerollsUsed),
+      rerollQueue: keyed(rerollQueue),
+      entries: keyed(entries),
+      votingOrder: [for (final id in votingOrder) moved(id)],
+      votes: keyed({
+        for (final MapEntry(:key, :value) in votes.entries) key: keyed(value),
+      }),
+      buddies: {
+        for (final MapEntry(:key, :value) in keyed(buddies).entries)
+          key: moved(value),
+      },
+    );
+  }
+
   MemeState reset() => MemeState(
     sets: sets,
     templates: templates,
@@ -969,6 +1133,8 @@ final class MemeState extends Equatable {
     missingSets: missingSets,
     templateVerdicts: templateVerdicts,
     boxSuggestions: boxSuggestions,
+    rerolledCounts: rerolledCounts,
+    handedInCounts: handedInCounts,
     serverSetIds: serverSetIds,
     downloadLinks: downloadLinks,
     setSizes: setSizes,
@@ -1165,6 +1331,8 @@ final class MemeState extends Equatable {
     'buddies': buddies,
     'deadlineMicros': deadlineMicros,
     'usedCounts': usedCounts,
+    if (rerolledCounts.isNotEmpty) 'rerolledCounts': rerolledCounts,
+    if (handedInCounts.isNotEmpty) 'handedInCounts': handedInCounts,
     'shownCounts': shownCounts,
     'results': [for (final result in results) result.toJson()],
     if (history.isNotEmpty)
@@ -1219,6 +1387,8 @@ final class MemeState extends Equatable {
     buddies,
     deadlineMicros,
     usedCounts,
+    rerolledCounts,
+    handedInCounts,
     shownCounts,
     results,
     history,

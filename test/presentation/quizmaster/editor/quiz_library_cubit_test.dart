@@ -135,6 +135,13 @@ class _MemoryStore implements QuizLibraryStore {
 
 class _FailingRepository implements QuizRepository {
   @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
+  @override
   Future<void> recreateExamples(DateTime timestamp) async =>
       fail('Must not overwrite an unreadable library');
   @override

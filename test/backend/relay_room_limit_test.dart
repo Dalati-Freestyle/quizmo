@@ -125,22 +125,24 @@ void main() {
     expect(smaller.limits, const RoomLimits(devices: 3, reservedScreens: 1));
   });
 
-  test('a device beyond the limit reads "room full", not "unreachable"',
-      () async {
-    await relay(maxGuests: 3);
-    final room = (await host()).endpoint!.publicUri!;
-    for (var i = 0; i < 3; i++) {
-      await client(room).connect(name: 'Player $i', handshakeProbes: 1);
-    }
-    final beyond = client(room);
-    await expectLater(
-      beyond.connect(name: 'Zu viel', handshakeProbes: 1),
-      throwsA(
-        isA<JoinRejectedException>()
-            .having((e) => e.code, 'code', 'roomFull')
-            .having((e) => e.message, 'message', contains('höchstens 3')),
-      ),
-    );
-    expect(beyond.joinAttempts, 1);
-  });
+  test(
+    'a device beyond the limit reads "room full", not "unreachable"',
+    () async {
+      await relay(maxGuests: 3);
+      final room = (await host()).endpoint!.publicUri!;
+      for (var i = 0; i < 3; i++) {
+        await client(room).connect(name: 'Player $i', handshakeProbes: 1);
+      }
+      final beyond = client(room);
+      await expectLater(
+        beyond.connect(name: 'Zu viel', handshakeProbes: 1),
+        throwsA(
+          isA<JoinRejectedException>()
+              .having((e) => e.code, 'code', 'roomFull')
+              .having((e) => e.message, 'message', contains('höchstens 3')),
+        ),
+      );
+      expect(beyond.joinAttempts, 1);
+    },
+  );
 }

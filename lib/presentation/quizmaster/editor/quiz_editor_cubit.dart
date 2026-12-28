@@ -233,9 +233,7 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
   void addQuestions(List<Question> questions) {
     if (questions.isEmpty) return;
     _replaceDraft(
-      state.draft.copyWith(
-        questions: [...state.draft.questions, ...questions],
-      ),
+      state.draft.copyWith(questions: [...state.draft.questions, ...questions]),
     );
   }
 

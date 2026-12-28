@@ -1,7 +1,7 @@
 /// Recognises a launch URL that addresses the spectator (TV) screen.
 library;
 
-import 'package:flutter/material.dart' show Brightness;
+import 'package:material_ui/material_ui.dart' show Brightness;
 
 /// Path segment of the TV screen, as in `http://192.168.1.42:8080/tv`.
 const String kTvPathSegment = 'tv';

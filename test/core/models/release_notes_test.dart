@@ -61,10 +61,8 @@ void main() {
             '---\nversion: 1.9.0\naproved: true\napproved: false\n---\nText',
         'no colon': '---\nversion 1.9.0\napproved: true\n---\nText',
         'empty notes': '---\nversion: 1.9.0\napproved: true\n---\n\n  \n',
-        'build marker':
-            '---\nversion: 1.9.0\napproved: true\n---\n<!-- quizmo-build: 1 -->',
-        'notes marker':
-            '---\nversion: 1.9.0\napproved: true\n---\n<!-- quizmo-notes:de -->',
+        'build marker': '---\nversion: 1.9.0\napproved: true\n---\n<!-- quizmo-build: 1 -->',
+        'notes marker': '---\nversion: 1.9.0\napproved: true\n---\n<!-- quizmo-notes:de -->',
       };
       for (final MapEntry(key: name, value: source) in broken.entries) {
         expect(

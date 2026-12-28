@@ -45,6 +45,7 @@ import '../common/question_media_view.dart';
 import '../common/quizmo_logo.dart';
 import '../common/quizmo_theme.dart';
 import '../common/quiz_design_theme.dart';
+import '../memes/meme_server_access.dart';
 import '../memes/meme_tv_stage.dart';
 import '../common/question_result_view.dart';
 
@@ -52,7 +53,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../common/sound_output.dart';
 import '../common/warmup_view.dart';
@@ -336,12 +337,18 @@ class _TvViewState extends State<_TvView> {
                                       hostNowMicros: () =>
                                           state.hostNowMicros(DateTime.now()),
                                       output: _sound,
-                                      child: TvScreen(
-                                        state: state,
-                                        joinUri: widget.joinUri,
-                                        reactions: context
+                                      child: TvMemePictures(
+                                        host: state.mediaBaseUri,
+                                        credential: () => context
                                             .read<SpectatorSessionCubit>()
-                                            .reactions,
+                                            .memeCredential,
+                                        child: TvScreen(
+                                          state: state,
+                                          joinUri: widget.joinUri,
+                                          reactions: context
+                                              .read<SpectatorSessionCubit>()
+                                              .reactions,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -377,7 +384,10 @@ class _TvViewState extends State<_TvView> {
                   ),
                 ),
                 BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
-                  builder: (context, state) => state.isConnected
+                  // Only when the host asked for a code, not for every short
+                  // interruption.
+                  builder: (context, state) =>
+                      state.isConnected || !state.needsJoinCode
                       ? const SizedBox.shrink()
                       : Align(
                           alignment: Alignment.bottomCenter,
@@ -1181,7 +1191,7 @@ class _JeopardyBoardStage extends StatelessWidget {
                     ? scheme.primary
                     : paintedTeamColor(context, picker.colorValue),
               ),
-            if (isOpening && joinUri != null)
+            if (isOpening && joinUri != null && !isInternetSession(joinUri!))
               Text(
                 context.tr("Join: {0}", [joinUri!.authority]),
                 style: theme.textTheme.titleLarge?.copyWith(
@@ -1420,29 +1430,38 @@ class _LobbyStage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: QuizmoSpace.xxl),
+                          // The address of an internet server alone leads to
+                          // its start page, not into the room, and nobody
+                          // types the name of the room.
                           Text(
-                            context.tr("or open"),
+                            isInternetSession(joinUri!)
+                                ? context.tr(
+                                    'oder den Einladungslink der Spielleitung öffnen',
+                                  )
+                                : context.tr("or open"),
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontSize: 28,
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: QuizmoSpace.xs),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              joinUri!.authority,
-                              maxLines: 1,
-                              style: theme.textTheme.headlineLarge?.copyWith(
-                                fontSize: 64,
-                                color: scheme.primary,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                          if (!isInternetSession(joinUri!)) ...[
+                            const SizedBox(height: QuizmoSpace.xs),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                joinUri!.authority,
+                                maxLines: 1,
+                                style: theme.textTheme.headlineLarge?.copyWith(
+                                  fontSize: 64,
+                                  color: scheme.primary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
@@ -1963,7 +1982,9 @@ class _QuestionStage extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            _RoundStatusPill(status: round.status),
+            // Nobody can answer yet while the teams place their stakes.
+            if (!(game.poker?.betting ?? false))
+              _RoundStatusPill(status: round.status),
           ],
         ),
         SizedBox(height: hasMedia ? 16 : 32),
@@ -3348,9 +3369,12 @@ class _StandingsList extends StatelessWidget {
   final List<TvStanding> entries;
 
   static List<String> _details(BuildContext context, TvStanding entry) => [
-    ?stakeLabel(context.tr, entry.stake),
-    if (entry.lives case final lives?) context.tr('{0} ♥ Leben', [lives]),
+    // First, so that a narrow row never cuts off the number of the question;
+    // "practice only" would say the same again.
     ?eliminatedAtLabel(context.tr, entry.eliminatedAt),
+    if (entry.eliminatedAt == null || entry.stake is! StakePractice)
+      ?stakeLabel(context.tr, entry.stake),
+    if (entry.lives case final lives?) context.tr('{0} ♥ Leben', [lives]),
     ?entry.subtitle,
   ];
 

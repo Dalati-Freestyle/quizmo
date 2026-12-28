@@ -162,6 +162,7 @@ class SocketHub {
     NowMicros now = systemNowMicros,
     void Function(ServerLogEntry entry)? onLog,
     GuestWifiCubit? guestWifi,
+    this.memePictures = false,
     this.limits = const RoomLimits(),
     this.joinLine = true,
   }) : _engine = engine,
@@ -277,7 +278,8 @@ class SocketHub {
           TeamChatMessage(next.social.teamChat(connection.chatTeam)),
         );
       }
-      _sendPreload(connection);
+      // Also an empty offer: it takes back the one of the last quiz.
+      _sendPreload(connection, evenEmpty: true);
     }
     _sendCoHostState(next.state);
   }
@@ -286,6 +288,10 @@ class SocketHub {
   final void Function(ServerLogEntry entry)? _onLog;
 
   /// Guest Wi-Fi shown on TV screens; only the LAN host passes one.
+  /// Whether this host serves TVs the meme pictures they show (LAN only,
+  /// #192).
+  final bool memePictures;
+
   final GuestWifiCubit? _guestWifi;
   StreamSubscription<GuestWifi?>? _guestWifiSubscription;
   final Map<String, _Connection> _connections = <String, _Connection>{};
@@ -1291,7 +1297,11 @@ class SocketHub {
         connection.spectatorCodeHash = _engine.access.state.codeHash;
         connection.send(
           WatchAcceptedMessage(
-            accessToken: _engine.access.issueReadCredential(connection.id),
+            accessToken: _engine.access.issueReadCredential(
+              connection.id,
+              spectator: true,
+            ),
+            memePictures: memePictures,
           ),
         );
         connection.send(_snapshotFor(connection));
@@ -1918,9 +1928,9 @@ class SocketHub {
   }
 
   /// Offers the encrypted uploads of the quiz for preloading.
-  void _sendPreload(_Connection connection) {
+  void _sendPreload(_Connection connection, {bool evenEmpty = false}) {
     final manifest = _engine.mediaPreload.manifest;
-    if (manifest.items.isEmpty) return;
+    if (manifest.items.isEmpty && !evenEmpty) return;
     connection.send(MediaPreloadMessage(manifest));
   }
 

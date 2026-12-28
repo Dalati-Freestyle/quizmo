@@ -2,7 +2,7 @@
 /// and, on a server that has some, from the sets on the server.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/meme_server_store.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/net/quiz_client.dart';
 import '../l10n/app_localizations.dart';
@@ -9,6 +9,11 @@ class ConnectionStatusView extends StatelessWidget {
 
   final QuizClientStatus status;
 
+  /// What this line says while the device reconnects; nobody needs to say
+  /// it a second time.
+  static const reconnectingMessage =
+      'Connection interrupted. Reconnecting to the room...';
+
   @override
   Widget build(BuildContext context) {
     final (icon, message) = switch (status) {
@@ -17,10 +22,7 @@ class ConnectionStatusView extends StatelessWidget {
         'Connecting to the host...',
       ),
       QuizClientStatus.connected => (Icons.wifi, 'Connected to the host'),
-      QuizClientStatus.reconnecting => (
-        Icons.sync,
-        'Connection interrupted. Reconnecting to the room...',
-      ),
+      QuizClientStatus.reconnecting => (Icons.sync, reconnectingMessage),
       QuizClientStatus.closed => (Icons.link_off, 'Connection ended'),
       QuizClientStatus.disconnected ||
       QuizClientStatus.failed => (Icons.wifi_off, 'Not connected'),

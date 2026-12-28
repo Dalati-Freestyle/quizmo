@@ -138,7 +138,14 @@ void main() {
   });
 
   group('points', () {
-    const scoring = MemeScoring(like: 2, neutral: 0, dislike: 0, multiplier: 3);
+    const scoring = MemeScoring(
+      like: 2,
+      neutral: 0,
+      dislike: 0,
+      multiplier: 3,
+      buddyLikes: 2,
+      buddyMalusPercent: 25,
+    );
 
     int points(
       MemeTally tally, {
@@ -161,6 +168,40 @@ void main() {
       expect(points((likes: 4, neutrals: 0, dislikes: 0, buddies: 0)), 32);
     });
 
+    test('what a buddy is worth is a setting (#213, #215)', () {
+      // Milder by default.
+      expect(const MemeScoring().buddyLikes, 1.5);
+      expect(const MemeScoring().buddyMalusPercent, 10);
+      const tally = (likes: 1, neutrals: 0, dislikes: 1, buddies: 1);
+      int worth(double likes) => points(
+        tally,
+        rule: MemeScoring(
+          neutral: 0,
+          multiplier: 3,
+          buddyLikes: likes,
+          buddyMalusPercent: 0,
+        ),
+      );
+      // (1 + 1.5) × 2 = 5, approval 1.5 / 4: 5 × 2.125 = 10.6.
+      expect(worth(1.5), 11);
+      expect(worth(2), 15);
+      // Worth nothing: only the like and the dislike are left.
+      expect(worth(0), 2);
+      expect(const MemeScoring(buddyLikes: -1).validationErrors, isNotEmpty);
+      expect(const MemeScoring(buddyLikes: 11).validationErrors, isNotEmpty);
+      expect(
+        const MemeScoring(buddyLikes: double.nan).validationErrors,
+        isNotEmpty,
+      );
+    });
+
+    test('a game saved before the setting keeps two likes', () {
+      const scoring = MemeScoring(buddyLikes: 3);
+      expect(MemeScoring.fromJson(scoring.toJson()), scoring);
+      final old = scoring.toJson()..remove('buddyLikes');
+      expect(MemeScoring.fromJson(old).buddyLikes, 2);
+    });
+
     test('a buddy counts as two likes, dislikes lower the approval', () {
       final tally = tallyMeme(
         'author',
@@ -174,16 +215,24 @@ void main() {
       );
       expect(tally, (likes: 1, neutrals: 0, dislikes: 1, buddies: 1));
       // (1 + 2 − 1) / 4 = 0.5.
-      expect(memeApproval(tally, 4), 0.5);
+      expect(memeApproval(tally, 4, buddyLikes: 2), 0.5);
       // Base (1 + 2) × 2 = 6, × 2.5 = 15.
       expect(points(tally), 15);
       expect(
-        memeApproval((likes: 0, neutrals: 0, dislikes: 3, buddies: 0), 4),
+        memeApproval(
+          (likes: 0, neutrals: 0, dislikes: 3, buddies: 0),
+          4,
+          buddyLikes: 2,
+        ),
         0,
       );
       // Buddies can lift the approval above 100 %.
       expect(
-        memeApproval((likes: 3, neutrals: 0, dislikes: 0, buddies: 1), 4),
+        memeApproval(
+          (likes: 3, neutrals: 0, dislikes: 0, buddies: 1),
+          4,
+          buddyLikes: 2,
+        ),
         1.25,
       );
     });

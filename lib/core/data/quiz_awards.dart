@@ -23,7 +23,7 @@ List<Award> quizAwards(
   SessionReport report,
   List<ProgressSeries> progress,
 ) {
-  if (game.reportRounds.length < minQuestionsForAwards) return const [];
+  if (game.playedQuestions() < minQuestionsForAwards) return const [];
   return [
     ?_fastestBuzzer(game),
     ?_bullseye(game),

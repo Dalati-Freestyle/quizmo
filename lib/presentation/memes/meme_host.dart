@@ -5,11 +5,12 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_server_store.dart';
+import '../common/commit_field.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -143,6 +144,11 @@ class _PrepareDialogState extends State<_PrepareDialog> {
         for (final ref in library?.missing(format.sets) ?? format.sets)
           if (!onServer.contains(ref.id)) ref,
       ];
+      // A party started without a quiz on a device without any sets.
+      final nothingToChoose =
+          format.sets.isEmpty &&
+          (library?.sets.isEmpty ?? false) &&
+          MemeServerAccess.instance.catalog.value.isEmpty;
       final ready = format.sets.isNotEmpty && missing.isEmpty && !_loading;
       final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
@@ -155,7 +161,7 @@ class _PrepareDialogState extends State<_PrepareDialog> {
               children: [
                 Text(
                   context.tr(
-                    'Gespielt werden diese Meme-Sets. Alle Geräte brauchen sie in genau dieser Version; die Bilder werden nicht übers Netz geschickt.',
+                    'Gespielt werden diese Meme-Sets. Jedes Gerät braucht sie in genau dieser Version; im selben WLAN kann es sie direkt vom Host laden.',
                   ),
                 ),
                 if (MemeServerAccess.instance.catalog.value.isNotEmpty) ...[
@@ -218,7 +224,7 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                     ),
                   ),
                 ],
-                if (missing.isNotEmpty) ...[
+                if (missing.isNotEmpty || nothingToChoose) ...[
                   const SizedBox(height: QuizmoSpace.md),
                   OutlinedButton.icon(
                     key: const ValueKey('meme-prepare-import'),
@@ -228,7 +234,13 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                       saveQuizzes: widget.saveQuizzes,
                     ),
                     icon: const Icon(Icons.file_open_outlined),
-                    label: Text(context.tr('Fehlende Sets importieren (ZIP)')),
+                    label: Text(
+                      context.tr(
+                        nothingToChoose
+                            ? 'Meme-Sets importieren (ZIP)'
+                            : 'Fehlende Sets importieren (ZIP)',
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -256,7 +268,15 @@ class _PrepareDialogState extends State<_PrepareDialog> {
 /// Round controls of the host (live round section).
 class MemeHostPanel extends StatelessWidget {
   /// Creates the panel.
-  const MemeHostPanel({required this.game, required this.engine, super.key});
+  const MemeHostPanel({
+    required this.game,
+    required this.engine,
+    this.notice,
+    super.key,
+  });
+
+  /// What the engine answered last, such as why no round could start.
+  final String? notice;
 
   final GameState game;
   final QuizEngineBloc engine;
@@ -357,6 +377,16 @@ class MemeHostPanel extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: MemeExportAllButton(game: game),
+            ),
+          ],
+          if (notice case final notice?) ...[
+            const SizedBox(height: QuizmoSpace.sm),
+            Text(
+              context.tr(notice),
+              key: const ValueKey('meme-host-notice'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
           const SizedBox(height: QuizmoSpace.md),
@@ -539,21 +569,22 @@ class MemeHostSettings extends StatelessWidget {
       MemeScoring Function(num) change, {
       bool decimal = false,
     }) => SizedBox(
-      width: 150,
-      child: TextFormField(
+      width: 210,
+      child: CommitField(
         key: ValueKey('meme-scoring-$key-$value'),
-        initialValue: '$value',
+        initialValue: decimal ? context.decimals('$value') : '$value',
         keyboardType: TextInputType.numberWithOptions(
           signed: true,
           decimal: decimal,
         ),
         decoration: InputDecoration(labelText: label),
-        onFieldSubmitted: (text) {
+        onCommit: (text) {
           final parsed = decimal
               ? double.tryParse(text.replaceAll(',', '.'))
-              : int.tryParse(text.trim());
-          if (parsed == null) return;
+              : int.tryParse(text);
+          if (parsed == null) return false;
           engine.add(SetMemeScoringEvent(change(parsed)));
+          return true;
         },
       ),
     );
@@ -562,12 +593,14 @@ class MemeHostSettings extends StatelessWidget {
       int? neutral,
       int? dislike,
       double? multiplier,
+      double? buddy,
       int? malus,
     }) => MemeScoring(
       like: like ?? scoring.like,
       neutral: neutral ?? scoring.neutral,
       dislike: dislike ?? scoring.dislike,
       multiplier: multiplier ?? scoring.multiplier,
+      buddyLikes: buddy ?? scoring.buddyLikes,
       buddyMalusPercent: malus ?? scoring.buddyMalusPercent,
     );
     // Rounds, times, rerolls and extra texts of this session (#160).
@@ -577,16 +610,17 @@ class MemeHostSettings extends StatelessWidget {
       int value,
       SetMemeRoundSettingsEvent Function(int) change,
     ) => SizedBox(
-      width: 220,
-      child: TextFormField(
+      width: 270,
+      child: CommitField(
         key: ValueKey('meme-setting-$key-$value'),
         initialValue: '$value',
         keyboardType: TextInputType.number,
         decoration: InputDecoration(labelText: label),
-        onFieldSubmitted: (text) {
-          final parsed = int.tryParse(text.trim());
-          if (parsed == null || parsed == value) return;
-          engine.add(change(parsed));
+        onCommit: (text) {
+          final parsed = int.tryParse(text);
+          if (parsed == null) return false;
+          if (parsed != value) engine.add(change(parsed));
+          return true;
         },
       ),
     );
@@ -603,7 +637,8 @@ class MemeHostSettings extends StatelessWidget {
         children: [
           Text(
             context.tr(
-              'Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + 2 × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.',
+              'Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.',
+              [DecimalText(memeBuddyLikes(scoring))],
             ),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -638,6 +673,13 @@ class MemeHostSettings extends StatelessWidget {
                 context.tr('Multiplikator'),
                 scoring.multiplier,
                 (v) => copy(multiplier: v.toDouble()),
+                decimal: true,
+              ),
+              number(
+                'buddy',
+                context.tr('Buddy zählt … Likes'),
+                scoring.buddyLikes,
+                (v) => copy(buddy: v.toDouble()),
                 decimal: true,
               ),
               number(
@@ -962,7 +1004,7 @@ class MemeResultsList extends StatelessWidget {
                   ),
                   IconButton(
                     key: ValueKey('meme-save-${result.authorId}'),
-                    tooltip: context.tr('Als Bild speichern'),
+                    tooltip: context.tr('Meme speichern'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => saveMemeResult(
                       context,
@@ -1113,6 +1155,12 @@ class MemeTally extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How many likes a Meme Buddy counts: `2`, `1.5`.
+String memeBuddyLikes(MemeScoring scoring) {
+  final likes = scoring.buddyLikes;
+  return likes == likes.roundToDouble() ? '${likes.round()}' : '$likes';
 }
 
 /// "Likes: 3 · Neutral: 1 · Dislikes: 0 · Meme Buddys: 1": the ratings of a

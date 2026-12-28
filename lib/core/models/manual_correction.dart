@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'jeopardy.dart';
 import 'json.dart';
+import 'knockout.dart';
 import 'poker.dart';
 import 'round.dart';
 
@@ -31,6 +32,8 @@ final class ManualCorrection extends Equatable {
     this.afterJeopardy,
     this.beforePoker,
     this.afterPoker,
+    this.beforeKnockout,
+    this.afterKnockout,
     this.beforeFinished = false,
     this.afterFinished = false,
     this.wasCompleted = false,
@@ -87,6 +90,14 @@ final class ManualCorrection extends Equatable {
       final value? => PokerState.fromJson(value),
       null => null,
     },
+    beforeKnockout: switch (json.readObjectOrNull('beforeKnockout')) {
+      final value? => KnockoutState.fromJson(value),
+      null => null,
+    },
+    afterKnockout: switch (json.readObjectOrNull('afterKnockout')) {
+      final value? => KnockoutState.fromJson(value),
+      null => null,
+    },
     beforeFinished: json.readBool('beforeFinished'),
     afterFinished: json.readBool('afterFinished'),
     wasCompleted: json.readBool('wasCompleted'),
@@ -129,6 +140,11 @@ final class ManualCorrection extends Equatable {
   final JeopardyState? afterJeopardy;
   final PokerState? beforePoker;
   final PokerState? afterPoker;
+
+  /// The lives before and after a buzzer judgment that settled the round
+  /// (#102); `null` when it cost no life.
+  final KnockoutState? beforeKnockout;
+  final KnockoutState? afterKnockout;
   final bool beforeFinished;
   final bool afterFinished;
   final bool wasCompleted;
@@ -156,6 +172,8 @@ final class ManualCorrection extends Equatable {
     'afterJeopardy': afterJeopardy?.toJson(),
     'beforePoker': beforePoker?.toJson(),
     'afterPoker': afterPoker?.toJson(),
+    if (beforeKnockout != null) 'beforeKnockout': beforeKnockout!.toJson(),
+    if (afterKnockout != null) 'afterKnockout': afterKnockout!.toJson(),
     'beforeFinished': beforeFinished,
     'afterFinished': afterFinished,
     'wasCompleted': wasCompleted,
@@ -185,6 +203,8 @@ final class ManualCorrection extends Equatable {
     afterJeopardy,
     beforePoker,
     afterPoker,
+    beforeKnockout,
+    afterKnockout,
     beforeFinished,
     afterFinished,
     wasCompleted,

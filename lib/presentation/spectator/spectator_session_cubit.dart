@@ -32,7 +32,11 @@ final class SpectatorSessionState extends Equatable {
     this.guestWifi,
     this.deviceCheckActive = false,
     this.chat = const [],
+    this.needsJoinCode = false,
   });
+
+  /// Whether the host asked this TV for the join code.
+  final bool needsJoinCode;
 
   /// The chat, sent only while the host shows it on the TV (#112).
   final List<ChatEntry> chat;
@@ -122,7 +126,9 @@ final class SpectatorSessionState extends Equatable {
     bool clearGuestWifi = false,
     bool? deviceCheckActive,
     List<ChatEntry>? chat,
+    bool? needsJoinCode,
   }) => SpectatorSessionState(
+    needsJoinCode: needsJoinCode ?? this.needsJoinCode,
     chat: chat ?? this.chat,
     deviceCheckActive: deviceCheckActive ?? this.deviceCheckActive,
     guestWifi: clearGuestWifi ? null : guestWifi ?? this.guestWifi,
@@ -149,6 +155,7 @@ final class SpectatorSessionState extends Equatable {
     guestWifi,
     deviceCheckActive,
     chat,
+    needsJoinCode,
   ];
 }
 
@@ -204,6 +211,9 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     _joinCode = code;
     return reconnect();
   }
+
+  /// See [QuizClient.tvMemeCredential].
+  String? get memeCredential => _client?.tvMemeCredential;
 
   final Set<Object> _blockedMedia = {};
 
@@ -280,7 +290,14 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     _errorSubscription = client.errors.listen((error) {
       if (isClosed || _client != client) return;
       if (error.code == 'invalidCode') _joinCode = null;
-      emit(state.copyWith(error: error.message));
+      emit(
+        state.copyWith(
+          error: error.message,
+          needsJoinCode:
+              state.needsJoinCode ||
+              const {'codeRequired', 'invalidCode'}.contains(error.code),
+        ),
+      );
     });
 
     try {
@@ -294,7 +311,13 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
 
   void _onStatus(QuizClient client, QuizClientStatus status) {
     if (isClosed || _client != client) return;
-    emit(state.copyWith(status: status, serverName: client.serverName));
+    emit(
+      state.copyWith(
+        status: status,
+        serverName: client.serverName,
+        needsJoinCode: status == QuizClientStatus.connected ? false : null,
+      ),
+    );
     switch (status) {
       case QuizClientStatus.connected:
         _attempt = 0;

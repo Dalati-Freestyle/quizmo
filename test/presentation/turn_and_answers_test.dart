@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
@@ -179,6 +179,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.state.game.round.question, isNull);
     expect(engine.state.game.jeopardy!.pendingPickQuestionId, isNull);
+    engine.add(const SelectJeopardyCellEvent('q', playerId: 'p'));
+    await tester.pumpAndSettle();
+    // The player goes (or the autopilot confirms): nothing is left to decide.
+    engine.add(const KickPlayerEvent('p'));
+    await tester.pumpAndSettle();
+    expect(engine.state.game.jeopardy!.pendingPickQuestionId, isNull);
+    expect(find.text('Fragenauswahl bestätigen'), findsNothing);
+    engine.add(const PlayerJoinedEvent(Player(id: 'p', name: 'Player')));
+    await tester.pumpAndSettle();
     engine.add(const SelectJeopardyCellEvent('q', playerId: 'p'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bestätigen'));

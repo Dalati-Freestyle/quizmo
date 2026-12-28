@@ -1,7 +1,7 @@
 /// Settings screen for the latency thresholds of the technical check.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/tech_check.dart';
 import '../l10n/app_localizations.dart';

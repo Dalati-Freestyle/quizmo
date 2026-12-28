@@ -3,7 +3,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'quizmo_theme.dart';
@@ -91,6 +91,9 @@ class _AnswerCountdownBannerState extends State<AnswerCountdownBanner> {
             const SizedBox(width: QuizmoSpace.sm),
             FilledButton.tonal(
               key: const ValueKey('skip-answer-countdown'),
+              // The theme makes filled buttons as wide as their parent, which
+              // is endless in a row.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: onSkip,
               child: Text(context.tr('Jetzt schließen')),
             ),

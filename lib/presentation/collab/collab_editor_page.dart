@@ -5,7 +5,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../backend/collab/collab_server_contract.dart';
 import '../../core/collab/collab_client.dart';

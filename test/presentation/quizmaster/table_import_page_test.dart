@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/core/data/question_pool_repository.dart';
 import 'package:quizmo/core/data/quiz_repository.dart';
@@ -73,9 +72,7 @@ void main() {
             ? null
             : const [
                 AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
               ],
         home: QuestionPoolPage(repository: repository),
       ),
@@ -203,7 +200,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('table-pick')));
     await tester.pumpAndSettle();
     // Nothing recognised: the assistant says what is missing.
-    expect(find.byKey(const ValueKey('table-mapping-problem-0')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('table-mapping-problem-0')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('table-summary')), findsNothing);
     expect(find.text('0 Fragen importieren'), findsOneWidget);
 
@@ -225,10 +225,10 @@ void main() {
       pool.entries.skip(2).map((entry) => entry.question),
       everyElement(isA<TrueFalseQuestion>()),
     );
-    expect(
-      pool.entries.skip(2).map((entry) => entry.question.prompt),
-      ['Ist Bremen ein Bundesland?', 'Ist Köln ein Bundesland?'],
-    );
+    expect(pool.entries.skip(2).map((entry) => entry.question.prompt), [
+      'Ist Bremen ein Bundesland?',
+      'Ist Köln ein Bundesland?',
+    ]);
   });
 
   testWidgets('a file that is no table is reported in the assistant', (
@@ -306,9 +306,9 @@ void main() {
         )
         .map((text) => text.data ?? '')
         .where(
-          (text) => RegExp(
-            r'\b(Die|Der|Das|ist|Spalte|Zeile|Lösung|fehlt|nicht)\b',
-          ).hasMatch(text),
+          (text) =>
+              RegExp(r'\b(Die|Der|Das|ist|Spalte|Zeile|Lösung|fehlt|nicht)\b')
+                  .hasMatch(text),
         )
         // What the file itself says stays as written.
         .where(
@@ -371,9 +371,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('6 Fragen importiert.'), findsOneWidget);
     // The notice lies over the save button.
-    ScaffoldMessenger.of(
-      tester.element(find.byType(Scaffold).first),
-    ).removeCurrentSnackBar();
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first))
+        .removeCurrentSnackBar();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save quiz'));
     await tester.pumpAndSettle();
@@ -387,6 +386,13 @@ void main() {
 
 /// The quiz library without example quizzes.
 class _Library implements QuizRepository {
+  @override
+  Future<void> saveAll(List<Quiz> quizzes) async {
+    for (final quiz in quizzes) {
+      await save(quiz);
+    }
+  }
+
   final List<Quiz> quizzes = [];
 
   @override

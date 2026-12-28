@@ -3,7 +3,7 @@
 /// noise through the picture and the winner makes the whole tape roll.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/models.dart';
 import '../../common/quizmo_theme.dart';

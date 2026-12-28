@@ -1,7 +1,7 @@
 /// Progress of preloading the media of the quiz on this device.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/media_preloader.dart';
@@ -118,9 +118,7 @@ class MediaPreloadView extends StatelessWidget {
                 '{0} Online-Medien (YouTube, Karten) laden erst im Quiz.',
                 [manifest.onlineCount],
               ),
-              style: style?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: style?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
         ],
       ),

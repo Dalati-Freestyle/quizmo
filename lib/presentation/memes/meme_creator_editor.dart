@@ -7,7 +7,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/export_names.dart';
 import '../../core/models/models.dart';
@@ -15,12 +15,15 @@ import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../quizmaster/editor/quiz_library_cubit.dart';
 import 'meme_box_controls.dart';
+import 'meme_cropper.dart';
 import 'meme_file_transfer.dart';
 import 'meme_keep_dialog.dart';
 import 'meme_library_access.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_share.dart';
+import 'meme_video_encoder.dart';
+import 'meme_video_frames.dart';
 import 'meme_view.dart';
 
 /// Saves the file of a finished meme; `false` on cancel.
@@ -82,6 +85,12 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
   int? open;
   bool busy = false;
 
+  /// The part of the picture the meme shows (#214), `null`: all of it.
+  late MemeCrop? crop = widget.template.crop;
+
+  /// The frame while cropping.
+  MemeCrop? _cropping;
+
   /// The own picture went into the library / was offered to it.
   bool kept = false;
   bool asked = false;
@@ -89,16 +98,22 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
   /// Counts the changes: what was exported stays valid until the next one.
   int _revision = 0;
   int _exported = 0;
-  (int, MemeFile)? _rendered;
+  (int, MemeMotion, MemeFile)? _rendered;
+
+  /// The format of a moving meme.
+  MemeMotion motion = MemeMotion.mp4;
 
   MemeImage get template => widget.template;
 
   bool get dirty => _revision != _exported;
 
-  /// An app cannot read the frames of a video: it saves the poster, and
+  /// Where the frames of a video cannot be read, its poster is saved, and
   /// without one there is nothing to draw on.
-  bool get _stillOnly => !kIsWeb && template.isVideo;
+  bool get _stillOnly => template.isVideo && !canReadVideoFrames;
   bool get _unsavable => _stillOnly && template.poster == null;
+
+  /// A frame that is not taken yet would be missing in the file.
+  bool get _blocked => busy || _unsavable || _cropping != null;
 
   _MemeText _text(MemeTextBox box) {
     final text = _MemeText(box);
@@ -149,6 +164,23 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
     open = null;
   });
 
+  /// Takes the frame: the texts keep their place on the picture.
+  void _takeCrop() => _changed(() {
+    final next = _cropping!;
+    final moved = remapMemeBoxes(
+      [for (final text in texts) text.box],
+      from: crop,
+      to: next,
+    );
+    for (final (index, box) in moved.indexed) {
+      texts[index].box = box;
+    }
+    crop = next.isFull ? null : next;
+    _cropping = null;
+  });
+
+  void _moveCrop(MemeCrop next) => setState(() => _cropping = next);
+
   void _reveal(int index) => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!mounted || index >= texts.length) return;
     final field = texts[index].anchor.currentContext;
@@ -172,11 +204,14 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
   /// once.
   Future<MemeFile> _render() async {
     final revision = _revision;
-    if (_rendered case (final known, final file) when known == revision) {
+    final format = motion;
+    if (_rendered case (final known, final made, final file)
+        when known == revision && made == format) {
       return file;
     }
     final boxes = [for (final text in texts) text.box];
     final words = [for (final text in texts) text.controller.text];
+    final shown = crop;
     final picture = template.asset.hasData
         ? template
         : await MemeServerAccess.instance.loadPicture(
@@ -187,8 +222,13 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
       template: picture,
       boxes: boxes,
       texts: words,
+      crop: shown,
+      motion: format,
     );
-    _rendered = (revision, file);
+    if (file.frozen && picture.stillBytes == null) {
+      throw StateError('The video cannot be read and has no poster.');
+    }
+    _rendered = (revision, format, file);
     return file;
   }
 
@@ -231,7 +271,7 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             mimeType: file.mimeType,
             dialogTitle: context.tr('Meme speichern'),
           );
-    if (saved && mounted) _tell(context.tr('Meme gespeichert.'));
+    if (saved && mounted) _tell(context.tr(memeSavedText(file)));
     return saved;
   });
 
@@ -253,6 +293,10 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             : context.tr('Teilen hat nicht geklappt. Speichere das Meme.'),
       );
     }
+    if (memeSharedNote(file) case final note?
+        when outcome == MemeShareOutcome.shared && mounted) {
+      _tell(context.tr(note));
+    }
     return outcome == MemeShareOutcome.shared;
   });
 
@@ -269,6 +313,7 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
       );
       if (choice == null || !mounted) return;
       final boxes = [for (final text in texts) text.box];
+      final shown = crop;
       final quizzes = widget.quizLibrary();
       await quizzes.load();
       MemeSet? into;
@@ -279,6 +324,7 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             boxes,
             setId: choice.setId,
             newSetName: choice.newSetName,
+            crop: shown,
           );
           into = set;
           return next;
@@ -393,35 +439,54 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
   Widget _picture() => MemeServerPictures(
     enabled: true,
     child: MemeFrame(
-      child: MemeView(
-        key: const ValueKey('meme-creator-picture'),
-        imageId: template.id,
-        template: template,
-        // An empty box says which field fills it.
-        boxes: [
-          for (final (index, text) in texts.indexed)
-            text.box.hint.isEmpty && text.box.defaultText.isEmpty
-                ? text.box.copyWith(hint: _label(index))
-                : text.box,
-        ],
-        texts: [for (final text in texts) text.controller.text],
-        showHints: true,
-        overlay: (context, size) => MemeBoxesOverlay(
-          size: size,
-          boxes: [for (final text in texts) text.box],
-          selected: selected,
-          onSelect: (index) {
-            if (index == selected) return;
-            setState(() => selected = index);
-            _reveal(index);
-          },
-          onChanged: (index, box) => _changed(() => texts[index].box = box),
-        ),
-      ),
+      child: _cropping != null
+          ? MemeCropPicture(
+              template: template,
+              crop: _cropping!,
+              onChanged: _moveCrop,
+            )
+          : MemeView(
+              key: const ValueKey('meme-creator-picture'),
+              imageId: template.id,
+              template: template,
+              crop: crop,
+              // An empty box says which field fills it.
+              boxes: [
+                for (final (index, text) in texts.indexed)
+                  text.box.hint.isEmpty && text.box.defaultText.isEmpty
+                      ? text.box.copyWith(hint: _label(index))
+                      : text.box,
+              ],
+              texts: [for (final text in texts) text.controller.text],
+              showHints: true,
+              overlay: (context, size) => MemeBoxesOverlay(
+                size: size,
+                boxes: [for (final text in texts) text.box],
+                selected: selected,
+                onSelect: (index) {
+                  if (index == selected) return;
+                  setState(() => selected = index);
+                  _reveal(index);
+                },
+                onChanged: (index, box) =>
+                    _changed(() => texts[index].box = box),
+              ),
+            ),
     ),
   );
 
   Widget _fields() {
+    if (_cropping case final cropping?) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: MemeCropControls(
+          crop: cropping,
+          onChanged: _moveCrop,
+          onDone: _takeCrop,
+          onCancel: () => setState(() => _cropping = null),
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -445,15 +510,31 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             ),
             const SizedBox(height: QuizmoSpace.lg),
           ],
+          if (memeMoves(template) && !_stillOnly) ...[
+            _motionChoice(quiet),
+            const SizedBox(height: QuizmoSpace.lg),
+          ],
           for (final (index, text) in texts.indexed) _field(index, text),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              key: const ValueKey('meme-creator-add'),
-              onPressed: texts.length < memeMaxBoxes ? _add : null,
-              icon: const Icon(Icons.add_comment_outlined),
-              label: Text(context.tr('Textfeld hinzufügen')),
-            ),
+          Wrap(
+            spacing: QuizmoSpace.sm,
+            runSpacing: QuizmoSpace.sm,
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('meme-creator-add'),
+                onPressed: texts.length < memeMaxBoxes ? _add : null,
+                icon: const Icon(Icons.add_comment_outlined),
+                label: Text(context.tr('Textfeld hinzufügen')),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('meme-crop'),
+                onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _moveCrop(crop ?? MemeCrop.full);
+                },
+                icon: const Icon(Icons.crop),
+                label: Text(context.tr('Bild zuschneiden')),
+              ),
+            ],
           ),
           const SizedBox(height: QuizmoSpace.sm),
           Text(
@@ -572,6 +653,41 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
     );
   }
 
+  /// Video or GIF, or why it can only be a GIF here.
+  Widget _motionChoice(TextStyle? quiet) => memeVideoEncoder.available
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SegmentedButton<MemeMotion>(
+              key: const ValueKey('meme-creator-motion'),
+              segments: [
+                ButtonSegment(
+                  value: MemeMotion.mp4,
+                  icon: const Icon(Icons.movie_outlined),
+                  label: Text(context.tr('Video (MP4)')),
+                ),
+                ButtonSegment(
+                  value: MemeMotion.gif,
+                  icon: const Icon(Icons.gif_box_outlined),
+                  label: Text(context.tr('GIF')),
+                ),
+              ],
+              selected: {motion},
+              onSelectionChanged: busy
+                  ? null
+                  : (choice) => setState(() => motion = choice.single),
+            ),
+            const SizedBox(height: QuizmoSpace.xs),
+            Text(context.tr(memeMotionHint), style: quiet),
+          ],
+        )
+      : Text(
+          context.tr(
+            'Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.',
+          ),
+          style: quiet,
+        );
+
   Widget _actions() => Padding(
     padding: const EdgeInsets.fromLTRB(
       QuizmoSpace.lg,
@@ -586,7 +702,7 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
             child: Builder(
               builder: (button) => FilledButton.tonalIcon(
                 key: const ValueKey('meme-creator-share'),
-                onPressed: busy || _unsavable ? null : () => _share(button),
+                onPressed: _blocked ? null : () => _share(button),
                 icon: const Icon(Icons.share_outlined),
                 label: Text(context.tr('Teilen')),
               ),
@@ -597,7 +713,7 @@ class _MemeCreatorEditorState extends State<MemeCreatorEditor> {
         Expanded(
           child: FilledButton.icon(
             key: const ValueKey('meme-creator-save'),
-            onPressed: busy || _unsavable ? null : _save,
+            onPressed: _blocked ? null : _save,
             icon: busy
                 ? const SizedBox.square(
                     dimension: 18,

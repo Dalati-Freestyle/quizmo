@@ -16,9 +16,8 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/presentation/app.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
@@ -54,9 +53,7 @@ Future<void> loadDesignFonts() async {
     );
     if (icons.existsSync()) {
       final loader = FontLoader('MaterialIcons')
-        ..addFont(
-          Future.value(ByteData.sublistView(icons.readAsBytesSync())),
-        );
+        ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
       await loader.load();
     }
   }
@@ -87,9 +84,7 @@ Future<void> shot(
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             theme: QuizmoApp.buildTheme(brightness),
             home: child,

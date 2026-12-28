@@ -266,7 +266,7 @@ final List<Question> sampleDemoQuestionBank = List.unmodifiable([
     correctValue: 0,
     zeroScale: 10,
     unit: 'Punkte',
-    media: [CodeAttachment(code: 'print(7 - 7);', caption: 'Zielwert null')],
+    media: [CodeAttachment(code: 'print(7 - 7);', caption: 'Dart-Code')],
     scoringRule: FixedPointsRule(correctPoints: 50),
     timeLimit: Duration(seconds: 20),
     adminNotes:

@@ -1,7 +1,7 @@
 /// A score on the TV that counts to its new value when it changes.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../common/quizmo_theme.dart';
 
@@ -31,8 +31,7 @@ class _AnimatedScoreValueState extends State<AnimatedScoreValue>
 
   double get _value =>
       _from +
-      (widget.points - _from) *
-          QuizmoMotion.enter.transform(_controller.value);
+      (widget.points - _from) * QuizmoMotion.enter.transform(_controller.value);
 
   @override
   void didUpdateWidget(AnimatedScoreValue oldWidget) {

@@ -1,7 +1,7 @@
 /// Warning when only some questions have a slide for their category.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'quizmo_theme.dart';

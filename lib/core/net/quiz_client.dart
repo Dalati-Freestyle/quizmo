@@ -24,6 +24,7 @@ import '../engine/co_host.dart';
 import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
+import 'close_socket.dart';
 import 'retry_backoff.dart';
 import 'session_uri.dart';
 
@@ -133,6 +134,11 @@ class QuizClient {
   String? _playerId;
   String? _resumeToken;
   String? _accessToken;
+  bool _hostServesMemes = false;
+
+  /// The credential a TV loads meme pictures from the LAN host with (#192);
+  /// `null` when the host serves none.
+  String? get tvMemeCredential => _hostServesMemes ? _accessToken : null;
   Uri get mediaBaseUri => _accessToken == null
       ? baseUri
       : baseUri.replace(
@@ -717,10 +723,10 @@ class QuizClient {
     if (channel != null) {
       try {
         _send(const LeaveNotice());
-        await channel.sink.close();
       } on Object {
         // The socket is already gone; nothing left to clean up remotely.
       }
+      await closeSocket(channel);
     }
     await _socketSubscription?.cancel();
     _socketSubscription = null;
@@ -801,7 +807,14 @@ class QuizClient {
     _rosterRevision = null;
     _hostTakesAvatars = false;
     _sentAvatar = null;
-    await channel.ready.timeout(const Duration(seconds: 5));
+    try {
+      await channel.ready.timeout(const Duration(seconds: 5));
+    } on Object {
+      // It never opened: there is no goodbye to send and nothing to wait for.
+      if (_channel == channel) _channel = null;
+      unawaited(closeSocket(channel));
+      rethrow;
+    }
     _checkAttempt(generation);
     _socketSubscription = channel.stream.listen(
       (frame) {
@@ -869,7 +882,7 @@ class QuizClient {
       }
     }
     _onSocketClosed();
-    await channel?.sink.close();
+    await closeSocket(channel);
   }
 
   void _send(ClientMessage message) {
@@ -977,8 +990,9 @@ class QuizClient {
         _emitStatus(QuizClientStatus.connected);
       case CoHostSnapshotMessage():
         if (!_coHostSnapshots.isClosed) _coHostSnapshots.add(message);
-      case WatchAcceptedMessage(:final accessToken):
+      case WatchAcceptedMessage(:final accessToken, :final memePictures):
         _accessToken = accessToken;
+        _hostServesMemes = memePictures;
         _joinCompleter?.complete();
         _joinCompleter = null;
         _emitStatus(QuizClientStatus.connected);

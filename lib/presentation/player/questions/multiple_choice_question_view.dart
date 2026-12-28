@@ -1,7 +1,7 @@
 /// Player renderer for `MultipleChoiceQuestion`.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 
@@ -148,6 +148,7 @@ class _MultipleChoiceQuestionViewState extends State<MultipleChoiceQuestionView>
         const SizedBox(height: QuizmoSpace.lg),
         for (final option in question.options) ...[
           _OptionTile(
+            multiple: question.allowMultipleAnswers,
             option: option,
             isSelected: selected.contains(option.id),
             // The right option lights up after the drumroll of the reveal.
@@ -237,7 +238,11 @@ class _OptionTile extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     this.note,
+    this.multiple = false,
   });
+
+  /// Several options may be picked: boxes instead of round marks.
+  final bool multiple;
 
   /// Extra label, such as the mark of the answer that counts for the team.
   final String? note;
@@ -278,13 +283,13 @@ class _OptionTile extends StatelessWidget {
         scheme.primaryContainer,
         scheme.primary,
         scheme.onPrimaryContainer,
-        Icons.radio_button_checked,
+        multiple ? Icons.check_box : Icons.radio_button_checked,
       ),
       _ => (
         scheme.surfaceContainer,
         scheme.outlineVariant,
         scheme.onSurface,
-        Icons.radio_button_unchecked,
+        multiple ? Icons.check_box_outline_blank : Icons.radio_button_unchecked,
       ),
     };
     final marked = isCorrect == true || isSelected;

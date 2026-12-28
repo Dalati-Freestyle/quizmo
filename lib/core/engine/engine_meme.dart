@@ -14,12 +14,30 @@ extension _MemeRules on QuizEngineBloc {
       if (meme.streamed || (meme.missingSets[id]?.isEmpty ?? true)) id,
   ];
 
-  /// The players of the round on stage who are connected (the ones the game
-  /// waits for).
-  Iterable<String> _memeWaitingFor(GameState game, MemeState meme) => meme
-      .assignments
-      .keys
-      .where((id) => game.players[id]?.isConnected ?? false);
+  /// The players of the round on stage the game waits for: disconnected
+  /// ones too, until the host removes them (#225).
+  Iterable<String> _memeWaitingFor(GameState game, MemeState meme) =>
+      meme.assignments.keys.where(game.players.containsKey);
+
+  /// [game] after a player was removed: a phase that only waited for them
+  /// ends now, as if they had been done.
+  GameState _memeAfterRemoval(GameState game) {
+    final meme = game.meme;
+    if (meme == null) return game;
+    final waiting = _memeWaitingFor(game, meme);
+    switch (meme.phase) {
+      case MemePhase.writing when waiting.every(meme.entries.containsKey):
+        return _closeMemeWriting(game, meme);
+      case MemePhase.voting when !meme.votesComplete:
+        final author = meme.currentAuthorId;
+        final votes = meme.votes[author] ?? const {};
+        return waiting.where((id) => id != author).every(votes.containsKey)
+            ? _withMeme(game, _memeVotesComplete(meme))
+            : game;
+      default:
+        return game;
+    }
+  }
 
   GameState _withMeme(GameState game, MemeState meme) =>
       game.copyWith(meme: meme);
@@ -269,6 +287,10 @@ extension _MemeRules on QuizEngineBloc {
               ...meme.rerollsUsed,
               event.playerId: (meme.rerollsUsed[event.playerId] ?? 0) + 1,
             },
+            rerolledCounts: {
+              ...meme.rerolledCounts,
+              current: (meme.rerolledCounts[current] ?? 0) + 1,
+            },
             shownCounts: shown,
           ),
         ),
@@ -305,6 +327,7 @@ extension _MemeRules on QuizEngineBloc {
             template,
             entry.extras,
             removed: entry.removedBoxes,
+            crop: entry.crop,
           )
         : null;
     final next = meme.copyWith(
@@ -322,6 +345,7 @@ extension _MemeRules on QuizEngineBloc {
                 playerId: event.playerId,
                 round: meme.round,
                 boxes: suggested,
+                crop: entry.cropOn(template),
               ),
             ],
     );
@@ -360,6 +384,13 @@ extension _MemeRules on QuizEngineBloc {
     };
     _memeDrafts.clear();
     final used = {...meme.usedCounts};
+    // A template nobody wrote on is not used (#220).
+    final handedIn = {...meme.handedInCounts};
+    for (final MapEntry(key: player, value: entry) in entries.entries) {
+      if (meme.entries.containsKey(player) || !entry.isUntouched) {
+        handedIn[entry.imageId] = (handedIn[entry.imageId] ?? 0) + 1;
+      }
+    }
     for (final entry in entries.values) {
       used[entry.imageId] = (used[entry.imageId] ?? 0) + 1;
     }
@@ -371,6 +402,7 @@ extension _MemeRules on QuizEngineBloc {
     final voting = meme.copyWith(
       entries: entries,
       usedCounts: used,
+      handedInCounts: handedIn,
       votingOrder: order,
       votingLateness: {
         ...meme.votingLateness,
@@ -498,10 +530,15 @@ extension _MemeRules on QuizEngineBloc {
         ratedShare: rated,
         gaveBuddy: gaveBuddy,
       );
+      final entry = meme.entries[author]!;
+      final template = meme.templates[entry.imageId];
+      final layout = memeEntryLayout(entry, template);
       results.add(
         MemeResult(
           authorId: author,
-          entry: meme.entries[author]!.withAuthor(author),
+          // The crop is fixed with the boxes: a later change of the template
+          // moves nothing.
+          entry: entry.withCrop(layout.crop).withAuthor(author),
           likes: tally.likes,
           neutrals: tally.neutrals,
           dislikes: tally.dislikes,
@@ -509,9 +546,7 @@ extension _MemeRules on QuizEngineBloc {
           points: points,
           ratedShare: rated,
           gaveBuddy: gaveBuddy,
-          boxes:
-              meme.templates[meme.entries[author]!.imageId]?.effectiveBoxes ??
-              const [],
+          boxes: template == null ? const [] : layout.boxes,
         ),
       );
       scores = scores.apply(
@@ -613,7 +648,11 @@ extension _MemeRules on QuizEngineBloc {
       _publish(
         _withMeme(
           state.game,
-          _withMemeClock(meme.copyWith(manualVoting: event.value)),
+          // Only the vote depends on this switch: the clock of the captions
+          // keeps running as it was.
+          meme.phase == MemePhase.voting
+              ? _withMemeClock(meme.copyWith(manualVoting: event.value))
+              : meme.copyWith(manualVoting: event.value),
         ),
       ),
     );
@@ -722,7 +761,29 @@ extension _MemeRules on QuizEngineBloc {
     if (meme.phase == MemePhase.voting && meme.votesComplete) {
       return _memeVotesComplete(meme);
     }
-    return meme.copyWith(deadlineMicros: _memeDeadline(meme, meme.phase));
+    final deadline = _memeDeadline(meme, meme.phase);
+    return meme.copyWith(
+      deadlineMicros: deadline,
+      // A fresh clock: later changes of the time count from here.
+      phaseStartedAtMicros: deadline == null
+          ? meme.phaseStartedAtMicros
+          : _now(),
+    );
+  }
+
+  /// [meme] after a recovery: its clocks go on with the time they had left
+  /// when the game stopped ([delta] later), or start over with [restart].
+  MemeState? _resumedMeme(MemeState? meme, int delta, {required bool restart}) {
+    if (meme == null) return null;
+    int? shift(int? micros) => micros == null ? null : micros + delta;
+    final shifted = meme.copyWith(
+      deadlineMicros: shift(meme.deadlineMicros),
+      votesCompleteAtMicros: shift(meme.votesCompleteAtMicros),
+      phaseStartedAtMicros: shift(meme.phaseStartedAtMicros),
+    );
+    return restart && meme.deadlineMicros != null
+        ? _withMemeClock(shifted)
+        : shifted;
   }
 
   void _onReportMemeSets(
@@ -805,7 +866,7 @@ extension _MemeRules on QuizEngineBloc {
       );
       return;
     }
-    final changed = template.copyWith(boxes: event.boxes);
+    final changed = template.withLayout(event.boxes, event.crop);
     if (changed.validationErrors.isNotEmpty) {
       emit(state.copyWith(notice: 'Diese Textfelder sind ungültig.'));
       return;
@@ -819,6 +880,7 @@ extension _MemeRules on QuizEngineBloc {
             boxSuggestions: [
               for (final suggestion in meme.boxSuggestions)
                 if (suggestion.imageId != event.imageId ||
+                    suggestion.crop != changed.crop ||
                     !_sameBoxes(suggestion.boxes, event.boxes))
                   suggestion,
             ],

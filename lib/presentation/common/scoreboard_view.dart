@@ -1,7 +1,7 @@
 /// Shared score rendering for the host dashboard and the player screen.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -65,46 +65,29 @@ class _PlayerStandings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (game.knockout != null) {
-      return Column(
-        children: [
-          for (final (player, place) in rankPlayers(game).take(maxEntries))
-            _ScoreRow(
-              rank: place,
-              playerId: player.id,
-              label: player.name,
-              points: game.scores.scoreOf(player.id),
-              isHighlighted: player.id == highlightPlayerId,
-              accent: _teamColor(context, game, player.id),
-              detail:
-                  livesLabel(context.tr, game, player.id) ??
-                  eliminationLabel(context.tr, game, player.id),
-            ),
-        ],
-      );
-    }
-    final ranking = game.scores.ranking
-        .where((entry) => game.players.containsKey(entry.key))
-        .take(maxEntries)
-        .toList(growable: false);
-
-    if (ranking.isEmpty) {
+    final ranked = rankPlayers(game).take(maxEntries);
+    if (ranked.isEmpty) {
       return Text(
         context.tr("No scores yet."),
         style: theme.textTheme.bodySmall,
       );
     }
-
+    final knockout = game.knockout != null;
     return Column(
       children: [
-        for (var index = 0; index < ranking.length; index++)
+        // Ties share the better place, as on the TV.
+        for (final (player, place) in ranked)
           _ScoreRow(
-            rank: index + 1,
-            playerId: ranking[index].key,
-            label: game.players[ranking[index].key]?.name ?? ranking[index].key,
-            points: ranking[index].value,
-            isHighlighted: ranking[index].key == highlightPlayerId,
-            accent: _teamColor(context, game, ranking[index].key),
+            rank: place,
+            playerId: player.id,
+            label: player.name,
+            points: game.scores.scoreOf(player.id),
+            isHighlighted: player.id == highlightPlayerId,
+            accent: _teamColor(context, game, player.id),
+            detail: knockout
+                ? livesLabel(context.tr, game, player.id) ??
+                      eliminationLabel(context.tr, game, player.id)
+                : null,
           ),
       ],
     );

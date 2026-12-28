@@ -49,6 +49,7 @@ void main() {
       questionBank: sampleQuestionBank,
       teams: sampleTeams,
       buzzerGraceWindow: const Duration(milliseconds: 250),
+      recoverySessionId: 'embedded-server-test-1234',
     );
     server = EmbeddedServer(
       engine: engine,
@@ -380,6 +381,25 @@ void main() {
       expect(response.statusCode, 200);
       expect(response.headers['content-type'], startsWith('text/html'));
       expect(response.body, '<html>player</html>');
+    });
+
+    test('the bare address from the TV leads into the game', () async {
+      final session = engine.recoverySessionId;
+      expect(session, isNotNull);
+      final client = http.Client();
+      addTearDown(client.close);
+      Future<http.StreamedResponse> get(String path) => client.send(
+        http.Request('GET', Uri.parse('${baseUri.origin}$path'))
+          ..followRedirects = false,
+      );
+
+      final bare = await get('/');
+      expect(bare.statusCode, 302);
+      expect(bare.headers['location'], '/?session=$session');
+      // An invitation, a view and the TV stay as they are.
+      expect((await get('/?session=$session')).statusCode, 200);
+      expect((await get('/?view=tv')).statusCode, 200);
+      expect((await get('/tv')).statusCode, 200);
     });
 
     test('keeps the API reachable behind the catch-all route', () async {
