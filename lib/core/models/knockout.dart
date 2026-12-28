@@ -23,10 +23,7 @@ final class KnockoutState extends Equatable {
     startingLives: json.readInt('startingLives'),
     lives: json.readIntMap('lives'),
     eliminations: json.readIntMap('eliminations'),
-    settledRounds: {
-      for (final value in json.readList('settledRounds', (v) => v))
-        (value as num).toInt(),
-    },
+    settledRounds: json.readIntList('settledRounds').toSet(),
     suddenDeaths: json.readIntOrNull('suddenDeaths') ?? 0,
   );
 

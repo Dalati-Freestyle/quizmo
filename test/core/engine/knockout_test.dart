@@ -113,13 +113,15 @@ void main() {
       ),
     );
 
+    var now = kEpoch;
     setUp(() async {
+      now = kEpoch;
       engine = QuizEngineBloc(
         questionBank: [tf('q1'), tf('q2'), buzz],
         teams: teams,
         mode: const TeamMode(),
         knockoutLives: 1,
-        now: () => kEpoch,
+        now: () => now,
       );
       await send(const StartGameEvent());
       for (final (id, team) in [('p1', 'a'), ('p2', 'b'), ('p3', 'c')]) {
@@ -163,6 +165,84 @@ void main() {
       expect(knockout.isOut('b'), isTrue);
       expect(knockout.isOut('a'), isFalse);
       expect(knockout.isOut('c'), isFalse);
+    });
+
+    group('undoing a buzzer judgment that ended the round', () {
+      Future<void> miss() async {
+        await send(const StartRoundEvent('buzz'));
+        for (final id in ['p1', 'p2', 'p3']) {
+          await send(
+            BuzzerPressEvent(
+              BuzzerPress(
+                playerId: id,
+                questionId: 'buzz',
+                clientTimestampMicros: kEpoch,
+                clockOffsetMicros: 0,
+              ),
+            ),
+          );
+        }
+        await send(const LockBuzzerEvent());
+        await send(const JudgeBuzzerEvent(wasCorrect: false));
+        await send(const LockBuzzerEvent());
+        await send(const JudgeBuzzerEvent(wasCorrect: true));
+      }
+
+      test('gives the life back and settles the round again', () async {
+        await miss();
+        var game = engine.state.game;
+        expect(game.round.status, RoundStatus.revealed);
+        final out = game.participantIds.where(game.knockout!.isOut);
+        expect(out, hasLength(1));
+
+        await send(UndoCorrectionEvent(game.corrections.last.id));
+        game = engine.state.game;
+        expect(game.round.status, RoundStatus.locked);
+        expect(game.participantIds.where(game.knockout!.isOut), isEmpty);
+        expect(game.knockout!.settledRounds, isEmpty);
+
+        await send(const JudgeBuzzerEvent(wasCorrect: false));
+        await send(const RevealRoundEvent());
+        game = engine.state.game;
+        expect(game.participantIds.where(game.knockout!.isOut), hasLength(2));
+      });
+
+      test('released buzzers still belong to the same question', () async {
+        await send(const StartRoundEvent('buzz'));
+        await send(
+          const BuzzerPressEvent(
+            BuzzerPress(
+              playerId: 'p2',
+              questionId: 'buzz',
+              clientTimestampMicros: kEpoch,
+              clockOffsetMicros: 0,
+            ),
+          ),
+        );
+        await send(const LockBuzzerEvent());
+        await send(const JudgeBuzzerEvent(wasCorrect: false));
+        now += 1000000;
+        await send(const ReopenBuzzerEvent());
+        await send(const RevealRoundEvent());
+        final game = engine.state.game;
+        expect(game.reportRounds, hasLength(2));
+        expect(game.playedQuestions(), 1);
+        expect(game.knockout!.eliminations, {'b': 1});
+      });
+
+      test('is refused once the host changed lives', () async {
+        await miss();
+        final judged = engine.state.game.corrections.last;
+        await send(const AdjustLivesEvent('a', 2));
+        expect(engine.correctionUndoError(judged), isNotNull);
+      });
+
+      test('the judgment survives the save of the game', () async {
+        await miss();
+        final judged = engine.state.game.corrections.last;
+        final json = jsonDecode(jsonEncode(judged.toJson()));
+        expect(ManualCorrection.fromJson(json as Map<String, Object?>), judged);
+      });
     });
 
     test('the host corrects lives between questions; reset restores', () async {

@@ -82,6 +82,10 @@ QuizEngineBloc engineFor(
     StandardFormat(:final revealMode) => revealMode,
     _ => SolutionRevealMode.afterEachQuestion,
   },
+  knockoutLives: switch (quiz.format) {
+    KnockoutFormat(:final lives) => lives,
+    _ => null,
+  },
   restoredGame: saved?.pausedGame(),
   recoverySessionId: saved?.sessionId ?? sessionId,
   resumeTokenHashes: saved?.resumeTokenHashes ?? const {},
@@ -167,6 +171,43 @@ void main() {
       SessionAccess.digestCredential('private-code'),
     );
     expect(restored.access.mayRead(readToken), isFalse);
+  });
+
+  test('a knock-out goes on after settled questions, a buzzer judgment can '
+      'still be taken back', () async {
+    final quiz = quizFor(const KnockoutFormat(lives: 2));
+    final engine = engineFor(quiz);
+    addTearDown(engine.close);
+    await send(engine, const StartGameEvent());
+    await joinPlayers(engine);
+    await send(engine, const StartRoundEvent('q'));
+    await send(engine, SubmitAnswerEvent(answer('one', at: epoch)));
+    await send(engine, const RevealRoundEvent());
+    await send(engine, StartRoundEvent(buzzer.id));
+    for (final id in ['one', 'two']) {
+      await send(
+        engine,
+        BuzzerPressEvent(
+          BuzzerPress(
+            playerId: id,
+            questionId: buzzer.id,
+            clientTimestampMicros: epoch,
+            clockOffsetMicros: 0,
+          ),
+        ),
+      );
+    }
+    await send(engine, const LockBuzzerEvent());
+    await send(engine, const JudgeBuzzerEvent(wasCorrect: false));
+    await send(engine, const LockBuzzerEvent());
+    await send(engine, const JudgeBuzzerEvent(wasCorrect: true));
+    if (engine.state.game.round.status != RoundStatus.revealed) {
+      await send(engine, const RevealRoundEvent());
+    }
+    expect(engine.state.game.knockout!.settledRounds, isNotEmpty);
+    final saved = capture(engine, quiz);
+    expect(saved.game.knockout, engine.state.game.knockout);
+    expect(saved.game.corrections, engine.state.game.corrections);
   });
 
   test(
@@ -663,6 +704,40 @@ void main() {
     await other.delete();
     expect(await other.read(), isNull);
     await other.release();
+  });
+
+  test('the next quiz of a lobby replaces the save of the quiz before in the app store', () async {
+    final directory = await Directory.systemTemp.createTemp('quizmo-lobby-');
+    addTearDown(() => directory.delete(recursive: true));
+    final store = FileSessionRecoveryStore(directory);
+    final first = quizFor(const StandardFormat());
+    final firstEngine = engineFor(first);
+    addTearDown(firstEngine.close);
+    await joinPlayers(firstEngine);
+    final before = SessionRecovery(
+      engine: firstEngine,
+      quiz: first,
+      store: store,
+    );
+    await before.start();
+    await before.close();
+
+    final second = first.copyWith(name: 'Second quiz');
+    final secondEngine = engineFor(second);
+    addTearDown(secondEngine.close);
+    await joinPlayers(secondEngine);
+    final after = SessionRecovery(
+      engine: secondEngine,
+      quiz: second,
+      store: FileSessionRecoveryStore(directory),
+      continuesLobby: true,
+    );
+    await after.start();
+    await after.checkpoint();
+    await after.close();
+    final saved = (await store.read())!.decode();
+    expect(saved.quiz.name, 'Second quiz');
+    expect(saved.game.players.keys, ['one', 'two']);
   });
 
   test('save failures retain durable data, expose errors, retry and serialize coalesced writes', () async {

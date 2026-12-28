@@ -23,6 +23,12 @@ class MemoryRecoveryStore implements SessionRecoveryStore {
     if (!locked) throw StateError('Not locked');
     await writeBarrier?.future;
     if (failWrites) throw StateError('Disk full');
+    // Like the store of the apps: a saved game never gets another quiz.
+    if (record case final saved? when saved.quiz != quizDocument) {
+      throw const RecoveryException(
+        'Cannot replace the quiz of an existing saved game.',
+      );
+    }
     record = RecoveryRecord(contents, quizDocument);
     writes++;
   }

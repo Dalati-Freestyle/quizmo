@@ -16,6 +16,8 @@
 /// hence `hostTimestamp = clientTimestamp - clockOffset` (architecture Rule 3).
 library;
 
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 
 import '../models/json.dart';
@@ -124,7 +126,13 @@ final class ClockSyncEstimator {
   int get clockOffsetMicros => _best?.clockOffsetMicros ?? 0;
 
   /// Round trip time of the best probe; zero while unsynchronised.
-  int get roundTripMicros => _best?.roundTripMicros ?? 0;
+  ///
+  /// Browsers count whole milliseconds, so a fast network measures 0: that is
+  /// a probe too and must not look like none.
+  int get roundTripMicros => switch (_best) {
+    null => 0,
+    final best => max(1, best.roundTripMicros),
+  };
 
   /// Estimated one way latency of the best probe.
   Duration get latency => Duration(microseconds: roundTripMicros ~/ 2);

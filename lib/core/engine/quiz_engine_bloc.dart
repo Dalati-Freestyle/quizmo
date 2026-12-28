@@ -617,7 +617,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       final end =
           round.timerStartedAtHostMicros! +
           round.question!.timeLimit.inMicroseconds +
-          (game.jokers?.maxExtraTime.inMicroseconds ?? 0);
+          game.roundExtraTime.inMicroseconds;
       if (_waitsForDrafts(game, end, event, emit)) return;
       _expire(_settleDrafts(game, end), emit);
     });
@@ -1006,6 +1006,8 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       case CorrectionKind.buzzer:
         if (game.round != entry.afterRound ||
             game.jeopardy != entry.afterJeopardy ||
+            (entry.afterKnockout != null &&
+                game.knockout != entry.afterKnockout) ||
             game.poker?.copyWith(
                   chips: entry.afterPoker?.chips,
                   eliminations: entry.afterPoker?.eliminations,

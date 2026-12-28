@@ -7,6 +7,7 @@ import 'package:shelf/shelf.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/media_attachment.dart';
 import '../core/models/room_limits.dart';
+import '../core/net/close_socket.dart';
 import '../core/net/session_uri.dart';
 import '../core/protocol/messages.dart' show SplicedFrame;
 import 'handlers/socket_handlers.dart';
@@ -338,7 +339,7 @@ final class RelayHost implements EmbeddedQuizServer {
       await guest.close();
     }
     _guests.clear();
-    await _socket?.sink.close();
+    await closeSocket(_socket);
     _socket = null;
     _endpoint = null;
   }

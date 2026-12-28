@@ -533,7 +533,9 @@ final class SessionCheckpoint {
                       entry.beforeJeopardy == null &&
                       entry.afterJeopardy == null &&
                       entry.beforePoker == null &&
-                      entry.afterPoker == null),
+                      entry.afterPoker == null &&
+                      entry.beforeKnockout == null &&
+                      entry.afterKnockout == null),
         'correction context.',
       );
       final original = corrections[entry.reversesId];

@@ -54,6 +54,10 @@ final class SessionRecovery {
   bool _ownsStore = false;
   SessionCheckpoint? _pending;
   bool _writing = false;
+
+  /// The store still holds the game of the quiz before (#141). It goes right
+  /// before the first save: a store never swaps the quiz below a saved game.
+  bool _replacesEarlierQuiz = false;
   RecoveryException? lastError;
   int? lastSavedAtMicros;
   Future<void>? _closing;
@@ -81,6 +85,8 @@ final class SessionRecovery {
           'The saved game was removed. Reopen recovery.',
         );
       }
+      _replacesEarlierQuiz =
+          continuesLobby && contents != null && contents.quiz != _quizDocument;
     } on Object {
       _ownsStore = false;
       await store.release();
@@ -153,10 +159,15 @@ final class SessionRecovery {
         final snapshot = _pending!;
         _pending = null;
         snapshot.validate();
-        await store.write(
-          snapshot.encode(quizDocument: _quizDocument, quizDigest: _quizDigest),
-          _quizDocument,
+        final contents = snapshot.encode(
+          quizDocument: _quizDocument,
+          quizDigest: _quizDigest,
         );
+        if (_replacesEarlierQuiz) {
+          await store.delete();
+          _replacesEarlierQuiz = false;
+        }
+        await store.write(contents, _quizDocument);
         engine.committedRecoveryGame = snapshot.game;
         lastSavedAtMicros = snapshot.savedAtMicros;
         lastError = null;

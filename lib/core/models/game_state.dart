@@ -333,6 +333,24 @@ final class GameState extends Equatable {
       (round.buzzerOpenForAll ||
           (jeopardy?.mayAnswer(participantId(players[playerId])) ?? true));
 
+  /// How long the round stays open beyond its time limit: the longest extra
+  /// time of a team that may answer now. In a steal round the picking team's
+  /// joker counts no more.
+  Duration get roundExtraTime {
+    final jokers = this.jokers;
+    if (jokers == null) return Duration.zero;
+    var longest = Duration.zero;
+    for (final play in jokers.plays) {
+      if (!round.buzzerOpenForAll &&
+          !(jeopardy?.mayAnswer(play.teamId) ?? true)) {
+        continue;
+      }
+      final extra = jokers.extraTimeFor(play.teamId);
+      if (extra > longest) longest = extra;
+    }
+    return longest;
+  }
+
   /// Configured teams, keyed by id.
   final Map<String, Team> teams;
 
@@ -735,6 +753,22 @@ final class GameState extends Equatable {
   final bool recoveryPaused;
   final List<ManualCorrection> corrections;
   final List<ReportRound> reportRounds;
+
+  /// Number of questions played up to and including the record [until] (all of
+  /// them by default). A released buzzer and a steal go on with the same
+  /// question, although each has a record of its own.
+  int playedQuestions({int? until}) {
+    var count = 0;
+    for (var i = 0; i <= (until ?? reportRounds.length - 1); i++) {
+      final previous = i == 0 ? null : reportRounds[i - 1].round;
+      final goesOn =
+          previous != null &&
+          previous.question?.id == reportRounds[i].round.question?.id &&
+          previous.status != RoundStatus.revealed;
+      if (!goesOn) count++;
+    }
+    return count;
+  }
 
   /// Protocol of the finished game; only set in guest snapshots once the
   /// game is finished (see `guestSnapshotOf`). The host state never holds it.

@@ -77,6 +77,42 @@ void main() {
     expect(engine.state.game.round.status, isNot(RoundStatus.acceptingAnswers));
   });
 
+  test('extra time of the picking team does not extend the steal', () async {
+    await engine.close();
+    engine = QuizEngineBloc(
+      questionBank: const [mc],
+      teams: teams,
+      mode: const TeamMode(),
+      jeopardyBoard: const JeopardyBoard(
+        rowPoints: [100],
+        categories: [
+          JeopardyCategory(
+            name: 'Cities',
+            cells: [JeopardyCell(questionId: 'q')],
+          ),
+        ],
+      ),
+      jokers: const [ExtraTimeJoker(seconds: 30)],
+      now: () => clock.nowMicros,
+      createTimer: clock.schedule,
+    );
+    await send(const StartGameEvent());
+    for (final (id, team) in [('p1', 'a'), ('p2', 'b'), ('p3', 'c')]) {
+      await send(PlayerJoinedEvent(Player(id: id, name: id, teamId: team)));
+    }
+    await send(const SetJeopardyTurnEvent('a'));
+    await send(const SelectJeopardyCellEvent('q'));
+    await send(const UseJokerEvent(jokerId: 'extraTime', playerId: 'p1'));
+    expect(engine.state.game.roundExtraTime, const Duration(seconds: 30));
+    await send(const RevealRoundEvent());
+    await clock.advance(const Duration(seconds: 1));
+    expect(engine.state.game.jeopardy!.isStealRound, isTrue);
+    expect(engine.state.game.round.status, RoundStatus.acceptingAnswers);
+    expect(engine.state.game.roundExtraTime, Duration.zero);
+    await clock.advance(const Duration(seconds: 12));
+    expect(engine.state.game.round.status, RoundStatus.locked);
+  });
+
   test(
     'the audience shows the others answers to the playing team only',
     () async {

@@ -202,6 +202,7 @@ extension _CorrectionRules on QuizEngineBloc {
             )
             .toList(),
         poker: original.beforePoker?.copyWith(chips: updated.poker?.chips),
+        knockout: original.beforeKnockout ?? game.knockout,
       );
     }
     emit(

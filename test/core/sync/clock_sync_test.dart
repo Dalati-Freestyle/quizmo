@@ -58,6 +58,20 @@ void main() {
       expect(estimator.toHostTimestamp(1234), 1234);
     });
 
+    test('a probe of zero milliseconds still counts as synchronised', () {
+      final estimator = ClockSyncEstimator();
+      expect(estimator.roundTripMicros, 0);
+      estimator.add(
+        const ClockSample(
+          clientSentAtMicros: 1000,
+          hostTimeMicros: 1000,
+          clientReceivedAtMicros: 1000,
+        ),
+      );
+      expect(estimator.roundTripMicros, greaterThan(0));
+      expect(estimator.clockOffsetMicros, 0);
+    });
+
     test('prefers the probe with the lowest round trip time', () {
       final estimator = ClockSyncEstimator();
 

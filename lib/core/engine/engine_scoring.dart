@@ -61,7 +61,7 @@ extension _ScoringRules on QuizEngineBloc {
       final remaining =
           round.timerStartedAtHostMicros! +
           question.timeLimit.inMicroseconds +
-          (game.jokers?.maxExtraTime.inMicroseconds ?? 0) -
+          game.roundExtraTime.inMicroseconds -
           _now();
       _roundTimer = _createTimer(
         Duration(microseconds: remaining < 0 ? 0 : remaining),
@@ -208,7 +208,9 @@ extension _ScoringRules on QuizEngineBloc {
           entry.round.question?.id == game.round.question?.id &&
           entry.round.startedAtHostMicros == game.round.startedAtHostMicros,
     );
-    return (index < 0 ? game.reportRounds.length : index) + 1;
+    return index < 0
+        ? game.playedQuestions() + 1
+        : game.playedQuestions(until: index);
   }
 
   /// Marks the round revealed and files the question as played.
