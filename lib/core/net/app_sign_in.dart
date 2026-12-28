@@ -13,7 +13,7 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 
-import 'relay_access.dart';
+import 'relay_sign_in.dart';
 
 const _version = 'quizmo-app-sign-in-v1';
 const _keyLength = 32;

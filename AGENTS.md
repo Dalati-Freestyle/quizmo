@@ -861,6 +861,8 @@ the release pipeline does this automatically.
   `appSignInPage` seals the proxy's session cookies (allow-list `_sessionCookie`) for the app's key. The relay still
   authenticates nobody and stores nothing. Never put a sign-in or the invitation of an internet room into a log, a link,
   a notification or `GameState`, and never write own cryptography (`package:cryptography`).
+* The standalone server (`server/`) compiles files of `lib/` with a pubspec of its own: a package that relay code imports
+  must stand in `server/pubspec.yaml` too (`test/core/conditional_imports_test.dart`), or only the Docker build fails.
 
 ### Names and team policy
 * Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure

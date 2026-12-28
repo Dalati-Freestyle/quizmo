@@ -10,7 +10,7 @@ import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/models/room_limits.dart';
-import '../core/net/relay_access.dart';
+import '../core/net/relay_sign_in.dart';
 import 'app_sign_in_page.dart';
 import 'handlers/static_handlers.dart';
 import 'meme_store_routes.dart';

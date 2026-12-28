@@ -61,4 +61,45 @@ void main() {
     ];
     expect(wrong, isEmpty);
   });
+
+  test('the standalone server declares every package it compiles', () {
+    // `server/` has a pubspec of its own and shares files of `lib/`: a new
+    // import there breaks only the Docker build, long after the tests.
+    final declared = RegExp(r'^  (\w+):', multiLine: true)
+        .allMatches(
+          File('server/pubspec.yaml')
+              .readAsStringSync()
+              .split(RegExp(r'^dependencies:', multiLine: true))
+              .last,
+        )
+        .map((match) => match[1]!)
+        .toSet();
+    final seen = <String>{};
+    final missing = <String>{};
+    void follow(Uri file) {
+      if (!seen.add('$file')) return;
+      final source = File.fromUri(file).readAsStringSync();
+      final directives = RegExp(
+        r'^(?:import|export|part) [^;]*;',
+        multiLine: true,
+      ).allMatches(source);
+      for (final directive in directives) {
+        for (final match in RegExp(r"'([^']+)'").allMatches(directive[0]!)) {
+          final target = match[1]!;
+          if (target.startsWith('dart:')) continue;
+          if (target.startsWith('package:')) {
+            final package = target.substring(8).split('/').first;
+            if (!declared.contains(package)) missing.add('$package in $file');
+          } else if (!target.endsWith('_web.dart')) {
+            // Browser variants of conditional imports are never compiled.
+            follow(file.resolve(target));
+          }
+        }
+      }
+    }
+
+    follow(Directory.current.uri.resolve('server/bin/server.dart'));
+    expect(seen.length, greaterThan(20));
+    expect(missing, isEmpty);
+  });
 }
