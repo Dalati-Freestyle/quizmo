@@ -121,6 +121,30 @@ void main() {
       }
     });
 
+    test('the round on stage comes before the session access', () {
+      final order = DashboardLayout.defaultOrder;
+      expect(
+        order.indexOf(DashboardSection.liveRound),
+        lessThan(order.indexOf(DashboardSection.sessionAccess)),
+      );
+
+      // A stored layout with the old default order follows, with its colours;
+      // one the host arranged stays as it is.
+      final standard = DashboardLayout.standard();
+      final access = order.indexOf(DashboardSection.sessionAccess);
+      final old = standard
+          .move(access, 1)
+          .update(standard[DashboardSection.players].copyWith(expanded: false));
+      String version1(DashboardLayout layout) =>
+          layout.encode().replaceFirst('"version":2', '"version":1');
+      final migrated = DashboardLayout.decode(version1(old));
+      expect([for (final e in migrated.sections) e.section], order);
+      expect(migrated[DashboardSection.players].expanded, isFalse);
+      expect(DashboardLayout.decode(old.encode()), old);
+      final arranged = old.move(5, 0);
+      expect(DashboardLayout.decode(version1(arranged)), arranged);
+    });
+
     test('missing or broken stored layouts fall back to the standard', () {
       for (final source in [null, '', 'nonsense', '{"sections": 3}', '[]']) {
         expect(DashboardLayout.decode(source), DashboardLayout.standard());

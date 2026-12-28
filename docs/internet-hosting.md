@@ -78,14 +78,20 @@ prior interaction for this confirmation; mobile task termination/crashes may
 skip it entirely. Saved quizzes remain locally stored after a normal close.
 
 Keep the host tab open and the device awake. The browser owns the existing
-game engine; the relay transfers player traffic and redacted snapshots. Closing,
-reloading or losing the host connection ends the internet room. Restart hosting
+game engine; the relay transfers player traffic and redacted snapshots. Closing or
+reloading the host tab ends the internet room. Restart hosting
 and share the new link; use the explicit paused recovery flow above to retain
 the most recently committed live match state.
 Player refresh/reconnect and unattended TV reconnect retain their existing
-behavior while the host room is alive. Rooms expire after 12 hours or 60 seconds
-without a host heartbeat. Server restarts/deployments terminate active rooms.
-Schedule deployments between games. Snapshots carry media references, not embedded
+behavior while the host room is alive. Rooms expire after 12 hours.
+
+A host that only loses its connection keeps its room: the game pauses, the tab
+reconnects by itself with a secret room key, and the invitation stays valid.
+Guests are told for five minutes that the room still exists and reconnect too;
+the game goes on with the saved time once everybody is back (after 20 seconds
+at the latest). The room id follows from the key, so this also works after a
+server restart or deployment. It needs a server of version 1.10.1 or newer.
+Still schedule deployments between games. Snapshots carry media references, not embedded
 uploads. Released files are fetched through `/rooms/<room>/api/media/<sha256>`;
 the host checks admission and visibility for each request. One file remains limited
 to 20 MiB (about 27 MiB Base64 per relay envelope), below the unchanged 64 MiB

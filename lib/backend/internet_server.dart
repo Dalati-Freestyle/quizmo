@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_web_socket/shelf_web_socket.dart';
@@ -19,7 +20,7 @@ final class _Room {
   final WebSocketChannel host;
   final guests = <String, WebSocketChannel>{};
   final subscriptions = <StreamSubscription<dynamic>>[];
-  final created = DateTime.now();
+  DateTime created = DateTime.now();
   DateTime heartbeat = DateTime.now();
   int nextGuest = 0;
   int nextMediaRequest = 0;
@@ -35,6 +36,8 @@ final class InternetServer {
     this.maxRooms = 128,
     this.maxGuests = RoomLimits.defaultDevices,
     this.roomLifetime = const Duration(hours: 12),
+    this.hostGrace = const Duration(minutes: 5),
+    this.restartGrace = Duration.zero,
     this.accessKey,
     this.selfPaced,
     this.memeStore = const MemeStoreRoutes(null),
@@ -84,6 +87,18 @@ final class InternetServer {
   /// guest and second, plus chat, reactions and drafts.
   int get hostFramesPerSecond => maxGuests * 32 < 2048 ? 2048 : maxGuests * 32;
   final Duration roomLifetime;
+
+  /// How long guests of a room whose host lost its connection are told that
+  /// the room still exists. The host itself may come back later, too.
+  final Duration hostGrace;
+
+  /// How long after the start an unknown room is not reported as closed: its
+  /// host may be on the way back after a restart of the relay.
+  final Duration restartGrace;
+  DateTime _startedAt = DateTime.now();
+
+  /// Rooms without a host for the moment: since when, and when they opened.
+  final _waiting = <String, ({DateTime since, DateTime created})>{};
 
   /// Access key of the reverse proxy in front of this relay (optional).
   ///
@@ -223,9 +238,16 @@ final class InternetServer {
               Response.notFound('Not found');
         } else if (request.url.pathSegments case ['rooms', final id, 'status']
             when request.method == 'GET') {
+          final open = _rooms.containsKey(id) || _waiting.containsKey(id);
+          final unsure =
+              !open && DateTime.now().difference(_startedAt) < restartGrace;
           response = Response(
-            _rooms.containsKey(id) ? 200 : 410,
-            body: '{"service":"quizmo-room","open":${_rooms.containsKey(id)}}',
+            open
+                ? 200
+                : unsure
+                ? 503
+                : 410,
+            body: '{"service":"quizmo-room","open":${open || unsure}}',
             headers: {'content-type': 'application/json'},
           );
         } else if (request.url.pathSegments case ['rooms', final id, 'ws']
@@ -277,22 +299,34 @@ final class InternetServer {
       address,
       port,
     );
+    _startedAt = DateTime.now();
     _reaper = Timer.periodic(const Duration(seconds: 15), (_) {
       final now = DateTime.now();
       for (final entry in _rooms.entries.toList()) {
-        if (now.difference(entry.value.heartbeat) >
-                const Duration(seconds: 60) ||
-            now.difference(entry.value.created) > roomLifetime) {
+        if (now.difference(entry.value.created) > roomLifetime) {
           unawaited(_closeRoom(entry.key));
+        } else if (now.difference(entry.value.heartbeat) >
+            const Duration(seconds: 60)) {
+          unawaited(_loseHost(entry.key));
         }
       }
+      _waiting.removeWhere(
+        (_, room) =>
+            now.difference(room.since) > hostGrace ||
+            now.difference(room.created) > roomLifetime,
+      );
     });
     return _server!.port;
   }
 
-  String _id() => base64UrlEncode(
-    List<int>.generate(24, (_) => Random.secure().nextInt(256)),
+  String _newRoomKey() => base64UrlEncode(
+    List<int>.generate(32, (_) => Random.secure().nextInt(256)),
   ).replaceAll('=', '');
+
+  /// 192 unguessable bits that do not reveal the key.
+  String _roomIdOf(String key) => base64UrlEncode(
+    sha256.convert(utf8.encode('quizmo-room:$key')).bytes.sublist(0, 24),
+  );
   void _send(WebSocketChannel channel, Map<String, Object?> data) =>
       channel.sink.add(jsonEncode(data));
 
@@ -301,17 +335,24 @@ final class InternetServer {
       host.sink.close(3013);
       return;
     }
-    final id = _id();
+    // The room id follows from its secret key: a host proves with the key
+    // that the room is its own, also to a relay that was restarted and
+    // remembers nothing. Guests only know the id.
+    final key = _newRoomKey();
+    var id = _roomIdOf(key);
     final room = _Room(host);
     _rooms[id] = room;
-    _send(host, {
+    void announce({String? key, bool resumed = false}) => _send(host, {
       'type': 'room',
       'room': id,
+      'key': ?key,
+      if (resumed) 'resumed': true,
       'maxDevices': maxGuests,
       // The relay joins spliced snapshots (#152).
       'fanout': true,
       if (accessKey != null) 'accessKey': accessKey,
     });
+    announce(key: key);
     int frames = 0;
     var window = DateTime.now();
     room.subscriptions.add(
@@ -333,6 +374,27 @@ final class InternetServer {
               case {'type': 'ping'}:
                 room.heartbeat = DateTime.now();
                 _send(host, {'type': 'pong'});
+              // The host is back: its new, still empty room becomes the old
+              // one behind the same invitation.
+              case {'type': 'resume', 'key': final String key}
+                  when room.nextGuest == 0 && key.length <= 128:
+                final resumedId = _roomIdOf(key);
+                final previous = _rooms[resumedId];
+                final created =
+                    previous?.created ?? _waiting[resumedId]?.created;
+                if (!identical(previous, room)) {
+                  // The relay may not have noticed yet that the old
+                  // connection is dead.
+                  unawaited(_loseHost(resumedId));
+                  _rooms.remove(id);
+                  id = resumedId;
+                  _rooms[id] = room;
+                }
+                _waiting.remove(id);
+                if (created != null) room.created = created;
+                announce(resumed: true);
+              case {'type': 'end'}:
+                unawaited(_closeRoom(id));
               case {
                 'type': 'frame',
                 'id': final String guest,
@@ -398,8 +460,8 @@ final class InternetServer {
             unawaited(_closeRoom(id));
           }
         },
-        onDone: () => unawaited(_closeRoom(id)),
-        onError: (Object _) => unawaited(_closeRoom(id)),
+        onDone: () => unawaited(_loseHost(id)),
+        onError: (Object _) => unawaited(_loseHost(id)),
       ),
     );
   }
@@ -499,7 +561,18 @@ final class InternetServer {
     room.subscriptions.add(subscription);
   }
 
-  Future<void> _closeRoom(String id) async {
+  /// The host of room [id] is gone, but may come back: its guests keep
+  /// trying (any code but 3001 tells them so).
+  Future<void> _loseHost(String id) async {
+    final room = _rooms[id];
+    if (room == null) return;
+    if (_waiting.length >= maxRooms) _waiting.remove(_waiting.keys.first);
+    _waiting[id] = (since: DateTime.now(), created: room.created);
+    await _closeRoom(id, code: 3015);
+  }
+
+  /// Closes room [id]; with the default [code] for good.
+  Future<void> _closeRoom(String id, {int code = 3001}) async {
     final room = _rooms.remove(id);
     if (room == null) return;
     for (final pending in room.mediaRequests.values) {
@@ -510,16 +583,18 @@ final class InternetServer {
       await subscription.cancel();
     }
     for (final guest in room.guests.values) {
-      await guest.sink.close(3001, 'Host disconnected');
+      unawaited(guest.sink.close(code, 'Host disconnected'));
     }
-    await room.host.sink.close(3001);
+    unawaited(room.host.sink.close(code));
   }
 
   Future<void> close() async {
     _reaper?.cancel();
     for (final id in _rooms.keys.toList()) {
-      await _closeRoom(id);
+      // A restart: hosts and guests come back by themselves.
+      await _closeRoom(id, code: 3015);
     }
+    _waiting.clear();
     await _server?.close(force: true);
     _server = null;
     _upgradeWindows.clear();

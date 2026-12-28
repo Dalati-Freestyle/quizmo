@@ -803,6 +803,18 @@ the release pipeline does this automatically.
 * `sessionUri` keeps `quizmo_key` (like `session`) so TV QR codes and player reconnects carry it. Never send the
   key to players over the protocol and never log it.
 
+### Internet room after a lost connection
+* The relay derives the room id from a secret key (`_roomIdOf`, SHA-256) and sends the key to the host socket only
+  (`key` in the `room` message, which also announces the capability). A host that lost its connection opens
+  `/relay/host` again and sends `{"type":"resume","key":…}` to get its old room back; it works without any state, so
+  also after a relay restart. Never put the key into a link, a log, a save file or anything a guest receives.
+* Close codes: `3001` tells guests that the room is closed for good (the host sent `{"type":"end"}`, or the room is too
+  old), any other code that they should keep trying. `RelayHost.stop` must send `end`. While the host is away the room
+  is only listed in `_waiting` (`/status` stays 200 for `hostGrace`; 503 instead of 410 during `restartGrace`).
+* `RelayHost` keeps endpoint and link (`isReconnecting`), pauses the game and goes on with the saved time once
+  everybody who was connected is back, at the latest after `playersReturnTime`; a game that was paused before stays
+  paused. An unanswered ping counts as a lost connection.
+
 ### Pokerchips format
 * `PokerFormat` stores configurable starting chips per team. Each question starts with a betting phase; the host explicitly closes betting before answers and resets the answer clock then.
 * Stakes are reserved per team and may be changed until the host closes betting; replacing a stake refunds the previous reservation. A fully correct answer pays twice the stake; a wrong or absent answer loses the stake. Partial correctness has no payout. Zero stake skips scoring; teams that still have chips skip answering, but bankrupt teams may continue answering for practice without earning points or chips. This practice-only status must stay visible. Chip balances never become negative.
@@ -1126,4 +1138,4 @@ the release pipeline does this automatically.
 
 ### Admin view sections
 * `DashboardSection.required` marks sections the game cannot run without. The recovery status is optional and hidden by default: saving runs in `SessionRecovery` regardless of the section. `DashboardSectionGrid.forceVisible` still shows it first while a recovered game waits to be resumed or saving fails; never make resuming depend on a hidden section.
-* `DashboardLayout.defaultOrder` (not the enum order) is the default position. It keeps the scoreboard and the corrections side by side in a running game; sections that only exist at times follow them. `dashboard_layout_test.dart` guards this.
+* `DashboardLayout.defaultOrder` (not the enum order) is the default position. The live round comes before the session access (phones show one column). It keeps the scoreboard and the corrections side by side in a running game; sections that only exist at times follow them. `dashboard_layout_test.dart` guards this.

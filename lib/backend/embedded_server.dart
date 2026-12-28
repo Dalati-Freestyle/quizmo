@@ -119,6 +119,9 @@ class EmbeddedServer implements EmbeddedQuizServer {
   bool _servesWebClient = false;
 
   @override
+  bool get isReconnecting => false;
+
+  @override
   bool get isRunning => _httpServer != null;
 
   @override

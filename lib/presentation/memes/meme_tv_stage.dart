@@ -162,7 +162,7 @@ class TvMemeStage extends StatelessWidget {
               null => const SizedBox.shrink(),
             },
             MemePhase.roundResult => _TvRoundResult(
-              results: meme.results.take(3).toList(),
+              results: meme.results,
               game: game,
             ),
             MemePhase.finished => _TvRoundBests(game: game),
@@ -262,17 +262,120 @@ const Duration _revealStep = Duration(milliseconds: 650);
 const Duration _revealBeat = Duration(milliseconds: 500);
 
 /// The result of a round: the best meme large, the next two beside it. They
-/// appear one after the other, the best one last.
+/// appear one after the other, the best one last. Memes that share the first
+/// place stand side by side in the same size and appear together.
 class _TvRoundResult extends StatelessWidget {
   const _TvRoundResult({required this.results, required this.game});
 
-  /// The best three (or fewer), best first.
+  /// Most memes that share the first place on one screen.
+  static const _maxWinners = 8;
+
+  /// The results of the round, best first.
   final List<MemeResult> results;
   final GameState game;
 
   @override
   Widget build(BuildContext context) {
     if (results.isEmpty) return const SizedBox.shrink();
+    final tied = [
+      for (final result in results)
+        if (memeResultPlace(results, result) == 1) result,
+    ];
+    return tied.length > 1
+        ? _tie(context, tied)
+        : _podium(context, results.take(3).toList());
+  }
+
+  String _title(MemeResult result) =>
+      '${memeResultPlace(results, result)}. '
+      '${game.players[result.authorId]?.name ?? result.authorId}';
+
+  /// Several best memes: the same size for each, the next one smaller where
+  /// two leave room for it.
+  Widget _tie(BuildContext context, List<MemeResult> tied) {
+    final shown = tied.take(_maxWinners).toList();
+    final next = tied.length == 2 ? results.skip(2).firstOrNull : null;
+    final finale = next == null ? Duration.zero : _revealStep + _revealBeat;
+    Widget meme(int seed, MemeResult result) => MemeEntrance(
+      trigger: result.authorId,
+      delay: finale,
+      child: _TvMeme(
+        key: ValueKey('tv-meme-winner-${result.authorId}'),
+        result: result,
+        game: game,
+        title: _title(result),
+        wins: true,
+        crowned: false,
+        seed: seed,
+        delay: finale,
+      ),
+    );
+    // Up to three in one row, more in two rows of equal cells.
+    final columns = shown.length <= 3 ? shown.length : (shown.length + 1) ~/ 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var start = 0; start < shown.length; start += columns) ...[
+          if (start > 0) const SizedBox(height: QuizmoSpace.xl),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // A missing last cell leaves half of its room on each side.
+                if (start + columns > shown.length) ...[
+                  const Spacer(),
+                  const SizedBox(width: QuizmoSpace.xl / 2),
+                ],
+                for (
+                  var i = start;
+                  i < start + columns && i < shown.length;
+                  i++
+                ) ...[
+                  if (i > start) const SizedBox(width: QuizmoSpace.xl),
+                  Expanded(flex: 2, child: meme(i, shown[i])),
+                ],
+                if (start + columns > shown.length) ...[
+                  const SizedBox(width: QuizmoSpace.xl / 2),
+                  const Spacer(),
+                ],
+                if (next != null) ...[
+                  const SizedBox(width: QuizmoSpace.xl),
+                  Expanded(
+                    child: FractionallySizedBox(
+                      heightFactor: 0.7,
+                      alignment: Alignment.bottomCenter,
+                      child: MemeEntrance(
+                        trigger: next.authorId,
+                        child: _TvMeme(
+                          result: next,
+                          game: game,
+                          seed: 2,
+                          title: _title(next),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (tied.length > shown.length)
+          Padding(
+            padding: const EdgeInsets.only(top: QuizmoSpace.md),
+            child: Text(
+              context.tr('… und {0} weitere', [tied.length - shown.length]),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontSize: 28),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// One best meme and the next two.
+  Widget _podium(BuildContext context, List<MemeResult> results) {
     // The reveal: the last place first, a beat, then the winner.
     Duration after(int place) => _revealStep * (results.length - 1 - place);
     final finale = results.length == 1 ? Duration.zero : after(0) + _revealBeat;
@@ -282,8 +385,7 @@ class _TvRoundResult extends StatelessWidget {
       child: _TvMeme(
         result: results.first,
         game: game,
-        title:
-            '1. ${game.players[results.first.authorId]?.name ?? results.first.authorId}',
+        title: _title(results.first),
         wins: true,
         delay: finale,
       ),
@@ -318,8 +420,7 @@ class _TvRoundResult extends StatelessWidget {
                         game: game,
                         seed: index,
                         delay: after(index),
-                        title:
-                            '${memeResultPlace(results, result)}. ${game.players[result.authorId]?.name ?? result.authorId}',
+                        title: _title(result),
                       ),
                     ),
                   ),
@@ -453,6 +554,7 @@ class _TvMeme extends StatelessWidget {
     this.crowned = true,
     this.seed = 0,
     this.delay = Duration.zero,
+    super.key,
   });
 
   /// When the meme appears in a reveal: its finale and its points wait

@@ -1670,13 +1670,18 @@ const englishMessages = <String, String>{
   "Insgesamt: {0} gewünscht, {1} passende Fragen.":
       "In total: {0} wanted, {1} matching questions.",
   "Installiert: {0}": "Installed: {0}",
+  "Internet connection lost. Reconnecting to the same room…":
+      "Internet connection lost. Reconnecting to the same room…",
   "Internet connection lost. Restart hosting and share the new room link.":
       "Internet connection lost. Restart hosting and share the new room link.",
+  "Internet connection restored. The invitation stays the same.":
+      "Internet connection restored. The invitation stays the same.",
   "Internet hosting": "Internet hosting",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.",
   "Internet relay unavailable.": "Internet relay unavailable.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.",
   "Internet-Raum über das Relay": "Internet room through the relay",
+  "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.": "Internet connection interrupted. Quizmo reconnects to the same room by itself. Link and QR code stay valid, then the game goes on.",
   "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.":
       "Check internet access of TV and players and try playback once.",
   "Invalid answer for this question.": "Invalid answer for this question.",
@@ -3514,6 +3519,7 @@ const englishMessages = <String, String>{
   "tippt …": "typing …",
   "unverändert": "unchanged",
   "verbergen": "hide",
+  "verbindet neu": "reconnecting",
   "verbunden": "connected",
   "verbunden seit {0}": "connected since {0}",
   "von Hand durch die Spielleitung": "by hand by the host",
@@ -5433,12 +5439,17 @@ const germanMessages = <String, String>{
   "Insgesamt: {0} gewünscht, {1} passende Fragen.":
       "Insgesamt: {0} gewünscht, {1} passende Fragen.",
   "Installiert: {0}": "Installiert: {0}",
+  "Internet connection lost. Reconnecting to the same room…":
+      "Internetverbindung unterbrochen. Verbinde neu mit demselben Raum …",
   "Internet connection lost. Restart hosting and share the new room link.": "Die Internetverbindung ist abgebrochen. Starte den Server erneut und teile den neuen Einladungslink.",
+  "Internet connection restored. The invitation stays the same.":
+      "Internetverbindung wieder da. Die Einladung bleibt dieselbe.",
   "Internet hosting": "Online-Spiel",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Im Internet entsteht ein neuer Raum. Alte Internetlinks sind ungültig; verteile die neuen Einladungs- und TV-Links. Auch LAN-Adressen können sich ändern.",
   "Internet relay unavailable.": "Der Internet-Server ist nicht erreichbar.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internetraum nicht erreichbar. Falls der Host das Spiel wiederhergestellt hat, öffne den neuen Einladungslink. Der Wiederbeitritt zu diesem Raum wird weiterhin versucht.",
   "Internet-Raum über das Relay": "Internet-Raum über das Relay",
+  "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.": "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.",
   "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.": "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.",
   "Invalid answer for this question.": "Ungültige Antwort für diese Frage.",
   "Invalid message.": "Ungültige Nachricht.",
@@ -7272,6 +7283,7 @@ const germanMessages = <String, String>{
   "tippt …": "tippt …",
   "unverändert": "unverändert",
   "verbergen": "verbergen",
+  "verbindet neu": "verbindet neu",
   "verbunden": "verbunden",
   "verbunden seit {0}": "verbunden seit {0}",
   "von Hand durch die Spielleitung": "von Hand durch die Spielleitung",

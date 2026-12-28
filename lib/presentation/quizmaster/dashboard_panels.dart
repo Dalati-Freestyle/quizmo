@@ -74,7 +74,10 @@ class ServerControlPanel extends StatelessWidget {
           ? context.tr("Internet hosting")
           : context.tr("Embedded server"),
       icon: Icons.dns_outlined,
-      trailing: _StatusDot(status: state.status),
+      trailing: _StatusDot(
+        status: state.status,
+        reconnecting: state.reconnecting,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -110,6 +113,18 @@ class ServerControlPanel extends StatelessWidget {
                   HostServerStatus.stopped => context.tr("Start server"),
                 }),
               ),
+            if (state.reconnecting) ...[
+              const SizedBox(height: QuizmoSpace.md),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.tr(
+                    'Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.',
+                  ),
+                  key: const ValueKey('server-reconnecting'),
+                ),
+              ),
+            ],
             const SizedBox(height: QuizmoSpace.md),
             if (endpoint != null) ...[
               // The address that admits the room is the ticket of the panel.
@@ -488,9 +503,10 @@ class _CopyableUri extends StatelessWidget {
 }
 
 class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.status});
+  const _StatusDot({required this.status, this.reconnecting = false});
 
   final HostServerStatus status;
+  final bool reconnecting;
 
   @override
   Widget build(BuildContext context) {
@@ -498,6 +514,11 @@ class _StatusDot extends StatelessWidget {
     final colors = QuizmoColors.of(context);
     // Icon, text and colour: the state never depends on colour alone.
     final (icon, color, label) = switch (status) {
+      HostServerStatus.running when reconnecting => (
+        Icons.sync_problem,
+        colors.warning,
+        context.tr('verbindet neu'),
+      ),
       HostServerStatus.running => (Icons.podcasts, colors.success, 'live'),
       HostServerStatus.starting => (
         Icons.hourglass_top,

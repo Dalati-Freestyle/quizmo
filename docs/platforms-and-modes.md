@@ -65,8 +65,8 @@ with an AI assistant using the AI quiz guide ([English](ai-quiz-guide.en.md),
 | Access control | Optional join code and host approval; anyone on the network can try to join. | Same session access, plus secret 192-bit room links; optional Basic Auth reverse proxy for private servers ([deploy/README.md](../deploy/README.md)). |
 | Origins / CORS | Permissive CORS (`*`) so browser players from another origin can join; the bundled player is same-origin. | Only `PUBLIC_ORIGIN` is accepted for browsers, CORS is not opened. |
 | Transport security | Plain HTTP/WS in your network. | HTTPS/WSS via Caddy. |
-| Session lifetime | As long as the host app runs. Saved-game recovery restores a crash. | Until the host tab closes or loses the server for 60 s; at most 12 h. Server restarts end rooms. |
-| Reconnect | Players, TVs and the host recover automatically; the host can resume a saved game. | Players and TVs reconnect while the room lives; recovery creates a new room with a new link. |
+| Session lifetime | As long as the host app runs. Saved-game recovery restores a crash. | Until the host stops or closes its tab; at most 12 h. A lost connection or a server restart only pauses the game while the host tab stays open. |
+| Reconnect | Players, TVs and the host recover automatically; the host can resume a saved game. | Host, players and TVs reconnect to the same room automatically; the link stays valid. Reloading the host tab still creates a new room with a new link. |
 | Guest Wi-Fi on the TV | Yes (stored encrypted on the host device). | Never forwarded through the relay. |
 
 ## Data, backups and known limits

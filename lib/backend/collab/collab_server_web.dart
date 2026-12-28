@@ -125,6 +125,8 @@ final class CollabRelay implements CollabTransport {
   @override
   Future<void> stop() async {
     await _hub.end();
+    // The room ends for good instead of waiting for this host to come back.
+    if (_socket != null) _send({'type': 'end'});
     _heartbeat?.cancel();
     await _subscription?.cancel();
     for (final guest in _guests.values) {

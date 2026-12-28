@@ -1,4 +1,8 @@
 {
+  "Internet connection restored. The invitation stays the same.": "Internet connection restored. The invitation stays the same.",
+  "Internet connection lost. Reconnecting to the same room…": "Internet connection lost. Reconnecting to the same room…",
+  "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.": "Internet connection interrupted. Quizmo reconnects to the same room by itself. Link and QR code stay valid, then the game goes on.",
+  "verbindet neu": "reconnecting",
   "Die Fragenauswahl wird erst nach dem Start freigegeben.": "Question selection opens only after the quiz starts.",
   "Noch kann niemand beitreten: Starte zuerst den Server.": "Nobody can join yet: start the server first.",
   "Warte auf Spieler. Teile die Adresse oder den QR-Code aus „Server“.": "Waiting for players. Share the address or the QR code from “Server”.",

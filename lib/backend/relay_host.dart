@@ -8,6 +8,7 @@ import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/media_attachment.dart';
 import '../core/models/room_limits.dart';
 import '../core/net/close_socket.dart';
+import '../core/net/retry_backoff.dart';
 import '../core/net/session_uri.dart';
 import '../core/protocol/messages.dart' show SplicedFrame;
 import 'handlers/socket_handlers.dart';
@@ -23,7 +24,11 @@ final class RelayHost implements EmbeddedQuizServer {
     this.serverName = 'Quizmo Host',
     WebSocketChannel Function(Uri)? connect,
     RoomLimits limits = const RoomLimits(),
+    RetryBackoff? backoff,
+    this.heartbeatInterval = const Duration(seconds: 15),
+    this.playersReturnTime = const Duration(seconds: 20),
   }) : _engine = engine,
+       _backoff = backoff ?? RetryBackoff(),
        _connect = connect ?? WebSocketChannel.connect,
        _limits = limits;
 
@@ -59,9 +64,36 @@ final class RelayHost implements EmbeddedQuizServer {
   SocketHub? _hub;
   Timer? _heartbeat;
   ServerEndpoint? _endpoint;
+  String? _accessKey;
+
+  /// Secret of the room: whoever holds it hosts the room behind the
+  /// invitation. Never shown, logged or sent to a guest.
+  String? _roomKey;
+
+  bool _reconnecting = false;
+  Timer? _reconnectTimer;
+  bool _pongMissing = false;
+
+  /// Whether the game goes on by itself after the reconnect, and whom it
+  /// waits for.
+  bool _resumesGame = false;
+  Set<String> _awaitedPlayers = const {};
+  Timer? _returnTimer;
+  StreamSubscription<void>? _returnSubscription;
+
+  final RetryBackoff _backoff;
+
+  /// How often the host tells the relay that it is there.
+  final Duration heartbeatInterval;
+
+  /// How long a reconnected host waits for the players before the game goes
+  /// on.
+  final Duration playersReturnTime;
 
   @override
   bool get isRunning => _endpoint != null;
+  @override
+  bool get isReconnecting => _reconnecting;
   @override
   ServerEndpoint? get endpoint => _endpoint;
   @override
@@ -144,17 +176,7 @@ final class RelayHost implements EmbeddedQuizServer {
         'Internet hosting requires HTTPS. Configure TLS for your domain.',
       );
     }
-    final ready = Completer<String>();
-    String? accessKey;
     try {
-      final socket = _connect(
-        sessionUri(origin).replace(
-          scheme: origin.scheme == 'https' ? 'wss' : 'ws',
-          path: '/relay/host',
-        ),
-      );
-      _socket = socket;
-      await socket.ready.timeout(const Duration(seconds: 10));
       _hub = SocketHub(
         engine: _engine,
         serverName: serverName,
@@ -163,85 +185,7 @@ final class RelayHost implements EmbeddedQuizServer {
           if (!_logs.isClosed) _logs.add(entry);
         },
       );
-      _subscription = socket.stream.listen(
-        (dynamic frame) {
-          try {
-            final json = jsonDecode(frame as String);
-            switch (json) {
-              case {'type': 'room', 'room': final String room}:
-                if (json['accessKey'] case final String key) accessKey = key;
-                _relayFansOut = json['fanout'] == true;
-                // The relay's own limit (#152): never promise more places
-                // than it serves, so a device beyond hears "room full" from
-                // the hub instead of a refused connection.
-                if (json['maxDevices'] case final int devices
-                    when devices >= RoomLimits.minDevices) {
-                  relayDevices = devices;
-                  _hub?.limits = _effectiveLimits;
-                }
-                if (!ready.isCompleted) ready.complete(room);
-              case {'type': 'open', 'id': final String id}:
-                final guest = StreamController<String>();
-                _guests[id] = guest;
-                _hub!.attach(
-                  stream: guest.stream,
-                  send: (data) =>
-                      _send({'type': 'frame', 'id': id, 'data': data}),
-                  sendSpliced: (frame) => _sendSpliced(id, frame),
-                  close: () async {
-                    _send({'type': 'close', 'id': id});
-                  },
-                );
-              case {
-                'type': 'frame',
-                'id': final String id,
-                'data': final String data,
-              }:
-                _guests[id]?.add(data);
-              case {'type': 'close', 'id': final String id}:
-                _guests.remove(id)?.close();
-              case {
-                'type': 'mediaRequest',
-                'request': final String request,
-                'asset': final String asset,
-                'method': final String method,
-                'access': final String? access,
-                'range': final String? range,
-              }:
-                unawaited(_serveMedia(request, asset, method, access, range));
-            }
-          } on Object {
-            socket.sink.close(3002, 'Invalid relay message');
-          }
-        },
-        onDone: () {
-          if (!ready.isCompleted) {
-            ready.completeError(StateError('Internet relay unavailable.'));
-          }
-          _endpoint = null;
-          if (!_engine.isClosed) _engine.add(const PauseForRecoveryEvent());
-          _heartbeat?.cancel();
-          for (final guest in _guests.values) {
-            guest.close();
-          }
-          _guests.clear();
-          if (!_logs.isClosed) {
-            _logs.add(
-              ServerLogEntry(
-                level: ServerLogLevel.error,
-                message: 'Internet connection lost. Restart hosting and share the new room link.',
-                atMicros: DateTime.now().microsecondsSinceEpoch,
-              ),
-            );
-          }
-        },
-        onError: (Object error) {
-          if (!ready.isCompleted) {
-            ready.completeError(StateError('Internet relay unavailable.'));
-          }
-        },
-      );
-      final room = await ready.future.timeout(const Duration(seconds: 10));
+      final room = await _openRoom();
       _endpoint = ServerEndpoint(
         port: origin.port,
         addresses: [origin.host],
@@ -249,15 +193,11 @@ final class RelayHost implements EmbeddedQuizServer {
         // so guests skip the Basic Auth prompt.
         publicUri: sessionUri(origin).replace(
           path: '/rooms/$room',
-          queryParameters: accessKey == null
+          queryParameters: _accessKey == null
               ? null
-              : {kAccessKeyParameter: accessKey!},
+              : {kAccessKeyParameter: _accessKey!},
         ),
         recoverySessionId: _engine.recoverySessionId,
-      );
-      _heartbeat = Timer.periodic(
-        const Duration(seconds: 15),
-        (_) => _send({'type': 'ping'}),
       );
       return _endpoint!;
     } on Object {
@@ -266,13 +206,249 @@ final class RelayHost implements EmbeddedQuizServer {
     }
   }
 
+  /// Connects to the relay and returns the id of the room: a new one, or
+  /// with [_roomKey] the room this host had before its connection was lost.
+  Future<String> _openRoom() async {
+    final resumeKey = _roomKey;
+    final ready = Completer<String>();
+    // A failure before anybody waits for it is no unhandled error.
+    ready.future.ignore();
+    final socket = _connect(
+      sessionUri(origin).replace(
+        scheme: origin.scheme == 'https' ? 'wss' : 'ws',
+        path: '/relay/host',
+      ),
+    );
+    _socket = socket;
+    await socket.ready.timeout(const Duration(seconds: 10));
+    if (!identical(_socket, socket)) {
+      unawaited(closeSocket(socket));
+      throw StateError('Internet relay unavailable.');
+    }
+    _subscription = socket.stream.listen(
+      (dynamic frame) {
+        if (!identical(_socket, socket)) return;
+        try {
+          final json = jsonDecode(frame as String);
+          switch (json) {
+            case {'type': 'room', 'room': final String room}:
+              if (json['accessKey'] case final String key) _accessKey = key;
+              _relayFansOut = json['fanout'] == true;
+              // The relay's own limit (#152): never promise more places
+              // than it serves, so a device beyond hears "room full" from
+              // the hub instead of a refused connection.
+              if (json['maxDevices'] case final int devices
+                  when devices >= RoomLimits.minDevices) {
+                relayDevices = devices;
+                _hub?.limits = _effectiveLimits;
+              }
+              if (resumeKey != null && json['resumed'] != true) {
+                // The relay opens a new room first; the key turns it into
+                // the old one, so every link and QR code stays valid.
+                _send({'type': 'resume', 'key': resumeKey});
+                return;
+              }
+              if (json['key'] case final String key) _roomKey = key;
+              if (!ready.isCompleted) ready.complete(room);
+            case {'type': 'pong'}:
+              _pongMissing = false;
+            case {'type': 'open', 'id': final String id}:
+              final guest = StreamController<String>();
+              _guests[id] = guest;
+              // After a reconnect the relay counts its guests from the start:
+              // a late frame for a guest of the old connection must never
+              // reach the new one with the same number.
+              bool isCurrent() => identical(_guests[id], guest);
+              _hub!.attach(
+                stream: guest.stream,
+                send: (data) {
+                  if (isCurrent()) {
+                    _send({'type': 'frame', 'id': id, 'data': data});
+                  }
+                },
+                sendSpliced: (frame) {
+                  if (isCurrent()) _sendSpliced(id, frame);
+                },
+                close: () async {
+                  if (isCurrent()) _send({'type': 'close', 'id': id});
+                },
+              );
+            case {
+              'type': 'frame',
+              'id': final String id,
+              'data': final String data,
+            }:
+              _guests[id]?.add(data);
+            case {'type': 'close', 'id': final String id}:
+              _guests.remove(id)?.close();
+            case {
+              'type': 'mediaRequest',
+              'request': final String request,
+              'asset': final String asset,
+              'method': final String method,
+              'access': final String? access,
+              'range': final String? range,
+            }:
+              unawaited(
+                _serveMedia(socket, request, asset, method, access, range),
+              );
+          }
+        } on Object {
+          socket.sink.close(3002, 'Invalid relay message');
+        }
+      },
+      onDone: () {
+        if (!ready.isCompleted) {
+          ready.completeError(StateError('Internet relay unavailable.'));
+        } else {
+          _connectionLost(socket, closeCode: socket.closeCode);
+        }
+      },
+      onError: (Object error) {
+        if (!ready.isCompleted) {
+          ready.completeError(StateError('Internet relay unavailable.'));
+        }
+      },
+    );
+    final room = await ready.future.timeout(const Duration(seconds: 10));
+    _pongMissing = false;
+    _heartbeat?.cancel();
+    _heartbeat = Timer.periodic(heartbeatInterval, (_) {
+      // A network that vanished closes no socket: an unanswered ping tells
+      // it long before the browser does.
+      if (_pongMissing) {
+        _connectionLost(socket);
+        return;
+      }
+      _pongMissing = true;
+      _send({'type': 'ping'});
+    });
+    return room;
+  }
+
+  /// The connection to the relay is gone. The game pauses and the host comes
+  /// back into the same room on its own, unless the relay closed it for good.
+  void _connectionLost(WebSocketChannel socket, {int? closeCode}) {
+    if (!identical(_socket, socket) || _endpoint == null) return;
+    _dropConnection();
+    _cancelAutoResume();
+    final game = _engine.state.game;
+    if (!game.recoveryPaused) {
+      _resumesGame = true;
+      _awaitedPlayers = {for (final player in game.connectedPlayers) player.id};
+    }
+    if (!_engine.isClosed) _engine.add(const PauseForRecoveryEvent());
+    for (final guest in _guests.values) {
+      guest.close();
+    }
+    _guests.clear();
+    if (_roomKey == null || closeCode == 3001 || closeCode == 3002) {
+      _endpoint = null;
+      _resumesGame = false;
+      _log(
+        ServerLogLevel.error,
+        'Internet connection lost. Restart hosting and share the new room link.',
+      );
+      return;
+    }
+    _reconnecting = true;
+    _log(
+      ServerLogLevel.warning,
+      'Internet connection lost. Reconnecting to the same room…',
+    );
+    _scheduleReconnect(1);
+  }
+
+  void _scheduleReconnect(int attempt) {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(_backoff.delayFor(attempt), () async {
+      try {
+        await _openRoom();
+      } on Object {
+        // Still offline, or the relay restarts: the room waits.
+        if (!_reconnecting) return;
+        _dropConnection();
+        _scheduleReconnect(attempt + 1);
+        return;
+      }
+      _reconnecting = false;
+      _log(
+        ServerLogLevel.info,
+        'Internet connection restored. The invitation stays the same.',
+      );
+      _resumeGameWithPlayers();
+    });
+  }
+
+  /// Lets go of the socket without waiting for a goodbye nobody answers.
+  void _dropConnection() {
+    _heartbeat?.cancel();
+    _heartbeat = null;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    unawaited(closeSocket(_socket));
+    _socket = null;
+    _spliced.clear();
+  }
+
+  /// Goes on with the saved time once everybody who was there is back, at
+  /// the latest after [playersReturnTime]. A host who decides earlier wins,
+  /// and a game that was paused before stays paused.
+  void _resumeGameWithPlayers() {
+    if (!_resumesGame) return;
+    final engine = _engine;
+    void resume() {
+      _cancelAutoResume();
+      _resumesGame = false;
+      if (!engine.isClosed) {
+        engine.add(
+          const ResumeRecoveredGameEvent(RecoveryTimerPolicy.savedTime),
+        );
+      }
+    }
+
+    bool everybodyBack() => _awaitedPlayers.every(
+      (id) => engine.state.game.players[id]?.isConnected ?? true,
+    );
+    _returnTimer = Timer(playersReturnTime, resume);
+    _returnSubscription = engine.stream.listen((_) {
+      if (everybodyBack()) resume();
+    });
+    if (_awaitedPlayers.isEmpty) resume();
+  }
+
+  void _cancelAutoResume() {
+    _returnTimer?.cancel();
+    _returnTimer = null;
+    unawaited(_returnSubscription?.cancel());
+    _returnSubscription = null;
+  }
+
+  void _log(ServerLogLevel level, String message) {
+    if (_logs.isClosed) return;
+    _logs.add(
+      ServerLogEntry(
+        level: level,
+        message: message,
+        atMicros: DateTime.now().microsecondsSinceEpoch,
+      ),
+    );
+  }
+
   Future<void> _serveMedia(
+    WebSocketChannel socket,
     String request,
     String asset,
     String method,
     String? access,
     String? range,
   ) async {
+    // An answer for a connection that is gone must not reach a request of
+    // the next one with the same number.
+    void answer(Map<String, Object?> message) {
+      if (identical(_socket, socket)) _send(message);
+    }
+
     try {
       final response = serveMedia(
         Request(
@@ -290,7 +466,7 @@ final class RelayHost implements EmbeddedQuizServer {
         maxBodyBytes: mediaChunkBytes,
       );
       final bytes = await response.read().expand((chunk) => chunk).toList();
-      _send({
+      answer({
         'type': 'mediaResponse',
         'request': request,
         'status': response.statusCode,
@@ -298,22 +474,17 @@ final class RelayHost implements EmbeddedQuizServer {
         'body': base64Encode(bytes),
       });
     } on Object {
-      _send({
+      answer({
         'type': 'mediaResponse',
         'request': request,
         'status': 502,
         'headers': <String, String>{},
         'body': '',
       });
-      if (!_logs.isClosed) {
-        _logs.add(
-          ServerLogEntry(
-            level: ServerLogLevel.error,
-            message: 'Media transfer failed. The guest can retry the download.',
-            atMicros: DateTime.now().microsecondsSinceEpoch,
-          ),
-        );
-      }
+      _log(
+        ServerLogLevel.error,
+        'Media transfer failed. The guest can retry the download.',
+      );
     }
   }
 
@@ -329,6 +500,15 @@ final class RelayHost implements EmbeddedQuizServer {
 
   @override
   Future<void> stop() async {
+    _reconnecting = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _cancelAutoResume();
+    _resumesGame = false;
+    // Ends the room for good; without it the relay would keep it waiting for
+    // this host.
+    if (_endpoint != null) _send({'type': 'end'});
+    _roomKey = null;
     _heartbeat?.cancel();
     _heartbeat = null;
     await _subscription?.cancel();

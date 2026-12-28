@@ -704,7 +704,8 @@ class _HostDashboardView extends StatelessWidget {
                       // The players of a continued game wait for the server.
                       if (game.players.isNotEmpty &&
                           !game.isOver &&
-                          serverState.status != HostServerStatus.running)
+                          (serverState.status != HostServerStatus.running ||
+                              serverState.reconnecting))
                         DashboardSection.server,
                     },
                     leading: [
@@ -1065,11 +1066,12 @@ class _RecoveryPanel extends StatelessWidget {
                 'Timer choices affect the current round only. Closed rounds stay closed.',
               ),
             ),
-            note(
-              context.tr(
-                'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
+            if (previousJoinUri != null)
+              note(
+                context.tr(
+                  'Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.',
+                ),
               ),
-            ),
             const SizedBox(height: QuizmoSpace.sm),
             RebindRecoveryPanel(engine: engine, game: game),
             for (final policy in RecoveryTimerPolicy.values)

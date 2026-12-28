@@ -438,7 +438,7 @@ credential; that credential becomes unusable at the deleted host.
 
 ### Internet room replacement
 
-The relay remains ephemeral: host refresh/closure, expiry or relay restart
+The relay remains ephemeral: host refresh/closure or expiry
 invalidates the old room and its player/TV links. Local recovery does **not**
 recreate that room or recover its host socket. A restored browser host deliberately
 creates a **new random room**, displays new invitation/TV links, and warns that
@@ -446,8 +446,9 @@ the previous links are invalid. Distribute the complete new links (including
 the public session identifier); players reopen them in the same profile or use
 verified host reassignment. TVs open the new `/tv` link; they remain read-only
 and keep reconnecting to a live room, but cannot discover a replacement room.
-Loss of the relay while the host tab is still alive also pauses the engine;
-restart hosting, redistribute links, and confirm the timer rule. There is no
+Loss of the relay while the host tab is still alive (also a relay restart) only
+pauses the engine: the tab reconnects to the same room with its room key, the
+links stay valid and the game goes on with the saved time. There is no
 cross-device quiz sync (#11), relay-side durable engine or multi-server failover.
 
 Recovery tests run with `flutter test`. The renderer-independent browser check
