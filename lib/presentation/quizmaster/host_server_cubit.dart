@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../backend/relay_host.dart';
 import '../../backend/server_contract.dart';
 import '../../backend/server_launcher.dart';
 import '../../backend/web_client_bundle.dart';
@@ -14,12 +15,29 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/meme.dart' show MemeLibrary;
 import '../../core/models/room_limits.dart';
 import '../../core/net/lan_discovery.dart';
+import '../../core/net/origin_socket.dart';
+import '../../core/net/relay_access.dart';
 import '../discovery/lan_discovery_backend.dart';
 import '../discovery/lan_host_list.dart' show lanDiscoveryProblemMessage;
 import 'hosting/hosting_keepalive.dart';
 
 /// Returns this host's `version+build`, or `null` when unknown.
 typedef HostVersionLoader = Future<String?> Function();
+
+/// Where an installed app opens the next room (#229): `null` for the local
+/// network, otherwise the server with the sign-in as it is stored now.
+/// Throws a [StateError] with a message when no server is set up.
+typedef RelayAccessLoader = Future<RelayAccess?> Function();
+
+/// What the host reads when the server cannot open a room for the app.
+String? relayProbeMessage(RelayProbe probe) => switch (probe) {
+  RelayProbe.ready => null,
+  RelayProbe.signInNeeded => 'Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.',
+  RelayProbe.passwordNeeded => 'Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.',
+  RelayProbe.tooOld => 'Dieser Quizmo-Server ist zu alt für Spiele aus der App. Er braucht mindestens Version 1.11.0.',
+  RelayProbe.notQuizmo => 'Unter dieser Adresse antwortet kein Quizmo-Server.',
+  RelayProbe.unreachable => 'Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.',
+};
 
 /// Lifecycle of the embedded server.
 enum HostServerStatus {
@@ -47,6 +65,7 @@ final class HostServerState extends Equatable {
     this.logs = const [],
     this.servesWebClient = false,
     this.reconnecting = false,
+    this.signInNeeded = false,
     this.outdatedWebClientVersion,
   });
 
@@ -77,6 +96,9 @@ final class HostServerState extends Equatable {
   /// into the same room; [endpoint] stays valid.
   final bool reconnecting;
 
+  /// Whether the internet server refuses this app until it signs in (again).
+  final bool signInNeeded;
+
   /// Whether hosting is possible on this platform at all.
   bool get isSupported => embeddedServerSupported;
 
@@ -89,6 +111,7 @@ final class HostServerState extends Equatable {
     List<ServerLogEntry>? logs,
     bool? servesWebClient,
     bool? reconnecting,
+    bool? signInNeeded,
     String? outdatedWebClientVersion,
     bool clearOutdatedWebClient = false,
     bool clearEndpoint = false,
@@ -101,6 +124,7 @@ final class HostServerState extends Equatable {
     logs: logs ?? this.logs,
     servesWebClient: servesWebClient ?? this.servesWebClient,
     reconnecting: reconnecting ?? this.reconnecting,
+    signInNeeded: signInNeeded ?? this.signInNeeded,
     outdatedWebClientVersion: clearOutdatedWebClient
         ? null
         : outdatedWebClientVersion ?? this.outdatedWebClientVersion,
@@ -115,6 +139,7 @@ final class HostServerState extends Equatable {
     logs,
     servesWebClient,
     reconnecting,
+    signInNeeded,
     outdatedWebClientVersion,
   ];
 }
@@ -135,7 +160,11 @@ class HostServerCubit extends Cubit<HostServerState> {
     Future<RoomLimits> Function()? roomLimits,
     Future<MemeLibrary> Function()? memeLibrary,
     Future<bool> Function()? memeStreaming,
+    RelayAccessLoader? relayAccess,
+    Future<RelayProbe> Function(RelayAccess)? probe,
   }) : _engine = engine,
+       _relayAccess = relayAccess,
+       _probe = probe ?? probeRelay,
        _memeStreaming = memeStreaming,
        _roomLimits = roomLimits,
        _memeLibrary = memeLibrary,
@@ -187,7 +216,9 @@ class HostServerCubit extends Cubit<HostServerState> {
       }
       await _server?.replaceEngine(engine, serverName: serverName);
       final endpoint = state.endpoint;
-      if (serverName != null && endpoint != null) {
+      if (serverName != null &&
+          endpoint != null &&
+          endpoint.publicUri == null) {
         // The LAN discovery announces the name of the quiz on stage.
         await _discovery.publish(name: serverName, port: endpoint.port);
       }
@@ -207,6 +238,65 @@ class HostServerCubit extends Cubit<HostServerState> {
   /// The host's experimental switch (#211), read when a room opens in the
   /// LAN; the internet relay never streams.
   final Future<bool> Function()? _memeStreaming;
+
+  /// Installed apps only: a browser always hosts on the server of its page.
+  final RelayAccessLoader? _relayAccess;
+  final Future<RelayProbe> Function(RelayAccess) _probe;
+
+  /// The server of the open room, with the sign-in read last.
+  RelayAccess? _relay;
+
+  /// Creates the internet host for [access] after asking the server.
+  Future<EmbeddedQuizServer> _createRelayHost(
+    RelayAccess access,
+    RoomLimits limits,
+  ) async {
+    final probe = await _probe(access);
+    if (relayProbeMessage(probe) case final message?) {
+      emit(state.copyWith(signInNeeded: _wantsSignIn(probe)));
+      throw StateError(message);
+    }
+    _relay = access;
+    RelaySignIns.use(access);
+    return RelayHost(
+      engine: _engine,
+      origin: access.origin,
+      serverName: serverName,
+      limits: limits,
+      connect: (uri) => connectWithOrigin(
+        uri,
+        access.origin,
+        headers: (_relay ?? access).headers,
+      ),
+      onReconnectFailed: _checkSignIn,
+    );
+  }
+
+  static bool _wantsSignIn(RelayProbe probe) =>
+      probe == RelayProbe.signInNeeded || probe == RelayProbe.passwordNeeded;
+
+  /// The way back into the room failed: is the sign-in over? A new one is
+  /// used by the next attempt, the room and its link stay.
+  Future<void> _checkSignIn() async {
+    final open = _relay;
+    if (open == null) return;
+    var access = open;
+    try {
+      final stored = await _relayAccess?.call();
+      // The room stays on its server, whatever the settings say meanwhile.
+      if (stored != null && stored.origin == open.origin) access = stored;
+    } on Object {
+      // The settings cannot be read: go on with the sign-in at hand.
+    }
+    if (_relay == null) return;
+    _relay = access;
+    RelaySignIns.use(access);
+    final needed = _wantsSignIn(await _probe(access));
+    if (isClosed || _relay == null) return;
+    if (needed != state.signInNeeded) {
+      emit(state.copyWith(signInNeeded: needed));
+    }
+  }
 
   bool _streamsMemes = false;
 
@@ -258,20 +348,24 @@ class HostServerCubit extends Cubit<HostServerState> {
         status: HostServerStatus.starting,
         port: targetPort,
         clearError: true,
+        signInNeeded: false,
       ),
     );
 
     try {
       await _teardown();
       final limits = await _roomLimits?.call() ?? const RoomLimits();
-      final server = createEmbeddedServer(
-        engine: _engine,
-        serverName: serverName,
-        webClient: _webClient,
-        guestWifi: _guestWifi,
-        limits: limits,
-        memeLibrary: _memeLibrary,
-      );
+      final relay = await _relayAccess?.call();
+      final server = relay != null
+          ? await _createRelayHost(relay, limits)
+          : createEmbeddedServer(
+              engine: _engine,
+              serverName: serverName,
+              webClient: _webClient,
+              guestWifi: _guestWifi,
+              limits: limits,
+              memeLibrary: _memeLibrary,
+            );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);
       final endpoint = await server.start(port: targetPort);
@@ -283,7 +377,8 @@ class HostServerCubit extends Cubit<HostServerState> {
         state.copyWith(
           status: HostServerStatus.running,
           endpoint: endpoint,
-          port: endpoint.port,
+          // The port field belongs to the local network.
+          port: relay == null ? endpoint.port : null,
           servesWebClient: server.servesWebClient,
           clearOutdatedWebClient: true,
         ),
@@ -291,9 +386,13 @@ class HostServerCubit extends Cubit<HostServerState> {
       // Android would freeze the app in the background (#211).
       await hostingStarted(
         title: 'Quizmo: $serverName',
-        text: endpoint.lanUri.toString(),
+        // Never the invitation of an internet room: its link is a secret.
+        text: endpoint.publicUri?.host ?? endpoint.lanUri.toString(),
       );
-      if (server.servesWebClient) await _checkWebClientVersion();
+      // An internet server delivers a web player of its own.
+      if (server.servesWebClient && relay == null) {
+        await _checkWebClientVersion();
+      }
       if (endpoint.publicUri == null) {
         await _discovery.publish(name: serverName, port: endpoint.port);
       }
@@ -326,6 +425,7 @@ class HostServerCubit extends Cubit<HostServerState> {
         clearEndpoint: true,
         servesWebClient: false,
         reconnecting: false,
+        signInNeeded: false,
         clearOutdatedWebClient: true,
       ),
     );
@@ -381,6 +481,8 @@ class HostServerCubit extends Cubit<HostServerState> {
     _logSubscription = null;
     await _server?.dispose();
     _server = null;
+    if (_relay != null) RelaySignIns.use(null);
+    _relay = null;
   }
 
   void _appendLog(ServerLogEntry entry) {
@@ -404,6 +506,9 @@ class HostServerCubit extends Cubit<HostServerState> {
     emit(
       state.copyWith(
         reconnecting: _server?.isReconnecting ?? false,
+        signInNeeded: _server?.isReconnecting ?? false
+            ? state.signInNeeded
+            : false,
         logs: logs.length > maxLogLines
             ? logs.sublist(logs.length - maxLogLines)
             : logs,

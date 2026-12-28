@@ -13,6 +13,7 @@ import '../core/data/session_recovery.dart';
 import '../backend/collab/collab_server_contract.dart';
 import '../core/handover/handover_session.dart';
 import 'handover/app_links.dart';
+import 'settings/internet_host/app_sign_in_links.dart';
 import 'handover/handover_receive_page.dart' deferred as handover;
 import 'cohost/cohost_launch.dart';
 import 'collab/collab_editor_page.dart' deferred as collab;
@@ -81,6 +82,8 @@ class _QuizmoAppState extends State<QuizmoApp> {
 
   /// A handover link opened the installed app (#176).
   Future<void> _openAppLink(String text) async {
+    // Back from the sign-in at an own server (#229).
+    if (AppSignInLinks.take(text)) return;
     final link = parseHandoverLink(text);
     if (link == null) return;
     await handover.loadLibrary();

@@ -22,6 +22,8 @@ import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
 import '../common/jeopardy_board_view.dart';
 import 'host_server_cubit.dart';
+import '../settings/internet_host/host_place_picker.dart';
+import '../settings/internet_host/internet_host_dialog.dart';
 import 'round_info_cards.dart';
 import 'grading_dialog.dart';
 import 'team_admin.dart';
@@ -70,7 +72,7 @@ class ServerControlPanel extends StatelessWidget {
     final endpoint = state.endpoint;
 
     return PanelCard(
-      title: kIsWeb
+      title: kIsWeb || endpoint?.publicUri != null
           ? context.tr("Internet hosting")
           : context.tr("Embedded server"),
       icon: Icons.dns_outlined,
@@ -89,6 +91,11 @@ class ServerControlPanel extends StatelessWidget {
               icon: Icons.block,
             )
           else ...[
+            // The place holds for the whole lobby (#229).
+            if (!kIsWeb && state.status != HostServerStatus.running)
+              HostPlacePicker(
+                enabled: state.status != HostServerStatus.starting,
+              ),
             // Starting is the call to action; stopping a running show is
             // deliberately quiet.
             if (state.status == HostServerStatus.running)
@@ -123,6 +130,21 @@ class ServerControlPanel extends StatelessWidget {
                   ),
                   key: const ValueKey('server-reconnecting'),
                 ),
+              ),
+            ],
+            if (state.signInNeeded) ...[
+              const SizedBox(height: QuizmoSpace.md),
+              if (state.reconnecting)
+                Text(
+                  context.tr(
+                    'Deine Anmeldung am Server ist abgelaufen. Melde dich neu an, dann geht das Spiel im selben Raum weiter.',
+                  ),
+                ),
+              FilledButton.icon(
+                key: const ValueKey('server-sign-in'),
+                onPressed: () => unawaited(showInternetHostDialog(context)),
+                icon: const Icon(Icons.login),
+                label: Text(context.tr('Am Server anmelden')),
               ),
             ],
             const SizedBox(height: QuizmoSpace.md),
@@ -162,7 +184,9 @@ class ServerControlPanel extends StatelessWidget {
               if (endpoint.publicUri != null)
                 Text(
                   context.tr(
-                    "Share the invitation or TV link. Keep this tab open and this device awake while hosting.",
+                    kIsWeb
+                        ? "Share the invitation or TV link. Keep this tab open and this device awake while hosting."
+                        : 'Teile den Einladungs- oder TV-Link. Lass Quizmo offen und dieses Gerät an, solange ihr spielt.',
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

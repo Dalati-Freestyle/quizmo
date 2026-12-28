@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../common/app_update.dart';
 import '../common/quizmo_theme.dart';
 import 'home_assistant_settings.dart';
+import 'internet_host/internet_host_dialog.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
@@ -301,6 +302,19 @@ class _SettingsPageState extends State<SettingsPage> {
                         await guest_wifi.loadLibrary();
                         return guest_wifi.GuestWifiSettingsPage();
                       }),
+                    ),
+                  ],
+                  // Internet games from the app (#229).
+                  if (!kIsWeb) ...[
+                    const Divider(indent: 56),
+                    _link(
+                      key: const ValueKey('settings-internet-host'),
+                      icon: Icons.public,
+                      title: context.tr('Eigener Quizmo-Server'),
+                      subtitle: context.tr(
+                        'Spiele aus der App über das Internet hosten',
+                      ),
+                      onTap: () => showInternetHostDialog(context),
                     ),
                   ],
                   // Smart home events (#111): only the host device in the LAN.

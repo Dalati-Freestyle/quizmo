@@ -18,6 +18,7 @@ import '../l10n/app_localizations.dart';
 import '../settings/experimental_settings.dart';
 import '../settings/room_limit_settings.dart';
 import '../settings/settings_page.dart';
+import '../settings/internet_host/internet_host_store.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -186,6 +187,8 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     memeLibrary: () => MemeLibraryAccess.instance.load(),
     // Experimental (#211): devices without the sets load single pictures.
     memeStreaming: () => MemeStreamingSettings.instance.load(),
+    // An app may open the room on an own server instead (#229).
+    relayAccess: kIsWeb ? null : InternetHostStore.instance.relayAccess,
   );
 
   /// Whether the quiz on stage continues the lobby of an earlier one.
@@ -766,7 +769,7 @@ class _HostDashboardView extends StatelessWidget {
                       ),
                       // Guest Wi-Fi only exists for the embedded LAN host;
                       // the browser host plays through the internet relay.
-                      if (!kIsWeb)
+                      if (!kIsWeb && serverState.endpoint?.publicUri == null)
                         DashboardSection.guestWifi: GuestWifiToggle(
                           guestWifi: context.read<GuestWifiCubit>(),
                         ),

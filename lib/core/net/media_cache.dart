@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/media_attachment.dart';
 import 'media_preloader.dart';
+import 'relay_access.dart';
 import 'session_uri.dart';
 
 Uri sessionMediaUri(Uri base, MediaAsset asset) => base.replace(
@@ -117,10 +118,10 @@ final class SessionMediaCache {
         Future<bool> fetchRange() async {
           final start = builder.length;
           final response = await client.send(
-            http.Request(
-              'GET',
-              sessionMediaUri(baseUri, asset),
-            )..headers['range'] = 'bytes=$start-${start + mediaChunkBytes - 1}',
+            http.Request('GET', sessionMediaUri(baseUri, asset))
+              ..headers.addAll(RelaySignIns.headersFor(baseUri))
+              ..headers['range'] =
+                  'bytes=$start-${start + mediaChunkBytes - 1}',
           );
           final bool partial;
           if (response.statusCode == 206) {

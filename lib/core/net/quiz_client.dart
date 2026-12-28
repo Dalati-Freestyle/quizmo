@@ -25,6 +25,8 @@ import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
 import 'close_socket.dart';
+import 'origin_socket.dart';
+import 'relay_access.dart';
 import 'retry_backoff.dart';
 import 'session_uri.dart';
 
@@ -783,6 +785,7 @@ class QuizClient {
           .get(
             sessionUri(baseUri)
                 .replace(path: '${sessionUri(baseUri).path}/status'),
+            headers: RelaySignIns.headersFor(baseUri),
           )
           .timeout(const Duration(seconds: 5));
       _checkAttempt(generation);
@@ -798,7 +801,11 @@ class QuizClient {
         }
       }
     }
-    final channel = WebSocketChannel.connect(_socketUri);
+    // The host's own views reach a room behind the sign-in of an app (#229).
+    final signIn = RelaySignIns.headersFor(baseUri);
+    final channel = signIn.isEmpty
+        ? WebSocketChannel.connect(_socketUri)
+        : connectWithOrigin(_socketUri, baseUri, headers: signIn);
     _channel = channel;
     // A new socket starts without a roster; the host sends it whole.
     _gameJson = const {};

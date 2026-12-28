@@ -10,10 +10,15 @@ import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/models/room_limits.dart';
+import '../core/net/relay_access.dart';
+import 'app_sign_in_page.dart';
 import 'handlers/static_handlers.dart';
 import 'meme_store_routes.dart';
 import 'self_paced_host.dart';
 import 'web_client_bundle.dart';
+
+/// `apps`: installed apps can host here (#229).
+const _appHosting = '{"service":"quizmo-relay","apps":1}';
 
 final class _Room {
   _Room(this.host);
@@ -195,9 +200,20 @@ final class InternetServer {
         final path = request.url.path;
         if (path == 'api/health' && request.method == 'GET') {
           response = Response.ok(
-            '{"service":"quizmo-relay"}',
+            _appHosting,
             headers: {'content-type': 'application/json'},
           );
+        } else if (path == kAppCheckPath && request.method == 'GET') {
+          // The same answer, but behind the sign-in of the proxy (#229).
+          response = Response.ok(
+            _appHosting,
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'no-store',
+            },
+          );
+        } else if (path == kAppSignInPath && request.method == 'GET') {
+          response = await appSignInPage(request, publicOrigin);
         } else if (request.url.pathSegments case ['memes', ...]) {
           response = await memeStore.handle(request);
         } else if (path == 'relay/host' && request.method == 'GET') {

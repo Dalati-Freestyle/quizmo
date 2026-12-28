@@ -15,7 +15,8 @@ import 'handlers/socket_handlers.dart';
 import 'handlers/media_handlers.dart';
 import 'server_contract.dart';
 
-/// Publishes a browser-owned engine through a same-origin internet relay.
+/// Publishes the engine of a browser or an installed app (#229) through an
+/// internet relay.
 /// Only SocketHub's redacted player messages leave the host.
 final class RelayHost implements EmbeddedQuizServer {
   RelayHost({
@@ -23,6 +24,7 @@ final class RelayHost implements EmbeddedQuizServer {
     required this.origin,
     this.serverName = 'Quizmo Host',
     WebSocketChannel Function(Uri)? connect,
+    this.onReconnectFailed,
     RoomLimits limits = const RoomLimits(),
     RetryBackoff? backoff,
     this.heartbeatInterval = const Duration(seconds: 15),
@@ -53,6 +55,10 @@ final class RelayHost implements EmbeddedQuizServer {
   }
 
   final WebSocketChannel Function(Uri) _connect;
+
+  /// Runs after every failed attempt to come back, before the next one: an
+  /// app finds out here that its sign-in is over (#229).
+  final Future<void> Function()? onReconnectFailed;
 
   final Uri origin;
   String serverName;
@@ -368,7 +374,12 @@ final class RelayHost implements EmbeddedQuizServer {
         // Still offline, or the relay restarts: the room waits.
         if (!_reconnecting) return;
         _dropConnection();
-        _scheduleReconnect(attempt + 1);
+        try {
+          await onReconnectFailed?.call();
+        } on Object {
+          // Only a hint for the host; the next attempt comes anyway.
+        }
+        if (_reconnecting) _scheduleReconnect(attempt + 1);
         return;
       }
       _reconnecting = false;

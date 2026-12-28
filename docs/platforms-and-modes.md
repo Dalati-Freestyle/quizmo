@@ -10,7 +10,7 @@ Quizmo runs in two modes:
   WebSocket server** in its own process. Guests on the same network open the
   host's address or scan a QR code; no internet and no install are needed.
 * **Internet mode (your domain):** the host plays in a browser under an HTTPS
-  domain; players and TVs join an internet room through an invitation link,
+  domain or in an installed app that uses your server (since 1.11.0); players and TVs join an internet room through an invitation link,
   relayed by the Quizmo server (see [Internet hosting](internet-hosting.md#internet-hosting-under-your-domain)).
 
 Buzzer races are decided by **latency-compensated timestamps**, not by who
@@ -21,8 +21,8 @@ sits closest to the access point (see
 
 | Platform | Host (LAN server) | Player | TV | Notes |
 | --- | --- | --- | --- | --- |
-| Windows | Yes | Yes | Browser | Release: unsigned installer and portable ZIP (x64). YouTube opens in the default browser. |
-| Android | Yes | Yes | Browser | Release: self-signed APK. Cannot read Wi-Fi passwords; import the QR screenshot of "Share Wi-Fi" instead. |
+| Windows | Yes, also on your own server | Yes | Browser | Release: unsigned installer and portable ZIP (x64). YouTube opens in the default browser. |
+| Android | Yes, also on your own server | Yes | Browser | Release: self-signed APK. Cannot read Wi-Fi passwords; import the QR screenshot of "Share Wi-Fi" instead. |
 | macOS / iOS | Yes (from source) | Yes | Browser | No release builds are published. |
 | Linux desktop | No (no Linux runner in this project) | Browser | Browser | Use the web player; the Linux server image is internet mode only. |
 | Web browser | Internet mode only (no listening sockets in a browser) | Yes | Yes | The web player is served by the LAN host or the internet server. |
@@ -60,12 +60,12 @@ with an AI assistant using the AI quiz guide ([English](ai-quiz-guide.en.md),
 
 | Topic | LAN server (native host app) | Internet relay (your domain) |
 | --- | --- | --- |
-| Where the game runs | In the host app; guests connect directly to it. | In the host's browser tab; the server relays traffic between host, players and TVs. |
+| Where the game runs | In the host app; guests connect directly to it. | In the host's browser tab or app; the server relays traffic between host, players and TVs. |
 | Reachability | Same network only. Pick the address shown first; alternatives stay visible (see [“The address times out”](developer-guide.md#331-the-address-times-out--picking-the-right-local-ip)). | Anyone with the invitation link. |
 | Access control | Optional join code and host approval; anyone on the network can try to join. | Same session access, plus secret 192-bit room links; optional Basic Auth reverse proxy for private servers ([deploy/README.md](../deploy/README.md)). |
 | Origins / CORS | Permissive CORS (`*`) so browser players from another origin can join; the bundled player is same-origin. | Only `PUBLIC_ORIGIN` is accepted for browsers, CORS is not opened. |
 | Transport security | Plain HTTP/WS in your network. | HTTPS/WSS via Caddy. |
-| Session lifetime | As long as the host app runs. Saved-game recovery restores a crash. | Until the host stops or closes its tab; at most 12 h. A lost connection or a server restart only pauses the game while the host tab stays open. |
+| Session lifetime | As long as the host app runs. Saved-game recovery restores a crash. | Until the host stops or closes its tab or app; at most 12 h. A lost connection or a server restart only pauses the game while the host tab stays open. |
 | Reconnect | Players, TVs and the host recover automatically; the host can resume a saved game. | Host, players and TVs reconnect to the same room automatically; the link stays valid. Reloading the host tab still creates a new room with a new link. |
 | Guest Wi-Fi on the TV | Yes (stored encrypted on the host device). | Never forwarded through the relay. |
 

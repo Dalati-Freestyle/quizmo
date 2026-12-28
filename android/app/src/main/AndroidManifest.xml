@@ -58,6 +58,13 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="quizmo" android:host="handover"/>
             </intent-filter>
+            <!-- Back from the sign-in at an own server (#229). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="quizmo" android:host="signin"/>
+            </intent-filter>
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />

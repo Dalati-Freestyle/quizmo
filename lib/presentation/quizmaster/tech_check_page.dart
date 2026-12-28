@@ -67,7 +67,9 @@ class _TechCheckPageState extends State<TechCheckPage> {
   late TechCheckThresholds _thresholds =
       widget.thresholds ?? TechCheckThresholds.defaultsFor(internet: _internet);
 
-  bool get _internet => kIsWeb;
+  /// Browsers always, apps while their room is on an own server (#229).
+  bool get _internet =>
+      kIsWeb || widget.server.state.endpoint?.publicUri != null;
 
   @override
   void initState() {

@@ -848,6 +848,20 @@ the release pipeline does this automatically.
   travels as `PlayerAnswers` per connection (`GameSnapshotMessage.answers`), in the preview through
   `PlayerSessionCubit.local(answers:)`.
 
+### Internet games from the apps (#229)
+* Installed apps host in the LAN (default) or on an own server (`InternetHostStore`, `presentation/settings/internet_host/`,
+  secure storage; `HostPlacePicker` in `ServerControlPanel`). `HostServerCubit(relayAccess:)` reads the choice at every start:
+  `null` is `createEmbeddedServer`, otherwise a `RelayHost` on that origin; a browser always hosts on the server of its
+  page. Views ask `endpoint.publicUri`, never `kIsWeb`, whether the room is an internet room.
+* `RelayAccess` / `RelaySignIn` / `probeRelay` (`core/net/relay_access.dart`): the probe runs before every start and after
+  every failed way back (`RelayHost.onReconnectFailed`) and never follows redirects. `HostServerState.signInNeeded` offers
+  the sign-in; a renewed one is used by the next attempt, room and link stay. `RelaySignIns.headersFor` gives the app's own
+  player and TV views the sign-in, for that origin only.
+* Sign-in: `AppSignInRequest` (`core/net/app_sign_in.dart`) opens `/relay/app-login` in the system browser;
+  `appSignInPage` seals the proxy's session cookies (allow-list `_sessionCookie`) for the app's key. The relay still
+  authenticates nobody and stores nothing. Never put a sign-in or the invitation of an internet room into a log, a link,
+  a notification or `GameState`, and never write own cryptography (`package:cryptography`).
+
 ### Names and team policy
 * Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure
   Dart): controls, direction marks and invisible characters are removed, white space collapsed, at most 40 visible
