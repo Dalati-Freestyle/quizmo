@@ -41,13 +41,14 @@ enum EstimationValueFormat {
   };
 
   /// Reads [text] in this format; `null` when it is not a valid value.
-  double? parse(String text) {
+  ///
+  /// Numbers may have thousands separators. `40.000` alone can be read both
+  /// ways: with [german] conventions it is 40000, otherwise 40 (and `40,000`
+  /// the other way round); [readBack] shows how it was read.
+  double? parse(String text, {bool german = false}) {
+    if (this == number) return _parseNumber(text, german: german);
     final trimmed = text.trim().replaceAll(',', '.');
     if (trimmed.isEmpty) return null;
-    if (this == number) {
-      final value = double.tryParse(trimmed);
-      return value != null && value.isFinite ? value : null;
-    }
     // A plain number in a time format counts as seconds (#64): `90` is
     // 1:30, `2323` is 38:43. Typing a colon is awkward on phones.
     if (_seconds.hasMatch(trimmed)) return double.parse(trimmed);
@@ -67,11 +68,47 @@ enum EstimationValueFormat {
   }
 
   /// How [text] is read when that is not obvious: a plain number in a time
-  /// format shows its time (`2323` → `38:43`); otherwise `null`.
-  String? readBack(String text) {
-    if (!isTime || text.contains(':')) return null;
-    final value = parse(text);
+  /// format shows its time (`2323` → `38:43`), a number that has (or may
+  /// have) thousands separators its value (`40.000` → `40000`); otherwise
+  /// `null`.
+  String? readBack(String text, {bool german = false}) {
+    if (isTime ? text.contains(':') : !_maybeGrouped.hasMatch(text.trim())) {
+      return null;
+    }
+    final value = parse(text, german: german);
     return value == null ? null : format(value);
+  }
+
+  static double? _parseNumber(String text, {required bool german}) {
+    // Spaces and apostrophes only ever group thousands.
+    var digits = text.trim();
+    if (_spaced.hasMatch(digits)) digits = digits.replaceAll(_space, '');
+    final dots = '.'.allMatches(digits).length;
+    final commas = ','.allMatches(digits).length;
+    // The separator of the thousands, when there is one.
+    final String? group;
+    if (dots > 0 && commas > 0) {
+      // The later one separates the decimals.
+      group = digits.lastIndexOf(',') > digits.lastIndexOf('.') ? '.' : ',';
+    } else if (dots > 1 || commas > 1) {
+      group = dots > 1 ? '.' : ',';
+    } else {
+      final usual = german ? '.' : ',';
+      group = digits.contains(usual) && _maybeGrouped.hasMatch(digits)
+          ? usual
+          : null;
+    }
+    if (group != null) {
+      final decimal = group == '.' ? ',' : '.';
+      final whole = digits.split(decimal).first;
+      if (!RegExp('^[-+]?\\d{1,3}(?:${RegExp.escape(group)}\\d{3})+\$')
+          .hasMatch(whole)) {
+        return null;
+      }
+      digits = digits.replaceAll(group, '');
+    }
+    final value = double.tryParse(digits.replaceAll(',', '.'));
+    return value != null && value.isFinite ? value : null;
   }
 
   /// [value] written in this format: `33:58` for 2038 seconds.
@@ -99,6 +136,13 @@ enum EstimationValueFormat {
     if (text == format(0)) return '±$text';
     return '${delta < 0 ? '-' : '+'}$text';
   }
+
+  /// `40.000`, `1,500`, `1.234.567`, `1 234,5`: thousands or decimals.
+  static final _maybeGrouped = RegExp(
+    r"^[-+]?[1-9]\d{0,2}(?:[.,\s'’]\d{3})+(?:[.,]\d+)?$",
+  );
+  static final _spaced = RegExp(r"^[-+]?\d{1,3}(?:[\s'’]\d{3})+(?:[.,]\d+)?$");
+  static final _space = RegExp(r"[\s'’]");
 
   static final _seconds = RegExp(r'^[-+]?\d{1,9}(?:\.\d{1,3})?$');
   static final _minutesSeconds = RegExp(

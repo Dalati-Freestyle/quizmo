@@ -132,11 +132,11 @@ class QuestionResultView extends StatelessWidget {
               own: answer.playerId == highlightPlayerId,
             ),
         ],
-        const SizedBox(height: 12),
-        Text(
-          answerProgressText(context, game),
-          style: const TextStyle(fontSize: 22),
-        ),
+        if (answerProgressText(context, game) case final progress
+            when progress.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(progress, style: const TextStyle(fontSize: 22)),
+        ],
       ],
     );
   }
@@ -151,13 +151,23 @@ extension on QuestionResultView {
 }
 
 /// "3 / 5 Antworten", or "3 / 3 Teams" when every team counts as one
-/// answer; [sentence] gives "3 von 3 Teams haben geantwortet".
+/// answer; [sentence] gives "3 von 3 Teams haben geantwortet". Empty while
+/// the teams still place their stakes: nobody can answer yet.
 String answerProgressText(
   BuildContext context,
   GameState game, {
   bool sentence = false,
 }) {
+  if (game.poker?.betting ?? false) return '';
   final (:answered, :expected, :teams) = game.answerProgress;
+  // Hidden stakes also hide who sits this question out, so a guest cannot
+  // know how many answers are expected.
+  if (game.poker case final poker?
+      when poker.placedTeamIds.any((id) => !poker.wagers.containsKey(id))) {
+    return answered == 1
+        ? context.tr('1 Antwort')
+        : context.tr('{0} Antworten', [answered]);
+  }
   return context.tr(
     switch ((sentence, teams)) {
       (false, false) => "{0} / {1} Antworten",

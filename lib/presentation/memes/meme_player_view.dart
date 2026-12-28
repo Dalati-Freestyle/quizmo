@@ -369,7 +369,7 @@ class _MissingSets extends StatelessWidget {
             const SizedBox(height: QuizmoSpace.sm),
             Text(
               context.tr(
-                'Die Bilder werden nicht übers Netz geschickt. Importiere die ZIP-Datei der Spielleitung, dann bist du bereit: {0}',
+                'Die Party spielt mit diesen Meme-Sets. Hol sie auf dein Gerät, dann bist du bereit: {0}',
                 [missing.map((ref) => ref.name).join(', ')],
               ),
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -384,9 +384,9 @@ class _MissingSets extends StatelessWidget {
               MemeDownloadLinkRow(uri: uri, setName: setName),
             ],
             const SizedBox(height: QuizmoSpace.lg),
-            FilledButton.icon(
+            OutlinedButton.icon(
               key: const ValueKey('meme-player-import'),
-              style: FilledButton.styleFrom(
+              style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
               ),
               onPressed: () => importMemeFiles(context, quizzes: const []),

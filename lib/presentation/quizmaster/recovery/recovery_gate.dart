@@ -6,6 +6,7 @@ import '../../../core/data/session_checkpoint.dart';
 import '../../../core/data/session_recovery.dart';
 import '../../common/circus.dart';
 import '../../common/quizmo_theme.dart';
+import '../../common/saved_at.dart';
 import '../../l10n/app_localizations.dart';
 import '../host_dashboard_page.dart' deferred as host;
 import 'recovery_store.dart';
@@ -278,9 +279,7 @@ class _RecoveryGateState extends State<RecoveryGate> {
                               ),
                               const SizedBox(height: QuizmoSpace.xs),
                               Text(
-                                DateTime.fromMicrosecondsSinceEpoch(
-                                  checkpoint.savedAtMicros,
-                                ).toLocal().toString(),
+                                savedAtText(context, checkpoint.savedAtMicros),
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                   fontFeatures: const [

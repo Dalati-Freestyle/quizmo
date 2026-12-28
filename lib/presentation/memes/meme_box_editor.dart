@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/meme_text_areas.dart';
 import '../../core/models/models.dart';
+import '../common/commit_field.dart';
 import '../common/adaptive_layout.dart';
 import '../common/claim_drag.dart';
 import '../common/quizmo_theme.dart';
@@ -679,16 +680,17 @@ class _BoxFields extends StatelessWidget {
       double value,
       MemeTextBox Function(double) set,
     ) => Expanded(
-      child: TextFormField(
+      child: CommitField(
         key: ValueKey('$label-${(value * 100).round()}'),
         initialValue: '${(value * 100).round()}',
-        keyboardType: TextInputType.number,
         decoration: InputDecoration(labelText: label, suffixText: '%'),
-        onFieldSubmitted: (text) {
+        onCommit: (text) {
           final number = double.tryParse(text.replaceAll(',', '.'));
-          if (number == null) return;
+          if (number == null) return false;
           final next = set((number / 100).clamp(0, 1));
-          if (next.validationErrors.isEmpty) onChanged(next);
+          if (next.validationErrors.isNotEmpty) return false;
+          onChanged(next);
+          return true;
         },
       ),
     );

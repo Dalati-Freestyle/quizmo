@@ -278,7 +278,8 @@ class SocketHub {
           TeamChatMessage(next.social.teamChat(connection.chatTeam)),
         );
       }
-      _sendPreload(connection);
+      // Also an empty offer: it takes back the one of the last quiz.
+      _sendPreload(connection, evenEmpty: true);
     }
     _sendCoHostState(next.state);
   }
@@ -1927,9 +1928,9 @@ class SocketHub {
   }
 
   /// Offers the encrypted uploads of the quiz for preloading.
-  void _sendPreload(_Connection connection) {
+  void _sendPreload(_Connection connection, {bool evenEmpty = false}) {
     final manifest = _engine.mediaPreload.manifest;
-    if (manifest.items.isEmpty) return;
+    if (manifest.items.isEmpty && !evenEmpty) return;
     connection.send(MediaPreloadMessage(manifest));
   }
 

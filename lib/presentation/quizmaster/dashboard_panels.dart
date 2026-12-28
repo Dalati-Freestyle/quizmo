@@ -341,6 +341,51 @@ class _TvScreenHint extends StatelessWidget {
   }
 }
 
+/// How players get into the lobby, right where the host starts the quiz: the
+/// server section may stand several screens further down on a phone.
+class LobbyServerNotice extends StatelessWidget {
+  /// Creates the notice.
+  const LobbyServerNotice({
+    required this.state,
+    required this.onStart,
+    super.key,
+  });
+
+  final HostServerState state;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.endpoint case final endpoint?
+        when state.status == HostServerStatus.running) {
+      return _CopyableUri(
+        label: context.tr('Invitation'),
+        uri: endpoint.lanUri,
+        ticket: true,
+      );
+    }
+    final starting = state.status == HostServerStatus.starting;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('Noch kann niemand beitreten: Starte zuerst den Server.'),
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: QuizmoSpace.sm),
+        OutlinedButton.icon(
+          key: const ValueKey('lobby-start-server'),
+          onPressed: starting ? null : onStart,
+          icon: const Icon(Icons.wifi_tethering),
+          label: Text(
+            starting ? context.tr('Starting…') : context.tr('Start server'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _CopyableUri extends StatelessWidget {
   const _CopyableUri({
     required this.label,
@@ -595,7 +640,9 @@ class PlayersPanel extends StatelessWidget {
           ],
           if (players.isEmpty)
             EmptyHint(
-              context.tr("Waiting for clients. Share the LAN address above."),
+              context.tr(
+                'Warte auf Spieler. Teile die Adresse oder den QR-Code aus „Server“.',
+              ),
               icon: Icons.hourglass_empty,
             )
           else
@@ -1182,19 +1229,22 @@ class JeopardyBoardPanel extends StatelessWidget {
             highlightQuestionId: pending,
             onSelect: canPick && pending == null ? onSelect : null,
           ),
-          const SizedBox(height: 8),
-          Text(
-            canPick
-                ? context.tr(
-                    "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.",
-                  )
-                : context.tr(
-                    "Finish the current question to pick the next cell.",
-                  ),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          // Before the start there is no question that has to end first.
+          if (game.isStarted) ...[
+            const SizedBox(height: 8),
+            Text(
+              canPick
+                  ? context.tr(
+                      "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.",
+                    )
+                  : context.tr(
+                      "Finish the current question to pick the next cell.",
+                    ),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1375,6 +1425,7 @@ class _WagerFormState extends State<_WagerForm> {
               ),
               const SizedBox(width: 8),
               FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: _submit,
                 child: Text(context.tr("Open question")),
               ),
@@ -1409,8 +1460,12 @@ class LiveRoundPanel extends StatelessWidget {
     this.onShowRevealMedia,
     this.onSkipCountdown,
     this.hostNowMicros,
+    this.stakesAction,
     super.key,
   });
+
+  /// The next step while the teams of a Pokerchips quiz place their stakes.
+  final Widget? stakesAction;
 
   /// Closes the answers before the countdown of the teams ends.
   final VoidCallback? onSkipCountdown;
@@ -1594,7 +1649,10 @@ class LiveRoundPanel extends StatelessWidget {
     // line is part of the body; a panel with its own title row carries the
     // phase there and only adds the line when there is a clock or the flag.
     final framed = InSectionFrame.of(context);
-    final pill = _RoundStatusPill(status: round.status);
+    final pill = _RoundStatusPill(
+      status: round.status,
+      betting: game.poker?.betting ?? false,
+    );
     final offersEarlyEnd =
         game.canFinishEarly && !game.canFinish && onFinishEarly != null;
     final hasClock =
@@ -1740,6 +1798,7 @@ class LiveRoundPanel extends StatelessWidget {
                   onReopenBuzzer: onReopenBuzzer,
                   onReopenBuzzerForAll: onReopenBuzzerForAll,
                   onEndRound: onEndRound,
+                  stakesAction: stakesAction,
                 ),
                 if (state.notice case final notice?) ...[
                   const SizedBox(height: QuizmoSpace.sm),
@@ -1874,9 +1933,12 @@ Widget _primaryAction({
 
 /// Phase of the round as icon and text on a tinted pill.
 class _RoundStatusPill extends StatelessWidget {
-  const _RoundStatusPill({required this.status});
+  const _RoundStatusPill({required this.status, this.betting = false});
 
   final RoundStatus status;
+
+  /// Pokerchips: the teams still place their stakes.
+  final bool betting;
 
   @override
   Widget build(BuildContext context) {
@@ -1922,7 +1984,7 @@ class _RoundStatusPill extends StatelessWidget {
           const SizedBox(width: QuizmoSpace.xs + 2),
           Flexible(
             child: Text(
-              context.tr(status.name),
+              context.tr(betting ? 'Einsatzphase' : status.name),
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelLarge
                   ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
@@ -2070,7 +2132,8 @@ class _JeopardyRoundBanner extends StatelessWidget {
             style: theme.textTheme.labelSmall,
           ),
         ),
-        if (picker != null)
+        // After the reveal the turn has moved on to the next team.
+        if (picker != null && game.round.status != RoundStatus.revealed)
           Chip(
             visualDensity: VisualDensity.compact,
             label: Text(
@@ -2078,7 +2141,9 @@ class _JeopardyRoundBanner extends StatelessWidget {
                   ? context.tr("Buzzer für alle freigegeben")
                   : jeopardy.isStealRound
                   ? context.tr("Steal round · other teams than {0}", [picker])
-                  : context.tr("{0} answers first", [picker]),
+                  : jeopardy.canSteal
+                  ? context.tr("{0} answers first", [picker])
+                  : context.tr("{0} answers", [picker]),
               style: theme.textTheme.labelSmall,
             ),
           ),
@@ -2100,8 +2165,10 @@ class _RoundActions extends StatefulWidget {
     this.onReopenBuzzerForAll,
     this.onEndRound,
     this.onJudgeBuzzer,
+    this.stakesAction,
   });
 
+  final Widget? stakesAction;
   final QuizEngineState state;
   final ValueChanged<bool> onJudge;
   final VoidCallback onReveal;
@@ -2176,10 +2243,7 @@ class _RoundActionsState extends State<_RoundActions> {
       color: scheme.onSurfaceVariant,
     );
     if (game.poker?.betting ?? false) {
-      return Text(
-        context.tr("Einsatzphase: Einsätze im Pokerchips-Panel schließen."),
-        style: muted,
-      );
+      return widget.stakesAction ?? const SizedBox.shrink();
     }
     final activeName = game.activePlayer?.name;
     final jeopardy = game.jeopardy;

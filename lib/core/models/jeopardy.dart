@@ -335,6 +335,7 @@ final class JeopardyState extends Equatable {
     this.activePoints,
     this.activeIsDailyDouble = false,
     this.isStealRound = false,
+    this.missedId,
     this.turnOrder = const [],
     this.pendingPickQuestionId,
     this.pendingPickPlayerId,
@@ -357,6 +358,7 @@ final class JeopardyState extends Equatable {
     activePoints: json.readIntOrNull('activePoints'),
     activeIsDailyDouble: json.readBool('activeIsDailyDouble'),
     isStealRound: json.readBool('isStealRound'),
+    missedId: json.readStringOrNull('missedId'),
     turnOrder: json['turnOrder'] == null
         ? const []
         : json.readStringList('turnOrder'),
@@ -384,6 +386,11 @@ final class JeopardyState extends Equatable {
   /// Whether the picking team already missed and the others may answer now.
   final bool isStealRound;
 
+  /// The picking team (without teams: the player) whose wrong answer opened
+  /// the steal round, until the next question. The steal round starts without
+  /// that answer, so without this it looked as if nobody had answered.
+  final String? missedId;
+
   /// Whether a board question is on stage.
   bool get hasActiveQuestion => activePoints != null;
 
@@ -410,6 +417,7 @@ final class JeopardyState extends Equatable {
     Object? activePoints = _unset,
     bool? activeIsDailyDouble,
     bool? isStealRound,
+    Object? missedId = _unset,
     List<String>? turnOrder,
     Object? pendingPickQuestionId = _unset,
     Object? pendingPickPlayerId = _unset,
@@ -426,6 +434,7 @@ final class JeopardyState extends Equatable {
         : activePoints as int?,
     activeIsDailyDouble: activeIsDailyDouble ?? this.activeIsDailyDouble,
     isStealRound: isStealRound ?? this.isStealRound,
+    missedId: identical(missedId, _unset) ? this.missedId : missedId as String?,
     turnOrder: turnOrder ?? this.turnOrder,
     pendingPickQuestionId: identical(pendingPickQuestionId, _unset)
         ? this.pendingPickQuestionId
@@ -443,6 +452,7 @@ final class JeopardyState extends Equatable {
     'activePoints': activePoints,
     'activeIsDailyDouble': activeIsDailyDouble,
     'isStealRound': isStealRound,
+    if (missedId != null) 'missedId': missedId,
     'turnOrder': turnOrder,
     'pendingPickQuestionId': pendingPickQuestionId,
     'pendingPickPlayerId': pendingPickPlayerId,
@@ -456,6 +466,7 @@ final class JeopardyState extends Equatable {
     activePoints,
     activeIsDailyDouble,
     isStealRound,
+    missedId,
     turnOrder,
     pendingPickQuestionId,
     pendingPickPlayerId,

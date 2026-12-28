@@ -1,8 +1,10 @@
 package com.quizapp.quizmo
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -22,6 +24,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     /** Tells Dart about quizmo:// links (#176). */
     private var links: MethodChannel? = null
+
+    /** The room that is open, for its notification once it may be shown. */
+    private var hosting: Intent? = null
 
     /** The export waiting for its save dialog (#210): source, then result. */
     private var pendingSave: Pair<File, MethodChannel.Result>? = null
@@ -115,6 +120,8 @@ class MainActivity : FlutterActivity() {
                         val intent = Intent(this, HostService::class.java)
                             .putExtra(HostService.EXTRA_TITLE, call.argument<String>("title"))
                             .putExtra(HostService.EXTRA_TEXT, call.argument<String>("text"))
+                        hosting = intent
+                        askForNotifications()
                         result.success(
                             try {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -129,6 +136,7 @@ class MainActivity : FlutterActivity() {
                         )
                     }
                     "hostingStopped" -> {
+                        hosting = null
                         stopService(Intent(this, HostService::class.java))
                         result.success(true)
                     }
@@ -192,6 +200,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val SAVE_FILE_REQUEST = 4711
+        private const val NOTIFICATION_REQUEST = 4713
     }
 
     private fun installApk(apk: File): String {
@@ -254,6 +263,35 @@ class MainActivity : FlutterActivity() {
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    /**
+     * Since Android 13 the notification of the open room only shows with the
+     * host's consent; hosting itself works without it. Android stops asking by
+     * itself once the host said no.
+     */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+        requestPermissions(arrayOf(permission), NOTIFICATION_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFICATION_REQUEST) return
+        if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) return
+        // The service runs already; starting it again posts the notification.
+        val room = hosting ?: return
+        try {
+            startService(room)
+        } catch (_: IllegalStateException) {
+            // The app left the foreground meanwhile; the room stays open.
         }
     }
 }

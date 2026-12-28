@@ -940,7 +940,7 @@ class _StillBadge extends StatelessWidget {
   );
 }
 
-class _BoxText extends StatelessWidget {
+class _BoxText extends StatefulWidget {
   const _BoxText({
     required this.box,
     required this.text,
@@ -954,7 +954,33 @@ class _BoxText extends StatelessWidget {
   final String? hint;
 
   @override
+  State<_BoxText> createState() => _BoxTextState();
+}
+
+class _BoxTextState extends State<_BoxText> {
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
+    super.dispose();
+  }
+
+  /// A browser loads fonts for emoji and foreign scripts when they are
+  /// needed first. The size fitted before then no longer fits: the last
+  /// characters would wrap into a line nobody sees.
+  void _fontsChanged() {
+    _fitCache.clear();
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _BoxText(:box, :text, :size, :hint) = widget;
     final padding = memeBoxPadding * size.shortestSide;
     final rect = Rect.fromLTRB(
       box.left * size.width,

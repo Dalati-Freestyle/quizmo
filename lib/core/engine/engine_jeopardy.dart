@@ -61,6 +61,7 @@ extension _JeopardyRules on QuizEngineBloc {
               activePoints: null,
               activeIsDailyDouble: false,
               isStealRound: false,
+              missedId: null,
             ),
           ),
           notice: 'Daily Double! Place the wager.',
@@ -213,6 +214,7 @@ extension _JeopardyRules on QuizEngineBloc {
             activePoints: points,
             activeIsDailyDouble: isDailyDouble,
             isStealRound: false,
+            missedId: null,
           ),
         ),
         notice: 'Round started: ${markdownToPlain(question.prompt)}',
@@ -260,7 +262,13 @@ extension _JeopardyRules on QuizEngineBloc {
         // The other teams saw the hints too.
         hintTimesMicros: game.round.hintTimesMicros,
       ),
-      jeopardy: game.jeopardy!.copyWith(isStealRound: true),
+      jeopardy: game.jeopardy!.copyWith(
+        isStealRound: true,
+        missedId:
+            game.round.answers.isEmpty && game.round.buzzerVerdicts.isEmpty
+            ? null
+            : game.jeopardy!.currentTeamId,
+      ),
     );
   }
 

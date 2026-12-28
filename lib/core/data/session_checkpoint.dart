@@ -520,8 +520,14 @@ final class SessionCheckpoint {
               (isReversal ||
                   (entry.beforeRound?.activePlayerId == entry.playerId &&
                       entry.beforeRound?.status == RoundStatus.locked &&
-                      entry.afterRound?.buzzerVerdicts[entry.playerId] ==
-                          after)),
+                      (entry.afterRound?.buzzerVerdicts[entry.playerId] ==
+                              after ||
+                          // A miss that opened the steal round: the question
+                          // started again, without the verdicts so far.
+                          (after == 0 &&
+                              entry.beforeJeopardy?.isStealRound == false &&
+                              entry.afterJeopardy?.isStealRound == true &&
+                              entry.afterRound!.buzzerVerdicts.isEmpty)))),
       }, 'correction values or effects.');
       require(
         entry.scoreDeltas.keys.every((id) => id.isNotEmpty) &&

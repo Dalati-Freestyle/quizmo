@@ -865,7 +865,6 @@ const englishMessages = <String, String>{
       "The library file is damaged. Nothing was taken over.",
   "Die Bilder konnten nicht verglichen werden.":
       "The pictures could not be compared.",
-  "Die Bilder werden nicht übers Netz geschickt. Importiere die ZIP-Datei der Spielleitung, dann bist du bereit: {0}": "The pictures are not sent over the network. Import the host's ZIP file to be ready: {0}",
   "Die Datei beginnt als UTF-8, enthält aber ungültige Zeichen. Bitte als „CSV UTF-8“ neu speichern.": "The file starts as UTF-8 but contains invalid characters. Please save it again as “CSV UTF-8”.",
   "Die Datei braucht eine \"version\".": "The file needs a \"version\".",
   "Die Datei enthält auch die Lösungen, die Statistik der Fragen und die Bewertungen der Meme-Vorlagen. Denk daran, bevor du sie weitergibst.": "The file also contains the solutions, the statistics of the questions and the ratings of the meme templates. Keep that in mind before you pass it on.",
@@ -909,6 +908,8 @@ const englishMessages = <String, String>{
   "Die Frage ist noch verdeckt. Setzt jetzt auf die Kategorie; die Frage wird aufgedeckt, wenn der Spielleiter die Einsätze schließt.": "The question is still hidden. Bet on the category now; the question is revealed when the host closes the betting.",
   "Die Frage liegt nicht auf dem Jeopardy-Brett und wird nicht gespielt.":
       "The question is not on the Jeopardy board and will not be played.",
+  "Die Fragenauswahl wird erst nach dem Start freigegeben.":
+      "Question selection opens only after the quiz starts.",
   "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?": "Export the question statistics too (hit rate, answer time, most common wrong answers, no names)?",
   "Die Grenzwerte konnten nicht gespeichert werden.":
       "The thresholds could not be saved.",
@@ -951,6 +952,7 @@ const englishMessages = <String, String>{
   "Die Ortssuche ist gerade nicht verfügbar. Versuche es später erneut.":
       "The place search is not available right now. Try again later.",
   "Die Paare der Zuordnung": "The pairs of the matching",
+  "Die Party spielt mit diesen Meme-Sets. Hol sie auf dein Gerät, dann bist du bereit: {0}": "The party plays with these meme sets. Get them onto your device and you are ready: {0}",
   "Die Prüfsumme des Updates fehlt. Das Update wurde nicht installiert.":
       "The update's checksum is missing. The update was not installed.",
   "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.":
@@ -1223,8 +1225,6 @@ const englishMessages = <String, String>{
   "Einsatzphase": "Betting phase",
   "Einsatzphase läuft. Die Antworten folgen danach.":
       "Betting phase running. The answers follow afterwards.",
-  "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
-      "Betting phase: close betting in the poker chips panel.",
   "Einstellungen der Meme-Party geändert.": "Meme party settings changed.",
   "Einstellungen geändert": "Settings changed",
   "Einstellungen → Ton & Vibration → Vibration & Haptik → Berührungsfeedback":
@@ -1505,7 +1505,7 @@ const englishMessages = <String, String>{
   "Gespeichertes Design anwenden": "Apply saved design",
   "Gespeichertes Spiel": "Saved game",
   "Gespeichertes Spiel: {0}": "Saved game: {0}",
-  "Gespielt werden diese Meme-Sets. Alle Geräte brauchen sie in genau dieser Version; die Bilder werden nicht übers Netz geschickt.": "These meme sets are played. Every device needs them in exactly this version; the pictures are not sent over the network.",
+  "Gespielt werden diese Meme-Sets. Jedes Gerät braucht sie in genau dieser Version; im selben WLAN kann es sie direkt vom Host laden.": "These meme sets are played. Every device needs them in exactly this version; in the same Wi-Fi it can load them straight from the host.",
   "Get ready to play!": "Get ready to play!",
   "Gewicht von „{0}“: {1}": "Weight of \"{0}\": {1}",
   "Gewinn abhängig vom Einsatz": "Payout depends on the wager",
@@ -1515,6 +1515,8 @@ const englishMessages = <String, String>{
   "Geändert gegenüber dem Quiz. Gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Changed from the quiz. Only for this session, from the next drawn template on.",
   "Gib deine Antwort auf deinem Gerät ein.":
       "Enter your answer on your device.",
+  "Gib deinen Namen ein, dann bist du dabei.":
+      "Enter your name and you are in.",
   "Gib dem neuen Set einen Namen.": "Give the new set a name.",
   "Gib eine ganze Zahl von {0} bis {1} ein.":
       "Enter a whole number from {0} to {1}.",
@@ -1668,8 +1670,11 @@ const englishMessages = <String, String>{
   "Insgesamt: {0} gewünscht, {1} passende Fragen.":
       "In total: {0} wanted, {1} matching questions.",
   "Installiert: {0}": "Installed: {0}",
+  "Internet connection lost. Restart hosting and share the new room link.":
+      "Internet connection lost. Restart hosting and share the new room link.",
   "Internet hosting": "Internet hosting",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.",
+  "Internet relay unavailable.": "Internet relay unavailable.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.",
   "Internet-Raum über das Relay": "Internet room through the relay",
   "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.":
@@ -2178,6 +2183,8 @@ const englishMessages = <String, String>{
   "Noch geheim: Spieler sehen sie erst bei der Auflösung.":
       "Still secret: players only see it at the reveal.",
   "Noch im Spiel: {0} von {1}": "Still in the game: {0} of {1}",
+  "Noch kann niemand beitreten: Starte zuerst den Server.":
+      "Nobody can join yet: start the server first.",
   "Noch kein Bild": "No picture yet",
   "Noch kein Gerät meldet seinen Stand.":
       "No device reported its progress yet.",
@@ -2577,8 +2584,8 @@ const englishMessages = <String, String>{
   "Runde {0}": "Round {0}",
   "Runde {0} starten": "Start round {0}",
   "Runde {0} von {1}": "Round {0} of {1}",
-  "Runde {0}: {1} Likes, {2} Meme Buddys":
-      "Round {0}: {1} likes, {2} meme buddies",
+  "Runde {0} · Likes: {1} · Meme Buddys: {2}":
+      "Round {0} · likes: {1} · meme buddies: {2}",
   "Runden": "Rounds",
   "Runden und Zeiten": "Rounds and times",
   "Runden: {0} bis 50 (gespielte Runden bleiben).":
@@ -3214,8 +3221,6 @@ const englishMessages = <String, String>{
       "True or false? Choose on your device.",
   "Wahr/Falsch": "True/False",
   "Waiting for approval": "Waiting for approval",
-  "Waiting for clients. Share the LAN address above.":
-      "Waiting for clients. Share the LAN address above.",
   "Waiting for host approval. You are not in the game yet.":
       "Waiting for host approval. You are not in the game yet.",
   "Waiting for the first player…": "Waiting for the first player…",
@@ -3224,6 +3229,8 @@ const englishMessages = <String, String>{
   "Warnung": "Warning",
   "Warnung bestätigen": "Acknowledge warning",
   "Warte auf Antworten der Spieler…": "Waiting for the players' answers…",
+  "Warte auf Spieler. Teile die Adresse oder den QR-Code aus „Server“.":
+      "Waiting for players. Share the address or the QR code from “Server”.",
   "Warte auf das Signal …": "Wait for the signal …",
   "Warte auf den Start durch den Spielleiter.":
       "Waiting for the quizmaster to start.",
@@ -3483,6 +3490,8 @@ const englishMessages = <String, String>{
   "nur Übung": "practice only",
   "nächster Tipp: kostenlos": "next hint: free",
   "nächster Tipp: −{0} Punkte": "next hint: −{0} points",
+  "oder den Einladungslink der Spielleitung öffnen":
+      "or open the invitation link from the quizmaster",
   "oft falsch: {0}": "often wrong: {0}",
   "or open": "or open",
   "player": "player",
@@ -4616,7 +4625,6 @@ const germanMessages = <String, String>{
       "Die Bibliotheksdatei ist beschädigt. Es wurde nichts übernommen.",
   "Die Bilder konnten nicht verglichen werden.":
       "Die Bilder konnten nicht verglichen werden.",
-  "Die Bilder werden nicht übers Netz geschickt. Importiere die ZIP-Datei der Spielleitung, dann bist du bereit: {0}": "Die Bilder werden nicht übers Netz geschickt. Importiere die ZIP-Datei der Spielleitung, dann bist du bereit: {0}",
   "Die Datei beginnt als UTF-8, enthält aber ungültige Zeichen. Bitte als „CSV UTF-8“ neu speichern.": "Die Datei beginnt als UTF-8, enthält aber ungültige Zeichen. Bitte als „CSV UTF-8“ neu speichern.",
   "Die Datei braucht eine \"version\".": "Die Datei braucht eine \"version\".",
   "Die Datei enthält auch die Lösungen, die Statistik der Fragen und die Bewertungen der Meme-Vorlagen. Denk daran, bevor du sie weitergibst.": "Die Datei enthält auch die Lösungen, die Statistik der Fragen und die Bewertungen der Meme-Vorlagen. Denk daran, bevor du sie weitergibst.",
@@ -4662,6 +4670,8 @@ const germanMessages = <String, String>{
   "Die Frage ist noch verdeckt. Setzt jetzt auf die Kategorie; die Frage wird aufgedeckt, wenn der Spielleiter die Einsätze schließt.": "Die Frage ist noch verdeckt. Setzt jetzt auf die Kategorie; die Frage wird aufgedeckt, wenn der Spielleiter die Einsätze schließt.",
   "Die Frage liegt nicht auf dem Jeopardy-Brett und wird nicht gespielt.":
       "Die Frage liegt nicht auf dem Jeopardy-Brett und wird nicht gespielt.",
+  "Die Fragenauswahl wird erst nach dem Start freigegeben.":
+      "Die Fragenauswahl wird erst nach dem Start freigegeben.",
   "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?": "Die Fragestatistik (Trefferquote, Antwortzeit, häufigste falsche Antworten, keine Namen) mitexportieren?",
   "Die Grenzwerte konnten nicht gespeichert werden.":
       "Die Grenzwerte konnten nicht gespeichert werden.",
@@ -4702,6 +4712,7 @@ const germanMessages = <String, String>{
   "Die Ortssuche ist gerade nicht verfügbar. Versuche es später erneut.":
       "Die Ortssuche ist gerade nicht verfügbar. Versuche es später erneut.",
   "Die Paare der Zuordnung": "Die Paare der Zuordnung",
+  "Die Party spielt mit diesen Meme-Sets. Hol sie auf dein Gerät, dann bist du bereit: {0}": "Die Party spielt mit diesen Meme-Sets. Hol sie auf dein Gerät, dann bist du bereit: {0}",
   "Die Prüfsumme des Updates fehlt. Das Update wurde nicht installiert.":
       "Die Prüfsumme des Updates fehlt. Das Update wurde nicht installiert.",
   "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.": "Die Prüfsumme des Updates stimmt nicht. Das Update wurde nicht installiert.",
@@ -4973,8 +4984,6 @@ const germanMessages = <String, String>{
   "Einsatzphase": "Einsatzphase",
   "Einsatzphase läuft. Die Antworten folgen danach.":
       "Einsatzphase läuft. Die Antworten folgen danach.",
-  "Einsatzphase: Einsätze im Pokerchips-Panel schließen.":
-      "Einsatzphase: Einsätze im Pokerchips-Panel schließen.",
   "Einstellungen der Meme-Party geändert.":
       "Einstellungen der Meme-Party geändert.",
   "Einstellungen geändert": "Einstellungen geändert",
@@ -5259,7 +5268,7 @@ const germanMessages = <String, String>{
   "Gespeichertes Design anwenden": "Gespeichertes Design anwenden",
   "Gespeichertes Spiel": "Gespeichertes Spiel",
   "Gespeichertes Spiel: {0}": "Gespeichertes Spiel: {0}",
-  "Gespielt werden diese Meme-Sets. Alle Geräte brauchen sie in genau dieser Version; die Bilder werden nicht übers Netz geschickt.": "Gespielt werden diese Meme-Sets. Alle Geräte brauchen sie in genau dieser Version; die Bilder werden nicht übers Netz geschickt.",
+  "Gespielt werden diese Meme-Sets. Jedes Gerät braucht sie in genau dieser Version; im selben WLAN kann es sie direkt vom Host laden.": "Gespielt werden diese Meme-Sets. Jedes Gerät braucht sie in genau dieser Version; im selben WLAN kann es sie direkt vom Host laden.",
   "Get ready to play!": "Mach dich bereit!",
   "Gewicht von „{0}“: {1}": "Gewicht von „{0}“: {1}",
   "Gewinn abhängig vom Einsatz": "Gewinn abhängig vom Einsatz",
@@ -5269,6 +5278,8 @@ const germanMessages = <String, String>{
   "Geändert gegenüber dem Quiz. Gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Geändert gegenüber dem Quiz. Gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",
   "Gib deine Antwort auf deinem Gerät ein.":
       "Gib deine Antwort auf deinem Gerät ein.",
+  "Gib deinen Namen ein, dann bist du dabei.":
+      "Gib deinen Namen ein, dann bist du dabei.",
   "Gib dem neuen Set einen Namen.": "Gib dem neuen Set einen Namen.",
   "Gib eine ganze Zahl von {0} bis {1} ein.":
       "Gib eine ganze Zahl von {0} bis {1} ein.",
@@ -5422,8 +5433,10 @@ const germanMessages = <String, String>{
   "Insgesamt: {0} gewünscht, {1} passende Fragen.":
       "Insgesamt: {0} gewünscht, {1} passende Fragen.",
   "Installiert: {0}": "Installiert: {0}",
+  "Internet connection lost. Restart hosting and share the new room link.": "Die Internetverbindung ist abgebrochen. Starte den Server erneut und teile den neuen Einladungslink.",
   "Internet hosting": "Online-Spiel",
   "Internet recovery creates a new room. Old internet links are invalid; share the new invitation and TV links. LAN addresses may also change.": "Im Internet entsteht ein neuer Raum. Alte Internetlinks sind ungültig; verteile die neuen Einladungs- und TV-Links. Auch LAN-Adressen können sich ändern.",
+  "Internet relay unavailable.": "Der Internet-Server ist nicht erreichbar.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internetraum nicht erreichbar. Falls der Host das Spiel wiederhergestellt hat, öffne den neuen Einladungslink. Der Wiederbeitritt zu diesem Raum wird weiterhin versucht.",
   "Internet-Raum über das Relay": "Internet-Raum über das Relay",
   "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.": "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.",
@@ -5933,6 +5946,8 @@ const germanMessages = <String, String>{
   "Noch geheim: Spieler sehen sie erst bei der Auflösung.":
       "Noch geheim: Spieler sehen sie erst bei der Auflösung.",
   "Noch im Spiel: {0} von {1}": "Noch im Spiel: {0} von {1}",
+  "Noch kann niemand beitreten: Starte zuerst den Server.":
+      "Noch kann niemand beitreten: Starte zuerst den Server.",
   "Noch kein Bild": "Noch kein Bild",
   "Noch kein Gerät meldet seinen Stand.":
       "Noch kein Gerät meldet seinen Stand.",
@@ -6328,8 +6343,8 @@ const germanMessages = <String, String>{
   "Runde {0}": "Runde {0}",
   "Runde {0} starten": "Runde {0} starten",
   "Runde {0} von {1}": "Runde {0} von {1}",
-  "Runde {0}: {1} Likes, {2} Meme Buddys":
-      "Runde {0}: {1} Likes, {2} Meme Buddys",
+  "Runde {0} · Likes: {1} · Meme Buddys: {2}":
+      "Runde {0} · Likes: {1} · Meme Buddys: {2}",
   "Runden": "Runden",
   "Runden und Zeiten": "Runden und Zeiten",
   "Runden: {0} bis 50 (gespielte Runden bleiben).":
@@ -6963,8 +6978,6 @@ const germanMessages = <String, String>{
       "Wahr oder falsch? Wählt auf eurem Gerät.",
   "Wahr/Falsch": "Wahr/Falsch",
   "Waiting for approval": "Warten auf Freigabe",
-  "Waiting for clients. Share the LAN address above.":
-      "Warte auf Spieler. Teile die LAN-Adresse oben.",
   "Waiting for host approval. You are not in the game yet.":
       "Warte auf die Freigabe durch den Host. Du bist noch nicht im Spiel.",
   "Waiting for the first player…": "Warte auf den ersten Spieler …",
@@ -6973,6 +6986,8 @@ const germanMessages = <String, String>{
   "Warnung": "Warnung",
   "Warnung bestätigen": "Warnung bestätigen",
   "Warte auf Antworten der Spieler…": "Warte auf Antworten der Spieler…",
+  "Warte auf Spieler. Teile die Adresse oder den QR-Code aus „Server“.":
+      "Warte auf Spieler. Teile die Adresse oder den QR-Code aus „Server“.",
   "Warte auf das Signal …": "Warte auf das Signal …",
   "Warte auf den Start durch den Spielleiter.":
       "Warte auf den Start durch den Spielleiter.",
@@ -7233,6 +7248,8 @@ const germanMessages = <String, String>{
   "nur Übung": "nur Übung",
   "nächster Tipp: kostenlos": "nächster Tipp: kostenlos",
   "nächster Tipp: −{0} Punkte": "nächster Tipp: −{0} Punkte",
+  "oder den Einladungslink der Spielleitung öffnen":
+      "oder den Einladungslink der Spielleitung öffnen",
   "oft falsch: {0}": "oft falsch: {0}",
   "or open": "oder öffnen",
   "player": "Spieler",

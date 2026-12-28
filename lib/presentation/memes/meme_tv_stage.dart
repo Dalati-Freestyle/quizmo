@@ -4,6 +4,8 @@
 /// from the LAN host (#192).
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/quiz_awards.dart';
@@ -331,19 +333,50 @@ class _TvRoundResult extends StatelessWidget {
   }
 }
 
-/// The end of the party: the best meme of every round, side by side.
-class _TvRoundBests extends StatelessWidget {
+/// The end of the party: the best meme of every round, three side by side;
+/// a longer party turns the page.
+class _TvRoundBests extends StatefulWidget {
   const _TvRoundBests({required this.game});
   final GameState game;
+
+  @override
+  State<_TvRoundBests> createState() => _TvRoundBestsState();
+}
+
+class _TvRoundBestsState extends State<_TvRoundBests> {
+  static const _perPage = 3;
+
+  late final Timer _timer;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 12), (_) {
+      final rounds = widget.game.meme!.history.where((r) => r.isNotEmpty);
+      if (rounds.length > _perPage) setState(() => _page++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final bests = [
+    final game = widget.game;
+    final all = [
       for (final (index, round) in game.meme!.history.indexed)
         if (round.isNotEmpty) (index + 1, round.first),
-    ].take(3).toList();
+    ];
+    final pages = (all.length / _perPage).ceil();
+    final bests = pages == 0
+        ? all
+        : all.skip(_page % pages * _perPage).take(_perPage).toList();
     final award = game.showAwards ? memeAward(game) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -355,7 +388,7 @@ class _TvRoundBests extends StatelessWidget {
               '${awardText(award, context.tr).title}: ${awardWinners(award)} '
               '(${awardText(award, context.tr).detail})',
               key: const ValueKey('tv-meme-award'),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontSize: 34,

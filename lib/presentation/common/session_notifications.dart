@@ -56,7 +56,13 @@ class _SessionNotificationsState extends State<SessionNotifications> {
           game.round.shownHintCount > previous.round.shownHintCount) {
         messages.add(context.tr('Neuer Tipp!'));
       }
+      // On a player's device the message would lie over the buzzer or the
+      // answers; who is there stands in the list of players.
+      final answering =
+          widget.playerId != null &&
+          game.round.status == RoundStatus.acceptingAnswers;
       for (final player in game.players.values) {
+        if (answering) break;
         final wasConnected = previous.players[player.id]?.isConnected ?? false;
         if (player.isConnected != wasConnected) {
           messages.add(
@@ -246,6 +252,7 @@ double? roundAccuracy(GameState game, String playerId) {
   final verdicts = game.round.buzzerVerdicts.entries.where(
     (v) => ids.contains(v.key),
   );
+  final missed = game.jeopardy?.missedId;
   final accuracy = question is BuzzerQuestion
       ? (verdicts.any((v) => v.value == 1) ? 1.0 : 0.0)
       : answers.fold<double>(0, (best, answer) {
@@ -253,7 +260,11 @@ double? roundAccuracy(GameState game, String playerId) {
           return value > best ? value : best;
         });
   return (
-    answered: answers.isNotEmpty || verdicts.isNotEmpty,
+    answered:
+        answers.isNotEmpty ||
+        verdicts.isNotEmpty ||
+        // The wrong answer that opened the steal round.
+        (missed != null && missed == (teamMode ? teamId : playerId)),
     accuracy: accuracy,
     ids: ids,
   );

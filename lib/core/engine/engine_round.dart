@@ -663,6 +663,7 @@ extension _RoundRules on QuizEngineBloc {
             activePoints: null,
             activeIsDailyDouble: false,
             isStealRound: false,
+            missedId: null,
           ),
         ),
       ),

@@ -282,7 +282,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       );
       // Android would freeze the app in the background (#211).
       await hostingStarted(
-        title: 'Quizmo hostet „$serverName“',
+        title: 'Quizmo: $serverName',
         text: endpoint.lanUri.toString(),
       );
       if (server.servesWebClient) await _checkWebClientVersion();
@@ -294,7 +294,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       emit(
         state.copyWith(
           status: HostServerStatus.failed,
-          error: '$error',
+          error: error is StateError ? error.message : '$error',
           clearEndpoint: true,
           servesWebClient: false,
           clearOutdatedWebClient: true,

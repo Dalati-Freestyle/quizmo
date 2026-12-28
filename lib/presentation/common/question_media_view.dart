@@ -1060,6 +1060,8 @@ class _BlockedStart extends StatelessWidget {
             const SizedBox(height: 8),
             FilledButton.icon(
               autofocus: true,
+              // No endless width inside of the scaled column.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: onStart,
               icon: const Icon(Icons.volume_up),
               label: Text(

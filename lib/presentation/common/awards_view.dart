@@ -41,7 +41,7 @@ import 'quizmo_theme.dart';
       ),
       TopMemeAward(:final round, :final likes, :final buddies) => (
         title: tr('Beliebtestes Meme'),
-        detail: tr('Runde {0}: {1} Likes, {2} Meme Buddys', [
+        detail: tr('Runde {0} · Likes: {1} · Meme Buddys: {2}', [
           round,
           likes,
           buddies,

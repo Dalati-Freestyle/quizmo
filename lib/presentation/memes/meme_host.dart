@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_server_store.dart';
+import '../common/commit_field.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -160,7 +161,7 @@ class _PrepareDialogState extends State<_PrepareDialog> {
               children: [
                 Text(
                   context.tr(
-                    'Gespielt werden diese Meme-Sets. Alle Geräte brauchen sie in genau dieser Version; die Bilder werden nicht übers Netz geschickt.',
+                    'Gespielt werden diese Meme-Sets. Jedes Gerät braucht sie in genau dieser Version; im selben WLAN kann es sie direkt vom Host laden.',
                   ),
                 ),
                 if (MemeServerAccess.instance.catalog.value.isNotEmpty) ...[
@@ -267,7 +268,15 @@ class _PrepareDialogState extends State<_PrepareDialog> {
 /// Round controls of the host (live round section).
 class MemeHostPanel extends StatelessWidget {
   /// Creates the panel.
-  const MemeHostPanel({required this.game, required this.engine, super.key});
+  const MemeHostPanel({
+    required this.game,
+    required this.engine,
+    this.notice,
+    super.key,
+  });
+
+  /// What the engine answered last, such as why no round could start.
+  final String? notice;
 
   final GameState game;
   final QuizEngineBloc engine;
@@ -368,6 +377,16 @@ class MemeHostPanel extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: MemeExportAllButton(game: game),
+            ),
+          ],
+          if (notice case final notice?) ...[
+            const SizedBox(height: QuizmoSpace.sm),
+            Text(
+              context.tr(notice),
+              key: const ValueKey('meme-host-notice'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
           const SizedBox(height: QuizmoSpace.md),
@@ -550,8 +569,8 @@ class MemeHostSettings extends StatelessWidget {
       MemeScoring Function(num) change, {
       bool decimal = false,
     }) => SizedBox(
-      width: 150,
-      child: TextFormField(
+      width: 210,
+      child: CommitField(
         key: ValueKey('meme-scoring-$key-$value'),
         initialValue: decimal ? context.decimals('$value') : '$value',
         keyboardType: TextInputType.numberWithOptions(
@@ -559,12 +578,13 @@ class MemeHostSettings extends StatelessWidget {
           decimal: decimal,
         ),
         decoration: InputDecoration(labelText: label),
-        onFieldSubmitted: (text) {
+        onCommit: (text) {
           final parsed = decimal
               ? double.tryParse(text.replaceAll(',', '.'))
-              : int.tryParse(text.trim());
-          if (parsed == null) return;
+              : int.tryParse(text);
+          if (parsed == null) return false;
           engine.add(SetMemeScoringEvent(change(parsed)));
+          return true;
         },
       ),
     );
@@ -590,16 +610,17 @@ class MemeHostSettings extends StatelessWidget {
       int value,
       SetMemeRoundSettingsEvent Function(int) change,
     ) => SizedBox(
-      width: 220,
-      child: TextFormField(
+      width: 270,
+      child: CommitField(
         key: ValueKey('meme-setting-$key-$value'),
         initialValue: '$value',
         keyboardType: TextInputType.number,
         decoration: InputDecoration(labelText: label),
-        onFieldSubmitted: (text) {
-          final parsed = int.tryParse(text.trim());
-          if (parsed == null || parsed == value) return;
-          engine.add(change(parsed));
+        onCommit: (text) {
+          final parsed = int.tryParse(text);
+          if (parsed == null) return false;
+          if (parsed != value) engine.add(change(parsed));
+          return true;
         },
       ),
     );

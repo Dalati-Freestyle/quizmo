@@ -547,7 +547,8 @@ class EstimationQuestionView extends StatefulWidget {
 class _EstimationQuestionViewState extends State<EstimationQuestionView> {
   String text = '';
   EstimationValueFormat get format => widget.question.valueFormat;
-  double? get value => format.parse(text);
+  bool get german => Localizations.localeOf(context).languageCode == 'de';
+  double? get value => format.parse(text, german: german);
 
   bool get sent => switch (widget.team) {
     null => widget.submitted,
@@ -574,9 +575,9 @@ class _EstimationQuestionViewState extends State<EstimationQuestionView> {
         decoration: answerFieldDecoration(
           labelText: context.tr("Deine Schätzung"),
           hintText: format.isTime ? format.pattern : null,
-          // A plain number in a time format is seconds: show the time.
-          helperText: switch (format.readBack(text)) {
-            final time? => context.tr('= {0}', [time]),
+          // Seconds in a time format and thousands: show what is sent.
+          helperText: switch (format.readBack(text, german: german)) {
+            final read? => context.tr('= {0}', [DecimalText(read)]),
             null => null,
           },
           suffixText: widget.question.unit,
@@ -674,6 +675,7 @@ class _TrueFalseQuestionViewState extends State<TrueFalseQuestionView> {
         // outline) after the press locked both buttons.
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 72),
+          padding: const EdgeInsets.symmetric(horizontal: QuizmoSpace.sm),
           textStyle: Theme.of(context).textTheme.titleMedium
               ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
           backgroundColor: selected ? scheme.primaryContainer : null,
@@ -683,11 +685,20 @@ class _TrueFalseQuestionViewState extends State<TrueFalseQuestionView> {
           side: selected ? BorderSide(color: scheme.primary, width: 2) : null,
         ),
         icon: Icon(selected ? Icons.check_circle : icon),
-        label: Text(
-          [
-            context.tr(label),
-            if (counts == value) context.tr('Teamantwort'),
-          ].join(' · '),
+        // Never broken inside a word on a phone.
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(context.tr(label)),
+              if (counts == value)
+                Text(
+                  context.tr('Teamantwort'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+            ],
+          ),
         ),
       );
     }

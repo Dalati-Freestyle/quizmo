@@ -107,7 +107,9 @@ void main() {
               widget is RichText &&
               RegExp(r'^\d+ / \d+ ').hasMatch(widget.text.toPlainText()),
         );
-        expect(counter, findsWidgets);
+        // Nobody can answer while the teams place their stakes.
+        expect(counter, poker ? findsNothing : findsWidgets);
+        if (poker) return;
         // On screen, after every scaling of the canvas.
         expect(tester.getRect(counter.first).height, greaterThan(20));
       },

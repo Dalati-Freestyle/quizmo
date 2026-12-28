@@ -235,6 +235,8 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                         : context.read<PlayerSessionCubit>().mediaBaseUri,
                   )
                 : QuizmoLogo(size: logoSize);
+            // No room: rather no logo than a dot.
+            if (logoSize < 20) return const SizedBox.shrink();
             if (constraints.maxWidth < 96) {
               return Align(alignment: Alignment.centerLeft, child: logo);
             }
@@ -343,6 +345,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                   // next to the action it belongs to.
                   if (!state.isConnected &&
                       state.error != null &&
+                      state.error != ConnectionStatusView.reconnectingMessage &&
                       (state.playerId != null || state.waitingForApproval))
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -517,6 +520,12 @@ class _JoinFormState extends State<_JoinForm> {
     _nameController = TextEditingController();
   }
 
+  /// Whether an invitation link brought this browser here.
+  static final bool _invitedInBrowser =
+      kIsWeb &&
+      (isInternetSession(Uri.base) ||
+          Uri.base.queryParameters.containsKey('session'));
+
   /// Guesses a sensible default host address.
   ///
   /// When the page was served by the embedded host itself — the normal case for
@@ -672,7 +681,9 @@ class _JoinFormState extends State<_JoinForm> {
                           const SizedBox(height: QuizmoSpace.sm),
                           Text(
                             context.tr(
-                              "Enter the address shown on the quizmaster dashboard.",
+                              _invitedInBrowser
+                                  ? 'Gib deinen Namen ein, dann bist du dabei.'
+                                  : "Enter the address shown on the quizmaster dashboard.",
                             ),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
@@ -724,15 +735,18 @@ class _JoinFormState extends State<_JoinForm> {
                           const AvatarJoinSwitch(),
                           const SizedBox(height: QuizmoSpace.sm),
                           // Then where to: usually filled in already.
-                          LanHostList(
-                            busy: isBusy,
-                            onSelected: (uri) {
-                              _autoFilled = false;
-                              _hostController.text = uri.toString();
-                              _hostKey.currentState?.validate();
-                            },
-                            onReachableHosts: _reachableHostsChanged,
-                          ),
+                          // An invitation link in a browser names the game
+                          // already, and a browser cannot search the LAN.
+                          if (!_invitedInBrowser)
+                            LanHostList(
+                              busy: isBusy,
+                              onSelected: (uri) {
+                                _autoFilled = false;
+                                _hostController.text = uri.toString();
+                                _hostKey.currentState?.validate();
+                              },
+                              onReachableHosts: _reachableHostsChanged,
+                            ),
                           TextFormField(
                             key: _hostKey,
                             controller: _hostController,
@@ -2234,24 +2248,29 @@ class _PlayerBoard extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 16),
-        Text(
-          jeopardy.pendingPickQuestionId != null
-              ? context.tr(
-                  "Fragenauswahl wartet auf Bestätigung durch den Spielleiter.",
-                )
-              : !game.isStarted
-              ? context.tr("Warte auf den Start durch den Spielleiter.")
-              : mayPick
-              ? (game.mode is TeamMode
-                    ? context.tr("Dein Team ist dran! Wählt die nächste Frage.")
-                    : context.tr("Du bist dran! Wähle die nächste Frage."))
-              : context.tr("{0} ist dran.", [
-                  game.participantName(jeopardy.currentTeamId) ??
-                      context.tr("Der nächste Teilnehmer"),
-                ]),
-          textAlign: TextAlign.center,
-        ),
+        // The question of a Daily Double is picked already.
+        if (!isDailyDouble) ...[
+          const SizedBox(height: 16),
+          Text(
+            jeopardy.pendingPickQuestionId != null
+                ? context.tr(
+                    "Fragenauswahl wartet auf Bestätigung durch den Spielleiter.",
+                  )
+                : !game.isStarted
+                ? context.tr("Warte auf den Start durch den Spielleiter.")
+                : mayPick
+                ? (game.mode is TeamMode
+                      ? context.tr(
+                          "Dein Team ist dran! Wählt die nächste Frage.",
+                        )
+                      : context.tr("Du bist dran! Wähle die nächste Frage."))
+                : context.tr("{0} ist dran.", [
+                    game.participantName(jeopardy.currentTeamId) ??
+                        context.tr("Der nächste Teilnehmer"),
+                  ]),
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: 16),
         if (isDailyDouble && mayPick)
           DailyDoubleWagerView(
@@ -2335,7 +2354,9 @@ class _PlayerJeopardyBanner extends StatelessWidget {
                       : context.tr("Your team answers."))
                 : (jeopardy.isStealRound
                       ? context.tr("Steal round: only the other teams answer.")
-                      : context.tr("{0} answers first.", [picker])),
+                      : jeopardy.canSteal
+                      ? context.tr("{0} answers first.", [picker])
+                      : context.tr("{0} answers", [picker])),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,

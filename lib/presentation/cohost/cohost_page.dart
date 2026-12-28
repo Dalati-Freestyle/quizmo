@@ -225,12 +225,19 @@ class _CoHostPageState extends State<CoHostPage> {
 
 /// The phase of the round, readable at a glance: icon, words and a fill.
 class _StatusBand extends StatelessWidget {
-  const _StatusBand({required this.status, required this.answers});
+  const _StatusBand({
+    required this.status,
+    required this.answers,
+    this.betting = false,
+  });
 
   final RoundStatus status;
 
   /// Number of answers, `null` between the questions.
   final int? answers;
+
+  /// Pokerchips: the teams still place their stakes.
+  final bool betting;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +288,9 @@ class _StatusBand extends StatelessWidget {
               child: Text(
                 switch (status) {
                   RoundStatus.idle => context.tr('Zwischen den Fragen'),
-                  RoundStatus.acceptingAnswers => context.tr('Antworten offen'),
+                  RoundStatus.acceptingAnswers => context.tr(
+                    betting ? 'Einsatzphase' : 'Antworten offen',
+                  ),
                   RoundStatus.locked => context.tr('Antworten geschlossen'),
                   RoundStatus.revealed => context.tr('Lösung gezeigt'),
                 },
@@ -374,7 +383,10 @@ class _ModerationCard extends StatelessWidget {
       children: [
         _StatusBand(
           status: round.status,
-          answers: question == null ? null : round.answers.length,
+          betting: game.poker?.betting ?? false,
+          answers: question == null || (game.poker?.betting ?? false)
+              ? null
+              : round.answers.length,
         ),
         if (question != null) ...[
           const SizedBox(height: QuizmoSpace.xl),

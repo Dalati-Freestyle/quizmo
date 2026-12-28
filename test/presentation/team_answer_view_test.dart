@@ -151,10 +151,17 @@ void main() {
   testWidgets('a press on the other option replaces the team answer', (
     tester,
   ) async {
+    void expectTeamAnswer(bool value) => expect(
+      find.descendant(
+        of: find.byKey(ValueKey('true-false-$value')),
+        matching: find.text('Teamantwort'),
+      ),
+      findsOneWidget,
+    );
     await open(tester, _choice);
     await tester.tap(find.byKey(const ValueKey('true-false-true')));
     await settle(tester);
-    expect(find.text('Wahr · Teamantwort'), findsOneWidget);
+    expectTeamAnswer(true);
     await mateAnswers(
       tester,
       TrueFalseAnswer(
@@ -165,10 +172,10 @@ void main() {
         value: false,
       ),
     );
-    expect(find.text('Falsch · Teamantwort'), findsOneWidget);
+    expectTeamAnswer(false);
     await tester.tap(find.byKey(const ValueKey('true-false-true')));
     await settle(tester);
-    expect(find.text('Wahr · Teamantwort'), findsOneWidget);
+    expectTeamAnswer(true);
     expect(find.byType(TrueFalseQuestionView), findsOneWidget);
   });
 

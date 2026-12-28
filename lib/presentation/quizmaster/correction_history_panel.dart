@@ -4,6 +4,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
+import '../common/protocol_labels.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
@@ -143,8 +144,12 @@ class CorrectionHistoryPanel extends StatelessWidget {
       CorrectionKind.points => 'Punkte korrigieren',
       CorrectionKind.chips => 'Chips korrigieren',
     });
-    final timestamp = DateTime.fromMicrosecondsSinceEpoch(entry.atHostMicros)
-        .toLocal();
+    final question = game.questionBank
+        .where((question) => question.id == entry.questionId)
+        .firstOrNull;
+    final reversed = game.corrections
+        .where((other) => other.id == entry.reversesId)
+        .firstOrNull;
     return ListTile(
       isThreeLine: true,
       title: Text(
@@ -156,11 +161,12 @@ class CorrectionHistoryPanel extends StatelessWidget {
       ),
       subtitle: Text(
         [
-          '$label · ${entry.id}',
+          '$label · ${protocolTime(entry.atHostMicros)}',
           entry.questionId == null
               ? context.tr('Ohne Bezug zu einer Frage')
-              : '${context.tr('Runde')}: ${entry.questionId} · ${entry.roundStartedAt}',
-          '$timestamp',
+              : question == null
+              ? entry.questionId!
+              : markdownToPlain(question.prompt),
           if (entry.scoreDeltas.isNotEmpty || entry.teamDeltas.isNotEmpty)
             context.tr('Punkteänderung: {0}', [
               [
@@ -172,8 +178,11 @@ class CorrectionHistoryPanel extends StatelessWidget {
             context.tr('Chipänderung: {0}', [
               entry.chipDeltas.values.fold<int>(0, (a, b) => a + b),
             ]),
-          if (entry.reversesId != null)
-            context.tr('Gegenkorrektur zu {0}', [entry.reversesId!]),
+          if (reversed != null)
+            context.tr('Gegenkorrektur zu {0}', [
+              '${reversed.participantName}, '
+                  '${protocolTime(reversed.atHostMicros)}',
+            ]),
           if (entry.reason?.isNotEmpty ?? false) entry.reason!,
           if (error != null) context.tr(error),
         ].join('\n'),

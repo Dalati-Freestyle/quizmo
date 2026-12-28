@@ -41,6 +41,7 @@ import 'tv_preview_panel.dart';
 
 /// Builds the game sections for [engineState] of [engine].
 ///
+/// [startLead] stands above the start button (e.g. how players get in),
 /// [startExtras] are added below the start button (e.g. the tech check on a
 /// real host). [connectionsAvailable] tells the players panel whether online
 /// states are meaningful.
@@ -51,6 +52,7 @@ Map<DashboardSection, Widget> buildGameSections(
   required String quizName,
   bool connectionsAvailable = true,
   List<Widget> startExtras = const [],
+  Widget? startLead,
   Uri? tvJoinUri,
   GuestWifi? guestWifi,
 }) {
@@ -64,6 +66,7 @@ Map<DashboardSection, Widget> buildGameSections(
       quizName: quizName,
       connectionsAvailable: connectionsAvailable,
       startExtras: startExtras,
+      startLead: startLead,
       tvJoinUri: tvJoinUri,
       guestWifi: guestWifi,
     ).entries)
@@ -85,6 +88,7 @@ Map<DashboardSection, Widget> _gameSections(
   required String quizName,
   required bool connectionsAvailable,
   required List<Widget> startExtras,
+  required Widget? startLead,
   required Uri? tvJoinUri,
   required GuestWifi? guestWifi,
 }) {
@@ -97,9 +101,15 @@ Map<DashboardSection, Widget> _gameSections(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (startLead != null) ...[
+              startLead,
+              const SizedBox(height: QuizmoSpace.md),
+            ],
             Text(
               context.tr(
-                "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben.",
+                connectionsAvailable
+                    ? "Spieler können beitreten. Die Fragenauswahl wird erst nach dem Start freigegeben."
+                    : 'Die Fragenauswahl wird erst nach dem Start freigegeben.',
               ),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -133,7 +143,11 @@ Map<DashboardSection, Widget> _gameSections(
       ),
     // A Meme-Party has rounds of memes instead of questions (#116).
     if (game.meme != null)
-      DashboardSection.liveRound: MemeHostPanel(game: game, engine: engine)
+      DashboardSection.liveRound: MemeHostPanel(
+        game: game,
+        engine: engine,
+        notice: engineState.notice,
+      )
     else
       DashboardSection.liveRound: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,6 +184,7 @@ Map<DashboardSection, Widget> _gameSections(
               onSkipCountdown: () =>
                   engine.add(const EndAnswerCountdownEvent()),
               hostNowMicros: () => engine.hostNowMicros,
+              stakesAction: _stakesAction(context, engine, game),
               onNext: () {
                 if (game.isStarted) engine.add(const NextQuestionEvent());
               },
@@ -373,41 +388,11 @@ Map<DashboardSection, Widget> _gameSections(
                   [poker.category ?? "–"],
                 ),
               ),
-              if (poker.allStakesIn(game.teams.keys)) const AllStakesInNotice(),
-              const SizedBox(height: QuizmoSpace.sm),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                key: const ValueKey('close-stakes-reveal'),
-                onPressed: () => engine.add(const OpenPokerAnswersEvent()),
-                child: Text(context.tr("Einsätze schließen & Frage aufdecken")),
-              ),
             ] else if (poker.betting && poker.questionHidden) ...[
               Text(
                 context.tr(
                   "Phase 1 · Kategorie „{0}“: Spieler und TV sehen nur die Kategorie. Angriffs-Joker jetzt, danach die Frage aufdecken.",
                   [poker.category ?? "–"],
-                ),
-              ),
-              const SizedBox(height: QuizmoSpace.sm),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: () => engine.add(const RevealPokerQuestionEvent()),
-                child: Text(context.tr("Frage aufdecken")),
-              ),
-            ] else if (poker.betting) ...[
-              if (poker.allStakesIn(game.teams.keys)) const AllStakesInNotice(),
-              const SizedBox(height: QuizmoSpace.sm),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: () => engine.add(const OpenPokerAnswersEvent()),
-                child: Text(
-                  context.tr("Einsätze schließen & Antworten öffnen"),
                 ),
               ),
             ],
@@ -938,4 +923,45 @@ class HostKnockoutControls extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The step that ends the current phase before the answers of a Pokerchips
+/// question, for the live round: the same place as every other next step.
+Widget? _stakesAction(
+  BuildContext context,
+  QuizEngineBloc engine,
+  GameState game,
+) {
+  final poker = game.poker;
+  if (poker == null || !poker.betting) return null;
+  final (event, label) = switch (poker) {
+    PokerState(questionHidden: true, stakesBeforeReveal: true) => (
+      const OpenPokerAnswersEvent(),
+      "Einsätze schließen & Frage aufdecken",
+    ),
+    PokerState(questionHidden: true) => (
+      const RevealPokerQuestionEvent(),
+      "Frage aufdecken",
+    ),
+    _ => (
+      const OpenPokerAnswersEvent(),
+      "Einsätze schließen & Antworten öffnen",
+    ),
+  };
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (event is OpenPokerAnswersEvent && poker.allStakesIn(game.teams.keys))
+        const Padding(
+          padding: EdgeInsets.only(bottom: QuizmoSpace.sm),
+          child: AllStakesInNotice(),
+        ),
+      FilledButton(
+        key: const ValueKey('stakes-action'),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: () => engine.add(event),
+        child: Text(context.tr(label), textAlign: TextAlign.center),
+      ),
+    ],
+  );
 }

@@ -30,6 +30,7 @@ import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
 import '../common/game_sounds.dart';
 import '../common/lobby_totals_view.dart';
+import '../common/saved_at.dart';
 import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
@@ -700,6 +701,11 @@ class _HostDashboardView extends StatelessWidget {
                     forceVisible: {
                       if (game.recoveryPaused || recovery.lastError != null)
                         DashboardSection.recovery,
+                      // The players of a continued game wait for the server.
+                      if (game.players.isNotEmpty &&
+                          !game.isOver &&
+                          serverState.status != HostServerStatus.running)
+                        DashboardSection.server,
                     },
                     leading: [
                       if (serverState.outdatedWebClientVersion
@@ -778,6 +784,11 @@ class _HostDashboardView extends StatelessWidget {
                         connectionsAvailable:
                             serverState.status == HostServerStatus.running,
                         tvJoinUri: serverState.endpoint?.lanUri,
+                        startLead: LobbyServerNotice(
+                          state: serverState,
+                          onStart: () =>
+                              context.read<HostServerCubit>().start(),
+                        ),
                         startExtras: [
                           OutlinedButton.icon(
                             key: const ValueKey("open-tech-check"),
@@ -965,9 +976,10 @@ class _RecoveryPanel extends StatelessWidget {
                       ? context.tr('Automatic recovery save: {0}', [
                           recovery.lastSavedAtMicros == null
                               ? '-'
-                              : DateTime.fromMicrosecondsSinceEpoch(
+                              : savedAtText(
+                                  context,
                                   recovery.lastSavedAtMicros!,
-                                ).toLocal().toString(),
+                                ),
                         ])
                       : context.tr(recovery.lastError!.message),
                   style: TextStyle(

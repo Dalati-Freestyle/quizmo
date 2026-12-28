@@ -89,6 +89,34 @@ void main() {
     expect(number.formatDeviation(-12), '-12');
   });
 
+  test('thousands separators follow the language', () {
+    expect(number.parse('40.000', german: true), 40000);
+    expect(number.parse('40,000', german: true), 40);
+    expect(number.parse('40.000'), 40);
+    expect(number.parse('40,000'), 40000);
+    for (final german in [true, false]) {
+      double? read(String text) => number.parse(text, german: german);
+      expect(read('1.234.567'), 1234567);
+      expect(read('1,234,567'), 1234567);
+      expect(read('1.234,5'), 1234.5);
+      expect(read('1,234.5'), 1234.5);
+      expect(read('40 000'), 40000);
+      expect(read("1'234,5"), 1234.5);
+      expect(read('-40.000,5'), -40000.5);
+      expect(read('0.125'), 0.125);
+      expect(read('0,125'), 0.125);
+      expect(read('39000,5'), 39000.5);
+      expect(read('1234.567'), 1234.567);
+      expect(read('1.5'), 1.5);
+      for (final invalid in ['1.23.456', '1.2,3.4', '4 0', '12.34,5', '.']) {
+        expect(read(invalid), isNull, reason: invalid);
+      }
+    }
+    expect(number.readBack('40.000', german: true), '40000');
+    expect(number.readBack('1,500', german: true), '1.5');
+    expect(number.readBack('39000,5', german: true), isNull);
+  });
+
   test('deviations are signed', () {
     expect(time.formatDeviation(12), '+0:12');
     expect(time.formatDeviation(-65), '-1:05');

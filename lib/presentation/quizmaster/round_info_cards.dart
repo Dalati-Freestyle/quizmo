@@ -716,13 +716,53 @@ class _BuzzerAnswers extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final round = game.round;
+    if (round.buzzerQueue.isEmpty && round.buzzerVerdicts.isNotEmpty) {
+      // Every press is judged: who was right and who was not.
+      final colors = QuizmoColors.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final MapEntry(key: id, value: verdict)
+              in round.buzzerVerdicts.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Icon(
+                    verdict > 0 ? Icons.check_circle : Icons.cancel,
+                    size: 18,
+                    color: verdict > 0
+                        ? colors.success
+                        : theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      '${_nameOf(game, id)}: '
+                      '${context.tr(verdict > 0 ? 'Richtig' : 'Falsch')}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
     if (round.buzzerQueue.isEmpty) {
       return Row(
         children: [
           Icon(Icons.bolt, size: 18, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: QuizmoSpace.sm),
           Expanded(
-            child: Text(context.tr("Buzzer armed — nobody pressed yet.")),
+            child: Text(
+              context.tr(switch (round.status) {
+                RoundStatus.acceptingAnswers =>
+                  "Buzzer armed — nobody pressed yet.",
+                RoundStatus.revealed => "Niemand hat geantwortet.",
+                RoundStatus.idle ||
+                RoundStatus.locked => "Noch keine Antworten.",
+              }),
+            ),
           ),
         ],
       );
