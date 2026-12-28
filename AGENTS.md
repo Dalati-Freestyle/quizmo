@@ -765,7 +765,7 @@ the release pipeline does this automatically.
   against `origin/develop`, also uncommitted ones; without `--run` it lists them), plus `flutter analyze`. Do not run the
   whole suite locally unless asked or the tool says so. Betas run the tests affected since the last beta whose `verify`
   job passed (`tool/ci_tests.cjs`), a production release always runs everything, and `daily-tests.yml` runs everything
-  on `develop` at 7:00 German time and opens (or comments on) one `maintenance` ticket when it fails. The tool follows
+  on `develop` at 6:43 German time and opens (or comments on) one `maintenance` ticket when it fails. The tool follows
   imports and files named in strings; whatever it cannot place runs the whole suite. A test that reads a file must name
   its path or folder in a string; never widen the list of files that count as harmless without that.
 * Run the affected tests and static analysis. Do NOT automatically build APKs, Windows executables, or web bundles, install apps, or deploy to a device at the end of an agent session. Only perform local builds/deployments when explicitly requested.

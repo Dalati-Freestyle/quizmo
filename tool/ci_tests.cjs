@@ -28,17 +28,25 @@ async function lastTestedBeta({ github, context, core }) {
   return '';
 }
 
-// The entries below "Failing tests:" at the end of `flutter test`.
+// The failed tests of a `flutter test` log. On GitHub Actions each one is a
+// group "❌ <file>: <name> (failed)"; elsewhere they are listed below
+// "Failing tests:" at the end.
 function failingTests(log) {
   const lines = log.split(/\r?\n/);
-  const start = lines.lastIndexOf('Failing tests:');
-  if (start < 0) return [];
   const found = [];
-  for (const line of lines.slice(start + 1)) {
-    if (!line.startsWith('  ')) break;
-    found.push(line.trim().replace(/^.*?\/(test\/)/, '$1'));
+  for (const line of lines) {
+    const failed = /^(?:::group::)?❌ (.*?)(?: \(failed\))?$/u.exec(line);
+    if (failed) found.push(failed[1]);
   }
-  return found;
+  const start = lines.lastIndexOf('Failing tests:');
+  if (start >= 0) {
+    for (const line of lines.slice(start + 1)) {
+      if (!line.startsWith('  ')) break;
+      found.push(line.trim());
+    }
+  }
+  return [...new Set(
+    found.map((name) => name.replace(/^.*?\/(test\/)/, '$1')))];
 }
 
 function failureText({ context, sha, log }) {
