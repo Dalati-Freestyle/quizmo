@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'block_grants.dart';
 import 'meme_server_store.dart';
 
 /// A device's disk cache for pictures of one party.
@@ -91,19 +92,26 @@ final class LanMemeStore implements MemeServerStore {
     Uri host, {
     required this.credential,
     this.credentialHeader = 'x-quizmo-player',
+    this.grants,
     this.disk,
     http.Client? client,
     this.maxCacheBytes = 48 * 1024 * 1024,
     this.parallel = 3,
     this.timeout = const Duration(seconds: 60),
-  }) : _base = Uri(scheme: host.scheme, host: host.host, port: host.port),
+  }) : _room = host,
+       _base = Uri(scheme: host.scheme, host: host.host, port: host.port),
        _client = client ?? http.Client();
 
+  final Uri _room;
   final Uri _base;
   final http.Client _client;
 
   /// `<playerId>:<resume token>`, asked for every request.
   final String? Function() credential;
+
+  /// In an encrypted room (#228) the pictures come from the server's block
+  /// store instead: the host's grants say which block and open it.
+  final BlockGrants? grants;
 
   /// The header the [credential] goes into.
   final String credentialHeader;
@@ -190,6 +198,13 @@ final class LanMemeStore implements MemeServerStore {
         // A broken cache only costs the download.
       }
     }
+    if (grants case final grants?) {
+      // Without a place in the queue: the host may still be uploading.
+      if (await grants.of(id, timeout: timeout) == null) {
+        stats.failures++;
+        throw const MemeServerException('Das Bild ist noch nicht da.');
+      }
+    }
     final bytes = await _fromHost(id);
     _remember(id, bytes);
     if (disk != null) {
@@ -206,12 +221,7 @@ final class LanMemeStore implements MemeServerStore {
         if (_closed) throw const MemeServerException('Beendet.');
         final http.Response response;
         try {
-          response = await _client
-              .get(
-                _base.replace(path: '/api/memes/picture/$id'),
-                headers: {credentialHeader: ?credential()},
-              )
-              .timeout(timeout);
+          response = await _request(id).timeout(timeout);
         } on Object catch (error) {
           if (attempt < 2) {
             await Future<void>.delayed(Duration(milliseconds: 400 << attempt));
@@ -244,6 +254,19 @@ final class LanMemeStore implements MemeServerStore {
     } finally {
       _release();
     }
+  }
+
+  Future<http.Response> _request(String id) async {
+    final grants = this.grants;
+    if (grants == null) {
+      return _client.get(
+        _base.replace(path: '/api/memes/picture/$id'),
+        headers: {credentialHeader: ?credential()},
+      );
+    }
+    final grant = await grants.of(id, timeout: timeout);
+    if (grant == null) throw const MemeServerException('Keine Freigabe.');
+    return http.Response.bytes(await loadBlock(_client, _room, grant), 200);
   }
 
   Future<void> _slot() async {

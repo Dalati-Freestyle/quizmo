@@ -3201,5 +3201,13 @@
   "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.": "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.",
   "Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.",
   "Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.": "Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.",
-  "This server cannot carry encrypted rooms.": "Dieser Server kann keine verschlüsselten Räume öffnen. Er braucht mindestens Version 1.11.0, oder schalte die Verschlüsselung in den Einstellungen aus."
+  "This server cannot carry encrypted rooms.": "Dieser Server kann keine verschlüsselten Räume öffnen. Er braucht mindestens Version 1.11.0, oder schalte die Verschlüsselung in den Einstellungen aus.",
+  "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.": "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.",
+  "Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.": "Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.",
+  "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.": "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.",
+  "Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.": "Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.",
+  "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.": "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.",
+  "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}": "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}",
+  "Internet-Räume verschlüsseln": "Internet-Räume verschlüsseln",
+  "Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN.": "Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN."
 }

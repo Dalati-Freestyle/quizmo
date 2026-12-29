@@ -58,6 +58,9 @@ final class BlockUploader {
   Timer? _retry;
   Completer<void>? _pause;
 
+  /// Whether [close] was called.
+  bool get isClosed => _closed;
+
   /// Whether the server holds the block [id].
   bool isStored(String id) => _stored.contains(id);
 
@@ -83,6 +86,13 @@ final class BlockUploader {
     _report();
     unawaited(_run());
     return job.done.future;
+  }
+
+  /// The waiting block [id] goes first from now on.
+  void hurry(String id) {
+    for (final job in _jobs) {
+      if (job.id == id) job.urgent = true;
+    }
   }
 
   /// Takes blocks nobody needs any more off the server.

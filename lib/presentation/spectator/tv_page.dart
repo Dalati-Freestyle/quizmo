@@ -339,6 +339,11 @@ class _TvViewState extends State<_TvView> {
                                           state.hostNowMicros(DateTime.now()),
                                       output: _sound,
                                       child: TvMemePictures(
+                                        streamed:
+                                            state.game?.meme?.streamed ?? false,
+                                        grants: context
+                                            .read<SpectatorSessionCubit>()
+                                            .blockGrants,
                                         host: state.mediaBaseUri,
                                         credential: () => context
                                             .read<SpectatorSessionCubit>()

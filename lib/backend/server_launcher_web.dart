@@ -26,4 +26,5 @@ EmbeddedQuizServer createEmbeddedServer({
   serverName: serverName,
   limits: limits,
   roomKey: roomKey,
+  memeLibrary: memeLibrary,
 );

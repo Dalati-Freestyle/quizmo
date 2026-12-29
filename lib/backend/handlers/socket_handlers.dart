@@ -24,6 +24,7 @@ import '../../core/models/models.dart';
 import '../../core/models/room_limits.dart';
 import '../../core/protocol/messages.dart';
 import '../../core/sync/clock.dart';
+import '../meme_blocks.dart';
 import '../server_contract.dart';
 import 'socket_upgrade.dart';
 
@@ -73,6 +74,10 @@ final class _Connection {
 
   /// Pictures of creative tasks arriving in pieces (#101).
   final Map<String, List<String?>> uploads = {};
+
+  /// The party as this device sees it, and the media it can open (#228).
+  MemeState? memeView;
+  final Set<String> sentGrants = {};
 
   /// Whether this socket only watches (TV screen); it never owns a player.
   bool isSpectator = false;
@@ -163,6 +168,7 @@ class SocketHub {
     void Function(ServerLogEntry entry)? onLog,
     GuestWifiCubit? guestWifi,
     this.memePictures = false,
+    this.mediaGrants,
     this.limits = const RoomLimits(),
     this.joinLine = true,
   }) : _engine = engine,
@@ -171,6 +177,9 @@ class SocketHub {
        _guestWifi = guestWifi {
     _listenToEngine();
     _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
+    _grantsSubscription = mediaGrants?.changes.listen((_) {
+      _connections.values.toList().forEach(_sendGrants);
+    });
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       for (final connection in _connections.values.toList()) {
         if ((connection.playerId != null ||
@@ -266,7 +275,7 @@ class SocketHub {
       connection.send(_welcome(connection));
       if (connection.isCoHost) continue;
       if (id == null && !connection.isSpectator) continue;
-      connection.send(_snapshotFor(connection));
+      _sendSnapshot(connection);
       // Players always get the chat, TVs only when the host shows it there.
       if (id != null || _chatOnTv) {
         connection.send(ChatMessage(next.social.chat));
@@ -291,6 +300,45 @@ class SocketHub {
   /// Whether this host serves TVs the meme pictures they show (LAN only,
   /// #192).
   final bool memePictures;
+
+  /// The encrypted media of an internet room (#228); only a relay host with
+  /// a room key passes them.
+  final GuestMediaGrants? mediaGrants;
+  StreamSubscription<void>? _grantsSubscription;
+
+  /// Sends [connection] its snapshot and what it may open of it.
+  void _sendSnapshot(
+    _Connection connection, {
+    GameState? redacted,
+    _SharedSnapshot? shared,
+  }) {
+    final snapshot = _snapshotFor(
+      connection,
+      redacted: redacted,
+      shared: shared,
+    );
+    connection
+      ..send(snapshot)
+      ..memeView = snapshot.game.meme;
+    _sendGrants(connection);
+  }
+
+  /// Grants follow the snapshot: a device never gets the key of a picture
+  /// that is not in its own view.
+  void _sendGrants(_Connection connection) {
+    final view = connection.memeView;
+    if (mediaGrants == null || view == null) return;
+    final fresh = [
+      for (final grant in mediaGrants!.grantsFor(view))
+        if (connection.sentGrants.add(grant.blockId)) grant,
+    ];
+    if (fresh.isNotEmpty) connection.send(MediaGrantsMessage(fresh));
+  }
+
+  void _syncGrants() => mediaGrants?.sync(
+    _engine,
+    screens: _connections.values.any((connection) => connection.isSpectator),
+  );
 
   final GuestWifiCubit? _guestWifi;
   StreamSubscription<GuestWifi?>? _guestWifiSubscription;
@@ -680,6 +728,7 @@ class SocketHub {
     _heartbeatTimer?.cancel();
     _broadcastTimer?.cancel();
     await _guestWifiSubscription?.cancel();
+    await _grantsSubscription?.cancel();
     await _stopListeningToEngine();
     _draftTimer?.cancel();
     _reactionTimer?.cancel();
@@ -1087,7 +1136,7 @@ class SocketHub {
             avatars: true,
           ),
         );
-        connection.send(_snapshotFor(connection));
+        _sendSnapshot(connection);
         _sendPreload(connection);
         _sendDeviceCheck(connection);
         if (_engine.social.chat.isNotEmpty) {
@@ -1304,7 +1353,8 @@ class SocketHub {
             memePictures: memePictures,
           ),
         );
-        connection.send(_snapshotFor(connection));
+        _sendSnapshot(connection);
+        _syncGrants();
         _sendPreload(connection);
         _sendDeviceCheck(connection);
         if (_engine.publishedGame.chatOnTv && _engine.social.chat.isNotEmpty) {
@@ -1508,7 +1558,7 @@ class SocketHub {
           'Socket ${connection.id} asked for the whole game again.',
         );
         if (connection.playerId != null || connection.isSpectator) {
-          connection.send(_snapshotFor(connection));
+          _sendSnapshot(connection);
         }
     }
   }
@@ -1674,7 +1724,7 @@ class SocketHub {
       if (revision == _broadcastRevision) {
         for (final connection in _connections.values.toList()) {
           if (connection.playerId != null || connection.isSpectator) {
-            connection.send(_snapshotFor(connection));
+            _sendSnapshot(connection);
           }
           connection.send(
             const ProtocolErrorMessage(
@@ -1721,11 +1771,10 @@ class SocketHub {
       if (connection.isLobby) {
         connection.send(_lobbySnapshot());
       } else if (connection.playerId != null || connection.isSpectator) {
-        connection.send(
-          _snapshotFor(connection, redacted: redacted, shared: shared),
-        );
+        _sendSnapshot(connection, redacted: redacted, shared: shared);
       }
     }
+    _syncGrants();
   }
 
   Future<void> _completeRebind(
@@ -1746,7 +1795,7 @@ class SocketHub {
           avatars: true,
         ),
       );
-      connection.send(_snapshotFor(connection));
+      _sendSnapshot(connection);
       _sendPreload(connection);
       _sendDeviceCheck(connection);
     } on Object {

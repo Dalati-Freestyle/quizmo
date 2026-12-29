@@ -115,6 +115,8 @@ const englishMessages = <String, String>{
   "Alle Vorlagen der gewählten Sets kommen in ein neues Set. Die bisherigen Sets landen unter „Gelöschte Meme-Sets“ und lassen sich wiederherstellen.": "All templates of the chosen sets go into a new set. The old sets move to \"Deleted meme sets\" and can be restored.",
   "Alle Vorlagen haben Textfelder.": "All templates have text boxes.",
   "Alle auswählen": "Select all",
+  "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.":
+      "All meme pictures needed are on the server, encrypted.",
   "Alle beschriften gerade ihre Vorlage auf dem Handy.":
       "Everybody is captioning their template on their phone.",
   "Alle haben gleich geantwortet – niemand punktet.":
@@ -154,6 +156,7 @@ const englishMessages = <String, String>{
   "Als PDF herunterladen": "Download as PDF",
   "Als Sicherung oder für ein Gerät im Browser.":
       "As a backup or for a device in the browser.",
+  "Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN.": "When you host on a server: game, pictures and sounds are encrypted end to end, the server cannot read any of it. Players need the room code in addition to the link. In a Meme-Party devices without the sets can play too. Applies to the next room you open, never on Wi-Fi.",
   "Als Spielleitung im WLAN: Geräte ohne die Meme-Sets spielen trotzdem mit. Sie laden die Bilder einzeln von diesem Gerät, kurz bevor sie gebraucht werden. Gilt ab dem nächsten geöffneten Raum.": "When you host on the Wi-Fi: devices without the meme sets play along anyway. They load the pictures one by one from this device, shortly before they are needed. Applies from the next room you open.",
   "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.":
       "Saved as a still picture. The animation could not be created here.",
@@ -808,6 +811,7 @@ const englishMessages = <String, String>{
   "Der Name enthält Zeichen, die zu breit dargestellt werden.":
       "The name contains characters that are displayed too wide.",
   "Der Papierkorb ist leer.": "The trash is empty.",
+  "Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.": "This room's space for meme pictures is full. Devices without the sets have to import them now.",
   "Der Pool reicht nicht ganz": "The pool is not quite big enough",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "The point deduction of a hint must be between 0 and 1000000.",
@@ -822,12 +826,14 @@ const englishMessages = <String, String>{
   "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.":
       "The room code does not fit this room. Ask for the current code.",
   "Der Raum-Code wurde nicht gespeichert.": "The room code was not saved.",
+  "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.": "The server has no more space for meme pictures. Devices without the sets have to import them now.",
   "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.": "The server cannot be reached. Check the address and your internet connection.",
   "Der Server ist nicht erreichbar. Versuch es noch einmal.":
       "The server cannot be reached. Try again.",
   "Der Server ist nicht erreichbar: {0}": "The server cannot be reached: {0}",
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.":
       "The server is not running yet. The QR code appears once it is started.",
+  "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.": "The server does not accept meme pictures. Devices without the sets have to import them.",
   "Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.":
       "The server asks for a sign-in. Sign the app in there and try again.",
   "Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.":
@@ -1751,6 +1757,7 @@ const englishMessages = <String, String>{
   "Internet relay unavailable.": "Internet relay unavailable.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.",
   "Internet-Raum über das Relay": "Internet room through the relay",
+  "Internet-Räume verschlüsseln": "Encrypt internet rooms",
   "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.": "Internet connection interrupted. Quizmo reconnects to the same room by itself. Link and QR code stay valid, then the game goes on.",
   "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.":
       "Check internet access of TV and players and try playback once.",
@@ -3237,6 +3244,8 @@ const englishMessages = <String, String>{
   "Verlauf der {0} pro Frage": "Progress of the {0} per question",
   "Verlustfaktor bei Falsch": "Loss factor when wrong",
   "Verpixelt": "Pixelated",
+  "Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.":
+      "Uploading encrypted meme pictures, {0} to go.",
   "Version unknown": "Version unknown",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (build {1})",
@@ -3512,6 +3521,7 @@ const englishMessages = <String, String>{
   "Zoom erlauben": "Allow zoom",
   "Zu früh! Nächster Durchgang, neues Glück.":
       "Too early! Better luck next round.",
+  "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}": "Too large for the server or not readable, shown only on devices with the sets: {0}",
   "Zu viele Texte für diese Vorlage.": "Too many texts for this template.",
   "Zu viele Zusatztexte.": "Too many extra texts.",
   "Zu viele hatten dieselbe Antwort": "Too many gave the same answer",
@@ -3997,6 +4007,8 @@ const germanMessages = <String, String>{
   "Alle Vorlagen der gewählten Sets kommen in ein neues Set. Die bisherigen Sets landen unter „Gelöschte Meme-Sets“ und lassen sich wiederherstellen.": "Alle Vorlagen der gewählten Sets kommen in ein neues Set. Die bisherigen Sets landen unter „Gelöschte Meme-Sets“ und lassen sich wiederherstellen.",
   "Alle Vorlagen haben Textfelder.": "Alle Vorlagen haben Textfelder.",
   "Alle auswählen": "Alle auswählen",
+  "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.":
+      "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.",
   "Alle beschriften gerade ihre Vorlage auf dem Handy.":
       "Alle beschriften gerade ihre Vorlage auf dem Handy.",
   "Alle haben gleich geantwortet – niemand punktet.":
@@ -4035,6 +4047,7 @@ const germanMessages = <String, String>{
   "Als PDF herunterladen": "Als PDF herunterladen",
   "Als Sicherung oder für ein Gerät im Browser.":
       "Als Sicherung oder für ein Gerät im Browser.",
+  "Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN.": "Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN.",
   "Als Spielleitung im WLAN: Geräte ohne die Meme-Sets spielen trotzdem mit. Sie laden die Bilder einzeln von diesem Gerät, kurz bevor sie gebraucht werden. Gilt ab dem nächsten geöffneten Raum.": "Als Spielleitung im WLAN: Geräte ohne die Meme-Sets spielen trotzdem mit. Sie laden die Bilder einzeln von diesem Gerät, kurz bevor sie gebraucht werden. Gilt ab dem nächsten geöffneten Raum.",
   "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.":
@@ -4682,6 +4695,7 @@ const germanMessages = <String, String>{
   "Der Name enthält Zeichen, die zu breit dargestellt werden.":
       "Der Name enthält Zeichen, die zu breit dargestellt werden.",
   "Der Papierkorb ist leer.": "Der Papierkorb ist leer.",
+  "Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.": "Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.",
   "Der Pool reicht nicht ganz": "Der Pool reicht nicht ganz",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
@@ -4694,12 +4708,14 @@ const germanMessages = <String, String>{
   "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.": "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.",
   "Der Raum-Code wurde nicht gespeichert.":
       "Der Raum-Code wurde nicht gespeichert.",
+  "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.": "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.",
   "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.": "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.",
   "Der Server ist nicht erreichbar. Versuch es noch einmal.":
       "Der Server ist nicht erreichbar. Versuch es noch einmal.",
   "Der Server ist nicht erreichbar: {0}":
       "Der Server ist nicht erreichbar: {0}",
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.": "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.",
+  "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.": "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.",
   "Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.": "Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.",
   "Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.": "Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.",
   "Der Spalte „{0}“ ist keine Spalte der Datei zugeordnet.":
@@ -5615,6 +5631,7 @@ const germanMessages = <String, String>{
   "Internet relay unavailable.": "Der Internet-Server ist nicht erreichbar.",
   "Internet room unavailable. If the host recovered, open the new invitation link. Reconnection to this room will keep retrying.": "Internetraum nicht erreichbar. Falls der Host das Spiel wiederhergestellt hat, öffne den neuen Einladungslink. Der Wiederbeitritt zu diesem Raum wird weiterhin versucht.",
   "Internet-Raum über das Relay": "Internet-Raum über das Relay",
+  "Internet-Räume verschlüsseln": "Internet-Räume verschlüsseln",
   "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.": "Internetverbindung unterbrochen. Quizmo verbindet sich von selbst wieder mit demselben Raum. Link und QR-Code bleiben gültig, danach geht das Spiel weiter.",
   "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.": "Internetzugang von TV und Spielern prüfen und die Wiedergabe einmal ausprobieren.",
   "Invalid answer for this question.": "Ungültige Antwort für diese Frage.",
@@ -7096,6 +7113,8 @@ const germanMessages = <String, String>{
   "Verlauf der {0} pro Frage": "Verlauf der {0} pro Frage",
   "Verlustfaktor bei Falsch": "Verlustfaktor bei Falsch",
   "Verpixelt": "Verpixelt",
+  "Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.":
+      "Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.",
   "Version unknown": "Version unbekannt",
   "Version {0}": "Version {0}",
   "Version {0} (build {1})": "Version {0} (Build {1})",
@@ -7372,6 +7391,7 @@ const germanMessages = <String, String>{
   "Zoom erlauben": "Zoom erlauben",
   "Zu früh! Nächster Durchgang, neues Glück.":
       "Zu früh! Nächster Durchgang, neues Glück.",
+  "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}": "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}",
   "Zu viele Texte für diese Vorlage.": "Zu viele Texte für diese Vorlage.",
   "Zu viele Zusatztexte.": "Zu viele Zusatztexte.",
   "Zu viele hatten dieselbe Antwort": "Zu viele hatten dieselbe Antwort",

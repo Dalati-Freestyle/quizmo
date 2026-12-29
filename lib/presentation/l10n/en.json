@@ -3201,5 +3201,13 @@
   "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.": "The room code does not fit this room. Ask for the current code.",
   "Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full. Ask the host whether a device can leave the room.",
   "Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.": "This room is encrypted. Update Quizmo and paste the room code.",
-  "This server cannot carry encrypted rooms.": "This server cannot open encrypted rooms. It needs at least version 1.11.0, or switch the encryption off in the settings."
+  "This server cannot carry encrypted rooms.": "This server cannot open encrypted rooms. It needs at least version 1.11.0, or switch the encryption off in the settings.",
+  "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.": "The server has no more space for meme pictures. Devices without the sets have to import them now.",
+  "Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.": "This room's space for meme pictures is full. Devices without the sets have to import them now.",
+  "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.": "The server does not accept meme pictures. Devices without the sets have to import them.",
+  "Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.": "Uploading encrypted meme pictures, {0} to go.",
+  "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.": "All meme pictures needed are on the server, encrypted.",
+  "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}": "Too large for the server or not readable, shown only on devices with the sets: {0}",
+  "Internet-Räume verschlüsseln": "Encrypt internet rooms",
+  "Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN.": "When you host on a server: game, pictures and sounds are encrypted end to end, the server cannot read any of it. Players need the room code in addition to the link. In a Meme-Party devices without the sets can play too. Applies to the next room you open, never on Wi-Fi."
 }

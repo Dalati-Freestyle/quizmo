@@ -230,8 +230,8 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
 2. **Versiegelter Nachrichtenweg (erledigt, noch ohne Bedienung):** Noise-Handshake (`noise_psk.dart`, geprüft mit den
    veröffentlichten Testvektoren), Kanal (`sealed_channel.dart`), Anschluss an `RelayHost` und `QuizClient`. Offen für die
    nächsten Schritte:
-   * Der HTTP-Weg für Medien (`/api/media`: Bilder und Töne von Fragen, Profilbilder) läuft noch lesbar durch das Relay. Er
-     muss versiegelt sein, bevor der Schalter in der Oberfläche erscheint (Schritt 5).
+   * Der HTTP-Weg für Medien (`/api/media`: Bilder und Töne von Fragen, Profilbilder) lief noch lesbar durch das Relay. Seit
+     Schritt 5 ist auch er versiegelt.
    * Dass ein Raum versiegelt ist, erfährt ein Gerät ohne Code vom Server (`/status`). Ein böswilliger Server könnte das
      verschweigen und den Namen eines solchen Gastes sehen, aber nie das Spiel. Seit Schritt 3 sagt es die Einladung selbst.
 3. **Raum-Code und TV-Code (erledigt):** `presentation/room_code/` (anzeigen, einfügen, Bild auswählen, Text), der TV zeigt
@@ -243,7 +243,13 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
    Stücken), `core/net/block_uploader.dart` (Host). Hochgeladen wird über den WebSocket `/relay/blocks`, das Recht dazu ist
    das Geheimnis des Raums. Dateien sind nur nummeriert, welcher Block wo liegt, weiß nur der Arbeitsspeicher. Der Platz
    für alle Räume heißt `QUIZMO_ROOM_MEDIA_MB` (leer = 4096, 0 = aus) und braucht `QUIZMO_DATA_DIR`.
-5. **Memes anschließen:** Hochladen, Freigeben, Anzeigen auf Spieler und TV.
+5. **Memes anschließen (erledigt):** `backend/meme_blocks.dart` lädt hoch, was die Party als Nächstes zeigt, jedes Bild
+   einmal. Die Schlüssel gehen als `MediaGrantsMessage` über die versiegelte Verbindung, nach dem Schnappschuss und nur für
+   Bilder aus der eigenen Ansicht (`memesInView`, ein Test vergleicht das mit `mayStream` und `mayShowOnTv`). Haben alle
+   Geräte die Sets, wird nichts hochgeladen. Ist der Platz voll, verschwinden zuerst Bilder, die niemand mehr braucht; hilft
+   das nicht, sagt es der Host, und Geräte ohne Sets sehen wieder die Import-Karte. `/api/media` ist in solchen Räumen
+   versiegelt (`core/net/sealed_media.dart`): Die Adresse nennt eine Zufallszahl, Anfrage und Antwort liest nur der Host und
+   das Gerät. Der Schalter „Internet-Räume verschlüsseln“ steht unter „Experimentell“. Nicht auf echten Geräten geprüft.
 6. **Feste Sets:** Werkzeug, Schlüssel in den Apps, `/memes/…` entfernen.
 7. **Abschluss:** Doku, Messungen auf echten Geräten, eigene Sicherheitsprüfung.
 

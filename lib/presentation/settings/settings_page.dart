@@ -424,7 +424,10 @@ class _SettingsPageState extends State<SettingsPage> {
               title: context.tr('Experimentell'),
               icon: Icons.science_outlined,
               children: [
-                ExperimentalSettings(host: widget.hostSettings && !kIsWeb),
+                ExperimentalSettings(
+                  host: widget.hostSettings && !kIsWeb,
+                  internetHost: widget.hostSettings,
+                ),
               ],
             ),
             // Patch notes of every version (#151), bundled with the app:

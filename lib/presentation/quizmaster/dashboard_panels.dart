@@ -17,9 +17,11 @@ import '../room_code/room_code_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../backend/relay_host.dart' show MemeUploadState;
 import '../../backend/server_contract.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
+import '../../core/net/block_protocol.dart' show BlockRefusal;
 import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
 import '../common/jeopardy_board_view.dart';
@@ -181,6 +183,7 @@ class ServerControlPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: QuizmoSpace.md),
               ],
+              if (state.memeUpload case final upload?) _MemeUploadHint(upload),
               InfoRow(label: context.tr("Port"), value: '${endpoint.port}'),
               InfoRow(
                 label: context.tr("Joined players"),
@@ -240,6 +243,78 @@ class ServerControlPanel extends StatelessWidget {
               ),
             ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// How far the meme pictures of an encrypted room are, and what the host
+/// should know when the server does not take them (#228).
+class _MemeUploadHint extends StatelessWidget {
+  const _MemeUploadHint(this.upload);
+
+  final MemeUploadState upload;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget line(IconData icon, Color color, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: QuizmoSpace.sm),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
+    final warning = QuizmoColors.of(context).warning;
+    return Semantics(
+      liveRegion: upload.stopped != null,
+      child: Column(
+        key: const ValueKey('host-meme-upload'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (upload.stopped case final reason?)
+            line(Icons.warning_amber, warning, switch (reason) {
+              BlockRefusal.serverFull => context.tr(
+                'Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.',
+              ),
+              BlockRefusal.roomFull => context.tr(
+                'Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.',
+              ),
+              BlockRefusal.tooLarge || BlockRefusal.unavailable => context.tr(
+                'Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.',
+              ),
+            })
+          else if (upload.waiting > 0)
+            line(
+              Icons.cloud_upload_outlined,
+              theme.colorScheme.onSurfaceVariant,
+              context.tr(
+                'Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.',
+                ['${upload.waiting}'],
+              ),
+            )
+          else
+            line(
+              Icons.cloud_done_outlined,
+              theme.colorScheme.onSurfaceVariant,
+              context.tr(
+                'Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.',
+              ),
+            ),
+          if (upload.skipped.isNotEmpty)
+            line(
+              Icons.warning_amber,
+              warning,
+              context.tr(
+                'Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}',
+                [upload.skipped.join(', ')],
+              ),
+            ),
         ],
       ),
     );

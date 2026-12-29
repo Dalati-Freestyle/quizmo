@@ -14,6 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_lan_store.dart';
+import '../../core/net/room_keys.dart';
 import '../../core/protocol/messages.dart';
 import '../common/awards_view.dart';
 import '../common/quizmo_theme.dart';
@@ -92,6 +93,8 @@ class _MemePlayerViewState extends State<MemePlayerView> {
       final store = LanMemeStore(
         host,
         credential: () => cubit.playerCredential,
+        // An encrypted room (#228): from the server, opened on this device.
+        grants: RoomKeys.of(host) == null ? null : cubit.blockGrants,
         disk: MemePictureCacheSettings.instance.value.value
             ? _OpeningDisk(createMemePictureDisk(), host.toString())
             : null,

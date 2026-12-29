@@ -1,6 +1,7 @@
 /// Spectator side controller: a read-only, self-healing view of the session.
 library;
 
+import '../../core/net/block_grants.dart';
 import '../../core/net/media_preloader.dart';
 
 import 'dart:async';
@@ -201,6 +202,9 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
   /// Media of the quiz, preloaded encrypted in the lobby; a TV always
   /// preloads. Kept across reconnects.
   final MediaPreloader preloader = MediaPreloader();
+
+  /// What the host lets this TV open of an encrypted room (#228).
+  final BlockGrants blockGrants = BlockGrants();
   late final _preloadLink = MediaPreloadLink(preloader);
 
   QuizClient? _client;
@@ -276,6 +280,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
 
     final client = _clientFactory(baseUri);
     _client = client;
+    client.grants = blockGrants;
     _preloadLink.attach(client);
     _gameSubscription = client.games.listen(_onSnapshot);
     _guestWifiSubscription = client.guestWifi.listen((wifi) {

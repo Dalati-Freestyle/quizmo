@@ -24,6 +24,7 @@ import '../engine/co_host.dart';
 import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
+import 'block_grants.dart';
 import 'close_socket.dart';
 import 'origin_socket.dart';
 import 'room_keys.dart';
@@ -130,6 +131,10 @@ class QuizClient {
   /// Device checks of the host's technical check: an id asks the player to
   /// confirm the device by a tap, `null` ends the request.
   Stream<String?> get deviceChecks => _deviceChecks.stream;
+
+  /// Takes the grants for encrypted media on the server (#228); whoever
+  /// reconnects with a new client passes its own on.
+  BlockGrants grants = BlockGrants();
 
   WebSocketChannel? _channel;
 
@@ -1081,6 +1086,9 @@ class QuizClient {
         if (!_guestWifi.isClosed) _guestWifi.add(wifi);
       case DeviceCheckMessage(:final checkId):
         if (!_deviceChecks.isClosed) _deviceChecks.add(checkId);
+      case MediaGrantsMessage(grants: final received):
+        // Only an encrypted connection may hand over keys.
+        if (_sealed != null) grants.add(received);
       case MediaPreloadMessage(:final manifest):
         if (!_preloads.isClosed) _preloads.add(manifest);
       case GameSnapshotMessage():

@@ -161,17 +161,22 @@ final class MediaVault {
       assetId: hashes.sha256.convert(bytes).toString(),
       mimeType: mimeType,
     );
+    return (grant: grant, block: await sealFor(grant, bytes));
+  }
+
+  /// Encrypts [bytes], the medium of [grant], into its block. Doing it again
+  /// gives another block that the same grant opens.
+  static Future<Uint8List> sealFor(BlockGrant grant, Uint8List bytes) {
     final padded = Uint8List(paddedLength(_lengthBytes + bytes.length));
     ByteData.sublistView(padded)
       ..setUint32(0, bytes.length ~/ 0x100000000)
       ..setUint32(4, bytes.length % 0x100000000);
     padded.setAll(_lengthBytes, bytes);
-    final block = await _blockCipher.seal(
+    return _blockCipher.seal(
       padded,
       key: base64Url.decode(base64Url.normalize(grant.key)),
       context: utf8.encode('$_version/${grant.blockId}'),
     );
-    return (grant: grant, block: block);
   }
 
   @override

@@ -94,7 +94,14 @@ class MemePictureCacheSettings {
 /// The section's switches; [host] shows the host's switch too.
 class ExperimentalSettings extends StatefulWidget {
   /// Creates the switches.
-  const ExperimentalSettings({required this.host, super.key});
+  const ExperimentalSettings({
+    required this.host,
+    this.internetHost = false,
+    super.key,
+  });
+
+  /// Whether this device can host a room on a Quizmo server.
+  final bool internetHost;
 
   /// Whether this device can host a room in the LAN (not a browser).
   final bool host;
@@ -106,6 +113,7 @@ class ExperimentalSettings extends StatefulWidget {
 class _ExperimentalSettingsState extends State<ExperimentalSettings> {
   late final Future<void> _load = Future.wait([
     MemeStreamingSettings.instance.load(),
+    EncryptedRoomSettings.instance.load(),
     MemePictureCacheSettings.instance.load(),
   ]);
 
@@ -131,6 +139,15 @@ class _ExperimentalSettingsState extends State<ExperimentalSettings> {
             title: context.tr('Meme-Bilder im WLAN streamen'),
             subtitle: context.tr(
               'Als Spielleitung im WLAN: Geräte ohne die Meme-Sets spielen trotzdem mit. Sie laden die Bilder einzeln von diesem Gerät, kurz bevor sie gebraucht werden. Gilt ab dem nächsten geöffneten Raum.',
+            ),
+          ),
+        if (widget.internetHost)
+          _Switch(
+            key: const ValueKey('experimental-encrypted-rooms'),
+            store: EncryptedRoomSettings.instance,
+            title: context.tr('Internet-Räume verschlüsseln'),
+            subtitle: context.tr(
+              'Als Spielleitung auf einem Server: Spiel, Bilder und Töne sind Ende-zu-Ende verschlüsselt, der Server kann nichts davon lesen. Mitspieler brauchen dafür zusätzlich zum Link den Raum-Code. In der Meme-Party spielen auch Geräte ohne die Sets mit. Gilt ab dem nächsten geöffneten Raum, nie im WLAN.',
             ),
           ),
         _Switch(

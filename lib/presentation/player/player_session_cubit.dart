@@ -1,6 +1,7 @@
 /// Player side controller wrapping the pure Dart [QuizClient].
 library;
 
+import '../../core/net/block_grants.dart';
 import '../../core/net/media_preloader.dart';
 import '../settings/avatar_settings.dart';
 import '../settings/media_preload_settings.dart';
@@ -291,6 +292,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// Media of the quiz, preloaded encrypted in the lobby. Kept across
   /// reconnects; a new session replaces them.
   final MediaPreloader preloader = MediaPreloader();
+
+  /// What the host lets this device open of an encrypted room (#228), across
+  /// reconnects.
+  final BlockGrants blockGrants = BlockGrants();
   late final _preloadLink = MediaPreloadLink(preloader);
 
   void _preloadSettingChanged() {
@@ -609,6 +614,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     final client = _createClient(baseUri);
     _client = client;
     client.avatar = () => _avatarSettings.current;
+    client.grants = blockGrants;
     if (_localSend == null) _preloadLink.attach(client);
     _joiningName = name;
     _lobbySubscription = client.lobbies.listen((lobby) {

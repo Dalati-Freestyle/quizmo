@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
+import '../crypto/media_vault.dart';
 import '../engine/co_host.dart';
 import '../models/models.dart';
 
@@ -406,6 +407,9 @@ sealed class ServerMessage extends Equatable {
     ),
     SyncPong._type => SyncPong.fromJson(json),
     GameSnapshotMessage._type => GameSnapshotMessage.fromJson(json),
+    MediaGrantsMessage._type => MediaGrantsMessage(
+      json.readList('grants', BlockGrant.fromJson),
+    ),
     MediaPreloadMessage._type => MediaPreloadMessage(
       MediaPreloadManifest.fromJson(json.readObject('manifest')),
     ),
@@ -606,6 +610,27 @@ final class SyncPong extends ServerMessage {
 
   @override
   List<Object?> get props => [clientSentAtMicros, hostTimeMicros];
+}
+
+/// Lets a device open encrypted media on the server (#228). Sent only over
+/// the encrypted connection of an internet room.
+final class MediaGrantsMessage extends ServerMessage {
+  /// Hands over [grants].
+  const MediaGrantsMessage(this.grants);
+
+  static const String _type = 'mediaGrants';
+
+  /// Only for media the receiver may show now.
+  final List<BlockGrant> grants;
+
+  @override
+  JsonMap toJson() => {
+    'type': _type,
+    'grants': [for (final grant in grants) grant.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [grants];
 }
 
 /// The encrypted media a guest may preload; sent once after joining.

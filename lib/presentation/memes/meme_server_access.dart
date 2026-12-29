@@ -14,7 +14,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/models/models.dart';
+import '../../core/net/block_grants.dart';
 import '../../core/net/meme_lan_store.dart';
+import '../../core/net/room_keys.dart';
 import '../../core/net/meme_server_store.dart';
 
 /// Access to the server's meme store for the whole app.
@@ -223,10 +225,17 @@ class TvMemePictures extends StatefulWidget {
     required this.host,
     required this.credential,
     required this.child,
+    this.grants,
+    this.streamed = false,
     super.key,
   });
 
   final Uri? host;
+
+  /// Opens the pictures of an encrypted room (#228) while its host sends
+  /// them ([streamed]).
+  final BlockGrants? grants;
+  final bool streamed;
 
   /// Asked for every request: a reconnected TV gets a new one.
   final String? Function() credential;
@@ -244,8 +253,14 @@ class _TvMemePicturesState extends State<TvMemePictures> {
   MemeServerAccess? _access;
 
   void _sync() {
-    final host = widget.credential() == null ? null : widget.host;
-    if (host == null) {
+    final host = widget.host;
+    final sealed =
+        host != null && widget.grants != null && RoomKeys.of(host) != null;
+    if (sealed && !widget.streamed) {
+      _close();
+      return;
+    }
+    if (host == null || !sealed && widget.credential() == null) {
       // A TV that is reconnecting keeps what it has.
       if (widget.host != null) return;
       _close();
@@ -256,6 +271,7 @@ class _TvMemePicturesState extends State<TvMemePictures> {
       host,
       credential: () => widget.credential(),
       credentialHeader: 'x-quizmo-tv',
+      grants: sealed ? widget.grants : null,
     );
     _store = store;
     _access = MemeServerAccess(store);

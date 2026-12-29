@@ -69,6 +69,7 @@ final class HostServerState extends Equatable {
     this.servesWebClient = false,
     this.reconnecting = false,
     this.signInNeeded = false,
+    this.memeUpload,
     this.outdatedWebClientVersion,
   });
 
@@ -102,6 +103,10 @@ final class HostServerState extends Equatable {
   /// Whether the internet server refuses this app until it signs in (again).
   final bool signInNeeded;
 
+  /// How far the meme pictures of an encrypted room are on their way to the
+  /// server (#228); `null` while none was needed.
+  final MemeUploadState? memeUpload;
+
   /// Whether hosting is possible on this platform at all.
   bool get isSupported => embeddedServerSupported;
 
@@ -115,6 +120,7 @@ final class HostServerState extends Equatable {
     bool? servesWebClient,
     bool? reconnecting,
     bool? signInNeeded,
+    MemeUploadState? memeUpload,
     String? outdatedWebClientVersion,
     bool clearOutdatedWebClient = false,
     bool clearEndpoint = false,
@@ -128,6 +134,8 @@ final class HostServerState extends Equatable {
     servesWebClient: servesWebClient ?? this.servesWebClient,
     reconnecting: reconnecting ?? this.reconnecting,
     signInNeeded: signInNeeded ?? this.signInNeeded,
+    // Belongs to the open room.
+    memeUpload: clearEndpoint ? null : memeUpload ?? this.memeUpload,
     outdatedWebClientVersion: clearOutdatedWebClient
         ? null
         : outdatedWebClientVersion ?? this.outdatedWebClientVersion,
@@ -143,6 +151,7 @@ final class HostServerState extends Equatable {
     servesWebClient,
     reconnecting,
     signInNeeded,
+    memeUpload,
     outdatedWebClientVersion,
   ];
 }
@@ -274,6 +283,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       serverName: serverName,
       limits: limits,
       roomKey: roomKey,
+      memeLibrary: _memeLibrary,
       connect: (uri) => connectWithOrigin(
         uri,
         access.origin,
@@ -313,11 +323,20 @@ class HostServerCubit extends Cubit<HostServerState> {
   Uri? _sealedRoom;
 
   bool _streamsMemes = false;
+  StreamSubscription<MemeUploadState>? _memeUploads;
+
+  /// Whether devices without the sets get the pictures: in the LAN when the
+  /// host switched it on, in an encrypted room as long as the server takes
+  /// them (#228), never through a server that could read them.
+  bool get _sendsMemes => switch (_server) {
+    final RelayHost relay => relay.carriesMemePictures,
+    _ => _streamsMemes,
+  };
 
   /// Tells [engine] whether this room streams meme pictures.
   void _applyMemeStreaming(QuizEngineBloc engine) {
     if (engine.state.game.meme == null) return;
-    engine.add(SetMemeStreamingEvent(_streamsMemes));
+    engine.add(SetMemeStreamingEvent(_sendsMemes));
   }
 
   /// The size of the open room, or `null` while no room is open. Behind an
@@ -386,6 +405,11 @@ class HostServerCubit extends Cubit<HostServerState> {
             );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);
+      if (server is RelayHost) {
+        _memeUploads = server.memeUploads.listen((upload) {
+          if (!isClosed) emit(state.copyWith(memeUpload: upload));
+        });
+      }
       final endpoint = await server.start(port: targetPort);
       if (endpoint.publicUri case final room? when roomKey != null) {
         RoomKeys.use(room, roomKey);
@@ -501,6 +525,8 @@ class HostServerCubit extends Cubit<HostServerState> {
     await _discovery.stop();
     await _logSubscription?.cancel();
     _logSubscription = null;
+    await _memeUploads?.cancel();
+    _memeUploads = null;
     await _server?.dispose();
     _server = null;
     if (_sealedRoom case final room?) RoomKeys.use(room, null);
