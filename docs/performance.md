@@ -518,6 +518,12 @@ Beim Lauf mit 200 Spielern vorher kam die Buzzer-Frage nicht bei den Geräten an
 **Offen:** Messung auf einem echten Android-Handy und einem iPhone. Dass die erste Antwort das WLAN des Handys weckt, ist
 bis dahin eine Annahme; `test/core/sync/probe_series_test.dart` rechnet mit ihr.
 
+### Gemeinsame Freigabe des Buzzers (#231)
+
+Derselbe Lasttest, ein Lauf (`buzzer-release.json`): Vom Start der Frage bis alle Geräte ihre Uhr gemessen und „bereit“
+gemeldet haben, dauert es mit 100 Spielern 327 ms und mit 200 Spielern 674 ms; keines fehlte. Danach kommen 1,5 s Vorlauf.
+Snapshot höchstens 73 bzw. 207 ms, Buzzer-Verspätung P50 / max. 6 / 14 ms.
+
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
   Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge

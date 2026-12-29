@@ -151,6 +151,7 @@ Future<Map<String, Object?>> stage(
   final engine = QuizEngineBloc(
     questionBank: bank,
     autoContinueBuzzer: false,
+    buzzerLead: QuizEngineBloc.defaultBuzzerLead,
     recoverySessionId: recovery ? 'load-test-session-0123456789' : null,
   );
   // Like the app: every join and every broadcast waits until the game is
@@ -375,6 +376,20 @@ Future<Map<String, Object?>> stage(
   ).encode().length;
   emits['buzz'] = DateTime.now().microsecondsSinceEpoch;
   engine.add(const StartRoundEvent('buzz'));
+  // Every device measures its clock and reports ready, then the buzzer opens
+  // (#231).
+  final released = await engine.stream
+      .firstWhere((s) => s.game.round.release?.opensAtMicros != null)
+      .timeout(const Duration(seconds: 10));
+  final opensAt = released.game.round.release!.opensAtMicros!;
+  final readyMs =
+      (opensAt -
+          engine.buzzerLead.inMicroseconds -
+          released.game.round.startedAtHostMicros!) ~/
+      1000;
+  final notReady = released.game.round.release!.missingPlayerIds.length;
+  emits['buzz'] = DateTime.now().microsecondsSinceEpoch;
+  await Future<void>.delayed(engine.buzzerLead);
   await Future<void>.delayed(Duration(milliseconds: 2500 + players * 10));
   final gameLags = [...lags];
   final queue = [
@@ -396,9 +411,7 @@ Future<Map<String, Object?>> stage(
   final lateness = [
     for (final press in round.buzzerQueue)
       press.hostTimestampMicros -
-          (round.startedAtHostMicros! +
-              1500000 +
-              plannedOffset(press.playerId)),
+          (opensAt + 1500000 + plannedOffset(press.playerId)),
   ]..sort();
   engine.add(const FinishQuizEvent(early: true));
   final parts = await results.timeout(const Duration(minutes: 5));
@@ -500,6 +513,8 @@ Future<Map<String, Object?>> stage(
     'snapshotsMissing': present * _questions - latencies.length,
     'snapshotBytes': snapshotBytes,
     'engineStates': messages,
+    'buzzerReadyMs': readyMs,
+    'buzzerNotReady': notReady,
     'buzzerPresses': queue.length,
     'buzzerSortedByHostTimestamp': queue.isNotEmpty && sortedByStamp,
     'buzzerLatenessP50Ms': lateness.isEmpty
