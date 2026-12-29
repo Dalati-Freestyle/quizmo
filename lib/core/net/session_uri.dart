@@ -45,9 +45,18 @@ Uri? parseHostAddress(String input) {
 /// own QR code and a player can reconnect after the cookie expired.
 const String kAccessKeyParameter = 'quizmo_key';
 
+/// Says on the invitation itself that the room is encrypted (#228): a device
+/// without the room code asks for it before it tells the server a name, even
+/// when the server hides that the room is encrypted. No secret.
+const String kSealedParameter = 'sealed';
+
+/// Whether the invitation [uri] says that its room is encrypted.
+bool saysSealed(Uri uri) =>
+    isInternetSession(uri) && uri.queryParameters[kSealedParameter] == '1';
+
 Map<String, String>? _kept(Map<String, String> query) {
   final kept = {
-    for (final name in const ['session', kAccessKeyParameter])
+    for (final name in const ['session', kAccessKeyParameter, kSealedParameter])
       name: ?query[name],
   };
   return kept.isEmpty ? null : kept;

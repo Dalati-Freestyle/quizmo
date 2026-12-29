@@ -14,6 +14,7 @@ import '../core/net/relay_sign_in.dart';
 import 'app_sign_in_page.dart';
 import 'handlers/static_handlers.dart';
 import 'meme_store_routes.dart';
+import 'screen_rendezvous.dart';
 import 'self_paced_host.dart';
 import 'web_client_bundle.dart';
 
@@ -124,6 +125,7 @@ final class InternetServer {
   /// Basic Auth password.
   final String? accessKey;
   final _rooms = <String, _Room>{};
+  final _screens = ScreenRendezvous();
   HttpServer? _server;
   Timer? _reaper;
   int _pendingHosts = 0;
@@ -293,6 +295,20 @@ final class InternetServer {
           response = await webSocketHandler(
             (channel, _) => _guestConnected(id, room, channel),
           )(request);
+        } else if (request.url.pathSegments case [
+          'rooms',
+          final id,
+          'screen',
+          final screen,
+        ]) {
+          // TVs waiting for the key of an encrypted room (#228).
+          if (!_rooms.containsKey(id) && !_waiting.containsKey(id)) {
+            return Response.notFound('Not found');
+          }
+          if (!_allowUpgrade(request, host: false)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await _screens.handle(request, id, screen);
         } else if (request.url.pathSegments case [
           'rooms',
           final id,
@@ -616,6 +632,7 @@ final class InternetServer {
   Future<void> _closeRoom(String id, {int code = 3001}) async {
     final room = _rooms.remove(id);
     if (room == null) return;
+    if (code == 3001) _screens.closeRoom(id);
     for (final pending in room.mediaRequests.values) {
       pending.complete(Response(410, body: 'Room closed'));
     }
@@ -636,6 +653,7 @@ final class InternetServer {
       await _closeRoom(id, code: 3015);
     }
     _waiting.clear();
+    _screens.close();
     await _server?.close(force: true);
     _server = null;
     _upgradeWindows.clear();

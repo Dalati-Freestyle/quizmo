@@ -10,6 +10,9 @@ import 'package:equatable/equatable.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
+import '../../core/net/room_keys.dart';
+import '../../core/net/sealed_channel.dart'
+    show kRoomCodeNeeded, kRoomCodeWrong;
 import '../../core/protocol/messages.dart';
 
 /// Creates the [QuizClient] used by a [SpectatorSessionCubit].
@@ -33,7 +36,11 @@ final class SpectatorSessionState extends Equatable {
     this.deviceCheckActive = false,
     this.chat = const [],
     this.needsJoinCode = false,
+    this.needsRoomCode = false,
   });
+
+  /// Whether the room is encrypted and this TV has no key yet (#228).
+  final bool needsRoomCode;
 
   /// Whether the host asked this TV for the join code.
   final bool needsJoinCode;
@@ -127,7 +134,9 @@ final class SpectatorSessionState extends Equatable {
     bool? deviceCheckActive,
     List<ChatEntry>? chat,
     bool? needsJoinCode,
+    bool? needsRoomCode,
   }) => SpectatorSessionState(
+    needsRoomCode: needsRoomCode ?? this.needsRoomCode,
     needsJoinCode: needsJoinCode ?? this.needsJoinCode,
     chat: chat ?? this.chat,
     deviceCheckActive: deviceCheckActive ?? this.deviceCheckActive,
@@ -156,6 +165,7 @@ final class SpectatorSessionState extends Equatable {
     deviceCheckActive,
     chat,
     needsJoinCode,
+    needsRoomCode,
   ];
 }
 
@@ -304,7 +314,18 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
       await client.watch(joinCode: _joinCode);
     } on Object catch (error) {
       if (isClosed || _client != client) return;
-      emit(state.copyWith(status: QuizClientStatus.failed, error: '$error'));
+      final code = error is JoinRejectedException ? error.code : null;
+      if (code == kRoomCodeWrong) await RoomKeys.forget(baseUri);
+      if (isClosed || _client != client) return;
+      emit(
+        state.copyWith(
+          status: QuizClientStatus.failed,
+          error: '$error',
+          needsRoomCode: code == kRoomCodeNeeded || code == kRoomCodeWrong
+              ? true
+              : null,
+        ),
+      );
       _scheduleReconnect();
     }
   }
@@ -316,6 +337,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
         status: status,
         serverName: client.serverName,
         needsJoinCode: status == QuizClientStatus.connected ? false : null,
+        needsRoomCode: status == QuizClientStatus.connected ? false : null,
       ),
     );
     switch (status) {

@@ -11,6 +11,8 @@ import '../common/player_avatar.dart';
 import '../common/warmup_view.dart';
 import '../settings/avatar_settings.dart';
 import '../l10n/app_localizations.dart';
+import '../room_code/room_code_actions.dart';
+import '../room_code/room_code_card.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
 import '../settings/vibration_settings.dart';
@@ -19,6 +21,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
+import '../../core/net/room_keys.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
 import '../common/quiz_design_theme.dart';
@@ -288,6 +291,15 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+            ),
+          // Passes the room code on and lets a TV in (#228).
+          if (context.read<PlayerSessionCubit>().hostUri case final room?
+              when state.playerId != null && roomCodeOf(room) != null)
+            IconButton(
+              key: const ValueKey('player-room-code'),
+              tooltip: context.tr('Raum-Code und TV'),
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => unawaited(showRoomCode(context, room)),
             ),
           // Who plays along (#142), at the top and away from the answers.
           if (state.playerId != null && state.game != null)
@@ -613,9 +625,41 @@ class _JoinFormState extends State<_JoinForm> {
         .push(MaterialPageRoute<void>(builder: (_) => TvPage(hostUri: uri)));
   }
 
+  /// A room code can be entered wherever the device might join an encrypted
+  /// room: in the apps always, in a browser when its page is an internet
+  /// room.
+  static final bool _takesRoomCode = !kIsWeb || isInternetSession(Uri.base);
+
+  /// Reads the room code; in the apps it also names the room.
+  Future<Uri?> _enterRoomCode() async {
+    final typed = parseHostAddress(_hostController.text);
+    final entered = await enterRoomCode(
+      context,
+      room: typed != null && (kIsWeb || lacksRoomCode(typed)) ? typed : null,
+    );
+    if (entered == null || !mounted) return null;
+    _autoFilled = false;
+    if (typed == null ||
+        !isInternetSession(typed) ||
+        typed.origin != entered.origin ||
+        typed.pathSegments[1] != entered.pathSegments[1]) {
+      _hostController.text = entered.toString();
+    }
+    setState(() => _codeEntered = true);
+    _hostKey.currentState?.validate();
+    return entered;
+  }
+
+  bool _codeEntered = false;
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final uri = parseHostAddress(_hostController.text)!;
+    await RoomKeys.load();
+    if (!mounted) return;
+    // Asked before the server hears the name.
+    if (lacksRoomCode(uri) && await _enterRoomCode() == null) return;
+    if (!mounted) return;
     await context.read<PlayerSessionCubit>().connect(
       baseUri: uri,
       name: cleanDisplayName(_nameController.text),
@@ -768,6 +812,46 @@ class _JoinFormState extends State<_JoinForm> {
                               return null;
                             },
                           ),
+                          if (_takesRoomCode) ...[
+                            const SizedBox(height: QuizmoSpace.sm),
+                            if (_codeEntered && !widget.state.needsRoomCode)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: QuizmoSpace.xs,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.lock_outline,
+                                      size: 18,
+                                      color: QuizmoColors.of(context).success,
+                                    ),
+                                    const SizedBox(width: QuizmoSpace.sm),
+                                    Expanded(
+                                      child: Text(
+                                        context.tr(
+                                          'Raum-Code übernommen. Gib deinen Namen ein und tritt bei.',
+                                        ),
+                                        key: const ValueKey(
+                                          'room-code-entered',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            OutlinedButton.icon(
+                              key: const ValueKey('enter-room-code'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              onPressed: isBusy
+                                  ? null
+                                  : () => unawaited(_enterRoomCode()),
+                              icon: const Icon(Icons.qr_code_2),
+                              label: Text(context.tr('Raum-Code einfügen')),
+                            ),
+                          ],
                           if (widget.state.error case final error?) ...[
                             const SizedBox(height: QuizmoSpace.lg),
                             _ErrorNotice(context.tr(error)),

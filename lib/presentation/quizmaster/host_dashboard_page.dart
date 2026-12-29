@@ -187,6 +187,8 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     memeLibrary: () => MemeLibraryAccess.instance.load(),
     // Experimental (#211): devices without the sets load single pictures.
     memeStreaming: () => MemeStreamingSettings.instance.load(),
+    // Experimental (#228): rooms on a server are encrypted end to end.
+    encryptRoom: () => EncryptedRoomSettings.instance.load(),
     // An app may open the room on an own server instead (#229).
     relayAccess: kIsWeb ? null : InternetHostStore.instance.relayAccess,
   );

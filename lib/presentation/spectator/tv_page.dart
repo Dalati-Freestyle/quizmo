@@ -70,6 +70,7 @@ import '../../core/sync/clock.dart';
 import '../../core/net/session_uri.dart';
 import '../common/jeopardy_board_view.dart';
 import 'spectator_session_cubit.dart';
+import 'tv_code_panel.dart';
 import 'tv_launch.dart';
 import 'tv_final_stage.dart';
 import 'tv_standings.dart';
@@ -382,6 +383,32 @@ class _TvViewState extends State<_TvView> {
                               : const SizedBox.shrink(),
                         ),
                   ),
+                ),
+                // An encrypted room (#228): the TV shows its own code.
+                BlocSelector<
+                  SpectatorSessionCubit,
+                  SpectatorSessionState,
+                  bool
+                >(
+                  selector: (state) =>
+                      state.needsRoomCode && !state.isConnected,
+                  builder: (context, needed) => needed
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(QuizmoSpace.xl),
+                            child: TvCodePanel(
+                              room: context
+                                  .read<SpectatorSessionCubit>()
+                                  .baseUri,
+                              onKey: () => unawaited(
+                                context
+                                    .read<SpectatorSessionCubit>()
+                                    .reconnect(),
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
                 BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
                   // Only when the host asked for a code, not for every short

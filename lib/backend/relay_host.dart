@@ -199,10 +199,7 @@ final class RelayHost implements EmbeddedQuizServer {
           close: () => accepted.afterSending(close),
         );
       } on Exception {
-        refuse(
-          kRoomCodeWrong,
-          'Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.',
-        );
+        refuse(kRoomCodeWrong, roomCodeMessages[kRoomCodeWrong]!);
       }
     }
 
@@ -309,9 +306,12 @@ final class RelayHost implements EmbeddedQuizServer {
         // so guests skip the Basic Auth prompt.
         publicUri: sessionUri(origin).replace(
           path: '/rooms/$room',
-          queryParameters: _accessKey == null
+          queryParameters: _accessKey == null && roomKey == null
               ? null
-              : {kAccessKeyParameter: _accessKey!},
+              : {
+                  kAccessKeyParameter: ?_accessKey,
+                  if (roomKey != null) kSealedParameter: '1',
+                },
         ),
         recoverySessionId: _engine.recoverySessionId,
       );

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/meme.dart' show MemeLibrary;
@@ -16,9 +18,12 @@ EmbeddedQuizServer createEmbeddedServer({
   GuestWifiCubit? guestWifi,
   RoomLimits limits = const RoomLimits(),
   Future<MemeLibrary> Function()? memeLibrary,
+  // Internet rooms only (#228); the local network is never encrypted.
+  Uint8List? roomKey,
 }) => RelayHost(
   engine: engine,
   origin: Uri.parse(Uri.base.origin),
   serverName: serverName,
   limits: limits,
+  roomKey: roomKey,
 );

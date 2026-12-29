@@ -11,6 +11,8 @@ import '../common/question_media_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../room_code/room_code_actions.dart';
+import '../room_code/room_code_card.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -166,6 +168,19 @@ class ServerControlPanel extends StatelessWidget {
                 label: context.tr("TV screen"),
                 uri: endpoint.lanTvUri,
               ),
+              if (roomCodeOf(endpoint.publicUri) case final code?) ...[
+                const SizedBox(height: QuizmoSpace.md),
+                RoomCodeCard(code),
+                const SizedBox(height: QuizmoSpace.sm),
+                OutlinedButton.icon(
+                  key: const ValueKey('host-connect-tv'),
+                  onPressed: () =>
+                      unawaited(connectScreen(context, endpoint.publicUri!)),
+                  icon: const Icon(Icons.tv),
+                  label: Text(context.tr('TV verbinden')),
+                ),
+                const SizedBox(height: QuizmoSpace.md),
+              ],
               InfoRow(label: context.tr("Port"), value: '${endpoint.port}'),
               InfoRow(
                 label: context.tr("Joined players"),

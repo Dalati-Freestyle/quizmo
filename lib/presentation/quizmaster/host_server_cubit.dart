@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
@@ -10,6 +11,7 @@ import '../../backend/relay_host.dart';
 import '../../backend/server_contract.dart';
 import '../../backend/server_launcher.dart';
 import '../../backend/web_client_bundle.dart';
+import '../../core/crypto/streaming_aead.dart' show randomBytes;
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/meme.dart' show MemeLibrary;
@@ -17,6 +19,7 @@ import '../../core/models/room_limits.dart';
 import '../../core/net/lan_discovery.dart';
 import '../../core/net/origin_socket.dart';
 import '../../core/net/relay_access.dart';
+import '../../core/net/room_keys.dart';
 import '../discovery/lan_discovery_backend.dart';
 import '../discovery/lan_host_list.dart' show lanDiscoveryProblemMessage;
 import 'hosting/hosting_keepalive.dart';
@@ -161,9 +164,11 @@ class HostServerCubit extends Cubit<HostServerState> {
     Future<MemeLibrary> Function()? memeLibrary,
     Future<bool> Function()? memeStreaming,
     RelayAccessLoader? relayAccess,
+    Future<bool> Function()? encryptRoom,
     Future<RelayProbe> Function(RelayAccess)? probe,
   }) : _engine = engine,
        _relayAccess = relayAccess,
+       _encryptRoom = encryptRoom,
        _probe = probe ?? probeRelay,
        _memeStreaming = memeStreaming,
        _roomLimits = roomLimits,
@@ -243,6 +248,10 @@ class HostServerCubit extends Cubit<HostServerState> {
   final RelayAccessLoader? _relayAccess;
   final Future<RelayProbe> Function(RelayAccess) _probe;
 
+  /// The host's experimental switch for encrypted internet rooms (#228),
+  /// read when a room opens. The local network is never encrypted.
+  final Future<bool> Function()? _encryptRoom;
+
   /// The server of the open room, with the sign-in read last.
   RelayAccess? _relay;
 
@@ -250,6 +259,7 @@ class HostServerCubit extends Cubit<HostServerState> {
   Future<EmbeddedQuizServer> _createRelayHost(
     RelayAccess access,
     RoomLimits limits,
+    Uint8List? roomKey,
   ) async {
     final probe = await _probe(access);
     if (relayProbeMessage(probe) case final message?) {
@@ -263,6 +273,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       origin: access.origin,
       serverName: serverName,
       limits: limits,
+      roomKey: roomKey,
       connect: (uri) => connectWithOrigin(
         uri,
         access.origin,
@@ -297,6 +308,9 @@ class HostServerCubit extends Cubit<HostServerState> {
       emit(state.copyWith(signInNeeded: needed));
     }
   }
+
+  /// The open encrypted room.
+  Uri? _sealedRoom;
 
   bool _streamsMemes = false;
 
@@ -356,8 +370,11 @@ class HostServerCubit extends Cubit<HostServerState> {
       await _teardown();
       final limits = await _roomLimits?.call() ?? const RoomLimits();
       final relay = await _relayAccess?.call();
+      final roomKey = await _encryptRoom?.call() ?? false
+          ? randomBytes(32)
+          : null;
       final server = relay != null
-          ? await _createRelayHost(relay, limits)
+          ? await _createRelayHost(relay, limits, roomKey)
           : createEmbeddedServer(
               engine: _engine,
               serverName: serverName,
@@ -365,10 +382,15 @@ class HostServerCubit extends Cubit<HostServerState> {
               guestWifi: _guestWifi,
               limits: limits,
               memeLibrary: _memeLibrary,
+              roomKey: roomKey,
             );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);
       final endpoint = await server.start(port: targetPort);
+      if (endpoint.publicUri case final room? when roomKey != null) {
+        RoomKeys.use(room, roomKey);
+        _sealedRoom = room;
+      }
       _streamsMemes =
           endpoint.publicUri == null && (await _memeStreaming?.call() ?? false);
       _applyMemeStreaming(_engine);
@@ -481,6 +503,8 @@ class HostServerCubit extends Cubit<HostServerState> {
     _logSubscription = null;
     await _server?.dispose();
     _server = null;
+    if (_sealedRoom case final room?) RoomKeys.use(room, null);
+    _sealedRoom = null;
     if (_relay != null) RelaySignIns.use(null);
     _relay = null;
   }

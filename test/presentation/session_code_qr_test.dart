@@ -10,7 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:quizmo/core/crypto/session_code.dart';
 import 'package:quizmo/core/crypto/streaming_aead.dart';
-import 'package:quizmo/presentation/quizmaster/wifi/wifi_qr_image.dart';
+import 'package:quizmo/presentation/common/qr_picture.dart';
 
 void main() {
   test('a code is read out of a screenshot and a messenger picture', () async {

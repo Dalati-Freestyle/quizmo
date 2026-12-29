@@ -141,6 +141,8 @@ const englishMessages = <String, String>{
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.",
   "Allow media files of any size": "Allow media files of any size",
   "Allow spectators": "Allow spectators",
+  "Als Bild kopieren": "Copy as picture",
+  "Als Bild speichern": "Save as picture",
   "Als CSV-Tabelle exportieren": "Export as CSV table",
   "Als Datei exportieren": "Export as a file",
   "Als GIF": "As a GIF",
@@ -157,6 +159,7 @@ const englishMessages = <String, String>{
       "Saved as a still picture. The animation could not be created here.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.":
       "Shared as a still picture. The animation could not be created here.",
+  "Als Text kopieren": "Copy as text",
   "Als Video": "As a video",
   "Als Vorlage speichern": "Save as template",
   "Als ZIP exportieren": "Export as ZIP",
@@ -426,6 +429,7 @@ const englishMessages = <String, String>{
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake compares the answers; verbal answers are not possible.",
   "Bild": "Picture",
   "Bild abgeben": "Hand in picture",
+  "Bild auswählen": "Choose picture",
   "Bild entfernen": "Remove picture",
   "Bild ersetzen": "Replace picture",
   "Bild hochladen": "Upload image",
@@ -548,6 +552,7 @@ const englishMessages = <String, String>{
   "Co-Host (Handy als Fernbedienung)": "Co-host (phone as remote control)",
   "Co-Host-Link erstellen": "Create co-host link",
   "Code und gültige Sprache angeben.": "Provide code and a valid language.",
+  "Code übernehmen": "Use code",
   "Code-Snippet": "Code snippet",
   "Comic": "Comic",
   "Confirm": "Confirm",
@@ -608,11 +613,16 @@ const englishMessages = <String, String>{
   "Damit spielt ihr über das Internet: Die App öffnet den Raum auf deinem Server, alle anderen treten mit dem Einladungslink im Browser bei.": "Lets you play over the internet: the app opens the room on your server, everybody else joins in the browser with the invitation link.",
   "Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.": "Afterwards exactly the pictures of the file; pictures only here leave the set.",
   "Danach noch ausfüllen": "Still to fill in afterwards",
+  "Darin steht kein Code von Quizmo.": "There is no Quizmo code in it.",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "The reveal takes between 2 seconds and 30 minutes.",
   "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.":
       "The picture only stays until you close Quizmo: it could not be stored.",
+  "Das Bild konnte nicht geöffnet werden.": "The picture could not be opened.",
+  "Das Bild konnte nicht kopiert werden. Speichere es stattdessen.":
+      "The picture could not be copied. Save it instead.",
   "Das Bild lässt sich nicht lesen.": "The picture cannot be read.",
+  "Das Bild wird gelesen …": "Reading the picture …",
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.":
       "The item \"{0}\" appears more than once: the order is ambiguous.",
   "Das Ende muss in der Zukunft liegen.": "The end must be in the future.",
@@ -654,6 +664,9 @@ const englishMessages = <String, String>{
   "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "The first image under “Question media” is the picture players mark on. Tap the picture to move the selected target area there (without a selection a new one is created).",
   "Das ist dein Meme. Du bewertest es nicht.":
       "This is your meme. You do not rate it.",
+  "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.": "This is the code of a TV. The room code shown by the host is needed here.",
+  "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.":
+      "This is a room code. The code shown on the TV is needed here.",
   "Das ist kein Übergabe-Link. Er beginnt mit http:// und der Adresse des anderen Geräts.": "This is no handover link. It starts with http:// and the address of the other device.",
   "Das ist keine Quizmo-Bibliothek. Die Datei endet auf .quizmo-library.":
       "This is not a Quizmo library. The file ends in .quizmo-library.",
@@ -745,6 +758,7 @@ const englishMessages = <String, String>{
   "Der Buzzer ist geschlossen.": "The buzzer is closed.",
   "Der Buzzer ist geschlossen. Warte auf die Freigabe durch den Spielleiter.":
       "The buzzer is closed. Wait for the host to open it.",
+  "Der Code wird in Quizmo eingelesen, nicht mit der Kamera-App: dort „Raum-Code einfügen“ wählen und das Bild einfügen oder aussuchen.": "The code is read in Quizmo, not with the camera app: choose “Paste room code” there and paste or pick the picture.",
   "Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.": "The question pool is empty. Create a question or add questions from a quiz.",
   "Der Fragetext fehlt.": "The question text is missing.",
   "Der Fragetext kommt auch in Frage {0} vor.":
@@ -799,9 +813,18 @@ const englishMessages = <String, String>{
       "The point deduction of a hint must be between 0 and 1000000.",
   "Der Quizmaster muss dich einem Team zuweisen.":
       "The quizmaster must assign you to a team.",
+  "Der Raum ist verschlüsselt. Die Spielleitung zeigt dir den Raum-Code als QR-Code.":
+      "The room is encrypted. The host shows you the room code as a QR code.",
   "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most 128 devices including TVs). Ask the host whether a device can leave the room.",
   "Der Raum ist voll (höchstens {0} Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "The room is full (at most {0} devices including TVs). Ask the host whether a device can leave the room.",
+  "Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.":
+      "The room is full. Ask the host whether a device can leave the room.",
+  "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.":
+      "The room code does not fit this room. Ask for the current code.",
+  "Der Raum-Code wurde nicht gespeichert.": "The room code was not saved.",
   "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.": "The server cannot be reached. Check the address and your internet connection.",
+  "Der Server ist nicht erreichbar. Versuch es noch einmal.":
+      "The server cannot be reached. Try again.",
   "Der Server ist nicht erreichbar: {0}": "The server cannot be reached: {0}",
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.":
       "The server is not running yet. The QR code appears once it is started.",
@@ -824,6 +847,7 @@ const englishMessages = <String, String>{
   "Der Spielstand ließ sich nicht speichern. Wenn du gehst, lässt sich nur der letzte gespeicherte Stand fortsetzen.": "The game could not be saved. If you leave, only the last saved state can be continued.",
   "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.":
       "The TV follows it; every device can pick its own in its settings.",
+  "Der TV zeigt das Spiel gleich an.": "The TV will show the game in a moment.",
   "Der Teamname „{0}“ ist mehrfach vergeben.":
       "The team name \"{0}\" is used more than once.",
   "Der Teilnehmer": "The participant",
@@ -1085,6 +1109,9 @@ const englishMessages = <String, String>{
   "Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.": "These new pictures look like pictures of the set. Only selected ones are imported.",
   "Dieselbe Frage steht schon in Zeile {0}.":
       "The same question already stands in row {0}.",
+  "Diesen TV verbinden?": "Connect this TV?",
+  "Dieser Code stammt aus einem neueren Quizmo. Aktualisiere Quizmo und versuch es noch einmal.":
+      "This code comes from a newer Quizmo. Update Quizmo and try again.",
   "Dieser Durchgang ist vorbei.": "This round is over.",
   "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.": "This question pool needs a newer version of Quizmo. Update Quizmo and import it again.",
   "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.":
@@ -1101,6 +1128,17 @@ const englishMessages = <String, String>{
       "This link no longer works. Ask the other device for a new one.",
   "Dieser Name ist schon vergeben.": "This name is already taken.",
   "Dieser Quizmo-Server ist zu alt für Spiele aus der App. Er braucht mindestens Version 1.11.0.": "This Quizmo server is too old for games from the app. It needs at least version 1.11.0.",
+  "Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.":
+      "This room is encrypted. Update Quizmo and paste the room code.",
+  "Dieser Raum ist verschlüsselt. Füge den Raum-Code ein, den die Spielleitung zeigt.":
+      "This room is encrypted. Paste the room code the host shows.",
+  "Dieser Raum ist verschlüsselt. Wer mitspielen will, braucht den Einladungslink und diesen Code. Schick ihn am besten nicht über den Server, auf dem ihr spielt.": "This room is encrypted. To join, people need the invitation link and this code. Better not send it through the server you play on.",
+  "Dieser Raum-Code gehört zu einem anderen Raum. Lass dir den aktuellen Code geben.":
+      "This room code belongs to another room. Ask for the current code.",
+  "Dieser TV gehört zu einem anderen Raum. Öffne auf ihm den TV-Link dieses Raums.":
+      "This TV belongs to another room. Open the TV link of this room on it.",
+  "Dieser TV wartet nicht mehr. Lies den Code neu ein, den er jetzt zeigt.":
+      "This TV is no longer waiting. Read the code it shows now.",
   "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.":
       "This picture cannot be used. PNG, JPEG, WebP and GIF work.",
   "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
@@ -1231,6 +1269,7 @@ const englishMessages = <String, String>{
   "Eine positive Zahl in Millisekunden eingeben.":
       "Enter a positive number of milliseconds.",
   "Einfach": "Easy",
+  "Einfügen": "Paste",
   "Eingaben prüfen: {0}": "Check your input: {0}",
   "Einheit (optional)": "Unit (optional)",
   "Einheit: {0}": "Unit: {0}",
@@ -1308,6 +1347,8 @@ const englishMessages = <String, String>{
   "Entfernt. Die Lichter reagieren nicht mehr.":
       "Removed. The lights no longer react.",
   "Entwurf": "Draft",
+  "Er sieht dann alles, was in diesem Raum auf einem TV erscheint ({0}).":
+      "It then sees everything a TV shows in this room ({0}).",
   "Ereignisse senden": "Send events",
   "Erfolgreich": "Passed",
   "Ergebnis": "Result",
@@ -1434,6 +1475,7 @@ const englishMessages = <String, String>{
   "Formatierung des Fragetexts": "Formatting of the question text",
   "Foto": "Photo",
   "Foto aufnehmen oder auswählen": "Take or choose a photo",
+  "Fotografiere diesen Code mit einem Handy, das schon im Raum ist, oder mach einen Screenshot.": "Take a photo of this code with a phone that is already in the room, or a screenshot.",
   "Frage": "Question",
   "Frage abgeschlossen. Die Auflösung folgt am Quizende.":
       "Question complete. Solutions will be revealed at the end of the quiz.",
@@ -1678,8 +1720,10 @@ const englishMessages = <String, String>{
   "In der App wird aus diesem Video ein Standbild.":
       "In the app this video becomes a still picture.",
   "In der Quizmo-App öffnen": "Open in the Quizmo app",
+  "In der Zwischenablage ist weder ein Bild noch ein Code. Wähle das Bild stattdessen aus.": "The clipboard holds neither a picture nor a code. Choose the picture instead.",
   "In die Bibliothek übernehmen": "Take into the library",
   "In die Meme-Bibliothek aufnehmen": "Add to the meme library",
+  "In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.": "No QR code can be found in this picture. Use a section that shows the whole code clearly.",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.":
       "This mode has no correct solution: the rarest answer scores.",
   "In keinem Set mehr.": "No longer in any set.",
@@ -1939,6 +1983,7 @@ const englishMessages = <String, String>{
   "Mach dich bereit zu buzzern!": "Get ready to buzz!",
   "Mach ein Foto und gib es auf deinem Gerät ab.":
       "Take a photo and hand it in on your device.",
+  "Mach einen Screenshot vom QR-Code und füge ihn hier mit Strg+V ein, oder wähle eine Bilddatei. Das Bild bleibt auf diesem Gerät.": "Take a screenshot of the QR code and paste it here with Ctrl+V, or choose a picture file. The picture stays on this device.",
   "Macht ein Foto und gebt es auf eurem Gerät ab.":
       "Take a photo and hand it in on your device.",
   "Magenta": "Magenta",
@@ -2305,6 +2350,7 @@ const englishMessages = <String, String>{
   "Oder Rasterfeld wählen (A1 = oben links)":
       "Or pick a grid cell (A1 = top left)",
   "Oder Text statt Bild": "Or text instead of a picture",
+  "Oder den Code als Text": "Or the code as text",
   "Oder hier im Browser übernehmen. Das Quiz liegt dann nur in diesem Browser.": "Or take it over here in the browser. It is then stored in this browser only.",
   "Offen": "Open",
   "Oft weggerollt": "Often rerolled",
@@ -2458,7 +2504,9 @@ const englishMessages = <String, String>{
   "Punkteänderung: {0}": "Points adjustment: {0}",
   "QR code to connect to the Wi-Fi {0}": "QR code to connect to the Wi-Fi {0}",
   "QR code to join at {0}": "QR code to join at {0}",
+  "QR-Code dieses TVs": "QR code of this TV",
   "QR-Code für {0}": "QR code for {0}",
+  "QR-Code mit dem Raum-Code": "QR code with the room code",
   "QR-Code vergrößern": "Enlarge QR code",
   "Qualität prüfen": "Check quality",
   "Qualitätsprüfung": "Quality check",
@@ -2524,6 +2572,14 @@ const englishMessages = <String, String>{
   "RECONNECTING": "RECONNECTING",
   "Radien und Startausschnitt der Karte": "Radii and start view of the map",
   "Rangliste": "Leaderboard",
+  "Raum-Code": "Room code",
+  "Raum-Code als Bild kopiert.": "Room code copied as a picture.",
+  "Raum-Code als Text kopiert.": "Room code copied as text.",
+  "Raum-Code einfügen": "Paste room code",
+  "Raum-Code gespeichert.": "Room code saved.",
+  "Raum-Code und TV": "Room code and TV",
+  "Raum-Code übernommen. Gib deinen Namen ein und tritt bei.":
+      "Room code accepted. Enter your name and join.",
   "Reachable": "Reachable",
   "Reaktion {0} senden": "Send reaction {0}",
   "Reaktionen": "Reactions",
@@ -2865,6 +2921,8 @@ const englishMessages = <String, String>{
   "TV screen: open the link above in the browser of a smart TV or streaming stick, or cast a Chrome tab showing it. It never shows solutions before the reveal.": "TV screen: open the link above in the browser of a smart TV or streaming stick, or cast a Chrome tab showing it. It never shows solutions before the reveal.",
   "TV spielt, andere Geräte nur auf Wunsch.":
       "The TV plays, other devices only on demand.",
+  "TV verbinden": "Connect TV",
+  "TV verbunden": "TV connected",
   "TV-Verbindung": "TV connection",
   "TV-Vorschau": "TV preview",
   "TV: Wiedergabe angefordert": "TV: playback requested",
@@ -2942,6 +3000,7 @@ const englishMessages = <String, String>{
       "Tech check: tap the button so the host sees that your device works.",
   "Teile den Einladungs- oder TV-Link. Lass Quizmo offen und dieses Gerät an, solange ihr spielt.": "Share the invitation or TV link. Keep Quizmo open and this device on while you play.",
   "Teilen": "Share",
+  "Teilen hat nicht geklappt.": "Sharing did not work.",
   "Teilen hat nicht geklappt. Speichere das Meme.":
       "Sharing did not work. Save the meme instead.",
   "Teilnahme bis": "Open until",
@@ -3048,6 +3107,7 @@ const englishMessages = <String, String>{
   "This recovery file needs a newer Quizmo. Update Quizmo and retry.":
       "This recovery file needs a newer Quizmo. Update Quizmo and retry.",
   "This round has no buzzer.": "This round has no buzzer.",
+  "This server cannot carry encrypted rooms.": "This server cannot open encrypted rooms. It needs at least version 1.11.0, or switch the encryption off in the settings.",
   "This session has no Jeopardy board.": "This session has no Jeopardy board.",
   "Time limit in seconds": "Time limit in seconds",
   "Time's up": "Time's up",
@@ -3069,6 +3129,8 @@ const englishMessages = <String, String>{
       "Tap the map to place your marker.",
   "Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.":
       "Tap the map to set the target; another tap moves it.",
+  "Tippe dort in Quizmo auf „TV verbinden“ und wähle das Bild aus.":
+      "Tap “Connect TV” in Quizmo there and choose the picture.",
   "Tipps": "Hints",
   "Tipps (optional)": "Hints (optional)",
   "Tipps: {0} von {1}": "Hints: {0} of {1}",
@@ -3167,6 +3229,8 @@ const englishMessages = <String, String>{
   "Verbleibende Zeit: {0}": "Time left: {0}",
   "Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.":
       "Give a Meme Buddy every round, otherwise points are deducted.",
+  "Vergleiche die Nummer mit der auf dem TV. Stimmt sie nicht, ist es ein fremder TV: Dann brich ab.": "Compare the number with the one on the TV. If it differs, it is somebody else's TV: cancel then.",
+  "Vergleiche diese Nummer:": "Compare this number:",
   "Vergrößern": "Enlarge",
   "Verkleinerte TV-Ansicht": "Small TV view",
   "Verlauf der {0}": "Progress of the {0}",
@@ -3371,6 +3435,7 @@ const englishMessages = <String, String>{
   "Wähle alle richtigen Antworten und logge sie ein.":
       "Select all correct answers and lock them in.",
   "Wähle auf dem anderen Gerät „An Gerät im WLAN senden“. Scanne dann den Code mit der Kamera oder füge den Link hier ein.": "Choose “Send to a device on the Wi-Fi” on the other device. Then scan the code with the camera or paste the link here.",
+  "Wähle den Screenshot des QR-Codes aus oder nimm dabei ein Foto auf. Das Bild bleibt auf diesem Gerät.": "Choose the screenshot of the QR code or take a photo right there. The picture stays on this device.",
   "Wähle mindestens zwei Sets.": "Choose at least two sets.",
   "Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.":
       "Just choose the meme sets and go. {0} rounds with the standard times.",
@@ -3769,6 +3834,7 @@ const englishMessages = <String, String>{
   "Ändern": "Change",
   "Änderung": "Change",
   "Änderung (+/-)": "Adjustment (+/-)",
+  "Öffne den TV-Link auf dem TV. Er zeigt dann einen QR-Code: Mach ein Foto oder einen Screenshot davon.": "Open the TV link on the TV. It then shows a QR code: take a photo or a screenshot of it.",
   "Öffne diese Adresse im Browser: {0}":
       "Open this address in the browser: {0}",
   "Öffnen": "Open",
@@ -3956,6 +4022,8 @@ const germanMessages = <String, String>{
   "Allow local network access in system settings, then refresh. You can also use a QR code, link or host address.": "Erlaube den Zugriff auf das lokale Netzwerk in den Systemeinstellungen und aktualisiere die Suche. Alternativ kannst du einen QR-Code, Link oder eine Host-Adresse verwenden.",
   "Allow media files of any size": "Mediendateien beliebiger Größe erlauben",
   "Allow spectators": "Zuschauer zulassen",
+  "Als Bild kopieren": "Als Bild kopieren",
+  "Als Bild speichern": "Als Bild speichern",
   "Als CSV-Tabelle exportieren": "Als CSV-Tabelle exportieren",
   "Als Datei exportieren": "Als Datei exportieren",
   "Als GIF": "Als GIF",
@@ -3971,6 +4039,7 @@ const germanMessages = <String, String>{
   "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.": "Als Standbild gespeichert. Die Animation ließ sich hier nicht erstellen.",
   "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.":
       "Als Standbild geteilt. Die Animation ließ sich hier nicht erstellen.",
+  "Als Text kopieren": "Als Text kopieren",
   "Als Video": "Als Video",
   "Als Vorlage speichern": "Als Vorlage speichern",
   "Als ZIP exportieren": "Als ZIP exportieren",
@@ -4235,6 +4304,7 @@ const germanMessages = <String, String>{
   "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.": "Biggest Snowflake vergleicht die Antworten, mündliche Antworten sind nicht möglich.",
   "Bild": "Bild",
   "Bild abgeben": "Bild abgeben",
+  "Bild auswählen": "Bild auswählen",
   "Bild entfernen": "Bild entfernen",
   "Bild ersetzen": "Bild ersetzen",
   "Bild hochladen": "Bild hochladen",
@@ -4357,6 +4427,7 @@ const germanMessages = <String, String>{
   "Co-Host (Handy als Fernbedienung)": "Co-Host (Handy als Fernbedienung)",
   "Co-Host-Link erstellen": "Co-Host-Link erstellen",
   "Code und gültige Sprache angeben.": "Code und gültige Sprache angeben.",
+  "Code übernehmen": "Code übernehmen",
   "Code-Snippet": "Code-Snippet",
   "Comic": "Comic",
   "Confirm": "Bestätigen",
@@ -4418,10 +4489,16 @@ const germanMessages = <String, String>{
   "Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.":
       "Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.",
   "Danach noch ausfüllen": "Danach noch ausfüllen",
+  "Darin steht kein Code von Quizmo.": "Darin steht kein Code von Quizmo.",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
   "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.": "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.",
+  "Das Bild konnte nicht geöffnet werden.":
+      "Das Bild konnte nicht geöffnet werden.",
+  "Das Bild konnte nicht kopiert werden. Speichere es stattdessen.":
+      "Das Bild konnte nicht kopiert werden. Speichere es stattdessen.",
   "Das Bild lässt sich nicht lesen.": "Das Bild lässt sich nicht lesen.",
+  "Das Bild wird gelesen …": "Das Bild wird gelesen …",
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.": "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.",
   "Das Ende muss in der Zukunft liegen.":
       "Das Ende muss in der Zukunft liegen.",
@@ -4463,6 +4540,9 @@ const germanMessages = <String, String>{
   "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).",
   "Das ist dein Meme. Du bewertest es nicht.":
       "Das ist dein Meme. Du bewertest es nicht.",
+  "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.": "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.",
+  "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.":
+      "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.",
   "Das ist kein Übergabe-Link. Er beginnt mit http:// und der Adresse des anderen Geräts.": "Das ist kein Übergabe-Link. Er beginnt mit http:// und der Adresse des anderen Geräts.",
   "Das ist keine Quizmo-Bibliothek. Die Datei endet auf .quizmo-library.":
       "Das ist keine Quizmo-Bibliothek. Die Datei endet auf .quizmo-library.",
@@ -4553,6 +4633,7 @@ const germanMessages = <String, String>{
   "Der Buzzer ist frei.": "Der Buzzer ist frei.",
   "Der Buzzer ist geschlossen.": "Der Buzzer ist geschlossen.",
   "Der Buzzer ist geschlossen. Warte auf die Freigabe durch den Spielleiter.": "Der Buzzer ist geschlossen. Warte auf die Freigabe durch den Spielleiter.",
+  "Der Code wird in Quizmo eingelesen, nicht mit der Kamera-App: dort „Raum-Code einfügen“ wählen und das Bild einfügen oder aussuchen.": "Der Code wird in Quizmo eingelesen, nicht mit der Kamera-App: dort „Raum-Code einfügen“ wählen und das Bild einfügen oder aussuchen.",
   "Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.": "Der Fragenpool ist leer. Lege eine Frage an oder übernimm Fragen aus einem Quiz.",
   "Der Fragetext fehlt.": "Der Fragetext fehlt.",
   "Der Fragetext kommt auch in Frage {0} vor.":
@@ -4606,9 +4687,16 @@ const germanMessages = <String, String>{
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
   "Der Quizmaster muss dich einem Team zuweisen.":
       "Der Spielleiter muss dich einem Team zuweisen.",
+  "Der Raum ist verschlüsselt. Die Spielleitung zeigt dir den Raum-Code als QR-Code.": "Der Raum ist verschlüsselt. Die Spielleitung zeigt dir den Raum-Code als QR-Code.",
   "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "Der Raum ist voll (höchstens 128 Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.",
   "Der Raum ist voll (höchstens {0} Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "Der Raum ist voll (höchstens {0} Geräte inklusive TVs). Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.",
+  "Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.": "Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.",
+  "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.": "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.",
+  "Der Raum-Code wurde nicht gespeichert.":
+      "Der Raum-Code wurde nicht gespeichert.",
   "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.": "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.",
+  "Der Server ist nicht erreichbar. Versuch es noch einmal.":
+      "Der Server ist nicht erreichbar. Versuch es noch einmal.",
   "Der Server ist nicht erreichbar: {0}":
       "Der Server ist nicht erreichbar: {0}",
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.": "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.",
@@ -4628,6 +4716,7 @@ const germanMessages = <String, String>{
       "Der Spielleiter hat dich aus der Sitzung entfernt.",
   "Der Spielstand ließ sich nicht speichern. Wenn du gehst, lässt sich nur der letzte gespeicherte Stand fortsetzen.": "Der Spielstand ließ sich nicht speichern. Wenn du gehst, lässt sich nur der letzte gespeicherte Stand fortsetzen.",
   "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.": "Der TV folgt ihm; jedes Gerät kann in seinen Einstellungen einen eigenen wählen.",
+  "Der TV zeigt das Spiel gleich an.": "Der TV zeigt das Spiel gleich an.",
   "Der Teamname „{0}“ ist mehrfach vergeben.":
       "Der Teamname „{0}“ ist mehrfach vergeben.",
   "Der Teilnehmer": "Der Teilnehmer",
@@ -4883,6 +4972,8 @@ const germanMessages = <String, String>{
   "Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.": "Diese neuen Bilder sehen Bildern aus dem Set ähnlich. Nur ausgewählte werden importiert.",
   "Dieselbe Frage steht schon in Zeile {0}.":
       "Dieselbe Frage steht schon in Zeile {0}.",
+  "Diesen TV verbinden?": "Diesen TV verbinden?",
+  "Dieser Code stammt aus einem neueren Quizmo. Aktualisiere Quizmo und versuch es noch einmal.": "Dieser Code stammt aus einem neueren Quizmo. Aktualisiere Quizmo und versuch es noch einmal.",
   "Dieser Durchgang ist vorbei.": "Dieser Durchgang ist vorbei.",
   "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.": "Dieser Fragenpool braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut importieren.",
   "Dieser Joker geht erst, wenn die Frage aufgedeckt ist.":
@@ -4898,6 +4989,13 @@ const germanMessages = <String, String>{
   "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.": "Dieser Link gilt nicht mehr. Lass dir auf dem anderen Gerät einen neuen zeigen.",
   "Dieser Name ist schon vergeben.": "Dieser Name ist schon vergeben.",
   "Dieser Quizmo-Server ist zu alt für Spiele aus der App. Er braucht mindestens Version 1.11.0.": "Dieser Quizmo-Server ist zu alt für Spiele aus der App. Er braucht mindestens Version 1.11.0.",
+  "Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.": "Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.",
+  "Dieser Raum ist verschlüsselt. Füge den Raum-Code ein, den die Spielleitung zeigt.": "Dieser Raum ist verschlüsselt. Füge den Raum-Code ein, den die Spielleitung zeigt.",
+  "Dieser Raum ist verschlüsselt. Wer mitspielen will, braucht den Einladungslink und diesen Code. Schick ihn am besten nicht über den Server, auf dem ihr spielt.": "Dieser Raum ist verschlüsselt. Wer mitspielen will, braucht den Einladungslink und diesen Code. Schick ihn am besten nicht über den Server, auf dem ihr spielt.",
+  "Dieser Raum-Code gehört zu einem anderen Raum. Lass dir den aktuellen Code geben.": "Dieser Raum-Code gehört zu einem anderen Raum. Lass dir den aktuellen Code geben.",
+  "Dieser TV gehört zu einem anderen Raum. Öffne auf ihm den TV-Link dieses Raums.": "Dieser TV gehört zu einem anderen Raum. Öffne auf ihm den TV-Link dieses Raums.",
+  "Dieser TV wartet nicht mehr. Lies den Code neu ein, den er jetzt zeigt.":
+      "Dieser TV wartet nicht mehr. Lies den Code neu ein, den er jetzt zeigt.",
   "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.": "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.",
   "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
       "Dieses Home Assistant lässt Quizmo keine Automation anlegen.",
@@ -5032,6 +5130,7 @@ const germanMessages = <String, String>{
   "Eine positive Zahl in Millisekunden eingeben.":
       "Eine positive Zahl in Millisekunden eingeben.",
   "Einfach": "Einfach",
+  "Einfügen": "Einfügen",
   "Eingaben prüfen: {0}": "Eingaben prüfen: {0}",
   "Einheit (optional)": "Einheit (optional)",
   "Einheit: {0}": "Einheit: {0}",
@@ -5113,6 +5212,8 @@ const germanMessages = <String, String>{
   "Entfernt. Die Lichter reagieren nicht mehr.":
       "Entfernt. Die Lichter reagieren nicht mehr.",
   "Entwurf": "Entwurf",
+  "Er sieht dann alles, was in diesem Raum auf einem TV erscheint ({0}).":
+      "Er sieht dann alles, was in diesem Raum auf einem TV erscheint ({0}).",
   "Ereignisse senden": "Ereignisse senden",
   "Erfolgreich": "Erfolgreich",
   "Ergebnis": "Ergebnis",
@@ -5239,6 +5340,7 @@ const germanMessages = <String, String>{
   "Formatierung des Fragetexts": "Formatierung des Fragetexts",
   "Foto": "Foto",
   "Foto aufnehmen oder auswählen": "Foto aufnehmen oder auswählen",
+  "Fotografiere diesen Code mit einem Handy, das schon im Raum ist, oder mach einen Screenshot.": "Fotografiere diesen Code mit einem Handy, das schon im Raum ist, oder mach einen Screenshot.",
   "Frage": "Frage",
   "Frage abgeschlossen. Die Auflösung folgt am Quizende.":
       "Frage abgeschlossen. Die Auflösung folgt am Quizende.",
@@ -5483,8 +5585,10 @@ const germanMessages = <String, String>{
   "In der App wird aus diesem Video ein Standbild.":
       "In der App wird aus diesem Video ein Standbild.",
   "In der Quizmo-App öffnen": "In der Quizmo-App öffnen",
+  "In der Zwischenablage ist weder ein Bild noch ein Code. Wähle das Bild stattdessen aus.": "In der Zwischenablage ist weder ein Bild noch ein Code. Wähle das Bild stattdessen aus.",
   "In die Bibliothek übernehmen": "In die Bibliothek übernehmen",
   "In die Meme-Bibliothek aufnehmen": "In die Meme-Bibliothek aufnehmen",
+  "In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.": "In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.",
   "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.": "In diesem Modus gibt es keine richtige Lösung: Es punktet die seltenste Antwort.",
   "In keinem Set mehr.": "In keinem Set mehr.",
   "In: {0}": "In: {0}",
@@ -5741,6 +5845,7 @@ const germanMessages = <String, String>{
   "Mach dich bereit zu buzzern!": "Mach dich bereit zu buzzern!",
   "Mach ein Foto und gib es auf deinem Gerät ab.":
       "Mach ein Foto und gib es auf deinem Gerät ab.",
+  "Mach einen Screenshot vom QR-Code und füge ihn hier mit Strg+V ein, oder wähle eine Bilddatei. Das Bild bleibt auf diesem Gerät.": "Mach einen Screenshot vom QR-Code und füge ihn hier mit Strg+V ein, oder wähle eine Bilddatei. Das Bild bleibt auf diesem Gerät.",
   "Macht ein Foto und gebt es auf eurem Gerät ab.":
       "Macht ein Foto und gebt es auf eurem Gerät ab.",
   "Magenta": "Magenta",
@@ -6107,6 +6212,7 @@ const germanMessages = <String, String>{
   "Oder Rasterfeld wählen (A1 = oben links)":
       "Oder Rasterfeld wählen (A1 = oben links)",
   "Oder Text statt Bild": "Oder Text statt Bild",
+  "Oder den Code als Text": "Oder den Code als Text",
   "Oder hier im Browser übernehmen. Das Quiz liegt dann nur in diesem Browser.": "Oder hier im Browser übernehmen. Das Quiz liegt dann nur in diesem Browser.",
   "Offen": "Offen",
   "Oft weggerollt": "Oft weggerollt",
@@ -6261,7 +6367,9 @@ const germanMessages = <String, String>{
   "QR code to connect to the Wi-Fi {0}":
       "QR-Code zum Verbinden mit dem WLAN {0}",
   "QR code to join at {0}": "QR-Code zum Beitreten unter {0}",
+  "QR-Code dieses TVs": "QR-Code dieses TVs",
   "QR-Code für {0}": "QR-Code für {0}",
+  "QR-Code mit dem Raum-Code": "QR-Code mit dem Raum-Code",
   "QR-Code vergrößern": "QR-Code vergrößern",
   "Qualität prüfen": "Qualität prüfen",
   "Qualitätsprüfung": "Qualitätsprüfung",
@@ -6329,6 +6437,14 @@ const germanMessages = <String, String>{
   "Radien und Startausschnitt der Karte":
       "Radien und Startausschnitt der Karte",
   "Rangliste": "Rangliste",
+  "Raum-Code": "Raum-Code",
+  "Raum-Code als Bild kopiert.": "Raum-Code als Bild kopiert.",
+  "Raum-Code als Text kopiert.": "Raum-Code als Text kopiert.",
+  "Raum-Code einfügen": "Raum-Code einfügen",
+  "Raum-Code gespeichert.": "Raum-Code gespeichert.",
+  "Raum-Code und TV": "Raum-Code und TV",
+  "Raum-Code übernommen. Gib deinen Namen ein und tritt bei.":
+      "Raum-Code übernommen. Gib deinen Namen ein und tritt bei.",
   "Reachable": "Erreichbar",
   "Reaktion {0} senden": "Reaktion {0} senden",
   "Reaktionen": "Reaktionen",
@@ -6665,6 +6781,8 @@ const germanMessages = <String, String>{
   "TV screen: open the link above in the browser of a smart TV or streaming stick, or cast a Chrome tab showing it. It never shows solutions before the reveal.": "TV-Ansicht: Öffne den Link oben im Browser eines Smart-TVs oder Streaming-Sticks oder übertrage einen Chrome-Tab. Lösungen werden erst bei der Auflösung angezeigt.",
   "TV spielt, andere Geräte nur auf Wunsch.":
       "TV spielt, andere Geräte nur auf Wunsch.",
+  "TV verbinden": "TV verbinden",
+  "TV verbunden": "TV verbunden",
   "TV-Verbindung": "TV-Verbindung",
   "TV-Vorschau": "TV-Vorschau",
   "TV: Wiedergabe angefordert": "TV: Wiedergabe angefordert",
@@ -6743,6 +6861,7 @@ const germanMessages = <String, String>{
   "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.": "Technikcheck: Tippe auf den Knopf, damit die Spielleitung sieht, dass dein Gerät funktioniert.",
   "Teile den Einladungs- oder TV-Link. Lass Quizmo offen und dieses Gerät an, solange ihr spielt.": "Teile den Einladungs- oder TV-Link. Lass Quizmo offen und dieses Gerät an, solange ihr spielt.",
   "Teilen": "Teilen",
+  "Teilen hat nicht geklappt.": "Teilen hat nicht geklappt.",
   "Teilen hat nicht geklappt. Speichere das Meme.":
       "Teilen hat nicht geklappt. Speichere das Meme.",
   "Teilnahme bis": "Teilnahme bis",
@@ -6845,6 +6964,7 @@ const germanMessages = <String, String>{
   "This quiz requires a newer version of Quizmo. Update the app, then import this file again. Your quiz library has not been changed.": "Dieses Quiz benötigt eine neuere Quizmo-Version. Aktualisiere die App und importiere die Datei erneut. Deine Quizbibliothek wurde nicht verändert.",
   "This recovery file needs a newer Quizmo. Update Quizmo and retry.": "Dieser Spielstand benötigt eine neuere Quizmo-Version. Aktualisiere Quizmo und versuche es erneut.",
   "This round has no buzzer.": "Diese Runde hat keinen Buzzer.",
+  "This server cannot carry encrypted rooms.": "Dieser Server kann keine verschlüsselten Räume öffnen. Er braucht mindestens Version 1.11.0, oder schalte die Verschlüsselung in den Einstellungen aus.",
   "This session has no Jeopardy board.":
       "Diese Sitzung hat kein Jeopardy-Spielfeld.",
   "Time limit in seconds": "Zeitlimit in Sekunden",
@@ -6864,6 +6984,8 @@ const germanMessages = <String, String>{
   "Tippe auf die Karte, um deine Markierung zu setzen.":
       "Tippe auf die Karte, um deine Markierung zu setzen.",
   "Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.": "Tippe auf die Karte, um den Zielort zu setzen; ein weiterer Tipp verschiebt ihn.",
+  "Tippe dort in Quizmo auf „TV verbinden“ und wähle das Bild aus.":
+      "Tippe dort in Quizmo auf „TV verbinden“ und wähle das Bild aus.",
   "Tipps": "Tipps",
   "Tipps (optional)": "Tipps (optional)",
   "Tipps: {0} von {1}": "Tipps: {0} von {1}",
@@ -6966,6 +7088,8 @@ const germanMessages = <String, String>{
   "Verbleibende Zeit: {0}": "Verbleibende Zeit: {0}",
   "Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.":
       "Vergib in jeder Runde einen Meme Buddy, sonst gibt es Abzug.",
+  "Vergleiche die Nummer mit der auf dem TV. Stimmt sie nicht, ist es ein fremder TV: Dann brich ab.": "Vergleiche die Nummer mit der auf dem TV. Stimmt sie nicht, ist es ein fremder TV: Dann brich ab.",
+  "Vergleiche diese Nummer:": "Vergleiche diese Nummer:",
   "Vergrößern": "Vergrößern",
   "Verkleinerte TV-Ansicht": "Verkleinerte TV-Ansicht",
   "Verlauf der {0}": "Verlauf der {0}",
@@ -7173,6 +7297,7 @@ const germanMessages = <String, String>{
   "Wähle alle richtigen Antworten und logge sie ein.":
       "Wähle alle richtigen Antworten und logge sie ein.",
   "Wähle auf dem anderen Gerät „An Gerät im WLAN senden“. Scanne dann den Code mit der Kamera oder füge den Link hier ein.": "Wähle auf dem anderen Gerät „An Gerät im WLAN senden“. Scanne dann den Code mit der Kamera oder füge den Link hier ein.",
+  "Wähle den Screenshot des QR-Codes aus oder nimm dabei ein Foto auf. Das Bild bleibt auf diesem Gerät.": "Wähle den Screenshot des QR-Codes aus oder nimm dabei ein Foto auf. Das Bild bleibt auf diesem Gerät.",
   "Wähle mindestens zwei Sets.": "Wähle mindestens zwei Sets.",
   "Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.": "Wähle nur die Meme-Sets, dann geht es los. {0} Runden mit den Standardzeiten.",
   "Wählt alle richtigen Antworten.": "Wählt alle richtigen Antworten.",
@@ -7572,6 +7697,7 @@ const germanMessages = <String, String>{
   "Ändern": "Ändern",
   "Änderung": "Änderung",
   "Änderung (+/-)": "Änderung (+/-)",
+  "Öffne den TV-Link auf dem TV. Er zeigt dann einen QR-Code: Mach ein Foto oder einen Screenshot davon.": "Öffne den TV-Link auf dem TV. Er zeigt dann einen QR-Code: Mach ein Foto oder einen Screenshot davon.",
   "Öffne diese Adresse im Browser: {0}": "Öffne diese Adresse im Browser: {0}",
   "Öffnen": "Öffnen",
   "Öffnet den Browser; die Pause der Spielleitung wirkt dort nicht.":

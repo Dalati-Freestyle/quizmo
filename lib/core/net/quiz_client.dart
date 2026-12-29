@@ -788,6 +788,10 @@ class QuizClient {
   Future<void> _openSocket() async {
     if (_disposed) throw StateError('This client has been disposed.');
     final generation = _connectionGeneration;
+    if (isInternetSession(baseUri)) {
+      await RoomKeys.load();
+      _checkAttempt(generation);
+    }
     final roomKey = RoomKeys.of(baseUri);
     if (isInternetSession(baseUri)) {
       final response = await _http
@@ -812,11 +816,12 @@ class QuizClient {
       // Asked before anything is said: name and code of a guest without the
       // key must not reach the server.
       if (roomKey == null &&
-          response.statusCode == 200 &&
-          response.body.contains('"sealed":true')) {
+          (saysSealed(baseUri) ||
+              response.statusCode == 200 &&
+                  response.body.contains('"sealed":true'))) {
         throw JoinRejectedException(
           kRoomCodeNeeded,
-          'This room is encrypted. Add its room code to join.',
+          roomCodeMessages[kRoomCodeNeeded]!,
         );
       }
     }

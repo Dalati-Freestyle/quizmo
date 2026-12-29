@@ -59,6 +59,22 @@ class MemeStreamingSettings {
   static void useStore(ExperimentalSwitchStore store) => instance = store;
 }
 
+/// Rooms on a Quizmo server are encrypted end to end (#228; host device; read
+/// when a room opens; off by default).
+class EncryptedRoomSettings {
+  EncryptedRoomSettings._();
+
+  /// The store of this app.
+  static ExperimentalSwitchStore instance = ExperimentalSwitchStore(
+    'quizmo.experimental.encrypted-rooms',
+    byDefault: false,
+  );
+
+  /// Replaces [instance] (tests).
+  @visibleForTesting
+  static void useStore(ExperimentalSwitchStore store) => instance = store;
+}
+
 /// Pictures from the host are kept on this device's disk until the party
 /// ends (every device; on by default; only matters while a host streams).
 class MemePictureCacheSettings {

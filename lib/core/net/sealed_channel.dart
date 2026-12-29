@@ -30,6 +30,13 @@ const _spliced = 2;
 /// and a server that wants to refuse can always do so.
 const _plainRefusals = {'roomFull', kRoomCodeWrong, kRoomCodeNeeded};
 
+/// What people read for the two codes: written here, never taken from the
+/// unencrypted message, which the server could have changed.
+const roomCodeMessages = {
+  kRoomCodeNeeded: 'Dieser Raum ist verschlüsselt. Füge den Raum-Code ein, den die Spielleitung zeigt.',
+  kRoomCodeWrong: 'Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.',
+};
+
 /// The host does not accept the key of the device.
 const String kRoomCodeWrong = 'roomCodeWrong';
 
@@ -305,15 +312,20 @@ final class SealedGuestEnd {
     onDamaged();
   }
 
-  static bool _isRefusal(String frame) {
-    if (frame.length > 4096 || !frame.startsWith('{')) return false;
+  /// The refusal in [frame] with our own words, or `null`.
+  static String? _refusal(String frame) {
+    if (frame.length > 4096 || !frame.startsWith('{')) return null;
     try {
       return switch (ServerMessage.decode(frame)) {
-        ProtocolErrorMessage(:final code) => _plainRefusals.contains(code),
-        _ => false,
+        ProtocolErrorMessage(:final code) when _plainRefusals.contains(code) =>
+          ProtocolErrorMessage(
+            code: code,
+            message: roomCodeMessages[code] ?? 'Der Raum ist voll. Frag die Spielleitung, ob ein Gerät den Raum verlassen kann.',
+          ).encode(),
+        _ => null,
       };
     } on Object {
-      return false;
+      return null;
     }
   }
 
@@ -321,8 +333,8 @@ final class SealedGuestEnd {
     if (_broken || frame is! String) return;
     try {
       if (!_ready.isCompleted) {
-        if (_isRefusal(frame)) {
-          _clear.add(frame);
+        if (_refusal(frame) case final refusal?) {
+          _clear.add(refusal);
           return;
         }
         if (!frame.startsWith(_handshake)) throw const DamagedDataException();

@@ -233,9 +233,12 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
    * Der HTTP-Weg für Medien (`/api/media`: Bilder und Töne von Fragen, Profilbilder) läuft noch lesbar durch das Relay. Er
      muss versiegelt sein, bevor der Schalter in der Oberfläche erscheint (Schritt 5).
    * Dass ein Raum versiegelt ist, erfährt ein Gerät ohne Code vom Server (`/status`). Ein böswilliger Server könnte das
-     verschweigen und den Namen eines solchen Gastes sehen, aber nie das Spiel. Die Einladung soll es deshalb selbst sagen
-     (Schritt 3, ein Kennzeichen ohne Geheimnis).
-3. **Raum-Code und TV-Code:** anzeigen, einfügen, Bild auswählen, TV verbinden.
+     verschweigen und den Namen eines solchen Gastes sehen, aber nie das Spiel. Seit Schritt 3 sagt es die Einladung selbst.
+3. **Raum-Code und TV-Code (erledigt):** `presentation/room_code/` (anzeigen, einfügen, Bild auswählen, Text), der TV zeigt
+   seinen Code selbst (`tv_code_panel.dart`) und bekommt den Schlüssel über `/rooms/<Raum>/screen/<Kennung>`
+   (`screen_handover.dart`, `screen_rendezvous.dart`). Die Einladung trägt `sealed=1`, ein Kennzeichen ohne Geheimnis: Ein
+   Gerät ohne Code fragt danach, bevor der Server einen Namen hört. Hineinziehen geht nur im Browser, in der Windows-App
+   gibt es dafür Strg+V und „Bild auswählen“. Der Schalter für die Spielleitung bleibt bis Schritt 5 unsichtbar.
 4. **Blockspeicher** auf dem Server mit Grenzen und Löschen.
 5. **Memes anschließen:** Hochladen, Freigeben, Anzeigen auf Spieler und TV.
 6. **Feste Sets:** Werkzeug, Schlüssel in den Apps, `/memes/…` entfernen.

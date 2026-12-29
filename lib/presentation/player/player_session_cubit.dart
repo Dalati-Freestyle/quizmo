@@ -18,6 +18,9 @@ import '../../core/engine/quiz_engine_event.dart';
 import '../../core/sync/clock.dart';
 import '../../core/net/quiz_client.dart';
 import '../../core/net/retry_backoff.dart';
+import '../../core/net/room_keys.dart';
+import '../../core/net/sealed_channel.dart'
+    show kRoomCodeNeeded, kRoomCodeWrong;
 import '../../core/net/session_uri.dart';
 import '../../core/protocol/messages.dart';
 import 'player_session_store.dart';
@@ -46,7 +49,12 @@ final class PlayerSessionState extends Equatable {
     this.teamChat = const [],
     this.socialRefusal,
     this.joinQueue,
+    this.needsRoomCode = false,
   });
+
+  /// Whether the room is encrypted and this device has no (or the wrong)
+  /// room code (#228).
+  final bool needsRoomCode;
 
   /// The place in the host's line while many devices join at once (#152);
   /// `null` otherwise.
@@ -187,7 +195,9 @@ final class PlayerSessionState extends Equatable {
     List<ChatEntry>? teamChat,
     Object? socialRefusal = _unset,
     Object? joinQueue = _unset,
+    bool? needsRoomCode,
   }) => PlayerSessionState(
+    needsRoomCode: needsRoomCode ?? this.needsRoomCode,
     joinQueue: identical(joinQueue, _unset)
         ? this.joinQueue
         : joinQueue as JoinQueuedMessage?,
@@ -240,6 +250,7 @@ final class PlayerSessionState extends Equatable {
     teamChat,
     socialRefusal,
     joinQueue,
+    needsRoomCode,
   ];
 }
 
@@ -473,6 +484,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       if (call != _connectCall) return;
       if (error is JoinRejectedException && error.code == 'hostClosed') {
         _stopForClosedRoom(error.message);
+        return;
+      }
+      if (_isAboutRoomCode(error)) {
+        _stopForRoomCode(error as JoinRejectedException);
         return;
       }
       if (!isClosed && !_intentionalDisconnect) {
@@ -751,6 +766,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         _stopForClosedRoom(error.message);
         return;
       }
+      if (_isAboutRoomCode(error)) {
+        _stopForRoomCode(error as JoinRejectedException);
+        return;
+      }
       if (isClosed || _intentionalDisconnect) return;
       emit(
         state.copyWith(
@@ -802,8 +821,35 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     );
   }
 
+  /// The room is encrypted and the key of this device is missing or wrong:
+  /// trying again changes nothing until somebody entered the code. The saved
+  /// session stays, so the player comes back with it.
+  void _stopForRoomCode(JoinRejectedException refusal) {
+    final room = _baseUri;
+    if (room != null && refusal.code == kRoomCodeWrong) {
+      unawaited(RoomKeys.forget(room));
+    }
+    if (isClosed) return;
+    _intentionalDisconnect = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _attemptLimit?.cancel();
+    emit(
+      PlayerSessionState(
+        status: QuizClientStatus.failed,
+        error: refusal.message,
+        needsRoomCode: true,
+      ),
+    );
+  }
+
+  static bool _isAboutRoomCode(Object error) =>
+      error is JoinRejectedException &&
+      (error.code == kRoomCodeNeeded || error.code == kRoomCodeWrong);
+
   void _stopForClosedRoom(String message) {
     if (isClosed) return;
+    if (_baseUri case final room?) unawaited(RoomKeys.forget(room));
     _intentionalDisconnect = true;
     _retryTimer?.cancel();
     _retryTimer = null;
@@ -1310,6 +1356,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _intentionalDisconnect = true;
     _saved = null;
     if (_localSend == null) await _store.clear();
+    if (_baseUri case final room?) await RoomKeys.forget(room);
     await _teardown();
     if (isClosed) return;
     emit(const PlayerSessionState());
