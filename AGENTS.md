@@ -864,6 +864,15 @@ the release pipeline does this automatically.
 * The standalone server (`server/`) compiles files of `lib/` with a pubspec of its own: a package that relay code imports
   must stand in `server/pubspec.yaml` too (`test/core/conditional_imports_test.dart`), or only the Docker build fails.
 
+### Encrypted media over the server (#228, in progress)
+* Design, threat model and steps: `docs/plans/encrypted-media-relay.md`; follow it or change it first. Done so far is only
+  `lib/core/crypto/`, nothing uses it yet.
+* `StreamingAead` is Google Tink's AES-GCM-HKDF streaming format, never change it (`test/fixtures/crypto/tink_streaming.py`
+  compares both directions with Tink). `MediaVault` holds a main key that never leaves the host or app; devices get a
+  `BlockGrant` per file, only when they may see it, and never through anything the server can read.
+* Keys travel between devices as `SessionCode` (QR code read by Quizmo from a pasted or chosen picture), never in a link:
+  a browser hands everything behind `#` on to the page of a sign-in. Never log, print or store a key in a game file.
+
 ### Names and team policy
 * Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure
   Dart): controls, direction marks and invisible characters are removed, white space collapsed, at most 40 visible

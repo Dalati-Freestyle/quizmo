@@ -1,7 +1,7 @@
 # Entwurf: Medien über den Server, Ende-zu-Ende verschlüsselt (#228)
 
-Stand: 29.12.2026, **Vorschlag vor der Umsetzung**. Noch nichts davon ist gebaut. Offene Entscheidungen stehen in
-Abschnitt 10.
+Stand: 29.12.2026, freigegeben mit QR-Codes statt einer öffentlichen Seite. Entscheidungen stehen in Abschnitt 10,
+die Schritte der Umsetzung in Abschnitt 12.
 
 ## 1. Kurzfassung
 
@@ -11,8 +11,9 @@ Abschnitt 10.
 * **Bilder allein zu verschlüsseln reicht nicht.** Die Spielnachrichten laufen heute lesbar durch das Relay, und darin
   stehen Set-Namen, Textfelder und die SHA-256-Kennungen der Vorlagen. Würden auch die Bildschlüssel dort mitlaufen,
   wäre alles umsonst. Deshalb wird der ganze Nachrichtenweg zwischen Host und Gästen versiegelt.
-* **Der Schlüssel hinter `#` braucht eine kleine öffentliche Seite.** Sonst geht er bei der Google-Anmeldung nicht nur
-  verloren, der Browser gibt ihn auch an Googles Anmeldeseite weiter (gemessen, Abschnitt 5).
+* **Der Schlüssel steht in keinem Link.** Hinter `#` gäbe der Browser ihn bei der Google-Anmeldung an Googles Seite
+  weiter (gemessen, Abschnitt 5). Er kommt stattdessen als QR-Code, den nur Quizmo liest: als Screenshot eingefügt, als Bild
+  ausgewählt oder fotografiert. Der Proxy bleibt unverändert.
 
 ## 2. Was heute offen liegt
 
@@ -37,7 +38,7 @@ auch der übrige Spielverkehr.
 | Angreifer | Kann | Bekommt |
 | --- | --- | --- |
 | Dieb einer vollständigen Serverkopie (Platte, Umgebung, Logs, Arbeitsspeicher, Backup) | alles lesen, was dort liegt | Nur verschlüsselte Blöcke, ihre Zahl, ungefähre Größe und Zeiten |
-| Mitschneider der Leitung, der später einen Quantencomputer hat | heute aufzeichnen, später entschlüsseln | Nichts: Auch hinter TLS schützen 256-Bit-Schlüssel, die nie lesbar über die Leitung gingen, solange er den Link nicht hat |
+| Mitschneider der Leitung, der später einen Quantencomputer hat | heute aufzeichnen, später entschlüsseln | Nichts: Auch hinter TLS schützen 256-Bit-Schlüssel, die nie lesbar über die Leitung gingen, solange er den Raum-Code nicht hat |
 | Fremder ohne Einladung | Adressen raten, Anfragen stellen | Immer dieselbe Antwort „404“ |
 | Neugieriger Mitspieler | alles, was sein eigenes Gerät weiß | Nur Bilder, die sein Gerät zu diesem Zeitpunkt haben darf |
 | Server, der Daten verändert | Blöcke tauschen, kürzen, alte einspielen, Nachrichten fälschen | Das Gerät erkennt es und zeigt nichts an |
@@ -45,9 +46,8 @@ auch der übrige Spielverkehr.
 ### Wogegen es nicht hilft
 * **Aktiv übernommener Server und Gäste im Browser.** Der Server liefert die Web-App aus. Eine manipulierte Web-App
   kann die Schlüssel des laufenden Spiels abgreifen, nie den der Bibliothek.
-* **Wer die Einladung hat, ist eingeladen.** Der Link enthält den Raumschlüssel. Auch der Messenger, über den er
-  verschickt wird, kann ihn lesen. Wer den Link später findet und
-  den Verkehr mitgeschnitten hat, bräuchte zusätzlich einen Quantencomputer, um das Spiel nachträglich zu lesen.
+* **Wer die Einladung hat, ist eingeladen.** Der Raum-Code enthält den Raumschlüssel. Auch ein Messenger,
+  über den das Bild verschickt wird, kann ihn lesen. Wer den Code später findet und den Verkehr mitgeschnitten hat, bräuchte zusätzlich einen Quantencomputer, um das Spiel nachträglich zu lesen.
 * **Ein Mitspieler, der mit dem Server zusammenarbeitet**, kann sich gegenüber anderen Gästen als Host ausgeben, denn
   alle Gäste eines Raums kennen denselben Raumschlüssel.
 * **Kopien auf Geräten.** Ein gezeigtes Bild lässt sich abfotografieren oder behalten.
@@ -62,7 +62,7 @@ oder elliptischen Kurven.
 
 | Schlüssel | Wer hat ihn | Zweck |
 | --- | --- | --- |
-| Raumschlüssel `R` | Host und Gäste, aus dem Link | Versiegelt die Nachrichten |
+| Raumschlüssel `R` | Host und Gäste, aus dem Raum-Code | Versiegelt die Nachrichten |
 | Medienschlüssel des Spiels `M` | nur der Host, im Arbeitsspeicher | Daraus folgt je Datei ein Dateischlüssel |
 | Bibliotheksschlüssel `L` | nur installierte Apps, im sicheren Speicher | Katalog und Dateischlüssel der festen Sets |
 | Dateischlüssel | das Gerät, das die Datei jetzt haben darf | `HKDF(M oder L, info = "quizmo/file/1" + Block-ID)` |
@@ -70,7 +70,7 @@ oder elliptischen Kurven.
 * Gäste bekommen **nie** `M` oder `L`, nur einzelne Dateischlüssel. Daraus lässt sich nicht zurückrechnen. Deshalb wird
   der Dateischlüssel nicht aus `R` abgeleitet: Sonst könnte jeder Gast mit der Block-ID jedes Bild vorab öffnen.
 * `R` und `M` gelten für einen Raum. Sie stehen in keiner Datei und in keinem Log. Startet die Host-App neu, entsteht ein
-  neuer Raum mit neuem Link. Nach einer bloßen Verbindungsstörung bleiben Raum und Link wie bisher.
+  neuer Raum mit neuem Link und neuem Code. Nach einer bloßen Verbindungsstörung bleibt alles gültig.
 
 ## 5. Wie der Raumschlüssel auf die Geräte kommt
 
@@ -79,37 +79,35 @@ Gemessen mit Chromium: Eine Seite mit `#k=…` antwortet mit einer Weiterleitung
 `#k=…` in der Adresse **der anderen Seite**. Hinter der Google-Anmeldung landet der Schlüssel damit auf
 `accounts.google.com`, wo Skripte ihn lesen können, und nach der Rückkehr fehlt er.
 
-### Lösung: eine öffentliche Seite `/join`
-1. Der Link lautet `https://server/join#r=<Raum>&k=<Schlüssel>`. Weder Raum noch Schlüssel gehen an den Server.
-2. `/join` ist eine kleine statische Seite ohne Spieldaten und **ohne Anmeldung davor**. Sie legt den Schlüssel im
-   Browser ab (je Raum, höchstens 12 Stunden, gelöscht beim Verlassen) und öffnet `/rooms/<Raum>`.
-3. Erst jetzt kommt die Anmeldung. Danach findet die Web-App den Schlüssel im Browser.
+### Lösung: Einladung und Raum-Code getrennt
+1. Der Einladungslink bleibt, wie er ist, und enthält keinen Schlüssel.
+2. Der Host zeigt daneben den **Raum-Code**, einen QR-Code mit Server, Raum und Raumschlüssel. Ein Code gilt für alle
+   Gäste. Er lässt sich als Bild kopieren, speichern und teilen.
+3. Nach dem Öffnen des Links und der Anmeldung fragt Quizmo einmal nach dem Raum-Code. Danach merkt sich das Gerät den
+   Schlüssel für diesen Raum (höchstens 12 Stunden, gelöscht beim Verlassen).
 
-Dafür braucht der Proxy **eine zusätzliche Regel**, wie es sie für `/api/health` schon gibt:
+| Gerät | So kommt der Code hinein |
+| --- | --- |
+| PC, App und Browser | Screenshot mit Strg+V oder „Einfügen“, Bilddatei auswählen oder hineinziehen |
+| Handy, App und Browser | „Bild auswählen“ aus der Galerie, dort auch direkt ein Foto aufnehmen |
+| Ohne Bild, etwa mit Screenreader | Derselbe Code als Text, kopieren und einfügen |
 
-```caddyfile
-handle /join {
-    reverse_proxy quizmo:8080
-}
-```
+* Das Bild wird **nur auf dem Gerät** gelesen und nie hochgeladen oder gespeichert.
+* Der Code ist absichtlich kein Link. Sonst öffnete die Handykamera ihn im Browser, und der Schlüssel stünde wieder in
+  einer Adresse. Neben dem Code steht deshalb, dass er in Quizmo gelesen wird. Manche Kamera-Apps bieten für solchen
+  Text eine Websuche an, die sollte niemand antippen.
+* In den Apps genügt der Raum-Code allein, denn er nennt auch den Server.
+* Eine Live-Kamera im Browser gibt es nicht: Die Sicherheitsregeln des Proxys verbieten Webseiten die Kamera. Ein Foto
+  über „Bild auswählen“ ist davon nicht betroffen.
 
-oauth2-proxy bleibt unverändert. Die App prüft vor dem Start, ob `/join` ohne Anmeldung erreichbar ist. Wenn nicht,
-bleibt die verschlüsselte Verteilung aus, und Quizmo nennt den Grund. Ein Schlüssel geht nie auf gut Glück in einen Link.
+### TV
+Ein TV kann nichts einfügen und nichts fotografieren. Deshalb geht es dort andersherum:
+1. Der TV erzeugt einen Einmalschlüssel und zeigt ihn als **TV-Code** mit einer Prüfnummer.
+2. Jemand im Raum liest den Code in Quizmo ein (Foto oder Screenshot), vergleicht die Nummer und tippt auf „TV verbinden“.
+3. Sein Gerät schickt dem TV den Raumschlüssel, versiegelt mit dem Einmalschlüssel. Das Relay sieht nur Chiffretext.
 
-### TV mit kurzer Adresse
-1. Ein TV ohne Schlüssel erzeugt einen Einmalschlüssel und zeigt ihn als QR-Code mit einer Prüfnummer.
-2. Jemand, der schon im Raum ist, scannt ihn mit der Handykamera, vergleicht die Nummer und tippt auf „TV verbinden“.
-3. Das Handy schickt dem TV den Raumschlüssel, versiegelt mit dem Einmalschlüssel. Das Relay sieht nur Chiffretext.
-
-Wer einen fremden QR-Code scannt und bestätigt, lädt damit ein fremdes Gerät ein. Deshalb fragt das Handy immer nach und
-nennt Raum und Prüfnummer.
-
-Zum Abtippen gibt es keinen Code: Ein kurzer Code wäre für das Relay durchprobierbar, ein sicherer hätte
-52 Zeichen. Wer am TV einen Browser mit Link-Eingabe hat, nutzt den vollständigen TV-Link. Derselbe Weg hilft jedem
-Gast, dessen Link den Schlüssel verloren hat.
-
-### Zugangsschlüssel bei Basic Auth
-`quizmo_key` wandert ebenfalls hinter das `#`. `/join` gibt ihn beim Öffnen des Raums wie bisher an den Proxy weiter.
+Wer einen fremden TV-Code einliest und bestätigt, lädt damit ein fremdes Gerät ein. Deshalb fragt Quizmo immer nach und
+nennt Raum und Prüfnummer. Einen kurzen Code zum Abtippen gibt es nicht, das Relay könnte ihn durchprobieren.
 
 ## 6. Versiegelter Nachrichtenweg
 
@@ -118,7 +116,7 @@ Gast, dessen Link den Schlüssel verloren hat.
   Schlüssel. Danach hat jede Richtung einen eigenen Schlüssel und einen Zähler. Wiederholte, vertauschte oder fehlende
   Nachrichten beenden die Verbindung.
 * **Warum beides:** `R` hält auch dann, wenn X25519 einmal durch Quantencomputer fällt. X25519 schützt alte Mitschnitte,
-  falls der Link später in falsche Hände gerät, und verhindert, dass Gäste mit `R` einander mitlesen.
+  falls der Raum-Code später in falsche Hände gerät, und verhindert, dass Gäste mit `R` einander mitlesen.
 * Der gemeinsame Teil eines Schnappschusses (#152) wird nur einmal versiegelt, mit einem zufälligen Gruppenschlüssel, den
   jeder Gast über seine eigene Verbindung bekommt. Der persönliche Teil nennt Zähler und Prüfwert des gemeinsamen,
   damit der Server keinen anderen unterschieben kann. Dieser Teil ist **unsere eigene Zusammensetzung** aus
@@ -126,7 +124,7 @@ Gast, dessen Link den Schlüssel verloren hat.
 * **Kein Rückfall:** Ein Gerät mit Raumschlüssel nimmt nichts Unversiegeltes an, außer „Raum voll“ und „Raum
   geschlossen“. Ältere Apps bekommen den Hinweis, Quizmo zu aktualisieren.
 * Vor dem Versiegeln wird nicht komprimiert, weil die Länge sonst Inhalte verraten kann.
-* Mit-Host-Links und TV-Links enthalten den Raumschlüssel ebenso.
+* Mit-Hosts brauchen den Raum-Code genauso wie Spieler. TV- und Mit-Host-Links tragen keinen Schlüssel.
 
 ## 7. Speicherformat der Blöcke
 
@@ -195,10 +193,10 @@ keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
 | Frage | Vorschlag | Begründung |
 | --- | --- | --- |
 | Nur Bilder oder den ganzen Nachrichtenweg versiegeln? | Den ganzen | Sonst sind die Kriterien zu Set-Namen, Arbeitsspeicher und Schlüsseln nicht erfüllbar |
-| Darf Caddy eine Regel für `/join` bekommen? | Ja | Ohne sie darf kein Link einen Schlüssel tragen, jeder Gast müsste wie ein TV verbunden werden |
+| Wie kommt der Raumschlüssel zu den Gästen? | Als QR-Code, in Quizmo eingelesen | Entschieden (29.12.2026): keine Änderung am Proxy, kein Schlüssel in einer Adresse |
 | Zwischenspeichern oder durchreichen? | Zwischenspeichern | Schon entschieden (28.12.2026) |
 | Bibliotheksschlüssel verteilen | Datei oder QR-Bild, nur in Apps | Vorschlag aus dem Ticket |
-| TV | Mit dem Handy scannen | Kein schwacher Code nötig |
+| TV | Zeigt selbst einen Code, den jemand im Raum einliest | Kein schwacher Code nötig |
 
 ## 11. Messungen und Risiken
 
@@ -209,6 +207,8 @@ keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
   128 Gästen und 25 Schnappschüssen je Sekunde wäre das rechnerisch knapp ein halber Prozessorkern. Für Android als Host
   ist das vermutlich zu langsam für große Räume. Deshalb kommen die Verfahren des Betriebssystems zum Einsatz, wo es
   sie gibt, im Browser Web Crypto. Gemessen wird vor dem Einbau in das Spiel.
+* **Im Browser** (Chromium, Entwicklungs-PC) nutzt derselbe Code Web Crypto: 4 MB verschlüsseln oder öffnen dauert rund
+  50 ms, als JavaScript und als WebAssembly.
 * **Speicher des Servers:** 512 MB für den Container. Blöcke werden nur durchgereicht, nie ganz im Speicher gehalten.
 * **Leitung des Hosts:** In #211 kamen je Spieler und Runde 2 bis 3 MB zusammen. Gleiche Bilder gehen nur einmal hoch.
 
@@ -216,10 +216,10 @@ keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
 
 Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
 
-1. **Kryptokern:** Blockformat, Schlüsselableitung, Auffüllen. Testvektoren aus NIST, RFC 5869 und für Noise, dazu Blöcke, die
-   Googles Tink erzeugt hat und umgekehrt.
-2. **Versiegelter Nachrichtenweg** mit Lasttest gegen heute.
-3. **`/join`, Links, TV verbinden.**
+1. **Kryptokern (erledigt, `lib/core/crypto/`):** Blockformat, Schlüsselableitung, Auffüllen, Aufbau der Codes. Geprüft mit
+   Testvektoren aus der GCM-Spezifikation und RFC 5869 und in beide Richtungen mit Googles Tink.
+2. **Versiegelter Nachrichtenweg** mit veröffentlichten Noise-Testvektoren und Lasttest gegen heute.
+3. **Raum-Code und TV-Code:** anzeigen, einfügen, Bild auswählen, TV verbinden.
 4. **Blockspeicher** auf dem Server mit Grenzen und Löschen.
 5. **Memes anschließen:** Hochladen, Freigeben, Anzeigen auf Spieler und TV.
 6. **Feste Sets:** Werkzeug, Schlüssel in den Apps, `/memes/…` entfernen.
