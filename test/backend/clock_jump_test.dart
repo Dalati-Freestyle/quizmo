@@ -97,4 +97,18 @@ void main() {
     expect((press.hostTimestampMicros - before).abs(), lessThan(40000));
     expect(sleeper.clock.samples, hasLength(1));
   });
+
+  test('the clock is measured in series, the room hears once', () async {
+    final client = QuizClient(
+      baseUri: host,
+      resyncInterval: const Duration(milliseconds: 600),
+    );
+    clients.add(client);
+    await client.connect(name: 'Ada', handshakeProbes: 1);
+    var probes = 0;
+    client.clockChanges.listen((_) => probes++);
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(probes, QuizClient.probesPerSeries);
+    expect(client.clock.samples, hasLength(1 + QuizClient.probesPerSeries));
+  });
 }

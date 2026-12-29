@@ -546,7 +546,7 @@ a `flutter run -d chrome` dev server).
 | Direction | Message | Purpose |
 | --- | --- | --- |
 | C → S | `join` | register a name / team, report the measured offset |
-| C → S | `syncPing` | re-probe the clock on the open socket (every 10 s) |
+| C → S | `syncPing` | re-probe the clock on the open socket (series of 5 every 10 s) |
 | C → S | `clockReport` | publish the refreshed offset to the host |
 | C → S | `submission` | polymorphic envelope: `multipleChoice` **or** `buzzer` |
 | C → S | `leave` | graceful disconnect |

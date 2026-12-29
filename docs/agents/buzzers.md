@@ -9,5 +9,11 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
   files keep. All parties of one process share that clock; never mix the two in one comparison.
 * It may stand still while a device sleeps. `QuizClient` compares it with the system clock (`_noticeSleep`), and what the
   player does then waits for a fresh probe (`_whenSynced`): every message with a client timestamp goes through it.
+* The clock is measured in series of `QuizClient.probesPerSeries`, one after the other, every 10 seconds (#232): the first
+  answer often finds the radio of a phone asleep. The estimator keeps 80 seconds and trusts the fastest probe. The host
+  gets one `ClockReport` per series, and `_onTimeSync` drops tiny changes, else a full room would be sent state for
+  nothing.
+* `jitterMicros` only looks at the three fastest probes; beyond `unsureAboveMicros` the host sees „Uhrenabgleich
+  unsicher“ at that device (`Player.clockUnsure`).
 * `ClockSyncEstimator` forgets all older probes when a new one contradicts them: also a host that slept is noticed.
 * A restored game moves the clock to its last saved moment first (`steadyAtLeast`), so nothing recorded lies in the future.

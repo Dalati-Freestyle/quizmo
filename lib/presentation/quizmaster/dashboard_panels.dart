@@ -853,6 +853,8 @@ class PlayersPanel extends StatelessWidget {
                                     ),
                                   ],
                                 ),
+                              if (player.clockUnsure && player.isConnected)
+                                const _ClockUnsureNote(),
                               Text(
                                 player.isClockSynced
                                     ? context.tr("rtt {0} · offset {1}", [
@@ -949,6 +951,34 @@ class PlayersPanel extends StatelessWidget {
                   ),
               ],
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tells the host that presses of a device may be slightly off (#232).
+class _ClockUnsureNote extends StatelessWidget {
+  const _ClockUnsureNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = QuizmoColors.of(context).warning;
+    return Tooltip(
+      message: context.tr(
+        'Die Verbindung dieses Geräts schwankt stark. Sein Buzzern kann um einige Millisekunden falsch gemessen werden. Näher am Router wird es besser.',
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.timer_off_outlined, size: 12, color: color),
+          const SizedBox(width: QuizmoSpace.xs),
+          Flexible(
+            child: Text(
+              context.tr('Uhrenabgleich unsicher'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ),
         ],
       ),
     );

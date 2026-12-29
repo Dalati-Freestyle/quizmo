@@ -208,12 +208,14 @@ final class ClockReport extends ClientMessage {
   const ClockReport({
     required this.clockOffsetMicros,
     required this.roundTripMicros,
+    this.jitterMicros = 0,
   });
 
   /// Restores the report from [json].
   factory ClockReport.fromJson(JsonMap json) => ClockReport(
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
+    jitterMicros: json.readInt('jitterMicros'),
   );
 
   static const String _type = 'clockReport';
@@ -224,15 +226,19 @@ final class ClockReport extends ClientMessage {
   /// Round trip time backing the offset.
   final int roundTripMicros;
 
+  /// How far the best probes disagree, 0 from older clients.
+  final int jitterMicros;
+
   @override
   JsonMap toJson() => {
     'type': _type,
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
+    'jitterMicros': jitterMicros,
   };
 
   @override
-  List<Object?> get props => [clockOffsetMicros, roundTripMicros];
+  List<Object?> get props => [clockOffsetMicros, roundTripMicros, jitterMicros];
 }
 
 /// Carries any [AnswerSubmission] — a choice or a buzzer press.

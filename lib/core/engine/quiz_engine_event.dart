@@ -96,6 +96,7 @@ final class TimeSyncEvent extends QuizEngineEvent {
     required this.playerId,
     required this.clockOffsetMicros,
     required this.roundTripMicros,
+    this.clockUnsure = false,
   });
 
   /// Identifier of the reporting participant.
@@ -107,8 +108,16 @@ final class TimeSyncEvent extends QuizEngineEvent {
   /// Round trip time backing the offset.
   final int roundTripMicros;
 
+  /// Whether the probes of the device disagree.
+  final bool clockUnsure;
+
   @override
-  List<Object?> get props => [playerId, clockOffsetMicros, roundTripMicros];
+  List<Object?> get props => [
+    playerId,
+    clockOffsetMicros,
+    roundTripMicros,
+    clockUnsure,
+  ];
 }
 
 /// Assigns [playerId] to a team, or clears the assignment.

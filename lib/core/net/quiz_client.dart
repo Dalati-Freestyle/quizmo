@@ -94,7 +94,7 @@ class QuizClient {
   /// Base address of the host, for example `http://192.168.1.42:8080`.
   final Uri baseUri;
 
-  /// How often the clock probe is repeated over the open socket.
+  /// How often a series of clock probes is sent over the open socket.
   final Duration resyncInterval;
 
   /// Live clock offset estimate against the host.
@@ -114,6 +114,15 @@ class QuizClient {
   /// What waits for a fresh clock estimate.
   final List<void Function()> _held = [];
   Timer? _staleTimer;
+
+  /// Probes that follow the one under way, and the pause before the next.
+  int _probesLeft = 0;
+  Timer? _probeTimer;
+
+  /// Probes of one series: the first wakes the radio of a phone that saves
+  /// power, the others then travel without that delay (#232).
+  static const probesPerSeries = 5;
+  static const _probeGap = Duration(milliseconds: 40);
 
   final _clockChanges = StreamController<void>.broadcast(sync: true);
 
@@ -609,6 +618,7 @@ class QuizClient {
 
       _send(WatchRequest(joinCode: joinCode, snapshotDeltas: true));
       await accepted.future.timeout(joinTimeout);
+      _startSeries();
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
     } on Object catch (error) {
       _lastError = error;
@@ -757,6 +767,7 @@ class QuizClient {
     _resyncTimer?.cancel();
     _resyncTimer = null;
     _clockIsFresh();
+    _stopSeries();
     _held.clear();
     _failJoin(StateError('The connection was closed while joining.'));
 
@@ -874,6 +885,7 @@ class QuizClient {
     _hostTakesAvatars = false;
     _sentAvatar = null;
     _clockIsFresh();
+    _stopSeries();
     _held.clear();
     try {
       await channel.ready.timeout(const Duration(seconds: 5));
@@ -967,7 +979,30 @@ class QuizClient {
       _onSocketClosed();
       unawaited(closeSocket(channel));
     });
+    _startSeries();
+  }
+
+  /// Measures the clock with a series of probes; the host hears the result.
+  void _startSeries() {
+    _probeTimer?.cancel();
+    _probesLeft = probesPerSeries - 1;
     _send(SyncPing(clientSentAtMicros: _now()));
+  }
+
+  void _stopSeries() {
+    _probeTimer?.cancel();
+    _probesLeft = 0;
+  }
+
+  /// Goes on after an answered probe; returns whether the series is over.
+  bool _continueSeries() {
+    if (_probesLeft <= 0) return true;
+    _probesLeft--;
+    _probeTimer?.cancel();
+    _probeTimer = Timer(_probeGap, () {
+      if (_channel != null) _send(SyncPing(clientSentAtMicros: _now()));
+    });
+    return false;
   }
 
   void _clockIsFresh() {
@@ -981,7 +1016,7 @@ class QuizClient {
   void _whenSynced(void Function() send) {
     if (_channel == null) throw StateError('No connection to the host.');
     _noticeSleep();
-    _staleSince == null ? send() : _held.add(send);
+    _staleSince == null && _held.isEmpty ? send() : _held.add(send);
   }
 
   Future<void> checkConnection() async {
@@ -990,7 +1025,8 @@ class QuizClient {
     final channel = _channel;
     if (_now() - _lastFrameAt <= const Duration(seconds: 30).inMicroseconds) {
       try {
-        _send(SyncPing(clientSentAtMicros: _now()));
+        if (_probeTimer?.isActive ?? false) return;
+        _startSeries();
         return;
       } on StateError catch (error) {
         _lastError = error;
@@ -1152,13 +1188,19 @@ class QuizClient {
         final probe = _syncProbe;
         _syncProbe = null;
         if (probe != null && !probe.isCompleted) probe.complete();
-        _send(
-          ClockReport(
-            clockOffsetMicros: clock.clockOffsetMicros,
-            roundTripMicros: clock.roundTripMicros,
-          ),
-        );
+        final seriesOver = _continueSeries();
+        if (seriesOver) {
+          _send(
+            ClockReport(
+              clockOffsetMicros: clock.clockOffsetMicros,
+              roundTripMicros: clock.roundTripMicros,
+              jitterMicros: clock.jitterMicros,
+            ),
+          );
+        }
         if (!_clockChanges.isClosed) _clockChanges.add(null);
+        // The first answer after waking up may be a slow one.
+        if (!seriesOver && clock.roundTripMicros > 20000) break;
         final held = [..._held];
         _held.clear();
         for (final send in held) {
@@ -1228,6 +1270,7 @@ class QuizClient {
     _resyncTimer?.cancel();
     _resyncTimer = null;
     _clockIsFresh();
+    _stopSeries();
     _held.clear();
     _channel = null;
     _failJoin(StateError('The host closed the connection.'));

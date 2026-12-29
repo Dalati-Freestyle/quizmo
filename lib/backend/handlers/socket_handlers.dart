@@ -24,6 +24,7 @@ import '../../core/models/models.dart';
 import '../../core/models/room_limits.dart';
 import '../../core/protocol/messages.dart';
 import '../../core/sync/clock.dart';
+import '../../core/sync/clock_sync.dart';
 import '../meme_blocks.dart';
 import '../server_contract.dart';
 import 'socket_upgrade.dart';
@@ -1375,7 +1376,11 @@ class SocketHub {
           ),
         );
 
-      case ClockReport(:final clockOffsetMicros, :final roundTripMicros):
+      case ClockReport(
+        :final clockOffsetMicros,
+        :final roundTripMicros,
+        :final jitterMicros,
+      ):
         if (roundTripMicros < 0 || roundTripMicros > 30000000) return;
         final playerId = connection.playerId;
         if (playerId == null) return;
@@ -1384,6 +1389,7 @@ class SocketHub {
             playerId: playerId,
             clockOffsetMicros: clockOffsetMicros,
             roundTripMicros: roundTripMicros,
+            clockUnsure: jitterMicros > ClockSyncEstimator.unsureAboveMicros,
           ),
         );
 

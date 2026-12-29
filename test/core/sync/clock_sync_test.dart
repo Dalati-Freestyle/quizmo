@@ -112,7 +112,9 @@ void main() {
     });
 
     test('keeps only the configured window of probes', () {
-      final estimator = ClockSyncEstimator(windowSize: 2);
+      final estimator = ClockSyncEstimator(
+        window: const Duration(microseconds: 1500),
+      );
       for (var index = 0; index < 5; index++) {
         estimator.add(
           ClockSample(

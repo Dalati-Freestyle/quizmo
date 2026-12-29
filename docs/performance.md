@@ -501,6 +501,23 @@ Party.
 * Sehr große GIFs (Dänemark, bis 48 MB) werden wie alle anderen vorgeladen; auf einem iPhone mit wenig Speicher kann
   das knapp werden.
 
+## 5. Uhrenabgleich in Serien (#232)
+
+Statt einer Messung alle 10 Sekunden schickt jedes Gerät fünf kurz nacheinander und meldet dem Host nur das Ergebnis.
+Winzige Änderungen lösen keinen neuen Spielstand mehr aus. Lasttest auf dem Messrechner
+(`dart run tool/bench/load_test.dart --questions=12 100 200`, Rohdaten `sync-before.json` und `sync-after.json`,
+je ein Lauf):
+
+| Spieler | Snapshot P50 | Snapshot max. | Spielstände des Hosts | Buzzer-Verspätung P50 / max. |
+| --- | --- | --- | --- | --- |
+| 100 | 50 → 51 ms | 104 → 79 ms | 1617 → 1331 | 6 / 14 → 6 / 13 ms |
+| 200 | 163 → 82 ms | 2931 → 221 ms | 6457 → 2511 | nicht messbar → 5 / 12 ms |
+
+Beim Lauf mit 200 Spielern vorher kam die Buzzer-Frage nicht bei den Geräten an.
+
+**Offen:** Messung auf einem echten Android-Handy und einem iPhone. Dass die erste Antwort das WLAN des Handys weckt, ist
+bis dahin eine Annahme; `test/core/sync/probe_series_test.dart` rechnet mit ihr.
+
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
   Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge
