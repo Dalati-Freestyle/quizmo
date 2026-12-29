@@ -4,6 +4,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import 'answer.dart';
+import 'buzzer_duel.dart';
 import 'buzzer_release.dart';
 import 'json.dart';
 import 'media_attachment.dart';
@@ -70,6 +71,7 @@ final class RoundState extends Equatable {
     this.votes = const {},
     this.checkingLate = false,
     this.release,
+    this.duel,
   });
 
   /// Restores a round from [json].
@@ -90,6 +92,10 @@ final class RoundState extends Equatable {
     checkingLate: json.readBool('checkingLate', orElse: false),
     release: switch (json.readObjectOrNull('release')) {
       final JsonMap value => BuzzerRelease.fromJson(value),
+      null => null,
+    },
+    duel: switch (json.readObjectOrNull('duel')) {
+      final JsonMap value => BuzzerDuel.fromJson(value),
       null => null,
     },
     gallery: json['gallery'] == null
@@ -276,6 +282,11 @@ final class RoundState extends Equatable {
   /// of older versions, whose buzzers open with the question.
   final BuzzerRelease? release;
 
+  /// The duel between presses of the same moment (#234): it runs while the
+  /// round is locked and nobody has the floor, and stays with its winner until
+  /// the buzzer opens again.
+  final BuzzerDuel? duel;
+
   /// Whether the buzzer is visible but nobody may press yet at [hostMicros].
   bool buzzerHeldAt(int hostMicros) =>
       status.acceptsInput && (release?.holdsAt(hostMicros) ?? false);
@@ -448,9 +459,9 @@ final class RoundState extends Equatable {
   Duration gapToFastest(BuzzerPress press) {
     final fastest = fastestPress;
     if (fastest == null) return Duration.zero;
-    return Duration(
-      microseconds: press.hostTimestampMicros - fastest.hostTimestampMicros,
-    );
+    // The winner of a duel may have pressed a hair later.
+    final gap = press.hostTimestampMicros - fastest.hostTimestampMicros;
+    return Duration(microseconds: gap < 0 ? 0 : gap);
   }
 
   /// Returns a copy with the given fields replaced.
@@ -482,7 +493,9 @@ final class RoundState extends Equatable {
     Map<String, String>? votes,
     bool? checkingLate,
     Object? release = _unset,
+    Object? duel = _unset,
   }) => RoundState(
+    duel: identical(duel, _unset) ? this.duel : duel as BuzzerDuel?,
     release: identical(release, _unset)
         ? this.release
         : release as BuzzerRelease?,
@@ -560,6 +573,7 @@ final class RoundState extends Equatable {
     if (showsQuestionMedia) 'showsQuestionMedia': true,
     if (checkingLate) 'checkingLate': true,
     if (release case final release?) 'release': release.toJson(),
+    if (duel case final duel?) 'duel': duel.toJson(),
     if (gallery.isNotEmpty)
       'gallery': [for (final entry in gallery) entry.toJson()],
     if (votes.isNotEmpty) 'votes': votes,
@@ -600,6 +614,7 @@ final class RoundState extends Equatable {
     votes,
     checkingLate,
     release,
+    duel,
   ];
 }
 

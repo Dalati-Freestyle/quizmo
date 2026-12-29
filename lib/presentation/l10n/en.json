@@ -3241,5 +3241,17 @@
   "Uhrenabgleich unsicher": "Clock sync unsure",
   "Zeit abgelaufen, letzte Antworten werden geprüft": "Time's up, checking the last answers",
   "Gleich geht's los": "Get ready",
-  "Nicht bereit gemeldet: {0}": "Did not report ready: {0}"
+  "Nicht bereit gemeldet: {0}": "Did not report ready: {0}",
+  "Duell: {0}": "Duel: {0}",
+  "gegen": "vs.",
+  "Noch einmal: Duell {0} von {1}": "Once more: duel {0} of {1}",
+  "Zu früh!": "Too early!",
+  "Gedrückt. Wer war schneller?": "Pressed. Who was faster?",
+  "Wer war schneller?": "Who was faster?",
+  "Ihr habt gleichzeitig gedrückt. Drück beim Signal, nicht vorher!": "You pressed at the same moment. Press at the signal, not before!",
+  "Gleichzeitig gedrückt! Alle anderen schauen zu.": "Pressed at the same moment! Everybody else watches.",
+  "{0} gewinnt das Duell": "{0} wins the duel",
+  "Das Los entscheidet: {0} ist dran": "The lot decides: it is the turn of {0}",
+  "Warte …": "Wait …",
+  "Ein Duell entscheidet, wer antwortet.": "A duel decides who answers."
 }

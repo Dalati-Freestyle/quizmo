@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/duel_panel.dart';
 import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/warmup_view.dart';
@@ -1739,6 +1740,13 @@ class _QuestionStage extends StatelessWidget {
             ),
             const SizedBox(height: QuizmoSpace.lg),
           ],
+          if (state.game case final game?
+              when game.round.duel != null &&
+                  state.roundStatus == RoundStatus.locked)
+            Padding(
+              padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
+              child: DuelPanel(game: game, playerId: state.playerId),
+            ),
           // A locked round disables every input; without this line the player
           // only sees dead controls (for example after the timer ran out while
           // reconnecting).

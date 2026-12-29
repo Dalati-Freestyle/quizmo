@@ -11,6 +11,7 @@ import '../../common/buzzer_button.dart';
 import '../../common/buzzer_hold.dart';
 import '../../common/quiz_markdown.dart';
 import '../../common/quizmo_theme.dart';
+import '../../common/warmup_view.dart';
 import 'new_question_views.dart';
 
 /// Shows the prompt and the latency compensated buzzer.
@@ -142,8 +143,22 @@ class BuzzerPad extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) =>
-      BuzzerHoldBuilder(round: round, builder: _build);
+  Widget build(BuildContext context) => switch (round.duel) {
+    final duel? when enabled && duel.isPlaying(playerId) => WarmupPhaseBuilder(
+      warmup: duel.signal,
+      builder: (context, phase) => BuzzerButton(
+        mode: duel.signal.hasPressed(playerId)
+            ? BuzzerMode.submitted
+            : phase == WarmupPhase.over
+            ? BuzzerMode.locked
+            : BuzzerMode.ready,
+        quiet: phase == WarmupPhase.waiting,
+        label: phase == WarmupPhase.waiting ? 'Warte …' : 'Jetzt!',
+        onPressed: onBuzz,
+      ),
+    ),
+    _ => BuzzerHoldBuilder(round: round, builder: _build),
+  };
 
   Widget _build(BuildContext context, bool held) {
     final id = playerId;

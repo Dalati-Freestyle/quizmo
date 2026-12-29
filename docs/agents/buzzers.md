@@ -33,6 +33,21 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
 * Views use `BuzzerHoldBuilder` (`common/buzzer_hold.dart`), which rebuilds at that instant („Gleich geht's los“).
 * The engine's defaults are zero (opens at once, for tests); host and preview pass the real ones.
 
+## Duel between simultaneous presses (#234)
+
+* Presses less than `duelWithin` (1 ms, what browsers can tell apart) after the first one are simultaneous; arrival never
+  decides. `_onLockBuzzer` then starts a `BuzzerDuel` (`engine_duel.dart`) instead of giving the floor; members of one team
+  need none. The floor itself is only given in `_giveFloor`.
+* A duel is a round of the reaction game: `BuzzerDuel.signal` is a `WarmupState`, so its rules (signal sent ahead, false
+  start, press on the host clock) stand only there. The round is `locked` without an active player meanwhile, so its time
+  stands still and other buzzers are closed; autopilot and reopening wait.
+* `_withDuel` (from `_publish`) derives the only timer from the state: last press, one second after the first one, or the
+  end of the signal. So a lost connection, a removed player or a restored game (new signal) needs no code elsewhere.
+* No valid press or the same time again: another duel, `BuzzerDuel.maxRounds` in all, then the lot. The order of the result
+  replaces the order of the presses (`_comparePresses`); points still follow the press on the question.
+* The player's normal buzzer answers the signal (`PlayerSessionCubit.buzz`); everything else is `DuelPanel`, the same for
+  phones, TV and host.
+
 ## Time limit (#235)
 
 * The moment of the press on the host clock decides, for buzzers and every sent answer (`_rejectSubmission`), never the

@@ -15,7 +15,7 @@ extension _ScoringRules on QuizEngineBloc {
     game = _withPictureStages(game);
     game = _withGallery(game);
     game = _withMemeQueues(game);
-    game = _withBuzzerRelease(game);
+    game = _withDuel(_withBuzzerRelease(game));
     if (game.round.answerDeadlineMicros != null &&
         (!game.round.status.acceptsInput || !_everyoneAnswered(game))) {
       game = game.copyWith(

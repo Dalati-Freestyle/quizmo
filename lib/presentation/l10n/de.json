@@ -3241,5 +3241,17 @@
   "Uhrenabgleich unsicher": "Uhrenabgleich unsicher",
   "Zeit abgelaufen, letzte Antworten werden geprüft": "Zeit abgelaufen, letzte Antworten werden geprüft",
   "Gleich geht's los": "Gleich geht's los",
-  "Nicht bereit gemeldet: {0}": "Nicht bereit gemeldet: {0}"
+  "Nicht bereit gemeldet: {0}": "Nicht bereit gemeldet: {0}",
+  "Duell: {0}": "Duell: {0}",
+  "gegen": "gegen",
+  "Noch einmal: Duell {0} von {1}": "Noch einmal: Duell {0} von {1}",
+  "Zu früh!": "Zu früh!",
+  "Gedrückt. Wer war schneller?": "Gedrückt. Wer war schneller?",
+  "Wer war schneller?": "Wer war schneller?",
+  "Ihr habt gleichzeitig gedrückt. Drück beim Signal, nicht vorher!": "Ihr habt gleichzeitig gedrückt. Drück beim Signal, nicht vorher!",
+  "Gleichzeitig gedrückt! Alle anderen schauen zu.": "Gleichzeitig gedrückt! Alle anderen schauen zu.",
+  "{0} gewinnt das Duell": "{0} gewinnt das Duell",
+  "Das Los entscheidet: {0} ist dran": "Das Los entscheidet: {0} ist dran",
+  "Warte …": "Warte …",
+  "Ein Duell entscheidet, wer antwortet.": "Ein Duell entscheidet, wer antwortet."
 }

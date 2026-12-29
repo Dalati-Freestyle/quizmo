@@ -76,6 +76,12 @@ TvInstruction? tvInstruction(
   if (held) {
     return (icon: Icons.hourglass_top, text: tr("Gleich geht's los"));
   }
+  if (round.duel?.isRunning ?? false) {
+    return (
+      icon: Icons.bolt,
+      text: tr('Gleichzeitig gedrückt! Alle anderen schauen zu.'),
+    );
+  }
   if (round.checkingLate) {
     return (
       icon: Icons.hourglass_bottom,

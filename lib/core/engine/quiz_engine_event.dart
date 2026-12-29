@@ -103,6 +103,32 @@ final class BuzzerReadyEvent extends QuizEngineEvent {
   List<Object?> get props => [playerId, run];
 }
 
+/// A press in a duel (#234), for the signal at [signalAtMicros].
+final class DuelPressEvent extends QuizEngineEvent {
+  const DuelPressEvent({
+    required this.playerId,
+    required this.signalAtMicros,
+    required this.hostTimestampMicros,
+  });
+
+  final String playerId;
+  final int signalAtMicros;
+  final int hostTimestampMicros;
+
+  @override
+  List<Object?> get props => [playerId, signalAtMicros, hostTimestampMicros];
+}
+
+/// Evaluates the round of the duel whose signal was at [signalAtMicros].
+final class FinishDuelEvent extends QuizEngineEvent {
+  const FinishDuelEvent(this.signalAtMicros);
+
+  final int signalAtMicros;
+
+  @override
+  List<Object?> get props => [signalAtMicros];
+}
+
 /// Opens the buzzer although devices are missing: they had their time.
 final class ReleaseBuzzerEvent extends QuizEngineEvent {
   const ReleaseBuzzerEvent(this.run);

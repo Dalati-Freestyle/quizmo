@@ -44,6 +44,7 @@ class BuzzerButton extends StatefulWidget {
     this.mode = BuzzerMode.ready,
     this.label = 'BUZZ',
     this.hint,
+    this.quiet = false,
     super.key,
   });
 
@@ -58,6 +59,10 @@ class BuzzerButton extends StatefulWidget {
 
   /// Optional secondary line below [label].
   final String? hint;
+
+  /// Looks unlit although it takes presses: before the signal of a duel
+  /// (#234), where a press is a false start.
+  final bool quiet;
 
   @override
   State<BuzzerButton> createState() => _BuzzerButtonState();
@@ -144,13 +149,14 @@ class _BuzzerButtonState extends State<BuzzerButton>
     final scheme = Theme.of(context).colorScheme;
     final colors = QuizmoColors.of(context);
     final ready = widget.mode == BuzzerMode.ready;
+    final look = widget.quiet && ready ? BuzzerMode.submitted : widget.mode;
     // Marquee gold, the same in both themes.
     final dark = scheme.brightness == Brightness.dark;
     final gold = colors.marquee;
     final onGold = colors.onMarquee;
     // The cap of the buzzer: gold while armed (the one thing in the room
     // nobody may miss), green for the floor, quiet surfaces otherwise.
-    final (cap, foreground, rim, bulb, icon) = switch (widget.mode) {
+    final (cap, foreground, rim, bulb, icon) = switch (look) {
       BuzzerMode.ready => (
         gold,
         onGold,

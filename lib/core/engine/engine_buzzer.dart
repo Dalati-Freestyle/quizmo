@@ -9,7 +9,9 @@ extension _BuzzerRules on QuizEngineBloc {
         round.status == RoundStatus.revealed ||
         round.status == RoundStatus.idle ||
         (game.poker?.betting ?? false) ||
-        (round.status == RoundStatus.locked && round.activePlayerId != null)) {
+        (round.status == RoundStatus.locked &&
+            (round.activePlayerId != null ||
+                (round.duel?.isRunning ?? false)))) {
       return;
     }
     if (round.buzzerAnswerCorrect) {
@@ -24,6 +26,7 @@ extension _BuzzerRules on QuizEngineBloc {
             status: RoundStatus.acceptingAnswers,
             startedAtHostMicros: _now(),
             timerRestartedAtHostMicros: null,
+            duel: null,
             activePlayerId: null,
             buzzerQueue: const [],
             lockedOutPlayerIds: event.forAll
@@ -81,7 +84,7 @@ extension _BuzzerRules on QuizEngineBloc {
 
     final wasEmpty = round.buzzerQueue.isEmpty;
     final queue = [...round.buzzerQueue, press]
-      ..sort((a, b) => a.hostTimestampMicros.compareTo(b.hostTimestampMicros));
+      ..sort((a, b) => _comparePresses(round.duel, a, b));
 
     emit(
       _publish(
@@ -116,11 +119,19 @@ extension _BuzzerRules on QuizEngineBloc {
       return;
     }
 
-    final winner = round.nextCandidate;
-    if (winner == null) return;
+    if (round.nextCandidate == null) return;
     _draftTimer?.cancel();
     _draftWait = null;
+    final tied = _tiedPresses(game);
+    if (tied.isNotEmpty) return _startDuel(tied, emit);
+    _giveFloor(game, emit);
+  }
 
+  /// Hands the floor to the first in the queue of [game].
+  void _giveFloor(GameState game, Emitter<QuizEngineState> emit) {
+    final round = game.round;
+    final winner = round.nextCandidate;
+    if (winner == null) return emit(_publish(game));
     emit(
       _publish(
         game.copyWith(

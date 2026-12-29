@@ -88,6 +88,7 @@ QuizEngineBloc hostEngineFor(
     draftGrace: QuizEngineBloc.defaultDraftGrace,
     expiryGrace: QuizEngineBloc.defaultExpiryGrace,
     buzzerLead: QuizEngineBloc.defaultBuzzerLead,
+    duelWithin: QuizEngineBloc.defaultDuelWithin,
     teams: quiz.teamsById,
     mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
     revealMode: switch (quiz.format) {

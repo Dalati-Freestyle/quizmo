@@ -356,6 +356,21 @@ class QuizClient {
     );
   }
 
+  /// Presses in a duel (#234) for the signal at [signalAtMicros].
+  void pressDuel(int signalAtMicros) {
+    if (_playerId == null) return;
+    final at = _now();
+    _whenSynced(
+      () => _send(
+        DuelPressMessage(
+          signalAtMicros: signalAtMicros,
+          clientTimestampMicros: at,
+          clockOffsetMicros: clock.clockOffsetMicros,
+        ),
+      ),
+    );
+  }
+
   /// Rates a played question after the quiz (#173).
   void rateQuestion(String questionId, {required bool? up}) {
     if (_playerId == null) return;

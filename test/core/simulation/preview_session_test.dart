@@ -112,6 +112,26 @@ void main() {
     },
   );
 
+  test('bots that buzz at the same moment settle it in a duel', () async {
+    final buzzer = simulationQuestions.whereType<BuzzerQuestion>().first;
+    final session = PreviewSession(simulationQuiz(questions: [buzzer]));
+    addTearDown(session.close);
+    for (final name in ['Ada', 'Ben']) {
+      session.addParticipant(
+        name: name,
+        bot: BotSettings(accuracy: 1, minDelayMs: 10, maxDelayMs: 10),
+      );
+    }
+    await open(session, buzzer.id);
+    await session.advance(QuizEngineBloc.defaultBuzzerLead);
+    await session.advance(const Duration(milliseconds: 500));
+    expect(session.guestGame.round.duel!.isRunning, isTrue);
+    // Both react equally fast every time, so the lot decides in the end.
+    await session.advance(const Duration(seconds: 30));
+    expect(session.guestGame.round.duel!.byLot, isTrue);
+    expect(session.engine.state.game.round.buzzerVerdicts, hasLength(1));
+  });
+
   for (final question in simulationQuestions) {
     for (final correct in [false, true]) {
       test('bot ${correct ? "right" : "wrong"} on ${question.id}', () async {

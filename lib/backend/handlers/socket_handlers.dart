@@ -1238,6 +1238,16 @@ class SocketHub {
                 _engine.state.game.players[playerId]?.isClockSynced ?? false,
           ),
         );
+      case DuelPressMessage(:final signalAtMicros, :final hostTimestampMicros):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(
+          DuelPressEvent(
+            playerId: playerId,
+            signalAtMicros: signalAtMicros,
+            hostTimestampMicros: hostTimestampMicros,
+          ),
+        );
       case BuzzerReadyMessage(:final run):
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;

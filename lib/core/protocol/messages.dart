@@ -69,6 +69,11 @@ sealed class ClientMessage extends Equatable {
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
     AvatarMessage.type => AvatarMessage(json.readStringOrNull('data')),
+    DuelPressMessage.type => DuelPressMessage(
+      signalAtMicros: json.readInt('signalAtMicros'),
+      clientTimestampMicros: json.readInt('clientTimestampMicros'),
+      clockOffsetMicros: json.readInt('clockOffsetMicros'),
+    ),
     BuzzerReadyMessage.type => BuzzerReadyMessage(json.readInt('run')),
     WarmupPressMessage.type => WarmupPressMessage(
       clientTimestampMicros: json.readInt('clientTimestampMicros'),
@@ -1466,6 +1471,39 @@ final class WarmupPressMessage extends ClientMessage {
 
   @override
   List<Object?> get props => [clientTimestampMicros, clockOffsetMicros];
+}
+
+/// A press in a duel (#234), for the signal the device showed.
+final class DuelPressMessage extends ClientMessage {
+  const DuelPressMessage({
+    required this.signalAtMicros,
+    required this.clientTimestampMicros,
+    required this.clockOffsetMicros,
+  });
+
+  static const String type = 'duelPress';
+
+  final int signalAtMicros;
+  final int clientTimestampMicros;
+  final int clockOffsetMicros;
+
+  /// The press on the host clock.
+  int get hostTimestampMicros => clientTimestampMicros - clockOffsetMicros;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'signalAtMicros': signalAtMicros,
+    'clientTimestampMicros': clientTimestampMicros,
+    'clockOffsetMicros': clockOffsetMicros,
+  };
+
+  @override
+  List<Object?> get props => [
+    signalAtMicros,
+    clientTimestampMicros,
+    clockOffsetMicros,
+  ];
 }
 
 /// This device shows the question and measured its clock, so the buzzer of

@@ -31,6 +31,7 @@ final class PreviewSession {
       draftGrace: QuizEngineBloc.defaultDraftGrace,
       expiryGrace: QuizEngineBloc.defaultExpiryGrace,
       buzzerLead: QuizEngineBloc.defaultBuzzerLead,
+      duelWithin: QuizEngineBloc.defaultDuelWithin,
       revealMode: switch (quiz.format) {
         StandardFormat(:final revealMode) => revealMode,
         JeopardyFormat() ||
@@ -409,6 +410,25 @@ final class PreviewSession {
                 : SubmitAnswerEvent(answer),
           );
         }, after: held);
+      }
+      if (round.duel case final duel?
+          when duel.isPlaying(id) && !duel.signal.hasPressed(id)) {
+        final signalAt = duel.signal.signalAtMicros;
+        _schedule(
+          'duel:$id:$signalAt',
+          settings,
+          () => send(
+            DuelPressEvent(
+              playerId: id,
+              signalAtMicros: signalAt,
+              hostTimestampMicros: clock.nowMicros,
+            ),
+          ),
+          // Nobody reacts at once: anything faster is a false start.
+          after:
+              Duration(microseconds: max(0, signalAt - clock.nowMicros)) +
+              const Duration(milliseconds: 200),
+        );
       }
       if (question is BuzzerQuestion &&
           round.status == RoundStatus.locked &&

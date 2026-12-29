@@ -1,6 +1,7 @@
 /// Panels of the quizmaster dashboard.
 library;
 
+import '../common/duel_panel.dart';
 import '../common/buzzer_hold.dart';
 import '../common/player_avatar.dart';
 import '../common/category_slides_warning.dart';
@@ -2553,6 +2554,14 @@ class _RoundActionsState extends State<_RoundActions> {
             label: context.tr('Abstimmung beenden & auflösen'),
           ),
         ],
+        RoundStatus.locked when round.duel?.isRunning ?? false => [
+          if (onEndRound != null)
+            _RoundStep(
+              onPressed: onEndRound,
+              icon: Icons.stop,
+              label: context.tr("Runde beenden"),
+            ),
+        ],
         RoundStatus.locked => [
           // After the clock ran out the picking team missed: the others
           // may still steal. "End round" would skip that.
@@ -2635,7 +2644,13 @@ class _RoundActionsState extends State<_RoundActions> {
       children: [
         if (round.release != null && round.status.acceptsInput)
           _ReleaseNote(game: game, style: muted),
-        if (round.status == RoundStatus.locked && round.activePlayerId == null)
+        if (round.status == RoundStatus.locked && round.duel != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+            child: DuelPanel(game: game),
+          )
+        else if (round.status == RoundStatus.locked &&
+            round.activePlayerId == null)
           Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
             child: Text(

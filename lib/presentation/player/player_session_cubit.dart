@@ -976,7 +976,26 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   ///
   /// Called from `Listener.onPointerDown`, so the timestamp is taken as close
   /// to the physical touch as the framework allows.
+  ///
+  /// In a duel (#234) the same buzzer answers its signal.
   void buzz() {
+    if (state.game?.round.duel case final duel?
+        when state.isConnected && duel.isPlaying(state.playerId)) {
+      final signal = duel.signal;
+      if (signal.hasPressed(state.playerId)) return;
+      if (_localSend case final send?) {
+        send(
+          DuelPressEvent(
+            playerId: state.playerId!,
+            signalAtMicros: signal.signalAtMicros,
+            hostTimestampMicros: _localNow!(),
+          ),
+        );
+      } else {
+        _client!.pressDuel(signal.signalAtMicros);
+      }
+      return;
+    }
     final question = state.question;
     if (!state.isConnected ||
         !state.roundStatus.acceptsInput ||

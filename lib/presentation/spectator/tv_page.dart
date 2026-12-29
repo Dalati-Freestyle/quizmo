@@ -21,6 +21,7 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/duel_panel.dart';
 import '../common/buzzer_hold.dart';
 import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
@@ -2951,6 +2952,17 @@ class _BuzzerBoard extends StatelessWidget {
     final isRevealed = round.status == RoundStatus.revealed;
     final activeName = game.activePlayer?.name;
 
+    if (round.duel?.isRunning ?? false) {
+      return Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: 1034,
+            child: DuelPanel(game: game, large: true),
+          ),
+        ),
+      );
+    }
     if (round.buzzerQueue.isEmpty && !isRevealed) {
       return BuzzerHoldBuilder(
         round: round,
@@ -2967,6 +2979,11 @@ class _BuzzerBoard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (round.status == RoundStatus.locked && round.duel != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+            child: DuelPanel(game: game, large: true),
+          ),
         if (round.status == RoundStatus.locked && activeName != null)
           Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),

@@ -19,6 +19,9 @@ enum PlayerTurn {
   /// The buzzer is free.
   buzz,
 
+  /// The signal of a duel (#234).
+  duel,
+
   /// The stake of the own team in a poker question.
   stake,
 }
@@ -55,6 +58,7 @@ PlayerTurn? pendingTurn(PlayerSessionState state) {
           : null;
     }
   }
+  if (round.duel?.isPlaying(state.playerId) ?? false) return PlayerTurn.duel;
   if (!round.status.acceptsInput || round.verbal) return null;
   if (!state.mayAnswerQuestion) return null;
   if (question is BuzzerQuestion) {
@@ -189,6 +193,9 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
                                 ),
                                 PlayerTurn.buzz => context.tr(
                                   'Der Buzzer ist frei.',
+                                ),
+                                PlayerTurn.duel => context.tr(
+                                  'Ein Duell entscheidet, wer antwortet.',
                                 ),
                                 PlayerTurn.stake => context.tr(
                                   'Setz jetzt deine Chips.',

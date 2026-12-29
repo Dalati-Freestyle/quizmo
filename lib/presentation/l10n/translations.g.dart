@@ -640,6 +640,7 @@ const englishMessages = <String, String>{
   "Das Layout konnte nicht exportiert werden.":
       "The layout could not be exported.",
   "Das Logo muss ein Bild sein.": "The logo must be a picture.",
+  "Das Los entscheidet: {0} ist dran": "The lot decides: it is the turn of {0}",
   "Das Meme konnte nicht erstellt werden.": "The meme could not be created.",
   "Das Meme wurde nicht angenommen.": "The meme was not accepted.",
   "Das Meme-Set gibt es nicht mehr.": "The meme set no longer exists.",
@@ -1222,6 +1223,7 @@ const englishMessages = <String, String>{
   "Du verlässt das laufende Spiel. Über „Als Spieler beitreten“ oder den Link kommst du zurück.": "You are leaving the running game. “Join as player” or the link brings you back.",
   "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.":
       "You were invited to edit a quiz. You will see all solutions.",
+  "Duell: {0}": "Duel: {0}",
   "Dunkel": "Dark",
   "Duplicate {0} ID \"{1}\".": "Duplicate {0} ID \"{1}\".",
   "Duplikat": "Duplicate",
@@ -1260,6 +1262,7 @@ const englishMessages = <String, String>{
       "One press locks in your answer.",
   "Ein Druck sendet die Antwort für dein Team.":
       "One press sends the answer for your team.",
+  "Ein Duell entscheidet, wer antwortet.": "A duel decides who answers.",
   "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.": "Add a JPEG, PNG or WebP picture as the first image of the question media.",
   "Ein Joker muss 1 bis 99 Mal pro Team einsetzbar sein.":
       "A joker must be usable 1 to 99 times per team.",
@@ -1575,6 +1578,7 @@ const englishMessages = <String, String>{
   "Ganze Bibliothek …": "Whole library …",
   "Ganzes Bild": "Whole picture",
   "Gebt eure Antwort auf eurem Gerät ein.": "Enter your answer on your device.",
+  "Gedrückt. Wer war schneller?": "Pressed. Who was faster?",
   "Gegenkorrektur zu {0}": "Counter-correction for {0}",
   "Gegenkorrekturen können nicht zurückgenommen werden.":
       "Counter-corrections cannot be undone.",
@@ -1634,6 +1638,8 @@ const englishMessages = <String, String>{
   "Gleich geht es los: Meme-Party!": "Meme party is about to start!",
   "Gleich geht's los": "Get ready",
   "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.": "The same value may occur several times on the right; equal values are interchangeable.",
+  "Gleichzeitig gedrückt! Alle anderen schauen zu.":
+      "Pressed at the same moment! Everybody else watches.",
   "Gold": "Gold",
   "Grenzwerte gespeichert.": "Thresholds saved.",
   "Grund (optional)": "Reason (optional)",
@@ -1723,6 +1729,8 @@ const englishMessages = <String, String>{
   "Höher": "Taller",
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Identity reassignment could not be saved. Ask the host to retry before continuing.",
   "If the LAN address times out, try:": "If the LAN address times out, try:",
+  "Ihr habt gleichzeitig gedrückt. Drück beim Signal, nicht vorher!":
+      "You pressed at the same moment. Press at the signal, not before!",
   "Ihr habt noch {0} ♥ Leben.": "You have {0} ♥ lives left.",
   "Im Archiv wurden keine Meme-Vorlagen (PNG, JPEG, WebP, GIF, MP4) gefunden.": "No meme templates (PNG, JPEG, WebP, GIF, MP4) were found in the archive.",
   "Im Browser anmelden": "Sign in in the browser",
@@ -2298,6 +2306,7 @@ const englishMessages = <String, String>{
       "No teams: this quiz will start in solo mode.",
   "Nobody scored. The other teams may steal.":
       "Nobody scored. The other teams may steal.",
+  "Noch einmal: Duell {0} von {1}": "Once more: duel {0} of {1}",
   "Noch geheim: Spieler sehen sie erst bei der Auflösung.":
       "Still secret: players only see it at the reveal.",
   "Noch im Spiel: {0} von {1}": "Still in the game: {0} of {1}",
@@ -3394,6 +3403,7 @@ const englishMessages = <String, String>{
   "Warte auf die Bestätigung.": "Waiting for confirmation.",
   "Warte auf die Bewertung durch den Spielleiter…":
       "Waiting for the quizmaster to judge…",
+  "Warte …": "Wait …",
   "Warte, bis der Spielleiter die Frage auflöst…":
       "Waiting for the quizmaster to reveal the question…",
   "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.": "Wait until players are connected; the measurement runs automatically when they join.",
@@ -3436,6 +3446,7 @@ const englishMessages = <String, String>{
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Whoever opens this link edits the quiz with you (all rights except ending the session) and sees the solutions. An open question is locked for the others. The link is valid until you end the editing or leave the editor.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Whoever answers correctly after this hint earns this many points less (at least 0). Wrong answers stay unchanged.",
   "Wer reagiert am schnellsten?": "Who reacts fastest?",
+  "Wer war schneller?": "Who was faster?",
   "Wer wird ausgelost? ({0} von {1})": "Who is drawn? ({0} of {1})",
   "Wertung": "Scoring",
   "Wertung durch die Spielleitung": "Judged by the host",
@@ -3562,6 +3573,7 @@ const englishMessages = <String, String>{
   "Zirkus": "Circus",
   "Zoom (1–18)": "Zoom (1–18)",
   "Zoom erlauben": "Allow zoom",
+  "Zu früh!": "Too early!",
   "Zu früh! Nächster Durchgang, neues Glück.":
       "Too early! Better luck next round.",
   "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}": "Too large for the server or not readable, shown only on devices with the sets: {0}",
@@ -3633,6 +3645,7 @@ const englishMessages = <String, String>{
   "for example http://192.168.1.42:8080":
       "for example http://192.168.1.42:8080",
   "für dich!": "for you!",
+  "gegen": "vs.",
   "getrennt": "disconnected",
   "gut": "good",
   "idle": "Waiting",
@@ -3781,6 +3794,7 @@ const englishMessages = <String, String>{
   "{0} fragt das Publikum.": "{0} asks the audience.",
   "{0} gelöscht: {1}": "{0} deleted: {1}",
   "{0} getrennt.": "{0} disconnected.",
+  "{0} gewinnt das Duell": "{0} wins the duel",
   "{0} gewinnt den Knock-out!": "{0} wins the knock-out!",
   "{0} geändert: {1}": "{0} changed: {1}",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":
@@ -4569,6 +4583,7 @@ const germanMessages = <String, String>{
   "Das Layout konnte nicht exportiert werden.":
       "Das Layout konnte nicht exportiert werden.",
   "Das Logo muss ein Bild sein.": "Das Logo muss ein Bild sein.",
+  "Das Los entscheidet: {0} ist dran": "Das Los entscheidet: {0} ist dran",
   "Das Meme konnte nicht erstellt werden.":
       "Das Meme konnte nicht erstellt werden.",
   "Das Meme wurde nicht angenommen.": "Das Meme wurde nicht angenommen.",
@@ -5134,6 +5149,7 @@ const germanMessages = <String, String>{
   "Du spielst diese Runde nicht mit.": "Du spielst diese Runde nicht mit.",
   "Du verlässt das laufende Spiel. Über „Als Spieler beitreten“ oder den Link kommst du zurück.": "Du verlässt das laufende Spiel. Über „Als Spieler beitreten“ oder den Link kommst du zurück.",
   "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.": "Du wurdest eingeladen, ein Quiz mitzubearbeiten. Du siehst dabei alle Lösungen.",
+  "Duell: {0}": "Duell: {0}",
   "Dunkel": "Dunkel",
   "Duplicate {0} ID \"{1}\".": "Doppelte {0}-ID „{1}“.",
   "Duplikat": "Duplikat",
@@ -5173,6 +5189,8 @@ const germanMessages = <String, String>{
       "Ein Druck loggt deine Antwort verbindlich ein.",
   "Ein Druck sendet die Antwort für dein Team.":
       "Ein Druck sendet die Antwort für dein Team.",
+  "Ein Duell entscheidet, wer antwortet.":
+      "Ein Duell entscheidet, wer antwortet.",
   "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.": "Ein JPEG-, PNG- oder WebP-Bild als erstes Bild der Fragemedien hinzufügen.",
   "Ein Joker muss 1 bis 99 Mal pro Team einsetzbar sein.":
       "Ein Joker muss 1 bis 99 Mal pro Team einsetzbar sein.",
@@ -5495,6 +5513,7 @@ const germanMessages = <String, String>{
   "Ganzes Bild": "Ganzes Bild",
   "Gebt eure Antwort auf eurem Gerät ein.":
       "Gebt eure Antwort auf eurem Gerät ein.",
+  "Gedrückt. Wer war schneller?": "Gedrückt. Wer war schneller?",
   "Gegenkorrektur zu {0}": "Gegenkorrektur zu {0}",
   "Gegenkorrekturen können nicht zurückgenommen werden.":
       "Gegenkorrekturen können nicht zurückgenommen werden.",
@@ -5553,6 +5572,8 @@ const germanMessages = <String, String>{
   "Gleich geht es los: Meme-Party!": "Gleich geht es los: Meme-Party!",
   "Gleich geht's los": "Gleich geht's los",
   "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.": "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.",
+  "Gleichzeitig gedrückt! Alle anderen schauen zu.":
+      "Gleichzeitig gedrückt! Alle anderen schauen zu.",
   "Gold": "Gold",
   "Grenzwerte gespeichert.": "Grenzwerte gespeichert.",
   "Grund (optional)": "Grund (optional)",
@@ -5643,6 +5664,8 @@ const germanMessages = <String, String>{
   "Identity reassignment could not be saved. Ask the host to retry before continuing.": "Die neue Zuordnung konnte nicht gesichert werden. Bitte den Host vor dem Fortsetzen um einen erneuten Versuch.",
   "If the LAN address times out, try:":
       "Wenn die LAN-Adresse nicht erreichbar ist, versuche Folgendes:",
+  "Ihr habt gleichzeitig gedrückt. Drück beim Signal, nicht vorher!":
+      "Ihr habt gleichzeitig gedrückt. Drück beim Signal, nicht vorher!",
   "Ihr habt noch {0} ♥ Leben.": "Ihr habt noch {0} ♥ Leben.",
   "Im Archiv wurden keine Meme-Vorlagen (PNG, JPEG, WebP, GIF, MP4) gefunden.": "Im Archiv wurden keine Meme-Vorlagen (PNG, JPEG, WebP, GIF, MP4) gefunden.",
   "Im Browser anmelden": "Im Browser anmelden",
@@ -6218,6 +6241,7 @@ const germanMessages = <String, String>{
       "Ohne Teams startet dieses Quiz im Einzelmodus.",
   "Nobody scored. The other teams may steal.":
       "Niemand hat gepunktet. Die anderen Teams dürfen abstauben.",
+  "Noch einmal: Duell {0} von {1}": "Noch einmal: Duell {0} von {1}",
   "Noch geheim: Spieler sehen sie erst bei der Auflösung.":
       "Noch geheim: Spieler sehen sie erst bei der Auflösung.",
   "Noch im Spiel: {0} von {1}": "Noch im Spiel: {0} von {1}",
@@ -7309,6 +7333,7 @@ const germanMessages = <String, String>{
   "Warte auf die Bestätigung.": "Warte auf die Bestätigung.",
   "Warte auf die Bewertung durch den Spielleiter…":
       "Warte auf die Bewertung durch den Spielleiter…",
+  "Warte …": "Warte …",
   "Warte, bis der Spielleiter die Frage auflöst…":
       "Warte, bis der Spielleiter die Frage auflöst…",
   "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.": "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.",
@@ -7353,6 +7378,7 @@ const germanMessages = <String, String>{
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.",
   "Wer reagiert am schnellsten?": "Wer reagiert am schnellsten?",
+  "Wer war schneller?": "Wer war schneller?",
   "Wer wird ausgelost? ({0} von {1})": "Wer wird ausgelost? ({0} von {1})",
   "Wertung": "Wertung",
   "Wertung durch die Spielleitung": "Wertung durch die Spielleitung",
@@ -7478,6 +7504,7 @@ const germanMessages = <String, String>{
   "Zirkus": "Zirkus",
   "Zoom (1–18)": "Zoom (1–18)",
   "Zoom erlauben": "Zoom erlauben",
+  "Zu früh!": "Zu früh!",
   "Zu früh! Nächster Durchgang, neues Glück.":
       "Zu früh! Nächster Durchgang, neues Glück.",
   "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}": "Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}",
@@ -7549,6 +7576,7 @@ const germanMessages = <String, String>{
   "for example http://192.168.1.42:8080":
       "zum Beispiel http://192.168.1.42:8080",
   "für dich!": "für dich!",
+  "gegen": "gegen",
   "getrennt": "getrennt",
   "gut": "gut",
   "idle": "Warten",
@@ -7697,6 +7725,7 @@ const germanMessages = <String, String>{
   "{0} fragt das Publikum.": "{0} fragt das Publikum.",
   "{0} gelöscht: {1}": "{0} gelöscht: {1}",
   "{0} getrennt.": "{0} getrennt.",
+  "{0} gewinnt das Duell": "{0} gewinnt das Duell",
   "{0} gewinnt den Knock-out!": "{0} gewinnt den Knock-out!",
   "{0} geändert: {1}": "{0} geändert: {1}",
   "{0} greift {1} an: Zwangseinsatz {2} Chips.":

@@ -189,11 +189,11 @@ void main() {
       await advance(1500 + 4000);
       final saved = GameState.fromJson(engine.state.game.toJson());
       create(
-      restored: saved.copyWith(
-        recoveryPaused: true,
-        hostTimeMicros: timers.nowMicros,
-      ),
-    );
+        restored: saved.copyWith(
+          recoveryPaused: true,
+          hostTimeMicros: timers.nowMicros,
+        ),
+      );
       await send(const ResumeRecoveredGameEvent(RecoveryTimerPolicy.savedTime));
       expect(round().timerElapsedAt(release().opensAtMicros!).inSeconds, 4);
       await advance(1500 + 5999);

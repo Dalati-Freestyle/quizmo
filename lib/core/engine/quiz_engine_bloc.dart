@@ -42,6 +42,7 @@ part 'engine_round.dart';
 part 'engine_corrections.dart';
 part 'engine_buzzer.dart';
 part 'engine_release.dart';
+part 'engine_duel.dart';
 part 'engine_jeopardy.dart';
 part 'engine_scoring.dart';
 part 'engine_poker_jokers.dart';
@@ -152,6 +153,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     this.answerCountdown = Duration.zero,
     this.draftGrace = Duration.zero,
     this.expiryGrace = Duration.zero,
+    this.duelWithin = Duration.zero,
     this.buzzerLead = Duration.zero,
     this.buzzerReadyTimeout = defaultBuzzerReadyTimeout,
     NowMicros now = steadyNowMicros,
@@ -305,6 +307,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     _registerSocial();
     _registerWarmup();
     _registerRelease();
+    _registerDuel();
     _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||
@@ -664,6 +667,14 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// wait for drafts. Zero: what arrives after the limit does not count.
   final Duration expiryGrace;
 
+  /// Browsers only count whole milliseconds, see [duelWithin].
+  static const defaultDuelWithin = Duration(milliseconds: 1);
+
+  /// Presses less than this apart count as simultaneous, and a duel decides
+  /// (#234). Zero: no duels.
+  final Duration duelWithin;
+  Timer? _duelTimer;
+
   /// Lead before a buzzer opens in a hosted or previewed game, see
   /// [buzzerLead].
   static const defaultBuzzerLead = Duration(milliseconds: 1500);
@@ -944,6 +955,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     _countdownTimer?.cancel();
     _draftTimer?.cancel();
     _readyTimer?.cancel();
+    _duelTimer?.cancel();
     _memeTimer?.cancel();
     unawaited(_draftChanges.close());
     unawaited(social.close());
