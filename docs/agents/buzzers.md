@@ -31,7 +31,6 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
   are awaited, and `elapsedAt` follows it. Ask `RoundState.buzzerHeldAt` whether a press is too early; device, hub and
   engine refuse it, and nobody is locked out for it.
 * Views use `BuzzerHoldBuilder` (`common/buzzer_hold.dart`), which rebuilds at that instant („Gleich geht's los“).
-* The engine's defaults are zero (opens at once, for tests); host and preview pass the real ones.
 
 ## Duel between simultaneous presses (#234)
 
@@ -59,3 +58,11 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
 * A first press starts its own wait (`buzzerGraceWindow`), which the end of the time never cuts off. Nobody left who could
   still answer: no wait.
 * Devices lock their input by themselves at their own end (`PlayerSessionCubit.timeIsUp`).
+
+## Adjustable waits (#236)
+
+* The four waits (`BuzzerWait` in `core/models/buzzer_timing.dart`: after the first press, lead, ready, after the time
+  limit) are settings of the host device (`BuzzerTimingStore`), never of a quiz, so they need no `schemaVersion`.
+  `hostEngineFor` and `PreviewSession` read them when a game is created; numbers beyond the limits are clamped.
+* The engine's own defaults for lead, duel and the wait after the time limit are zero, for tests; a new wait needs a
+  `BuzzerWait`, a label, a help text and both call sites.

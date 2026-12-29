@@ -3253,5 +3253,17 @@
   "{0} gewinnt das Duell": "{0} wins the duel",
   "Das Los entscheidet: {0} ist dran": "The lot decides: it is the turn of {0}",
   "Warte …": "Wait …",
-  "Ein Duell entscheidet, wer antwortet.": "A duel decides who answers."
+  "Ein Duell entscheidet, wer antwortet.": "A duel decides who answers.",
+  "Standard: {0}": "Default: {0}",
+  "Auf Standard zurücksetzen": "Reset to defaults",
+  "Wartezeiten beim Buzzern": "Waiting times for buzzers",
+  "In Millisekunden, 1000 sind eine Sekunde. Die Standardwerte passen fast immer. Gilt ab dem nächsten Spiel, das dieses Gerät hostet, und in der Vorschau.": "In milliseconds, 1000 are one second. The defaults are almost always right. Applies from the next game this device hosts, and in the preview.",
+  "Warten nach dem ersten Druck": "Wait after the first press",
+  "Vorlauf vor der Freigabe": "Lead before the buzzer opens",
+  "Höchstens warten, bis alle bereit sind": "Longest wait until everybody is ready",
+  "Warten nach Ablauf der Zeit": "Wait after the time is up",
+  "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.": "Longer: devices with a slow connection count correctly too. Shorter: the winner is known sooner.",
+  "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.": "Longer: the buzzer opens everywhere at once even with a slow connection. Shorter: it starts sooner.",
+  "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Longer: slow devices can keep up. Shorter: a silent device holds up the game less.",
+  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Longer: last-second answers arrive safely. Shorter: the game goes on sooner."
 }

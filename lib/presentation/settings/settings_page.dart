@@ -18,6 +18,7 @@ import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
 import 'experimental_settings.dart';
+import 'buzzer_timing_settings.dart';
 import 'room_limit_settings.dart';
 import 'sound_settings.dart';
 import 'vibration_settings.dart';
@@ -396,6 +397,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: QuizmoSpace.md),
                     child: RoomLimitSettings(),
+                  ),
+                  const Divider(),
+                  // The waits around a buzzer (#236).
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: QuizmoSpace.md),
+                    child: BuzzerTimingSettings(),
                   ),
                   const Divider(),
                 ],

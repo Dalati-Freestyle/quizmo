@@ -15,12 +15,21 @@ final class PreviewParticipant {
 
 final class PreviewSession {
   /// [meme] is the lobby state of a Meme-Party with the templates of the
-  /// host's library (#116).
-  PreviewSession(Quiz draft, {int seed = 1, MemeState? meme})
-    : this._(draft, seed, null, meme);
+  /// host's library (#116), [timing] the waits of the host device (#236).
+  PreviewSession(
+    Quiz draft, {
+    int seed = 1,
+    MemeState? meme,
+    BuzzerTiming? timing,
+  }) : this._(draft, seed, null, meme, timing ?? BuzzerTiming());
 
-  PreviewSession._(Quiz draft, this.seed, GameState? restored, this._meme)
-    : quiz = Quiz.fromJson(draft.toJson()),
+  PreviewSession._(
+    Quiz draft,
+    this.seed,
+    GameState? restored,
+    this._meme,
+    this._timing,
+  ) : quiz = Quiz.fromJson(draft.toJson()),
       _random = Random(seed) {
     engine = QuizEngineBloc(
       questionBank: quiz.questions,
@@ -29,8 +38,10 @@ final class PreviewSession {
       autoContinueBuzzer: false,
       answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
       draftGrace: QuizEngineBloc.defaultDraftGrace,
-      expiryGrace: QuizEngineBloc.defaultExpiryGrace,
-      buzzerLead: QuizEngineBloc.defaultBuzzerLead,
+      buzzerGraceWindow: _timing[BuzzerWait.grace],
+      expiryGrace: _timing[BuzzerWait.expiry],
+      buzzerLead: _timing[BuzzerWait.lead],
+      buzzerReadyTimeout: _timing[BuzzerWait.ready],
       duelWithin: QuizEngineBloc.defaultDuelWithin,
       revealMode: switch (quiz.format) {
         StandardFormat(:final revealMode) => revealMode,
@@ -109,6 +120,7 @@ final class PreviewSession {
   final int seed;
 
   final MemeState? _meme;
+  final BuzzerTiming _timing;
   final SimulationClock clock = SimulationClock();
   late final QuizEngineBloc engine;
   late final StreamSubscription<QuizEngineState> _subscription;
@@ -142,6 +154,7 @@ final class PreviewSession {
       seed,
       baseline.copyWith(recoveryPaused: true),
       _meme,
+      _timing,
     );
     replay._participants.addAll(_roundParticipants);
     replay._nextId = _nextId;

@@ -26,6 +26,7 @@ import 'common/quizmo_theme.dart';
 import 'common/role_selection_page.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_look_settings.dart';
+import 'settings/buzzer_timing_store.dart';
 import 'settings/locale_cubit.dart';
 import 'spectator/tv_page.dart';
 import 'player/player_page.dart';
@@ -75,6 +76,8 @@ class _QuizmoAppState extends State<QuizmoApp> {
     super.initState();
     unawaited(_localeCubit.load());
     unawaited(_look.load());
+    // Games and previews read it when they start (#236).
+    unawaited(BuzzerTimingStore.instance.load());
     listenForAppLinks(_openAppLink);
   }
 

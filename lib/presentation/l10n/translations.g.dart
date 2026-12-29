@@ -282,6 +282,7 @@ const englishMessages = <String, String>{
   "Audio konnte nicht abgespielt werden.": "Audio could not be played.",
   "Audioformat erwartet.": "An audio format is required.",
   "Auf GitHub ansehen": "View on GitHub",
+  "Auf Standard zurücksetzen": "Reset to defaults",
   "Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.": "Your server can hold encrypted meme sets. With the key, this app plays them as the host without importing them. The server itself cannot read them.",
   "Auf dem Jeopardy-Brett liegt keine Frage.":
       "There is no question on the Jeopardy board.",
@@ -1724,6 +1725,8 @@ const englishMessages = <String, String>{
   "Höchstens fünf eigene Zusatztexte pro Meme.":
       "At most five extra texts per meme.",
   "Höchstens vorladen": "Preload at most",
+  "Höchstens warten, bis alle bereit sind":
+      "Longest wait until everybody is ready",
   "Höhe": "Height",
   "Höhe des Chats": "Chat height",
   "Höher": "Taller",
@@ -1759,6 +1762,7 @@ const englishMessages = <String, String>{
   "Importiertes Layout": "Imported layout",
   "Importing quiz files is unavailable on this platform.":
       "Importing quiz files is unavailable on this platform.",
+  "In Millisekunden, 1000 sind eine Sekunde. Die Standardwerte passen fast immer. Gilt ab dem nächsten Spiel, das dieses Gerät hostet, und in der Vorschau.": "In milliseconds, 1000 are one second. The defaults are almost always right. Applies from the next game this device hosts, and in the preview.",
   "In Team": "Into team",
   "In den Fragenpool": "Into the question pool",
   "In der App wird aus diesem Video ein Standbild.":
@@ -2006,6 +2010,10 @@ const englishMessages = <String, String>{
   "Los geht’s": "Let’s go",
   "Lädt Bilder, Audio und Videos des Quiz vor dem Start verschlüsselt herunter, damit im Quiz nichts mehr nachlädt. Aus: erst bei Bedarf laden (spart mobile Daten und Speicher).": "Downloads the pictures, audio and videos of the quiz encrypted before the start, so nothing loads during the quiz. Off: load when needed (saves mobile data and memory).",
   "Längengrad": "Longitude",
+  "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.": "Longer: devices with a slow connection count correctly too. Shorter: the winner is known sooner.",
+  "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.": "Longer: the buzzer opens everywhere at once even with a slow connection. Shorter: it starts sooner.",
+  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Longer: last-second answers arrive safely. Shorter: the game goes on sooner.",
+  "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Longer: slow devices can keep up. Shorter: a silent device holds up the game less.",
   "Längste Serie": "Longest streak",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Still running: {0} participants, {1} finished. The results are available after the end.",
   "Löschen": "Delete",
@@ -2914,6 +2922,7 @@ const englishMessages = <String, String>{
   "Stake: {0} chips": "Stake: {0} chips",
   "Standard": "Standard",
   "Standard ({0} / {1} ms)": "Default ({0} / {1} ms)",
+  "Standard: {0}": "Default: {0}",
   "Standardlayout wiederherstellen": "Restore default layout",
   "Standardtext, wenn leer": "Default text when empty",
   "Standings": "Standings",
@@ -3369,6 +3378,7 @@ const englishMessages = <String, String>{
   "Vorlagen werden vom Server geladen …": "Loading templates from the server …",
   "Vorlagen-Feedback": "Template feedback",
   "Vorlagen-Feedback ansehen": "View template feedback",
+  "Vorlauf vor der Freigabe": "Lead before the buzzer opens",
   "Vorschau": "Preview",
   "Vorschlag: {0}": "Suggestion: {0}",
   "WEP": "WEP",
@@ -3406,7 +3416,10 @@ const englishMessages = <String, String>{
   "Warte …": "Wait …",
   "Warte, bis der Spielleiter die Frage auflöst…":
       "Waiting for the quizmaster to reveal the question…",
+  "Warten nach Ablauf der Zeit": "Wait after the time is up",
+  "Warten nach dem ersten Druck": "Wait after the first press",
   "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.": "Wait until players are connected; the measurement runs automatically when they join.",
+  "Wartezeiten beim Buzzern": "Waiting times for buzzers",
   "Was Spieler in allen Meme-Partys zu den Vorlagen gesagt haben: Bewertungen und Vorschläge für Textfelder (entfernte, neue oder verschobene Felder). Ohne Spielernamen.": "What players said about the templates in every Meme-Party: ratings and text box suggestions (removed, new or moved boxes). Without player names.",
   "Was es nur auf diesem Gerät gibt, bleibt erhalten. Statistik und Zähler werden nie doppelt gezählt.": "What exists only on this device stays. Statistics and counters are never counted twice.",
   "Was ist mit Dingen, die es auf beiden Geräten gibt?":
@@ -4228,6 +4241,7 @@ const germanMessages = <String, String>{
       "Audio konnte nicht abgespielt werden.",
   "Audioformat erwartet.": "Audioformat erwartet.",
   "Auf GitHub ansehen": "Auf GitHub ansehen",
+  "Auf Standard zurücksetzen": "Auf Standard zurücksetzen",
   "Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.": "Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.",
   "Auf dem Jeopardy-Brett liegt keine Frage.":
       "Auf dem Jeopardy-Brett liegt keine Frage.",
@@ -5658,6 +5672,8 @@ const germanMessages = <String, String>{
   "Höchstens fünf eigene Zusatztexte pro Meme.":
       "Höchstens fünf eigene Zusatztexte pro Meme.",
   "Höchstens vorladen": "Höchstens vorladen",
+  "Höchstens warten, bis alle bereit sind":
+      "Höchstens warten, bis alle bereit sind",
   "Höhe": "Höhe",
   "Höhe des Chats": "Höhe des Chats",
   "Höher": "Höher",
@@ -5694,6 +5710,7 @@ const germanMessages = <String, String>{
   "Importiertes Layout": "Importiertes Layout",
   "Importing quiz files is unavailable on this platform.":
       "Auf dieser Plattform können keine Quizdateien importiert werden.",
+  "In Millisekunden, 1000 sind eine Sekunde. Die Standardwerte passen fast immer. Gilt ab dem nächsten Spiel, das dieses Gerät hostet, und in der Vorschau.": "In Millisekunden, 1000 sind eine Sekunde. Die Standardwerte passen fast immer. Gilt ab dem nächsten Spiel, das dieses Gerät hostet, und in der Vorschau.",
   "In Team": "In Team",
   "In den Fragenpool": "In den Fragenpool",
   "In der App wird aus diesem Video ein Standbild.":
@@ -5938,6 +5955,10 @@ const germanMessages = <String, String>{
   "Los geht’s": "Los geht’s",
   "Lädt Bilder, Audio und Videos des Quiz vor dem Start verschlüsselt herunter, damit im Quiz nichts mehr nachlädt. Aus: erst bei Bedarf laden (spart mobile Daten und Speicher).": "Lädt Bilder, Audio und Videos des Quiz vor dem Start verschlüsselt herunter, damit im Quiz nichts mehr nachlädt. Aus: erst bei Bedarf laden (spart mobile Daten und Speicher).",
   "Längengrad": "Längengrad",
+  "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.": "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.",
+  "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.": "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.",
+  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.",
+  "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.",
   "Längste Serie": "Längste Serie",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.",
   "Löschen": "Löschen",
@@ -6846,6 +6867,7 @@ const germanMessages = <String, String>{
   "Stake: {0} chips": "Einsatz: {0} Chips",
   "Standard": "Standard",
   "Standard ({0} / {1} ms)": "Standard ({0} / {1} ms)",
+  "Standard: {0}": "Standard: {0}",
   "Standardlayout wiederherstellen": "Standardlayout wiederherstellen",
   "Standardtext, wenn leer": "Standardtext, wenn leer",
   "Standings": "Rangliste",
@@ -7300,6 +7322,7 @@ const germanMessages = <String, String>{
       "Vorlagen werden vom Server geladen …",
   "Vorlagen-Feedback": "Vorlagen-Feedback",
   "Vorlagen-Feedback ansehen": "Vorlagen-Feedback ansehen",
+  "Vorlauf vor der Freigabe": "Vorlauf vor der Freigabe",
   "Vorschau": "Vorschau",
   "Vorschlag: {0}": "Vorschlag: {0}",
   "WEP": "WEP",
@@ -7336,7 +7359,10 @@ const germanMessages = <String, String>{
   "Warte …": "Warte …",
   "Warte, bis der Spielleiter die Frage auflöst…":
       "Warte, bis der Spielleiter die Frage auflöst…",
+  "Warten nach Ablauf der Zeit": "Warten nach Ablauf der Zeit",
+  "Warten nach dem ersten Druck": "Warten nach dem ersten Druck",
   "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.": "Warten, bis Spieler verbunden sind; die Messung läuft beim Beitritt automatisch.",
+  "Wartezeiten beim Buzzern": "Wartezeiten beim Buzzern",
   "Was Spieler in allen Meme-Partys zu den Vorlagen gesagt haben: Bewertungen und Vorschläge für Textfelder (entfernte, neue oder verschobene Felder). Ohne Spielernamen.": "Was Spieler in allen Meme-Partys zu den Vorlagen gesagt haben: Bewertungen und Vorschläge für Textfelder (entfernte, neue oder verschobene Felder). Ohne Spielernamen.",
   "Was es nur auf diesem Gerät gibt, bleibt erhalten. Statistik und Zähler werden nie doppelt gezählt.": "Was es nur auf diesem Gerät gibt, bleibt erhalten. Statistik und Zähler werden nie doppelt gezählt.",
   "Was ist mit Dingen, die es auf beiden Geräten gibt?":

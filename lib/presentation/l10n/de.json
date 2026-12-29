@@ -3253,5 +3253,17 @@
   "{0} gewinnt das Duell": "{0} gewinnt das Duell",
   "Das Los entscheidet: {0} ist dran": "Das Los entscheidet: {0} ist dran",
   "Warte …": "Warte …",
-  "Ein Duell entscheidet, wer antwortet.": "Ein Duell entscheidet, wer antwortet."
+  "Ein Duell entscheidet, wer antwortet.": "Ein Duell entscheidet, wer antwortet.",
+  "Standard: {0}": "Standard: {0}",
+  "Auf Standard zurücksetzen": "Auf Standard zurücksetzen",
+  "Wartezeiten beim Buzzern": "Wartezeiten beim Buzzern",
+  "In Millisekunden, 1000 sind eine Sekunde. Die Standardwerte passen fast immer. Gilt ab dem nächsten Spiel, das dieses Gerät hostet, und in der Vorschau.": "In Millisekunden, 1000 sind eine Sekunde. Die Standardwerte passen fast immer. Gilt ab dem nächsten Spiel, das dieses Gerät hostet, und in der Vorschau.",
+  "Warten nach dem ersten Druck": "Warten nach dem ersten Druck",
+  "Vorlauf vor der Freigabe": "Vorlauf vor der Freigabe",
+  "Höchstens warten, bis alle bereit sind": "Höchstens warten, bis alle bereit sind",
+  "Warten nach Ablauf der Zeit": "Warten nach Ablauf der Zeit",
+  "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.": "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.",
+  "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.": "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.",
+  "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.",
+  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter."
 }

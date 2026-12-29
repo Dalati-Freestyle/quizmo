@@ -8,6 +8,7 @@ export 'answer.dart';
 export 'answer_draft.dart';
 export 'buzzer_duel.dart';
 export 'buzzer_release.dart';
+export 'buzzer_timing.dart';
 export 'award.dart';
 export 'chat_links.dart';
 export 'display_name.dart';

@@ -44,6 +44,7 @@ import 'host_server_cubit.dart';
 import 'recovery/recovery_store.dart';
 import 'recovery/rebind_recovery_panel.dart';
 import '../../core/engine/session_access.dart';
+import '../settings/buzzer_timing_store.dart';
 import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
 import 'editor/quiz_library_page.dart' deferred as quiz_library;
@@ -67,6 +68,8 @@ QuizEngineBloc hostEngineFor(
 }) {
   // Goes on after the last saved moment, whatever the clock says now.
   if (checkpoint != null) steadyAtLeast(checkpoint.game.hostTimeMicros);
+  // The waits of this device (#236), for every way to host.
+  final timing = BuzzerTimingStore.instance.timing.value;
   return QuizEngineBloc(
     restoredGame: checkpoint?.pausedGame(),
     recoverySessionId:
@@ -86,8 +89,10 @@ QuizEngineBloc hostEngineFor(
     autoContinueBuzzer: false,
     answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
     draftGrace: QuizEngineBloc.defaultDraftGrace,
-    expiryGrace: QuizEngineBloc.defaultExpiryGrace,
-    buzzerLead: QuizEngineBloc.defaultBuzzerLead,
+    buzzerGraceWindow: timing[BuzzerWait.grace],
+    expiryGrace: timing[BuzzerWait.expiry],
+    buzzerLead: timing[BuzzerWait.lead],
+    buzzerReadyTimeout: timing[BuzzerWait.ready],
     duelWithin: QuizEngineBloc.defaultDuelWithin,
     teams: quiz.teamsById,
     mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
