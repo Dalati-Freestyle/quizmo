@@ -27,8 +27,9 @@ enum PlayerTurn {
 }
 
 /// What [state] expects of its player now; `null` when nothing is open: not
-/// joined, already answered or buzzed, out, or only the host acts.
-PlayerTurn? pendingTurn(PlayerSessionState state) {
+/// joined, already answered or buzzed, out, or only the host acts. A buzzer
+/// that is still [held] for its shared release (#231) expects nothing yet.
+PlayerTurn? pendingTurn(PlayerSessionState state, {bool held = false}) {
   final game = state.game;
   final question = state.question;
   if (!state.isConnected || game == null) return null;
@@ -62,7 +63,8 @@ PlayerTurn? pendingTurn(PlayerSessionState state) {
   if (!round.status.acceptsInput || round.verbal) return null;
   if (!state.mayAnswerQuestion) return null;
   if (question is BuzzerQuestion) {
-    return state.hasBuzzed ||
+    return held ||
+            state.hasBuzzed ||
             round.activePlayerId != null ||
             round.lockedOutPlayerIds.contains(state.playerId)
         ? null
@@ -81,9 +83,17 @@ PlayerTurn? pendingTurn(PlayerSessionState state) {
 /// to expect something new of its player. The same action never signals
 /// twice, also not after a reconnect or when the page is built again.
 class YourTurnSignal extends StatefulWidget {
-  const YourTurnSignal({required this.state, required this.child, super.key});
+  const YourTurnSignal({
+    required this.state,
+    required this.child,
+    this.held = false,
+    super.key,
+  });
 
   final PlayerSessionState state;
+
+  /// Whether the buzzer waits for its shared release.
+  final bool held;
   final Widget child;
 
   /// How long the notice stays.
@@ -117,7 +127,7 @@ class _YourTurnSignalState extends State<YourTurnSignal> {
   }
 
   void _check() {
-    final turn = pendingTurn(widget.state);
+    final turn = pendingTurn(widget.state, held: widget.held);
     if (turn == null) {
       if (_shown != null) _dismiss();
       return;

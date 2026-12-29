@@ -53,6 +53,8 @@ void main() {
     expect(pendingTurn(playing(connected: false)), isNull);
     expect(pendingTurn(playing(q: buzzer)), PlayerTurn.buzz);
     expect(pendingTurn(playing(q: buzzer, hasBuzzed: true)), isNull);
+    expect(pendingTurn(playing(q: buzzer), held: true), isNull);
+    expect(pendingTurn(playing(), held: true), PlayerTurn.answer);
     expect(pendingTurn(const PlayerSessionState()), isNull);
     const betting = PokerState(
       startingChips: 100,
@@ -91,16 +93,33 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, null),
     );
 
-    Future<void> show(WidgetTester tester, PlayerSessionState state) =>
-        tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: YourTurnSignal(state: state, child: const SizedBox()),
-            ),
+    Future<void> show(
+      WidgetTester tester,
+      PlayerSessionState state, {
+      bool held = false,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: YourTurnSignal(
+            state: state,
+            held: held,
+            child: const SizedBox(),
           ),
-        );
+        ),
+      ),
+    );
 
     final notice = find.byKey(const ValueKey('your-turn'));
+
+    testWidgets('waits until a held buzzer opens (#231)', (tester) async {
+      await show(tester, playing(q: buzzer), held: true);
+      expect(notice, findsNothing);
+      expect(haptics, isEmpty);
+      await show(tester, playing(q: buzzer));
+      expect(find.text('Der Buzzer ist frei.'), findsOneWidget);
+      expect(haptics, hasLength(1));
+      await tester.pump(YourTurnSignal.duration);
+    });
 
     testWidgets('shows once per action and goes away by itself', (
       tester,

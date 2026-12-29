@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/buzzer_hold.dart';
 import '../common/duel_panel.dart';
 import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
@@ -198,10 +199,18 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
     if (mounted) widget.onHome?.call();
   }
 
-  Widget _page(BuildContext context, PlayerSessionState state) {
+  Widget _page(BuildContext context, PlayerSessionState state) => HostClock(
+    nowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
+    child: BuzzerHoldBuilder(
+      round: state.game?.round ?? const RoundState(),
+      builder: (context, held) => _heldPage(context, state, held),
+    ),
+  );
+
+  Widget _heldPage(BuildContext context, PlayerSessionState state, bool held) {
     final scheme = Theme.of(context).colorScheme;
     // Gold while the host waits for this device.
-    final yourTurn = pendingTurn(state) != null;
+    final yourTurn = pendingTurn(state, held: held) != null;
     final marquee = QuizmoColors.of(context);
     // The stage light stands behind joining and waiting, never behind
     // a question.
@@ -1188,8 +1197,14 @@ class PlayerGameColumn extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context) => YourTurnSignal(
+  Widget _content(BuildContext context) => BuzzerHoldBuilder(
+    round: state.game?.round ?? const RoundState(),
+    builder: _signalled,
+  );
+
+  Widget _signalled(BuildContext context, bool held) => YourTurnSignal(
     state: state,
+    held: held,
     child: PlayerReactionLayer(
       reactions: context.read<PlayerSessionCubit>().reactions,
       child: Column(

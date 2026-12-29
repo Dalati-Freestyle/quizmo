@@ -18,6 +18,10 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
 * `ClockSyncEstimator` forgets all older probes when a new one contradicts them: also a host that slept is noticed.
 * A restored game moves the clock to its last saved moment first (`steadyAtLeast`), so nothing recorded lies in the future.
 
+* With the screen reader support on, Flutter Web holds a touch on a button back until the finger lifts (at most 200 ms).
+  `touch_age_web.dart` notes the DOM event itself, and `PlayerSessionCubit` takes that age off the time of every press
+  (question, duel, warm-up). A new kind of press must do the same.
+
 ## Shared release (#231)
 
 * A buzzer opens for everybody at one instant of the host clock. `_withBuzzerRelease` (`engine_release.dart`, called by
@@ -31,6 +35,7 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
   are awaited, and `elapsedAt` follows it. Ask `RoundState.buzzerHeldAt` whether a press is too early; device, hub and
   engine refuse it, and nobody is locked out for it.
 * Views use `BuzzerHoldBuilder` (`common/buzzer_hold.dart`), which rebuilds at that instant („Gleich geht's los“).
+  „Du bist dran!“ waits for it too (`pendingTurn(held:)`), and the TV shows the full time until then.
 
 ## Duel between simultaneous presses (#234)
 

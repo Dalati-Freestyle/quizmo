@@ -107,7 +107,9 @@ final class SpectatorSessionState extends Equatable {
         (game.recoveryPaused || !extrapolateTime
             ? Duration.zero
             : now.difference(receivedAt));
-    final remaining = question.timeLimit - elapsed;
+    // Before a buzzer opens (#231) its clock has not started yet.
+    final remaining =
+        question.timeLimit - (elapsed.isNegative ? Duration.zero : elapsed);
     return remaining.isNegative ? Duration.zero : remaining;
   }
 

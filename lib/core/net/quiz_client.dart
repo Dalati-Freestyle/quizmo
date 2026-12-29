@@ -342,10 +342,11 @@ class QuizClient {
     _send(VoteMessage(entryId));
   }
 
-  /// A press in the reaction game of the lobby (#174), timed right here.
-  void pressWarmup() {
+  /// A press in the reaction game of the lobby (#174), timed right here;
+  /// [ageMicros] as in [pressBuzzer].
+  void pressWarmup({int ageMicros = 0}) {
     if (_playerId == null) return;
-    final at = _now();
+    final at = _now() - ageMicros;
     _whenSynced(
       () => _send(
         WarmupPressMessage(
@@ -356,10 +357,11 @@ class QuizClient {
     );
   }
 
-  /// Presses in a duel (#234) for the signal at [signalAtMicros].
-  void pressDuel(int signalAtMicros) {
+  /// Presses in a duel (#234) for the signal at [signalAtMicros];
+  /// [ageMicros] as in [pressBuzzer].
+  void pressDuel(int signalAtMicros, {int ageMicros = 0}) {
     if (_playerId == null) return;
-    final at = _now();
+    final at = _now() - ageMicros;
     _whenSynced(
       () => _send(
         DuelPressMessage(
@@ -671,10 +673,11 @@ class QuizClient {
   ///
   /// The press is stamped with the *local* clock; the host timeline value is
   /// derived from `clientTimestamp - clockOffset` (architecture Rule 3).
-  void pressBuzzer(String questionId) {
+  /// [ageMicros] is how long ago the touch happened, when it came late.
+  void pressBuzzer(String questionId, {int ageMicros = 0}) {
     final id = _playerId;
     if (id == null) return;
-    final at = _now();
+    final at = _now() - ageMicros;
     _whenSynced(
       () => _send(
         SubmissionMessage(

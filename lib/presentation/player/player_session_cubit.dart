@@ -4,6 +4,7 @@ library;
 import '../../core/net/block_grants.dart';
 import '../../core/net/media_preloader.dart';
 import '../common/round_countdown.dart' show remainingAnswerTime;
+import '../common/touch_age.dart';
 import '../settings/avatar_settings.dart';
 import '../settings/media_preload_settings.dart';
 
@@ -270,7 +271,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     PlayerSessionStore? store,
     QuizClient Function(Uri)? createClient,
     RetryBackoff? reconnectBackoff,
-  }) : _store = store ?? PlayerSessionStore(),
+    int Function() touchAgeMicros = takeTouchAgeMicros,
+  }) : _touchAgeMicros = touchAgeMicros,
+       _store = store ?? PlayerSessionStore(),
        _reconnectBackoff = reconnectBackoff ?? _defaultReconnectBackoff(),
        _createClient = createClient ?? ((host) => QuizClient(baseUri: host)),
        _localSend = null,
@@ -319,7 +322,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     List<ChatEntry> Function()? teamChat,
     Stream<void>? teamChatChanges,
     Stream<List<Reaction>>? reactions,
-  }) : _store = PlayerSessionStore(),
+    int Function() touchAgeMicros = takeTouchAgeMicros,
+  }) : _touchAgeMicros = touchAgeMicros,
+       _store = PlayerSessionStore(),
        _reconnectBackoff = _defaultReconnectBackoff(),
        _createClient = ((host) => QuizClient(baseUri: host)),
        _localSend = send,
@@ -359,6 +364,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   final void Function(QuizEngineEvent)? _localSend;
   final NowMicros? _localNow;
+
+  /// How long ago the touch behind the current press happened.
+  final int Function() _touchAgeMicros;
   final PlayerAnswers Function()? _localAnswers;
   StreamSubscription<void>? _localDraftSubscription;
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
@@ -560,12 +568,14 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   /// Whether the time limit is over on the host clock, before the host's own
   /// word for it arrives: what comes now does not count any more (#235).
-  bool get timeIsUp {
+  bool get timeIsUp => _timeIsUpAt(hostNowMicros());
+
+  bool _timeIsUpAt(int hostMicros) {
     final game = state.game;
     return game != null &&
         !game.recoveryPaused &&
         !game.round.hasSoftTimer &&
-        remainingAnswerTime(game, hostNowMicros(), teamId: state.me?.teamId) ==
+        remainingAnswerTime(game, hostMicros, teamId: state.me?.teamId) ==
             Duration.zero;
   }
 
@@ -975,10 +985,12 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// Sends a buzzer press for the question on stage.
   ///
   /// Called from `Listener.onPointerDown`, so the timestamp is taken as close
-  /// to the physical touch as the framework allows.
+  /// to the physical touch as the framework allows; what a browser held back
+  /// is taken off again (`touch_age_web.dart`).
   ///
   /// In a duel (#234) the same buzzer answers its signal.
   void buzz() {
+    final age = _touchAgeMicros();
     if (state.game?.round.duel case final duel?
         when state.isConnected && duel.isPlaying(state.playerId)) {
       final signal = duel.signal;
@@ -988,11 +1000,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           DuelPressEvent(
             playerId: state.playerId!,
             signalAtMicros: signal.signalAtMicros,
-            hostTimestampMicros: _localNow!(),
+            hostTimestampMicros: _localNow!() - age,
           ),
         );
       } else {
-        _client!.pressDuel(signal.signalAtMicros);
+        _client!.pressDuel(signal.signalAtMicros, ageMicros: age);
       }
       return;
     }
@@ -1002,8 +1014,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         state.game!.round.lockedOutPlayerIds.contains(state.playerId) ||
         question is! BuzzerQuestion ||
         state.hasBuzzed ||
-        timeIsUp ||
-        state.game!.round.buzzerHeldAt(hostNowMicros()) ||
+        _timeIsUpAt(hostNowMicros() - age) ||
+        state.game!.round.buzzerHeldAt(hostNowMicros() - age) ||
         !state.mayAnswerQuestion ||
         !state.mayAnswerPoker) {
       return;
@@ -1015,13 +1027,15 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           BuzzerPress(
             playerId: state.playerId!,
             questionId: question.id,
-            clientTimestampMicros: _localNow!(),
+            clientTimestampMicros: _localNow!() - age,
             clockOffsetMicros: 0,
           ),
         ),
       );
     } else {
-      _deliverSubmission(() => _client!.pressBuzzer(question.id));
+      _deliverSubmission(
+        () => _client!.pressBuzzer(question.id, ageMicros: age),
+      );
     }
   }
 
@@ -1206,6 +1220,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   /// Presses in the reaction game of the lobby (#174).
   void pressWarmup() {
+    final age = _touchAgeMicros();
     final id = state.playerId;
     final warmup = state.game?.warmup;
     if (!state.isConnected ||
@@ -1215,9 +1230,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       return;
     }
     if (_localSend case final send?) {
-      send(WarmupPressEvent(playerId: id, hostTimestampMicros: _localNow!()));
+      send(
+        WarmupPressEvent(playerId: id, hostTimestampMicros: _localNow!() - age),
+      );
     } else {
-      _client?.pressWarmup();
+      _client?.pressWarmup(ageMicros: age);
     }
   }
 
