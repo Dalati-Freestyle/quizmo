@@ -27,6 +27,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/data/session_checkpoint.dart';
 import '../../core/data/session_recovery.dart';
 import '../../core/models/models.dart';
+import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
 import '../common/game_sounds.dart';
@@ -63,86 +64,90 @@ QuizEngineBloc hostEngineFor(
   LobbyCarry? lobby,
   String? recoverySessionId,
   SessionAccessState? accessState,
-}) => QuizEngineBloc(
-  restoredGame: checkpoint?.pausedGame(),
-  recoverySessionId:
-      checkpoint?.sessionId ?? recoverySessionId ?? newRecoveryId(),
-  resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
-  accessState:
-      checkpoint?.accessState ?? accessState ?? const SessionAccessState(),
-  lobby: checkpoint == null ? lobby : null,
-  questionBank: quiz.questions,
-  design: quiz.design,
-  // The templates of a Meme-Party come from this device's library
-  // (prepared before hosting, #116).
-  meme: memeStateFor(
-    quiz,
-    MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
-  ),
-  autoContinueBuzzer: false,
-  answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
-  draftGrace: QuizEngineBloc.defaultDraftGrace,
-  teams: quiz.teamsById,
-  mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
-  revealMode: switch (quiz.format) {
-    StandardFormat(:final revealMode) => revealMode,
-    JeopardyFormat() ||
-    PokerFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => SolutionRevealMode.afterEachQuestion,
-  },
-  pokerStartingChips: switch (quiz.format) {
-    PokerFormat(:final startingChips) => startingChips,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  pokerMinStake: switch (quiz.format) {
-    PokerFormat(:final minStake) => minStake,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => 0,
-  },
-  jokers: quiz.jokers,
-  slides: quiz.slides,
-  pokerMaxStake: switch (quiz.format) {
-    PokerFormat(:final maxStake) => maxStake,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  jeopardyBoard: switch (quiz.format) {
-    JeopardyFormat(:final board) => board,
-    StandardFormat() ||
-    PokerFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  snowflakeScoring: switch (quiz.format) {
-    SnowflakeFormat(:final scoring) => scoring,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    PokerFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  knockoutLives: switch (quiz.format) {
-    KnockoutFormat(:final lives) => lives,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    PokerFormat() ||
-    SnowflakeFormat() ||
-    MemeFormat() => null,
-  },
-);
+}) {
+  // Goes on after the last saved moment, whatever the clock says now.
+  if (checkpoint != null) steadyAtLeast(checkpoint.game.hostTimeMicros);
+  return QuizEngineBloc(
+    restoredGame: checkpoint?.pausedGame(),
+    recoverySessionId:
+        checkpoint?.sessionId ?? recoverySessionId ?? newRecoveryId(),
+    resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
+    accessState:
+        checkpoint?.accessState ?? accessState ?? const SessionAccessState(),
+    lobby: checkpoint == null ? lobby : null,
+    questionBank: quiz.questions,
+    design: quiz.design,
+    // The templates of a Meme-Party come from this device's library
+    // (prepared before hosting, #116).
+    meme: memeStateFor(
+      quiz,
+      MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
+    ),
+    autoContinueBuzzer: false,
+    answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
+    draftGrace: QuizEngineBloc.defaultDraftGrace,
+    teams: quiz.teamsById,
+    mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
+    revealMode: switch (quiz.format) {
+      StandardFormat(:final revealMode) => revealMode,
+      JeopardyFormat() ||
+      PokerFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => SolutionRevealMode.afterEachQuestion,
+    },
+    pokerStartingChips: switch (quiz.format) {
+      PokerFormat(:final startingChips) => startingChips,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    pokerMinStake: switch (quiz.format) {
+      PokerFormat(:final minStake) => minStake,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => 0,
+    },
+    jokers: quiz.jokers,
+    slides: quiz.slides,
+    pokerMaxStake: switch (quiz.format) {
+      PokerFormat(:final maxStake) => maxStake,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    jeopardyBoard: switch (quiz.format) {
+      JeopardyFormat(:final board) => board,
+      StandardFormat() ||
+      PokerFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    snowflakeScoring: switch (quiz.format) {
+      SnowflakeFormat(:final scoring) => scoring,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      PokerFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    knockoutLives: switch (quiz.format) {
+      KnockoutFormat(:final lives) => lives,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      PokerFormat() ||
+      SnowflakeFormat() ||
+      MemeFormat() => null,
+    },
+  );
+}
 
 class HostDashboardPage extends StatefulWidget {
   /// Creates the dashboard for [quiz].

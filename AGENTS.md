@@ -18,6 +18,7 @@ This file holds what applies to every ticket. The rules of a topic are in `docs/
 | **any change to a host, player or TV view** (preview and game must match), web bundle, TV, admin sections, main menu | [views.md](docs/agents/views.md) |
 | colours, themes, styles, fonts, animation, brightness, colour vision, quiz design, sounds, vibration, new widgets | [design.md](docs/agents/design.md) |
 | a question kind or a field of `Question`, Markdown, map, picture, creative tasks, picture reveal, hints | [questions.md](docs/agents/questions.md) |
+| buzzers, clocks, clock sync, order of presses, time limit | [buzzers.md](docs/agents/buzzers.md) |
 | a quiz format, scoring, jokers, Jeopardy, Pokerchips, Knock-out, Biggest Snowflake | [quiz-formats.md](docs/agents/quiz-formats.md) |
 | answers, drafts, grading, slides, autopilot, self-paced mode, warm-up, awards, progress chart | [game-flow.md](docs/agents/game-flow.md) |
 | names, teams, roster, join requests, own pictures, reactions, chat, co-host | [players-and-teams.md](docs/agents/players-and-teams.md) |

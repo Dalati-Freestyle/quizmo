@@ -21,7 +21,7 @@ import 'media_handlers.dart';
 Router buildApiRouter({
   required QuizEngineBloc engine,
   required String serverName,
-  NowMicros now = systemNowMicros,
+  NowMicros now = steadyNowMicros,
 }) {
   final router = Router();
   router.all(

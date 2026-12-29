@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
+import '../../core/sync/clock.dart';
 import '../common/app_look.dart';
 import '../common/quizmo_theme.dart';
 import '../common/quiz_design_theme.dart';
@@ -62,7 +63,7 @@ class TvCanvas extends StatelessWidget {
                 serverName: serverName,
                 game: game,
                 guestWifi: guestWifi,
-                snapshotReceivedAt: DateTime.now(),
+                snapshotReceivedAt: steadyNow(),
                 chat: chat,
               ),
               joinUri: joinUri,

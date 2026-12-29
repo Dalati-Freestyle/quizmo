@@ -92,7 +92,7 @@ final class ClockSample extends Equatable {
 /// symmetric path assumption is the most trustworthy one.
 final class ClockSyncEstimator {
   /// Creates an estimator that keeps the last [windowSize] probes.
-  ClockSyncEstimator({this.windowSize = 8, NowMicros now = systemNowMicros})
+  ClockSyncEstimator({this.windowSize = 8, NowMicros now = steadyNowMicros})
     : _now = now;
 
   /// Number of probes retained before the oldest one is dropped.
@@ -102,8 +102,21 @@ final class ClockSyncEstimator {
   final List<ClockSample> _samples = <ClockSample>[];
   ClockSample? _best;
 
-  /// Adds [sample] and recomputes the current best estimate.
+  /// How far two clocks may drift apart within the window, plus the
+  /// resolution of a browser's clock.
+  static const _driftAllowanceMicros = 10000;
+
+  /// Whether [a] and [b] cannot both be true: the real offset lies within half
+  /// a round trip of a probe, so one of the clocks stood still or was set in
+  /// between.
+  static bool _contradict(ClockSample a, ClockSample b) =>
+      (a.clockOffsetMicros - b.clockOffsetMicros).abs() >
+      (a.roundTripMicros + b.roundTripMicros) ~/ 2 + _driftAllowanceMicros;
+
+  /// Adds [sample] and recomputes the current best estimate. Probes from
+  /// before a jump of one of the clocks are forgotten.
   void add(ClockSample sample) {
+    if (_best case final best? when _contradict(best, sample)) reset();
     _samples.add(sample);
     while (_samples.length > windowSize) {
       _samples.removeAt(0);

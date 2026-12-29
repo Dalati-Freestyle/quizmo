@@ -55,7 +55,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
   EmbeddedServer({
     required QuizEngineBloc engine,
     this.serverName = 'Quizmo Host',
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
     WebClientBundle? webClient,
     GuestWifiCubit? guestWifi,
     RoomLimits limits = const RoomLimits(),

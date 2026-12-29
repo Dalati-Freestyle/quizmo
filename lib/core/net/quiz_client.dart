@@ -78,13 +78,17 @@ class QuizClient {
   QuizClient({
     required this.baseUri,
     http.Client? httpClient,
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
+    NowMicros? wallClock,
     this.resyncInterval = const Duration(seconds: 10),
     RetryBackoff? backoff,
   }) : _backoff = backoff ?? RetryBackoff(),
        _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
        _now = now,
+       _wallClock =
+           wallClock ??
+           (identical(now, steadyNowMicros) ? systemNowMicros : null),
        clock = ClockSyncEstimator(now: now);
 
   /// Base address of the host, for example `http://192.168.1.42:8080`.
@@ -99,6 +103,22 @@ class QuizClient {
   final http.Client _http;
   final bool _ownsHttpClient;
   final NowMicros _now;
+
+  /// The clock of the device, only to notice that [_now] stood still.
+  final NowMicros? _wallClock;
+  int? _wallLead;
+
+  /// Since when the clock estimate is out of date, `null` while it is good.
+  int? _staleSince;
+
+  /// What waits for a fresh clock estimate.
+  final List<void Function()> _held = [];
+  Timer? _staleTimer;
+
+  final _clockChanges = StreamController<void>.broadcast(sync: true);
+
+  /// Fires after every completed probe of the clock.
+  Stream<void> get clockChanges => _clockChanges.stream;
 
   final StreamController<GameState> _games =
       StreamController<GameState>.broadcast();
@@ -297,10 +317,13 @@ class QuizClient {
   /// A press in the reaction game of the lobby (#174), timed right here.
   void pressWarmup() {
     if (_playerId == null) return;
-    _send(
-      WarmupPressMessage(
-        clientTimestampMicros: _now(),
-        clockOffsetMicros: clock.clockOffsetMicros,
+    final at = _now();
+    _whenSynced(
+      () => _send(
+        WarmupPressMessage(
+          clientTimestampMicros: at,
+          clockOffsetMicros: clock.clockOffsetMicros,
+        ),
       ),
     );
   }
@@ -606,13 +629,16 @@ class QuizClient {
   void pressBuzzer(String questionId) {
     final id = _playerId;
     if (id == null) return;
-    _send(
-      SubmissionMessage(
-        BuzzerPress(
-          playerId: id,
-          questionId: questionId,
-          clientTimestampMicros: _now(),
-          clockOffsetMicros: clock.clockOffsetMicros,
+    final at = _now();
+    _whenSynced(
+      () => _send(
+        SubmissionMessage(
+          BuzzerPress(
+            playerId: id,
+            questionId: questionId,
+            clientTimestampMicros: at,
+            clockOffsetMicros: clock.clockOffsetMicros,
+          ),
         ),
       ),
     );
@@ -620,17 +646,13 @@ class QuizClient {
 
   /// Sends the choice [optionId] for [questionId].
   void submitChoice({required String questionId, required String optionId}) {
-    final id = _playerId;
-    if (id == null) return;
-    _send(
-      SubmissionMessage(
-        MultipleChoiceAnswer(
-          playerId: id,
-          questionId: questionId,
-          clientTimestampMicros: _now(),
-          clockOffsetMicros: clock.clockOffsetMicros,
-          optionId: optionId,
-        ),
+    submitAnswer(
+      (id, timestamp, offset) => MultipleChoiceAnswer(
+        playerId: id,
+        questionId: questionId,
+        clientTimestampMicros: timestamp,
+        clockOffsetMicros: offset,
+        optionId: optionId,
       ),
     );
   }
@@ -675,7 +697,10 @@ class QuizClient {
   ) {
     final id = _playerId;
     if (id == null) return;
-    _send(SubmissionMessage(build(id, _now(), clock.clockOffsetMicros)));
+    final at = _now();
+    _whenSynced(
+      () => _send(SubmissionMessage(build(id, at, clock.clockOffsetMicros))),
+    );
   }
 
   /// Tells the host how far this device got with preloading.
@@ -705,15 +730,17 @@ class QuizClient {
   }) {
     final id = _playerId;
     if (id == null) return;
-    _send(
-      DraftMessage(
-        AnswerDraft(
-          playerId: id,
-          questionId: questionId,
-          roundStartedAt: roundStartedAt,
-          clientTimestampMicros: changedAtMicros,
-          clockOffsetMicros: clock.clockOffsetMicros,
-          content: content,
+    _whenSynced(
+      () => _send(
+        DraftMessage(
+          AnswerDraft(
+            playerId: id,
+            questionId: questionId,
+            roundStartedAt: roundStartedAt,
+            clientTimestampMicros: changedAtMicros,
+            clockOffsetMicros: clock.clockOffsetMicros,
+            content: content,
+          ),
         ),
       ),
     );
@@ -729,6 +756,8 @@ class QuizClient {
     _connectionGeneration++;
     _resyncTimer?.cancel();
     _resyncTimer = null;
+    _clockIsFresh();
+    _held.clear();
     _failJoin(StateError('The connection was closed while joining.'));
 
     final channel = _channel;
@@ -784,6 +813,7 @@ class QuizClient {
     await _preloads.close();
     await _admissions.close();
     await _joinQueue.close();
+    await _clockChanges.close();
   }
 
   // --------------------------------------------------------------- internals ---
@@ -843,6 +873,8 @@ class QuizClient {
     _rosterRevision = null;
     _hostTakesAvatars = false;
     _sentAvatar = null;
+    _clockIsFresh();
+    _held.clear();
     try {
       await channel.ready.timeout(const Duration(seconds: 5));
     } on Object {
@@ -916,8 +948,45 @@ class QuizClient {
     unawaited(checkConnection());
   }
 
+  /// Notices that the device slept (its steady clock may have stood still)
+  /// or that its clock was set, and asks for a fresh estimate then (#233).
+  void _noticeSleep() {
+    final wall = _wallClock;
+    if (wall == null) return;
+    final lead = wall() - _now();
+    final before = _wallLead;
+    _wallLead = lead;
+    if (before == null || (lead - before).abs() < 250000) return;
+    if (_status != QuizClientStatus.connected || _channel == null) return;
+    _staleSince = _now();
+    final channel = _channel;
+    _staleTimer?.cancel();
+    // A connection that died in the sleep answers nothing.
+    _staleTimer = Timer(const Duration(seconds: 5), () {
+      if (_channel != channel || channel == null) return;
+      _onSocketClosed();
+      unawaited(closeSocket(channel));
+    });
+    _send(SyncPing(clientSentAtMicros: _now()));
+  }
+
+  void _clockIsFresh() {
+    _staleSince = null;
+    _staleTimer?.cancel();
+    _staleTimer = null;
+  }
+
+  /// Runs [send] now, or once the clock is measured again: what the player
+  /// does right after the device woke up must not be stamped wrongly.
+  void _whenSynced(void Function() send) {
+    if (_channel == null) throw StateError('No connection to the host.');
+    _noticeSleep();
+    _staleSince == null ? send() : _held.add(send);
+  }
+
   Future<void> checkConnection() async {
     if (_status != QuizClientStatus.connected) return;
+    _noticeSleep();
     final channel = _channel;
     if (_now() - _lastFrameAt <= const Duration(seconds: 30).inMicroseconds) {
       try {
@@ -1001,6 +1070,7 @@ class QuizClient {
 
   void _onFrame(dynamic frame) {
     if (frame is! String) return;
+    _noticeSleep();
     _lastFrameAt = _now();
     final ServerMessage message;
     try {
@@ -1066,6 +1136,12 @@ class QuizClient {
           _emitStatus(QuizClientStatus.connected);
         }
       case SyncPong(:final clientSentAtMicros, :final hostTimeMicros):
+        if (_staleSince case final since?) {
+          // Asked before the device slept: the time in between is unknown.
+          if (clientSentAtMicros < since) break;
+          _clockIsFresh();
+          clock.reset();
+        }
         clock.add(
           ClockSample(
             clientSentAtMicros: clientSentAtMicros,
@@ -1082,6 +1158,12 @@ class QuizClient {
             roundTripMicros: clock.roundTripMicros,
           ),
         );
+        if (!_clockChanges.isClosed) _clockChanges.add(null);
+        final held = [..._held];
+        _held.clear();
+        for (final send in held) {
+          send();
+        }
       case GuestWifiMessage(:final wifi):
         if (!_guestWifi.isClosed) _guestWifi.add(wifi);
       case DeviceCheckMessage(:final checkId):
@@ -1145,6 +1227,8 @@ class QuizClient {
         _channel?.closeCode == 3001 || _status == QuizClientStatus.closed;
     _resyncTimer?.cancel();
     _resyncTimer = null;
+    _clockIsFresh();
+    _held.clear();
     _channel = null;
     _failJoin(StateError('The host closed the connection.'));
     if (_status != QuizClientStatus.disconnected) {

@@ -164,7 +164,7 @@ class SocketHub {
   SocketHub({
     required QuizEngineBloc engine,
     required this.serverName,
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
     void Function(ServerLogEntry entry)? onLog,
     GuestWifiCubit? guestWifi,
     this.memePictures = false,

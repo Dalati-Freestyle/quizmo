@@ -336,7 +336,7 @@ class _TvViewState extends State<_TvView> {
                                       game: state.game,
                                       connected: state.isConnected,
                                       hostNowMicros: () =>
-                                          state.hostNowMicros(DateTime.now()),
+                                          state.hostNowMicros(steadyNow()),
                                       output: _sound,
                                       child: TvMemePictures(
                                         streamed:
@@ -513,7 +513,7 @@ class TvScreen extends StatelessWidget {
     ),
   );
 
-  int _hostNow() => state.hostNowMicros(DateTime.now());
+  int _hostNow() => state.hostNowMicros(steadyNow());
 
   Widget _stack(BuildContext context, ColorScheme scheme) {
     return Stack(
@@ -2097,7 +2097,7 @@ class _QuestionStage extends StatelessWidget {
         if (round.answerDeadlineMicros case final deadline?)
           AnswerCountdownBanner(
             deadlineMicros: deadline,
-            hostNowMicros: () => state.hostNowMicros(DateTime.now()),
+            hostNowMicros: () => state.hostNowMicros(steadyNow()),
             fontSize: 26,
           ),
         if (!isRevealed && game.onTurnAnswers.isNotEmpty) ...[
@@ -2482,7 +2482,7 @@ class _CountdownBarState extends State<_CountdownBar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final remaining = widget.state.remainingTime(DateTime.now());
+    final remaining = widget.state.remainingTime(steadyNow());
     if (remaining == null) return const SizedBox.shrink();
 
     final fraction = widget.limit.inMicroseconds == 0

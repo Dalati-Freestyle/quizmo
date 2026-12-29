@@ -555,9 +555,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   /// Current host time estimated through the clock synchronisation.
   int hostNowMicros() =>
-      _localNow?.call() ?? systemNowMicros() - state.clockOffsetMicros;
+      _localNow?.call() ?? steadyNowMicros() - state.clockOffsetMicros;
   StreamSubscription<GameState>? _gameSubscription;
   StreamSubscription<GameSnapshotMessage>? _snapshotSubscription;
+  StreamSubscription<void>? _clockSubscription;
   StreamSubscription<QuizClientStatus>? _statusSubscription;
   StreamSubscription<ProtocolErrorMessage>? _errorSubscription;
   StreamSubscription<LobbySnapshotMessage>? _lobbySubscription;
@@ -637,6 +638,15 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       );
     });
 
+    _clockSubscription = client.clockChanges.listen((_) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          clockOffsetMicros: client.clock.clockOffsetMicros,
+          roundTripMicros: client.clock.roundTripMicros,
+        ),
+      );
+    });
     _chatSubscription = client.chat.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
@@ -1027,7 +1037,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         !state.roundStatus.acceptsInput) {
       return;
     }
-    final now = _localNow?.call() ?? systemNowMicros();
+    final now = _localNow?.call() ?? steadyNowMicros();
     final offset = _localNow == null ? state.clockOffsetMicros : 0;
     _draft = AnswerDraft(
       playerId: id,
@@ -1470,6 +1480,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _retryTimer = null;
     await _gameSubscription?.cancel();
     await _snapshotSubscription?.cancel();
+    await _clockSubscription?.cancel();
     await _statusSubscription?.cancel();
     await _errorSubscription?.cancel();
     await _lobbySubscription?.cancel();

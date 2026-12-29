@@ -150,7 +150,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     this.autoContinueBuzzer = true,
     this.answerCountdown = Duration.zero,
     this.draftGrace = Duration.zero,
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
     Timer Function(Duration, void Function()) createTimer = Timer.new,
     GameState? restoredGame,
     this.recoverySessionId,

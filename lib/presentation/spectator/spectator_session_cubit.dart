@@ -15,6 +15,7 @@ import '../../core/net/room_keys.dart';
 import '../../core/net/sealed_channel.dart'
     show kRoomCodeNeeded, kRoomCodeWrong;
 import '../../core/protocol/messages.dart';
+import '../../core/sync/clock.dart';
 
 /// Creates the [QuizClient] used by a [SpectatorSessionCubit].
 typedef QuizClientFactory = QuizClient Function(Uri baseUri);
@@ -182,7 +183,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     QuizClientFactory clientFactory = _defaultClientFactory,
     this.reconnectDelay = const Duration(seconds: 2),
     this.maxReconnectDelay = const Duration(seconds: 10),
-    DateTime Function() now = DateTime.now,
+    DateTime Function() now = steadyNow,
   }) : _clientFactory = clientFactory,
        _now = now,
        super(const SpectatorSessionState());
@@ -209,6 +210,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
 
   QuizClient? _client;
   StreamSubscription<GameState>? _gameSubscription;
+  StreamSubscription<void>? _clockSubscription;
   StreamSubscription<QuizClientStatus>? _statusSubscription;
   StreamSubscription<ProtocolErrorMessage>? _errorSubscription;
   StreamSubscription<GuestWifi?>? _guestWifiSubscription;
@@ -283,6 +285,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     client.grants = blockGrants;
     _preloadLink.attach(client);
     _gameSubscription = client.games.listen(_onSnapshot);
+    _clockSubscription = client.clockChanges.listen((_) => _onClock());
     _guestWifiSubscription = client.guestWifi.listen((wifi) {
       if (isClosed || _client != client) return;
       emit(state.copyWith(guestWifi: wifi, clearGuestWifi: wifi == null));
@@ -362,11 +365,35 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
     emit(
       state.copyWith(
         game: game,
-        snapshotReceivedAt: _now(),
+        snapshotReceivedAt: _anchorOf(game),
         serverName: _client?.serverName,
         mediaBaseUri: _client?.mediaBaseUri,
       ),
     );
+  }
+
+  /// The local instant that belongs to the host time inside [game]: from the
+  /// measured clock when there is one, else the moment it arrived.
+  DateTime _anchorOf(GameState game) {
+    final clock = _client?.clock;
+    return clock == null || !clock.isSynced
+        ? _now()
+        : DateTime.fromMicrosecondsSinceEpoch(
+            game.hostTimeMicros + clock.clockOffsetMicros,
+          );
+  }
+
+  /// A new measurement, also after the TV slept: the countdown follows it.
+  void _onClock() {
+    final game = state.game;
+    final before = state.snapshotReceivedAt;
+    if (isClosed || game == null || before == null) return;
+    final anchor = _anchorOf(game);
+    if (_client?.clock.isSynced != true ||
+        anchor.difference(before).abs() < const Duration(milliseconds: 20)) {
+      return;
+    }
+    emit(state.copyWith(snapshotReceivedAt: anchor));
   }
 
   void _scheduleReconnect() {
@@ -384,6 +411,7 @@ class SpectatorSessionCubit extends Cubit<SpectatorSessionState> {
 
   Future<void> _teardown() async {
     await _gameSubscription?.cancel();
+    await _clockSubscription?.cancel();
     await _statusSubscription?.cancel();
     await _errorSubscription?.cancel();
     await _guestWifiSubscription?.cancel();
