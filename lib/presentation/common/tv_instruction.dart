@@ -68,6 +68,12 @@ TvInstruction? tvInstruction(InstructionTr tr, GameState game) {
       ),
     );
   }
+  if (round.checkingLate) {
+    return (
+      icon: Icons.hourglass_bottom,
+      text: tr('Zeit abgelaufen, letzte Antworten werden geprüft'),
+    );
+  }
   if (round.status == RoundStatus.locked) {
     if (question is BuzzerQuestion) {
       // Who answers is on the board already.

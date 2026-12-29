@@ -288,6 +288,7 @@ AutopilotStep? nextAutopilotStep(
     );
   }
   if (question != null && round.status == RoundStatus.locked) {
+    if (round.checkingLate) return null;
     if (round.manualGrading) return null;
     if (round.voting) {
       return done

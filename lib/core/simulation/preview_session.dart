@@ -29,6 +29,7 @@ final class PreviewSession {
       autoContinueBuzzer: false,
       answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
       draftGrace: QuizEngineBloc.defaultDraftGrace,
+      expiryGrace: QuizEngineBloc.defaultExpiryGrace,
       revealMode: switch (quiz.format) {
         StandardFormat(:final revealMode) => revealMode,
         JeopardyFormat() ||

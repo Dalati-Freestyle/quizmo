@@ -150,6 +150,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     this.autoContinueBuzzer = true,
     this.answerCountdown = Duration.zero,
     this.draftGrace = Duration.zero,
+    this.expiryGrace = Duration.zero,
     NowMicros now = steadyNowMicros,
     Timer Function(Duration, void Function()) createTimer = Timer.new,
     GameState? restoredGame,
@@ -609,16 +610,17 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
           (game.poker?.betting ?? false)) {
         return;
       }
+      if (_draftWait != null) return;
+      final end =
+          round.timerStartedAtHostMicros! +
+          round.question!.timeLimit.inMicroseconds +
+          game.roundExtraTime.inMicroseconds;
+      if (_waitsForLate(game, end, event, emit)) return;
       _graceTimer?.cancel();
       if (round.nextCandidate != null) {
         _onLockBuzzer(const LockBuzzerEvent(), emit);
         return;
       }
-      final end =
-          round.timerStartedAtHostMicros! +
-          round.question!.timeLimit.inMicroseconds +
-          game.roundExtraTime.inMicroseconds;
-      if (_waitsForDrafts(game, end, event, emit)) return;
       _expire(_settleDrafts(game, end), emit);
     });
   }
@@ -648,6 +650,14 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// How long the host waits for drafts that were under way when the answers
   /// closed; only drafts from before that instant count. Zero: no wait.
   final Duration draftGrace;
+
+  /// Wait after a time limit in a hosted or previewed game, see [expiryGrace].
+  static const defaultExpiryGrace = Duration(seconds: 1);
+
+  /// How long the host waits after a time limit for presses and answers that
+  /// were given before it and are still under way (#235). It includes the
+  /// wait for drafts. Zero: what arrives after the limit does not count.
+  final Duration expiryGrace;
 
   /// The last draft of every player in the running round.
   final Map<String, AnswerDraft> _drafts = {};
@@ -830,6 +840,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     final game = state.game;
     if (!game.recoveryPaused) return;
     final round = game.round;
+    // Saved while late answers were checked: that wait starts over.
     final start = round.startedAtHostMicros;
     final delta = _now() - game.hostTimeMicros;
     AnswerSubmission shift(AnswerSubmission answer) =>
@@ -849,6 +860,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
             restart: event.timerPolicy == RecoveryTimerPolicy.restart,
           ),
           round: round.copyWith(
+            status: round.checkingLate ? RoundStatus.acceptingAnswers : null,
             startedAtHostMicros: start == null ? null : start + delta,
             timerRestartedAtHostMicros:
                 event.timerPolicy == RecoveryTimerPolicy.restart
@@ -1035,13 +1047,15 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   }
 }
 
-/// The answers are closed, drafts under way may still arrive.
+/// The answers are closed; drafts and, after a time limit, answers and presses
+/// from before the end may still arrive.
 final class _DraftWait {
   const _DraftWait({
     required this.questionId,
     required this.startedAt,
     required this.endMicros,
     required this.resume,
+    this.late = false,
   });
 
   final String questionId;
@@ -1052,4 +1066,16 @@ final class _DraftWait {
 
   /// What closed the answers and goes on after the wait.
   final QuizEngineEvent resume;
+
+  /// Whether the time limit closed them, so that every screen says that late
+  /// answers are being checked.
+  final bool late;
+
+  _DraftWait then(QuizEngineEvent next) => _DraftWait(
+    questionId: questionId,
+    startedAt: startedAt,
+    endMicros: endMicros,
+    resume: next,
+    late: late,
+  );
 }

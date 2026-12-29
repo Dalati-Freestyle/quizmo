@@ -2604,7 +2604,11 @@ class _RoundActionsState extends State<_RoundActions> {
           Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
             child: Text(
-              question is! BuzzerQuestion
+              round.checkingLate
+                  ? context.tr(
+                      'Zeit abgelaufen, letzte Antworten werden geprüft',
+                    )
+                  : question is! BuzzerQuestion
                   ? context.tr("Zeit abgelaufen. Antworten sind geschlossen.")
                   : answeredCorrectly
                   ? context.tr(

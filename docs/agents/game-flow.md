@@ -19,7 +19,8 @@ What happens between the start and the end of a game: answers of a team, drafts,
 
 * Input that is not sent yet (`AnswerDraft`) is reported by the players (`DraftMessage`, at most every 300 ms) and kept
   by the engine outside `GameState`, only the last one per player. When the answers close (expiry, end or reveal by the
-  host) the engine locks the round, waits `draftGrace` for drafts under way and counts the last draft of every team (or
+  host) the engine locks the round, waits `draftGrace` for drafts under way (after a time limit see
+  [buzzers.md](buzzers.md#time-limit-235)) and counts the last draft of every team (or
   player) without a sent answer, ordered and bounded by host timestamps, never by arrival
   (`RoundState.adoptedPlayerIds`, no time bonus). Every new question kind states `supportsDrafts` / `acceptsDraft`.
 * Team mates see each other's drafts live (`TeamInputsView`): the hub sends `TeamDraftsMessage` (bundled, long text cut

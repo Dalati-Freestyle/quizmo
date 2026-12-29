@@ -67,6 +67,7 @@ final class RoundState extends Equatable {
     this.revealStages = const [],
     this.gallery = const [],
     this.votes = const {},
+    this.checkingLate = false,
   });
 
   /// Restores a round from [json].
@@ -84,6 +85,7 @@ final class RoundState extends Equatable {
         ? const {}
         : json.readStringList('adoptedPlayerIds').toSet(),
     showsQuestionMedia: json.readBool('showsQuestionMedia', orElse: false),
+    checkingLate: json.readBool('checkingLate', orElse: false),
     gallery: json['gallery'] == null
         ? const []
         : json.readList('gallery', GalleryEntry.fromJson),
@@ -258,6 +260,11 @@ final class RoundState extends Equatable {
   /// Host instant at which the answers close by themselves, because every team
   /// answered; until then teams may still replace their answer.
   final int? answerDeadlineMicros;
+
+  /// Time is up, and the host waits a moment for presses and answers given
+  /// before the end that are still under way (#235). Public: every screen
+  /// says so, nothing can be entered any more and nothing is revealed.
+  final bool checkingLate;
 
   /// Players whose entry in [answers] was never sent: their input was taken
   /// over when the answers closed.
@@ -453,7 +460,9 @@ final class RoundState extends Equatable {
     List<MediaAsset>? revealStages,
     List<GalleryEntry>? gallery,
     Map<String, String>? votes,
+    bool? checkingLate,
   }) => RoundState(
+    checkingLate: checkingLate ?? this.checkingLate,
     adoptedPlayerIds: adoptedPlayerIds ?? this.adoptedPlayerIds,
     showsQuestionMedia: showsQuestionMedia ?? this.showsQuestionMedia,
     revealStages: revealStages ?? this.revealStages,
@@ -525,6 +534,7 @@ final class RoundState extends Equatable {
     if (answerDeadlineMicros != null)
       'answerDeadlineMicros': answerDeadlineMicros,
     if (showsQuestionMedia) 'showsQuestionMedia': true,
+    if (checkingLate) 'checkingLate': true,
     if (gallery.isNotEmpty)
       'gallery': [for (final entry in gallery) entry.toJson()],
     if (votes.isNotEmpty) 'votes': votes,
@@ -563,6 +573,7 @@ final class RoundState extends Equatable {
     revealStages,
     gallery,
     votes,
+    checkingLate,
   ];
 }
 

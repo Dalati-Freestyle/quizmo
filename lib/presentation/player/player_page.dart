@@ -1743,21 +1743,28 @@ class _QuestionStage extends StatelessWidget {
           // only sees dead controls (for example after the timer ran out while
           // reconnecting).
           if (state.roundStatus == RoundStatus.locked &&
-              question is! BuzzerQuestion &&
-              state.lastSubmittedOptionId == null)
+              ((state.game?.round.checkingLate ?? false) ||
+                  question is! BuzzerQuestion &&
+                      state.lastSubmittedOptionId == null))
             Padding(
               padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
               child: Row(
                 children: [
                   Icon(
-                    Icons.lock_clock,
+                    (state.game?.round.checkingLate ?? false)
+                        ? Icons.hourglass_bottom
+                        : Icons.lock_clock,
                     size: 20,
                     color: theme.colorScheme.error,
                   ),
                   const SizedBox(width: QuizmoSpace.sm),
                   Expanded(
                     child: Text(
-                      context.tr('Antworten sind geschlossen.'),
+                      (state.game?.round.checkingLate ?? false)
+                          ? context.tr(
+                              'Zeit abgelaufen, letzte Antworten werden geprüft',
+                            )
+                          : context.tr('Antworten sind geschlossen.'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.error,
                       ),

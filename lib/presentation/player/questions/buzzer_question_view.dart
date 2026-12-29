@@ -162,6 +162,7 @@ class BuzzerPad extends StatelessWidget {
         rank >= 0
             ? context.tr("Queued at position {0}", [rank + 1])
             : context.tr("Sent…"),
+      BuzzerMode.locked when round.checkingLate => context.tr("Time's up"),
       BuzzerMode.locked when isLockedOut => context.tr("Locked out this round"),
       BuzzerMode.locked => context.tr("Buzzer closed"),
       BuzzerMode.ready => null,

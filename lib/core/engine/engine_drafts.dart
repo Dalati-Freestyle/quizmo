@@ -43,19 +43,15 @@ extension _DraftRules on QuizEngineBloc {
       return;
     }
     final wait = _draftWait;
-    final end = wait != null
-        ? wait.endMicros
-        : question.hasTimeLimit && !round.hasSoftTimer
-        ? round.timerStartedAtHostMicros! +
-              question.timeLimit.inMicroseconds +
-              (game.jokers
-                      ?.extraTimeFor(game.players[draft.playerId]?.teamId)
-                      .inMicroseconds ??
-                  0)
-        : null;
+    final own = _ownEnd(round, draft.playerId);
+    final end = wait == null || (own != null && own < wait.endMicros)
+        ? own
+        : wait.endMicros;
     final time = draft.hostTimestampMicros;
     if ((wait == null && !round.status.acceptsInput) ||
-        (wait == null && end != null && _now() >= end) ||
+        (end != null &&
+            wait == null &&
+            _now() >= end + expiryGrace.inMicroseconds) ||
         (end != null && time >= end) ||
         time < round.startedAtHostMicros! ||
         // A clock that runs ahead must not push a draft behind the others.
@@ -105,6 +101,12 @@ extension _DraftRules on QuizEngineBloc {
     QuizEngineEvent resume,
     Emitter<QuizEngineState> emit,
   ) {
+    if (_draftWait case final wait?
+        when wait.late && game.round.question is! BuzzerQuestion) {
+      // Late answers are still being checked: this goes on afterwards.
+      _draftWait = wait.then(resume);
+      return true;
+    }
     if (draftGrace <= Duration.zero ||
         _draftWait != null ||
         !_draftsMayCount(game)) {
@@ -122,14 +124,76 @@ extension _DraftRules on QuizEngineBloc {
         game.copyWith(round: round.copyWith(status: RoundStatus.locked)),
       ),
     );
+    _endWaitAfter(draftGrace, round);
+    return true;
+  }
+
+  /// Whether a press or an answer from before the time limit may still be
+  /// under way: somebody connected who may answer did not.
+  bool _lateMayArrive(GameState game) {
+    final round = game.round;
+    final buzzer = round.question is BuzzerQuestion;
+    return game.players.values.any((player) {
+      if (!player.isConnected || _rejectParticipant(round, player.id) != null) {
+        return false;
+      }
+      if (buzzer) {
+        return !round.buzzerAnswerCorrect &&
+            !round.lockedOutPlayerIds.contains(player.id) &&
+            round.rankOf(player.id) < 0;
+      }
+      final teamId = game.sharedAnswerTeamOf(player.id);
+      return teamId == null
+          ? !round.answers.containsKey(player.id)
+          : game.teamAnswerOf(teamId) == null;
+    });
+  }
+
+  /// Closes a round whose time ended at [endMicros] and waits for what was
+  /// given before and is still under way: answers, presses and drafts in one
+  /// wait. Returns whether it waits.
+  bool _waitsForLate(
+    GameState game,
+    int endMicros,
+    QuizEngineEvent resume,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final round = game.round;
+    // A first press is in: its own short wait for slower devices goes on.
+    final pressed =
+        round.nextCandidate != null && (_graceTimer?.isActive ?? false);
+    if (!pressed && round.nextCandidate != null) return false;
+    var micros = _lateMayArrive(game)
+        ? math.min(0, endMicros - _now()) + expiryGrace.inMicroseconds
+        : 0;
+    if (_draftsMayCount(game)) {
+      micros = math.max(micros, draftGrace.inMicroseconds);
+    }
+    if (!pressed && micros <= 0) return false;
+    _draftWait = _DraftWait(
+      questionId: round.question!.id,
+      startedAt: round.startedAtHostMicros!,
+      endMicros: endMicros,
+      resume: resume,
+      late: true,
+    );
+    emit(
+      _publish(
+        game.copyWith(round: round.copyWith(status: RoundStatus.locked)),
+      ),
+    );
+    if (!pressed) _endWaitAfter(Duration(microseconds: micros), round);
+    return true;
+  }
+
+  void _endWaitAfter(Duration duration, RoundState round) {
     final event = AdoptDraftsEvent(
       round.question!.id,
       round.startedAtHostMicros!,
     );
-    _draftTimer = _createTimer(draftGrace, () {
+    _draftTimer = _createTimer(duration, () {
       if (!isClosed) add(event);
     });
-    return true;
   }
 
   /// Takes over the drafts of a round that closed at [endMicros], or earlier

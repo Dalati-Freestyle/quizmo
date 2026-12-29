@@ -56,6 +56,7 @@ extension _BuzzerRules on QuizEngineBloc {
       round,
       press.playerId,
       press.questionId,
+      press.hostTimestampMicros,
     );
     if (rejection != null) {
       emit(state.copyWith(notice: rejection));
@@ -96,17 +97,24 @@ extension _BuzzerRules on QuizEngineBloc {
       ),
     );
 
-    if (wasEmpty) _startGraceWindow();
+    if (!wasEmpty) return;
+    // Time was up already: now only this press's own wait counts.
+    _draftTimer?.cancel();
+    _startGraceWindow();
   }
 
   void _onLockBuzzer(LockBuzzerEvent event, Emitter<QuizEngineState> emit) {
     _graceTimer?.cancel();
     final game = state.game;
     final round = game.round;
-    if (round.status != RoundStatus.acceptingAnswers) return;
+    if (round.status != RoundStatus.acceptingAnswers && _draftWait == null) {
+      return;
+    }
 
     final winner = round.nextCandidate;
     if (winner == null) return;
+    _draftTimer?.cancel();
+    _draftWait = null;
 
     emit(
       _publish(

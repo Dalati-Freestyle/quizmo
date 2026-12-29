@@ -3,6 +3,7 @@ library;
 
 import '../../core/net/block_grants.dart';
 import '../../core/net/media_preloader.dart';
+import '../common/round_countdown.dart' show remainingAnswerTime;
 import '../settings/avatar_settings.dart';
 import '../settings/media_preload_settings.dart';
 
@@ -556,6 +557,18 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// Current host time estimated through the clock synchronisation.
   int hostNowMicros() =>
       _localNow?.call() ?? steadyNowMicros() - state.clockOffsetMicros;
+
+  /// Whether the time limit is over on the host clock, before the host's own
+  /// word for it arrives: what comes now does not count any more (#235).
+  bool get timeIsUp {
+    final game = state.game;
+    return game != null &&
+        !game.recoveryPaused &&
+        !game.round.hasSoftTimer &&
+        remainingAnswerTime(game, hostNowMicros(), teamId: state.me?.teamId) ==
+            Duration.zero;
+  }
+
   StreamSubscription<GameState>? _gameSubscription;
   StreamSubscription<GameSnapshotMessage>? _snapshotSubscription;
   StreamSubscription<void>? _clockSubscription;
@@ -970,6 +983,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         state.game!.round.lockedOutPlayerIds.contains(state.playerId) ||
         question is! BuzzerQuestion ||
         state.hasBuzzed ||
+        timeIsUp ||
         !state.mayAnswerQuestion ||
         !state.mayAnswerPoker) {
       return;
@@ -1034,7 +1048,8 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         startedAt == null ||
         id == null ||
         !question.supportsDrafts ||
-        !state.roundStatus.acceptsInput) {
+        !state.roundStatus.acceptsInput ||
+        timeIsUp) {
       return;
     }
     final now = _localNow?.call() ?? steadyNowMicros();
@@ -1095,7 +1110,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     build, {
     String? optionId,
   }) {
-    if (!state.mayAnswerPoker || !state.mayEditAnswer) return;
+    if (!state.mayAnswerPoker || !state.mayEditAnswer || timeIsUp) return;
     AnswerSubmission stamped(String id, int timestamp, int offset) {
       _pendingTimestamp = timestamp;
       return build(id, timestamp, offset);

@@ -17,3 +17,15 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
   unsicher“ at that device (`Player.clockUnsure`).
 * `ClockSyncEstimator` forgets all older probes when a new one contradicts them: also a host that slept is noticed.
 * A restored game moves the clock to its last saved moment first (`steadyAtLeast`), so nothing recorded lies in the future.
+
+## Time limit (#235)
+
+* The moment of the press on the host clock decides, for buzzers and every sent answer (`_rejectSubmission`), never the
+  arrival. `_ownEnd` is the one place that knows when a player's time is up (extra time joker, soft limits).
+* After the limit the engine locks the round and waits `expiryGrace` for what is under way (`_waitsForLate`, the same
+  `_DraftWait` as for drafts, so there is only one wait). `RoundState.checkingLate` is public: TV, phones and host say
+  „Zeit abgelaufen, letzte Antworten werden geprüft“, nothing is revealed, and the autopilot does nothing. `_publish`
+  sets the flag; never set it elsewhere.
+* A first press starts its own wait (`buzzerGraceWindow`), which the end of the time never cuts off. Nobody left who could
+  still answer: no wait.
+* Devices lock their input by themselves at their own end (`PlayerSessionCubit.timeIsUp`).
