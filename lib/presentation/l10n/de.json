@@ -3239,5 +3239,7 @@
   "Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.": "Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.",
   "Die Verbindung dieses Geräts schwankt stark. Sein Buzzern kann um einige Millisekunden falsch gemessen werden. Näher am Router wird es besser.": "Die Verbindung dieses Geräts schwankt stark. Sein Buzzern kann um einige Millisekunden falsch gemessen werden. Näher am Router wird es besser.",
   "Uhrenabgleich unsicher": "Uhrenabgleich unsicher",
-  "Zeit abgelaufen, letzte Antworten werden geprüft": "Zeit abgelaufen, letzte Antworten werden geprüft"
+  "Zeit abgelaufen, letzte Antworten werden geprüft": "Zeit abgelaufen, letzte Antworten werden geprüft",
+  "Gleich geht's los": "Gleich geht's los",
+  "Nicht bereit gemeldet: {0}": "Nicht bereit gemeldet: {0}"
 }

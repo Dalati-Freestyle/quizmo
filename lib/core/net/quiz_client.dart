@@ -124,6 +124,25 @@ class QuizClient {
   static const probesPerSeries = 5;
   static const _probeGap = Duration(milliseconds: 40);
 
+  /// The held buzzer this device reports ready for, and after the next series.
+  int? _releaseRun;
+  bool _readyPending = false;
+
+  /// A held buzzer (#231): measures the clock right before it opens and tells
+  /// the host that this device is ready.
+  void _prepareBuzzer(GameState game) {
+    final release = game.round.release;
+    if (_playerId == null ||
+        release == null ||
+        !release.isWaiting ||
+        release.run == _releaseRun) {
+      return;
+    }
+    _releaseRun = release.run;
+    _readyPending = true;
+    _startSeries();
+  }
+
   final _clockChanges = StreamController<void>.broadcast(sync: true);
 
   /// Fires after every completed probe of the clock.
@@ -522,6 +541,7 @@ class QuizClient {
           clockOffsetMicros: clock.clockOffsetMicros,
           roundTripMicros: clock.roundTripMicros,
           snapshotDeltas: true,
+          reportsReady: true,
         ),
       );
 
@@ -886,6 +906,8 @@ class QuizClient {
     _sentAvatar = null;
     _clockIsFresh();
     _stopSeries();
+    _releaseRun = null;
+    _readyPending = false;
     _held.clear();
     try {
       await channel.ready.timeout(const Duration(seconds: 5));
@@ -1197,6 +1219,10 @@ class QuizClient {
               jitterMicros: clock.jitterMicros,
             ),
           );
+          if (_readyPending) {
+            _readyPending = false;
+            _send(BuzzerReadyMessage(_releaseRun!));
+          }
         }
         if (!_clockChanges.isClosed) _clockChanges.add(null);
         // The first answer after waking up may be a slow one.
@@ -1219,6 +1245,7 @@ class QuizClient {
         final snapshot = _withDeltas(message);
         if (snapshot == null) break;
         if (!_games.isClosed) _games.add(snapshot.game);
+        _prepareBuzzer(snapshot.game);
         if (!_snapshots.isClosed) _snapshots.add(snapshot);
         // Switched off by the host: everything is forgotten there, so the
         // picture goes again when it is allowed again.

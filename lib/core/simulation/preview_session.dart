@@ -30,6 +30,7 @@ final class PreviewSession {
       answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
       draftGrace: QuizEngineBloc.defaultDraftGrace,
       expiryGrace: QuizEngineBloc.defaultExpiryGrace,
+      buzzerLead: QuizEngineBloc.defaultBuzzerLead,
       revealMode: switch (quiz.format) {
         StandardFormat(:final revealMode) => revealMode,
         JeopardyFormat() ||
@@ -385,7 +386,12 @@ final class PreviewSession {
         }
         continue;
       }
-      if (_maySubmit(game, id)) {
+      // Bots press once the buzzer is open, like everybody else.
+      final opensAt = round.release?.opensAtMicros;
+      final held = opensAt == null
+          ? Duration.zero
+          : Duration(microseconds: max(0, opensAt - clock.nowMicros));
+      if (_maySubmit(game, id) && !(round.release?.isWaiting ?? false)) {
         _schedule('answer:$id:${round.resolvedAttempts}', settings, () {
           final current = engine.state.game;
           if (!_maySubmit(current, id)) return;
@@ -402,7 +408,7 @@ final class PreviewSession {
                 ? BuzzerPressEvent(answer)
                 : SubmitAnswerEvent(answer),
           );
-        });
+        }, after: held);
       }
       if (question is BuzzerQuestion &&
           round.status == RoundStatus.locked &&
@@ -438,10 +444,15 @@ final class PreviewSession {
     }
   }
 
-  void _schedule(String action, BotSettings settings, void Function() run) {
+  void _schedule(
+    String action,
+    BotSettings settings,
+    void Function() run, {
+    Duration after = Duration.zero,
+  }) {
     if (_pending.containsKey(action) || _performed.contains(action)) return;
     final roundKey = _roundKey;
-    _pending[action] = clock.schedule(settings.delay(_random), () {
+    _pending[action] = clock.schedule(after + settings.delay(_random), () {
       _pending.remove(action);
       if (_closed || !_botsEnabled || roundKey != _roundKey) return;
       _performed.add(action);

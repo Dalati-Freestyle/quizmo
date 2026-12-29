@@ -41,6 +41,7 @@ part 'engine_roster.dart';
 part 'engine_round.dart';
 part 'engine_corrections.dart';
 part 'engine_buzzer.dart';
+part 'engine_release.dart';
 part 'engine_jeopardy.dart';
 part 'engine_scoring.dart';
 part 'engine_poker_jokers.dart';
@@ -151,6 +152,8 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     this.answerCountdown = Duration.zero,
     this.draftGrace = Duration.zero,
     this.expiryGrace = Duration.zero,
+    this.buzzerLead = Duration.zero,
+    this.buzzerReadyTimeout = defaultBuzzerReadyTimeout,
     NowMicros now = steadyNowMicros,
     Timer Function(Duration, void Function()) createTimer = Timer.new,
     GameState? restoredGame,
@@ -301,6 +304,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<ReportMemeSetsEvent>(_onReportMemeSets);
     _registerSocial();
     _registerWarmup();
+    _registerRelease();
     _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||
@@ -605,6 +609,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       if (round.question?.id != event.questionId ||
           round.startedAtHostMicros != event.startedAt ||
           round.question?.hasTimeLimit != true ||
+          round.timerStartedAtHostMicros == null ||
           round.hasSoftTimer ||
           !round.status.acceptsInput ||
           (game.poker?.betting ?? false)) {
@@ -658,6 +663,29 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// were given before it and are still under way (#235). It includes the
   /// wait for drafts. Zero: what arrives after the limit does not count.
   final Duration expiryGrace;
+
+  /// Lead before a buzzer opens in a hosted or previewed game, see
+  /// [buzzerLead].
+  static const defaultBuzzerLead = Duration(milliseconds: 1500);
+
+  /// How long before it opens the moment of a buzzer is sent to all devices
+  /// (#231). Zero: the buzzer opens with the question.
+  final Duration buzzerLead;
+
+  /// See [buzzerReadyTimeout].
+  static const defaultBuzzerReadyTimeout = Duration(seconds: 3);
+
+  /// How long a device that does not report ready may hold up the buzzer.
+  final Duration buzzerReadyTimeout;
+
+  /// Players whose device reports when it is ready for a buzzer; kept by the
+  /// hub. All others (older versions, bots) count as ready.
+  final Set<String> readyReporters = {};
+  final Set<String> _readyIds = {};
+  Timer? _readyTimer;
+
+  /// Time of the question a saved game had used up before its buzzer opens.
+  int _usedMicros = 0;
 
   /// The last draft of every player in the running round.
   final Map<String, AnswerDraft> _drafts = {};
@@ -915,6 +943,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     _roundTimer?.cancel();
     _countdownTimer?.cancel();
     _draftTimer?.cancel();
+    _readyTimer?.cancel();
     _memeTimer?.cancel();
     unawaited(_draftChanges.close());
     unawaited(social.close());

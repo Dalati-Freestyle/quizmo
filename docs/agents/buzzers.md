@@ -18,6 +18,21 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
 * `ClockSyncEstimator` forgets all older probes when a new one contradicts them: also a host that slept is noticed.
 * A restored game moves the clock to its last saved moment first (`steadyAtLeast`), so nothing recorded lies in the future.
 
+## Shared release (#231)
+
+* A buzzer opens for everybody at one instant of the host clock. `_withBuzzerRelease` (`engine_release.dart`, called by
+  `_publish`) notices that a buzzer opens, whatever opened it (question, end of the bets, reopening, restored game), so no
+  format or handler needs its own code: it only sets `acceptingAnswers`.
+* `RoundState.release` first waits (`isWaiting`) for `BuzzerReadyMessage` of every device in `readyReporters` that is
+  connected and may press: `QuizClient._prepareBuzzer` measures one probe series, then reports. The host waits at most
+  `buzzerReadyTimeout` (3 s) and names the silent ones (`missingPlayerIds`, host only). Devices that do not announce
+  `reportsReady` when joining count as ready. Then the host sends `opensAtMicros`, `buzzerLead` (1.5 s) ahead.
+* Time limit, speed points and reaction times count from the release: `timerStartedAtHostMicros` is `null` while devices
+  are awaited, and `elapsedAt` follows it. Ask `RoundState.buzzerHeldAt` whether a press is too early; device, hub and
+  engine refuse it, and nobody is locked out for it.
+* Views use `BuzzerHoldBuilder` (`common/buzzer_hold.dart`), which rebuilds at that instant („Gleich geht's los“).
+* The engine's defaults are zero (opens at once, for tests); host and preview pass the real ones.
+
 ## Time limit (#235)
 
 * The moment of the press on the host clock decides, for buzzers and every sent answer (`_rejectSubmission`), never the

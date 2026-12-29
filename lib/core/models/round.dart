@@ -4,6 +4,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import 'answer.dart';
+import 'buzzer_release.dart';
 import 'json.dart';
 import 'media_attachment.dart';
 import '../engine/scoring_rules.dart';
@@ -68,6 +69,7 @@ final class RoundState extends Equatable {
     this.gallery = const [],
     this.votes = const {},
     this.checkingLate = false,
+    this.release,
   });
 
   /// Restores a round from [json].
@@ -86,6 +88,10 @@ final class RoundState extends Equatable {
         : json.readStringList('adoptedPlayerIds').toSet(),
     showsQuestionMedia: json.readBool('showsQuestionMedia', orElse: false),
     checkingLate: json.readBool('checkingLate', orElse: false),
+    release: switch (json.readObjectOrNull('release')) {
+      final JsonMap value => BuzzerRelease.fromJson(value),
+      null => null,
+    },
     gallery: json['gallery'] == null
         ? const []
         : json.readList('gallery', GalleryEntry.fromJson),
@@ -266,6 +272,14 @@ final class RoundState extends Equatable {
   /// says so, nothing can be entered any more and nothing is revealed.
   final bool checkingLate;
 
+  /// When the buzzer opens (#231), `null` for other questions and for hosts
+  /// of older versions, whose buzzers open with the question.
+  final BuzzerRelease? release;
+
+  /// Whether the buzzer is visible but nobody may press yet at [hostMicros].
+  bool buzzerHeldAt(int hostMicros) =>
+      status.acceptsInput && (release?.holdsAt(hostMicros) ?? false);
+
   /// Players whose entry in [answers] was never sent: their input was taken
   /// over when the answers closed.
   final Set<String> adoptedPlayerIds;
@@ -356,8 +370,11 @@ final class RoundState extends Equatable {
     });
   }
 
-  int? get timerStartedAtHostMicros =>
-      timerRestartedAtHostMicros ?? startedAtHostMicros;
+  /// When the time of the question started; `null` while the buzzer is held
+  /// for devices that are getting ready.
+  int? get timerStartedAtHostMicros => (release?.isWaiting ?? false)
+      ? null
+      : timerRestartedAtHostMicros ?? startedAtHostMicros;
   bool get hasSoftTimer => recoverySoftTimer || question?.softTimeLimit == true;
 
   /// Number of submitted answers still awaiting a host decision.
@@ -411,9 +428,12 @@ final class RoundState extends Equatable {
   bool hasSubmitted(String playerId) =>
       lastSubmissionOf(playerId) != null || rankOf(playerId) >= 0;
 
-  /// Time between the round start and [hostMicros].
-  Duration elapsedAt(int hostMicros) =>
-      _elapsedSince(startedAtHostMicros, hostMicros);
+  /// Time between the round start (the moment the buzzer opened) and
+  /// [hostMicros].
+  Duration elapsedAt(int hostMicros) => _elapsedSince(
+    release == null ? startedAtHostMicros : timerStartedAtHostMicros,
+    hostMicros,
+  );
 
   Duration timerElapsedAt(int hostMicros) =>
       _elapsedSince(timerStartedAtHostMicros, hostMicros);
@@ -461,7 +481,11 @@ final class RoundState extends Equatable {
     List<GalleryEntry>? gallery,
     Map<String, String>? votes,
     bool? checkingLate,
+    Object? release = _unset,
   }) => RoundState(
+    release: identical(release, _unset)
+        ? this.release
+        : release as BuzzerRelease?,
     checkingLate: checkingLate ?? this.checkingLate,
     adoptedPlayerIds: adoptedPlayerIds ?? this.adoptedPlayerIds,
     showsQuestionMedia: showsQuestionMedia ?? this.showsQuestionMedia,
@@ -535,6 +559,7 @@ final class RoundState extends Equatable {
       'answerDeadlineMicros': answerDeadlineMicros,
     if (showsQuestionMedia) 'showsQuestionMedia': true,
     if (checkingLate) 'checkingLate': true,
+    if (release case final release?) 'release': release.toJson(),
     if (gallery.isNotEmpty)
       'gallery': [for (final entry in gallery) entry.toJson()],
     if (votes.isNotEmpty) 'votes': votes,
@@ -574,6 +599,7 @@ final class RoundState extends Equatable {
     gallery,
     votes,
     checkingLate,
+    release,
   ];
 }
 

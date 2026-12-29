@@ -87,6 +87,7 @@ QuizEngineBloc hostEngineFor(
     answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
     draftGrace: QuizEngineBloc.defaultDraftGrace,
     expiryGrace: QuizEngineBloc.defaultExpiryGrace,
+    buzzerLead: QuizEngineBloc.defaultBuzzerLead,
     teams: quiz.teamsById,
     mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
     revealMode: switch (quiz.format) {

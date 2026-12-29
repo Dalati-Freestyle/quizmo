@@ -942,6 +942,7 @@ final class GameState extends Equatable {
         replacedAnswers: const [],
         adoptedPlayerIds: hideAnswers ? const {} : round.adoptedPlayerIds,
         hiddenAnswerCount: round.answers.length - publicAnswers.length,
+        release: round.release?.forGuests(),
         acceptedElapsedMicros: hideAnswers
             ? const {}
             : round.acceptedElapsedMicros,

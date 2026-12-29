@@ -66,6 +66,11 @@ extension _BuzzerRules on QuizEngineBloc {
       emit(state.copyWith(notice: 'This round has no buzzer.'));
       return;
     }
+    if (round.release?.holdsAt(press.hostTimestampMicros) ?? false) {
+      // Too early, but without any consequence: the device may press again.
+      emit(state.copyWith(notice: 'Der Buzzer ist noch nicht freigegeben.'));
+      return;
+    }
     if (round.lockedOutPlayerIds.contains(press.playerId)) {
       emit(state.copyWith(notice: 'Player is locked out for this round.'));
       return;

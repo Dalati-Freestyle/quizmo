@@ -89,6 +89,30 @@ final class PlayerLeftEvent extends QuizEngineEvent {
   List<Object?> get props => [playerId];
 }
 
+/// The device of [playerId] shows the question and measured its clock, so the
+/// buzzer may open (#231).
+final class BuzzerReadyEvent extends QuizEngineEvent {
+  const BuzzerReadyEvent({required this.playerId, required this.run});
+
+  final String playerId;
+
+  /// The release the report belongs to (`BuzzerRelease.run`).
+  final int run;
+
+  @override
+  List<Object?> get props => [playerId, run];
+}
+
+/// Opens the buzzer although devices are missing: they had their time.
+final class ReleaseBuzzerEvent extends QuizEngineEvent {
+  const ReleaseBuzzerEvent(this.run);
+
+  final int run;
+
+  @override
+  List<Object?> get props => [run];
+}
+
 /// A client reported a refreshed clock estimate.
 final class TimeSyncEvent extends QuizEngineEvent {
   /// Records the sync quality of [playerId].

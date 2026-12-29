@@ -984,6 +984,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         question is! BuzzerQuestion ||
         state.hasBuzzed ||
         timeIsUp ||
+        state.game!.round.buzzerHeldAt(hostNowMicros()) ||
         !state.mayAnswerQuestion ||
         !state.mayAnswerPoker) {
       return;

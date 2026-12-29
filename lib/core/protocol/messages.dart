@@ -69,6 +69,7 @@ sealed class ClientMessage extends Equatable {
     CoHostRequest.type => CoHostRequest(json.readString('token')),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
     AvatarMessage.type => AvatarMessage(json.readStringOrNull('data')),
+    BuzzerReadyMessage.type => BuzzerReadyMessage(json.readInt('run')),
     WarmupPressMessage.type => WarmupPressMessage(
       clientTimestampMicros: json.readInt('clientTimestampMicros'),
       clockOffsetMicros: json.readInt('clockOffsetMicros'),
@@ -113,6 +114,7 @@ final class JoinRequest extends ClientMessage {
     this.clockOffsetMicros = 0,
     this.roundTripMicros = 0,
     this.snapshotDeltas = false,
+    this.reportsReady = false,
   });
 
   /// Restores the request from [json].
@@ -126,6 +128,7 @@ final class JoinRequest extends ClientMessage {
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
     snapshotDeltas: json.readBool('snapshotDeltas', orElse: false),
+    reportsReady: json.readBool('reportsReady', orElse: false),
   );
 
   static const String _type = 'join';
@@ -149,6 +152,10 @@ final class JoinRequest extends ClientMessage {
   /// Round trip time of the best handshake probe.
   final int roundTripMicros;
 
+  /// Whether the client answers a held buzzer with [BuzzerReadyMessage];
+  /// without it the host does not wait for this device (#231).
+  final bool reportsReady;
+
   /// Whether the client applies [RosterDelta]s (#152). Hosts that do not know
   /// the key send the whole roster in every snapshot, as before.
   final bool snapshotDeltas;
@@ -165,11 +172,13 @@ final class JoinRequest extends ClientMessage {
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
     if (snapshotDeltas) 'snapshotDeltas': true,
+    if (reportsReady) 'reportsReady': true,
   };
 
   @override
   List<Object?> get props => [
     snapshotDeltas,
+    reportsReady,
     name,
     teamId,
     newTeamName,
@@ -1457,6 +1466,22 @@ final class WarmupPressMessage extends ClientMessage {
 
   @override
   List<Object?> get props => [clientTimestampMicros, clockOffsetMicros];
+}
+
+/// This device shows the question and measured its clock, so the buzzer of
+/// release [run] may open (#231).
+final class BuzzerReadyMessage extends ClientMessage {
+  const BuzzerReadyMessage(this.run);
+
+  static const String type = 'buzzerReady';
+
+  final int run;
+
+  @override
+  JsonMap toJson() => {'type': type, 'run': run};
+
+  @override
+  List<Object?> get props => [run];
 }
 
 /// A thumb for a played question after the quiz (#173), `null` to take it

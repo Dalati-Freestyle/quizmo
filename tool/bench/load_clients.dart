@@ -111,6 +111,8 @@ Future<void> main(List<String> args) async {
         lateSeen.add(question.id);
       }
       if (question == null || !round.status.acceptsInput) return;
+      // A buzzer counts from the moment it opens (#231).
+      if (round.release?.isWaiting ?? false) return;
       final key = '${question.id}@${round.startedAtHostMicros}';
       if (!seen.add(key)) return;
       arrivals.add({
@@ -146,8 +148,9 @@ Future<void> main(List<String> args) async {
           });
         case BuzzerQuestion():
           // Every player presses at its own host instant: 1.5 s after the
-          // start, 10 ms apart, in index order.
-          final target = started + 1500000 + (offset + index) * 10000;
+          // buzzer opened, 10 ms apart, in index order.
+          final opened = round.release?.opensAtMicros ?? started;
+          final target = opened + 1500000 + (offset + index) * 10000;
           Future<void> press() async {
             while (client.hostNowMicros < target) {
               final wait = target - client.hostNowMicros;

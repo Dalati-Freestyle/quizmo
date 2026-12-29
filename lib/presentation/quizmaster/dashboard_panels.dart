@@ -1,6 +1,7 @@
 /// Panels of the quizmaster dashboard.
 library;
 
+import '../common/buzzer_hold.dart';
 import '../common/player_avatar.dart';
 import '../common/category_slides_warning.dart';
 import '../common/answer_countdown.dart';
@@ -955,6 +956,38 @@ class PlayersPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// That the buzzer opens in a moment, and whose device was not ready (#231).
+class _ReleaseNote extends StatelessWidget {
+  const _ReleaseNote({required this.game, required this.style});
+
+  final GameState game;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => BuzzerHoldBuilder(
+    round: game.round,
+    builder: (context, held) {
+      final missing = [
+        for (final id in game.round.release?.missingPlayerIds ?? const {})
+          ?game.players[id]?.name,
+      ];
+      if (!held && missing.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        key: const ValueKey('buzzer-release'),
+        padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+        child: Text(
+          [
+            if (held) context.tr("Gleich geht's los"),
+            if (missing.isNotEmpty)
+              context.tr('Nicht bereit gemeldet: {0}', [missing.join(', ')]),
+          ].join('\n'),
+          style: style,
+        ),
+      );
+    },
+  );
 }
 
 /// Tells the host that presses of a device may be slightly off (#232).
@@ -2600,6 +2633,8 @@ class _RoundActionsState extends State<_RoundActions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (round.release != null && round.status.acceptsInput)
+          _ReleaseNote(game: game, style: muted),
         if (round.status == RoundStatus.locked && round.activePlayerId == null)
           Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../l10n/app_localizations.dart';
+import 'buzzer_hold.dart';
 
 /// A short instruction with its icon; `null` when nothing is to do.
 typedef TvInstruction = ({IconData icon, String text});
@@ -12,8 +13,12 @@ typedef TvInstruction = ({IconData icon, String text});
 typedef InstructionTr = String Function(String key, [List<Object?> args]);
 
 /// The instruction for the phase of [game] (a guest snapshot); never tells
-/// anything about the solution.
-TvInstruction? tvInstruction(InstructionTr tr, GameState game) {
+/// anything about the solution. [held]: the buzzer opens in a moment.
+TvInstruction? tvInstruction(
+  InstructionTr tr,
+  GameState game, {
+  bool held = false,
+}) {
   final round = game.round;
   final question = round.question;
   final jeopardy = game.jeopardy;
@@ -67,6 +72,9 @@ TvInstruction? tvInstruction(InstructionTr tr, GameState game) {
         'Stimm auf deinem Gerät für den besten fremden Beitrag.',
       ),
     );
+  }
+  if (held) {
+    return (icon: Icons.hourglass_top, text: tr("Gleich geht's los"));
   }
   if (round.checkingLate) {
     return (
@@ -241,8 +249,11 @@ class TvInstructionLine extends StatelessWidget {
   static const height = 56.0;
 
   @override
-  Widget build(BuildContext context) {
-    final instruction = tvInstruction(context.tr, game);
+  Widget build(BuildContext context) =>
+      BuzzerHoldBuilder(round: game.round, builder: _build);
+
+  Widget _build(BuildContext context, bool held) {
+    final instruction = tvInstruction(context.tr, game, held: held);
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       key: const ValueKey('tv-instruction'),

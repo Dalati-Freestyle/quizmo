@@ -21,6 +21,7 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/buzzer_hold.dart';
 import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/app_look.dart';
@@ -2951,8 +2952,15 @@ class _BuzzerBoard extends StatelessWidget {
     final activeName = game.activePlayer?.name;
 
     if (round.buzzerQueue.isEmpty && !isRevealed) {
-      return _PulsingBuzzerHint(
-        ready: round.status.acceptsInput && !(game.poker?.betting ?? false),
+      return BuzzerHoldBuilder(
+        round: round,
+        builder: (context, held) => _PulsingBuzzerHint(
+          ready:
+              round.status.acceptsInput &&
+              !held &&
+              !(game.poker?.betting ?? false),
+          held: held,
+        ),
       );
     }
 
@@ -3163,8 +3171,11 @@ class _BuzzRow extends StatelessWidget {
 }
 
 class _PulsingBuzzerHint extends StatefulWidget {
-  const _PulsingBuzzerHint({required this.ready});
+  const _PulsingBuzzerHint({required this.ready, this.held = false});
   final bool ready;
+
+  /// The buzzer opens in a moment (#231).
+  final bool held;
 
   @override
   State<_PulsingBuzzerHint> createState() => _PulsingBuzzerHintState();
@@ -3245,6 +3256,8 @@ class _PulsingBuzzerHintState extends State<_PulsingBuzzerHint>
                 context.tr(
                   widget.ready
                       ? "Buzzers are armed!"
+                      : widget.held
+                      ? "Gleich geht's los"
                       : "Mach dich bereit zu buzzern!",
                 ),
                 style: theme.textTheme.headlineLarge?.copyWith(fontSize: 64),

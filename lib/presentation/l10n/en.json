@@ -3239,5 +3239,7 @@
   "Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.": "The sets on the server only reach other devices in an encrypted room. Switch it on under Settings → Experimental and open the room again.",
   "Die Verbindung dieses Geräts schwankt stark. Sein Buzzern kann um einige Millisekunden falsch gemessen werden. Näher am Router wird es besser.": "The connection of this device varies a lot. Its buzzes may be measured a few milliseconds wrong. Closer to the router it gets better.",
   "Uhrenabgleich unsicher": "Clock sync unsure",
-  "Zeit abgelaufen, letzte Antworten werden geprüft": "Time's up, checking the last answers"
+  "Zeit abgelaufen, letzte Antworten werden geprüft": "Time's up, checking the last answers",
+  "Gleich geht's los": "Get ready",
+  "Nicht bereit gemeldet: {0}": "Did not report ready: {0}"
 }

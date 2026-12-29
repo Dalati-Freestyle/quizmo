@@ -1088,6 +1088,9 @@ class SocketHub {
         _activeTokens[playerId] = token;
         connection.playerId = playerId;
         connection.isLobby = false;
+        message.reportsReady
+            ? _engine.readyReporters.add(playerId)
+            : _engine.readyReporters.remove(playerId);
         if (returning == null) _pendingPlayerIds.add(playerId);
         final joined = returning?.isConnected == true
             ? null
@@ -1235,6 +1238,10 @@ class SocketHub {
                 _engine.state.game.players[playerId]?.isClockSynced ?? false,
           ),
         );
+      case BuzzerReadyMessage(:final run):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(BuzzerReadyEvent(playerId: playerId, run: run));
       case RateQuestionMessage(:final questionId, :final up):
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
@@ -1410,7 +1417,12 @@ class SocketHub {
         final startedAt = _engine.state.game.round.startedAtHostMicros;
         if (trusted.hostTimestampMicros > now + 250000 ||
             trusted.hostTimestampMicros < now - 30000000 ||
-            (startedAt != null && trusted.hostTimestampMicros < startedAt)) {
+            (startedAt != null && trusted.hostTimestampMicros < startedAt) ||
+            // Before the buzzer opened (#231): the device may press again.
+            trusted is BuzzerPress &&
+                _engine.state.game.round.buzzerHeldAt(
+                  trusted.hostTimestampMicros,
+                )) {
           connection.send(
             const ProtocolErrorMessage(
               code: 'invalidTimestamp',

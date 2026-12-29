@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
 import '../../common/buzzer_button.dart';
+import '../../common/buzzer_hold.dart';
 import '../../common/quiz_markdown.dart';
 import '../../common/quizmo_theme.dart';
 import 'new_question_views.dart';
@@ -141,7 +142,10 @@ class BuzzerPad extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BuzzerHoldBuilder(round: round, builder: _build);
+
+  Widget _build(BuildContext context, bool held) {
     final id = playerId;
     final isLockedOut = id != null && round.lockedOutPlayerIds.contains(id);
     final hasFloor = id != null && round.activePlayerId == id;
@@ -152,6 +156,7 @@ class BuzzerPad extends StatelessWidget {
       _ when hasFloor => BuzzerMode.won,
       RoundStatus.acceptingAnswers when isLockedOut => BuzzerMode.locked,
       RoundStatus.acceptingAnswers when hasBuzzed => BuzzerMode.submitted,
+      RoundStatus.acceptingAnswers when held => BuzzerMode.locked,
       RoundStatus.acceptingAnswers => BuzzerMode.ready,
       _ => BuzzerMode.locked,
     };
@@ -164,6 +169,7 @@ class BuzzerPad extends StatelessWidget {
             : context.tr("Sent…"),
       BuzzerMode.locked when round.checkingLate => context.tr("Time's up"),
       BuzzerMode.locked when isLockedOut => context.tr("Locked out this round"),
+      BuzzerMode.locked when held && enabled => context.tr("Gleich geht's los"),
       BuzzerMode.locked => context.tr("Buzzer closed"),
       BuzzerMode.ready => null,
     };

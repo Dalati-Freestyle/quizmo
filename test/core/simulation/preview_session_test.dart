@@ -126,6 +126,9 @@ void main() {
           ),
         );
         await open(session, question.id);
+        if (question is BuzzerQuestion) {
+          await session.advance(QuizEngineBloc.defaultBuzzerLead);
+        }
         await session.advance(const Duration(seconds: 1));
         final round = session.engine.state.game.round;
         if (question is BuzzerQuestion) {

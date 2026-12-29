@@ -15,6 +15,7 @@ extension _ScoringRules on QuizEngineBloc {
     game = _withPictureStages(game);
     game = _withGallery(game);
     game = _withMemeQueues(game);
+    game = _withBuzzerRelease(game);
     if (game.round.answerDeadlineMicros != null &&
         (!game.round.status.acceptsInput || !_everyoneAnswered(game))) {
       game = game.copyWith(
@@ -57,6 +58,7 @@ extension _ScoringRules on QuizEngineBloc {
     if (question != null &&
         question.hasTimeLimit &&
         start != null &&
+        round.timerStartedAtHostMicros != null &&
         !game.recoveryPaused &&
         !round.hasSoftTimer &&
         round.status.acceptsInput &&
@@ -305,9 +307,14 @@ extension _ScoringRules on QuizEngineBloc {
   }
 
   /// Why [playerId] may not answer the question on stage in this format.
-  String? _rejectParticipant(RoundState round, String playerId) {
-    if (state.game.poker case final poker?) {
-      final teamId = state.game.players[playerId]?.teamId;
+  String? _rejectParticipant(
+    RoundState round,
+    String playerId, {
+    GameState? of,
+  }) {
+    final game = of ?? state.game;
+    if (game.poker case final poker?) {
+      final teamId = game.players[playerId]?.teamId;
       if (poker.betting) return 'Die Einsatzphase läuft noch.';
       if (teamId == null ||
           ((poker.wagers[teamId] ?? 0) < 1 && (poker.chips[teamId] ?? 0) > 0)) {
@@ -317,10 +324,8 @@ extension _ScoringRules on QuizEngineBloc {
         return 'Dein Team wurde bereits gewertet.';
       }
     }
-    if (state.game.jeopardy case final jeopardy?) {
-      final participant = state.game.participantId(
-        state.game.players[playerId],
-      );
+    if (game.jeopardy case final jeopardy?) {
+      final participant = game.participantId(game.players[playerId]);
       if (!round.buzzerOpenForAll && !jeopardy.mayAnswer(participant)) {
         return jeopardy.isStealRound
             ? 'Only the other teams may steal this question.'
