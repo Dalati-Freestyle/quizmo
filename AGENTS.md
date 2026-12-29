@@ -31,7 +31,9 @@ This file holds what applies to every ticket. The rules of a topic are in `docs/
 | Home Assistant events and lights | [home-assistant.md](docs/agents/home-assistant.md) |
 
 ### Where to start in the code
-Search for a symbol first (`rg`, Dart language server) and read only the part you need: these files are long.
+Search for a symbol first (`rg`) and read only the part you need: these files are long. **Who uses a symbol** (before you
+change it) tells `dart run tool/find_references.dart QuizClient.pressBuzzer`: also named arguments and files chosen by
+platform, without other symbols of the same name. It starts for about 20 seconds, so ask for several names in one call.
 
 | Entry point | File under `lib/` |
 | :--- | :--- |
