@@ -1704,6 +1704,9 @@ class SocketHub {
     for (final connection in _connections.values.toList(growable: false)) {
       if (connection.playerId != null &&
           !game.players.containsKey(connection.playerId)) {
+        // Joining right now: the engine has not taken the player in yet.
+        // Nobody was removed; the snapshot follows with the acceptance.
+        if (_pendingPlayerIds.contains(connection.playerId)) continue;
         connection.send(
           const ProtocolErrorMessage(
             code: 'kicked',
