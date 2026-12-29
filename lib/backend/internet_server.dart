@@ -20,6 +20,12 @@ import 'web_client_bundle.dart';
 /// `apps`: installed apps can host here (#229).
 const _appHosting = '{"service":"quizmo-relay","apps":1}';
 
+/// Largest frame of a guest, as the hub accepts it.
+const _maxGuestFrame = 64 * 1024;
+
+/// The same frame encrypted and as base64 (#228).
+const _maxSealedGuestFrame = 96 * 1024;
+
 final class _Room {
   _Room(this.host);
   final WebSocketChannel host;
@@ -27,6 +33,10 @@ final class _Room {
   final subscriptions = <StreamSubscription<dynamic>>[];
   DateTime created = DateTime.now();
   DateTime heartbeat = DateTime.now();
+
+  /// The host encrypts the room (#228); a guest without its key is told so
+  /// before it says anything.
+  bool sealed = false;
   int nextGuest = 0;
   int nextMediaRequest = 0;
   final mediaRequests = <String, Completer<Response>>{};
@@ -103,7 +113,8 @@ final class InternetServer {
   DateTime _startedAt = DateTime.now();
 
   /// Rooms without a host for the moment: since when, and when they opened.
-  final _waiting = <String, ({DateTime since, DateTime created})>{};
+  final _waiting =
+      <String, ({DateTime since, DateTime created, bool sealed})>{};
 
   /// Access key of the reverse proxy in front of this relay (optional).
   ///
@@ -255,6 +266,7 @@ final class InternetServer {
         } else if (request.url.pathSegments case ['rooms', final id, 'status']
             when request.method == 'GET') {
           final open = _rooms.containsKey(id) || _waiting.containsKey(id);
+          final sealed = _rooms[id]?.sealed ?? _waiting[id]?.sealed ?? false;
           final unsure =
               !open && DateTime.now().difference(_startedAt) < restartGrace;
           response = Response(
@@ -263,7 +275,9 @@ final class InternetServer {
                 : unsure
                 ? 503
                 : 410,
-            body: '{"service":"quizmo-room","open":${open || unsure}}',
+            body:
+                '{"service":"quizmo-room","open":${open || unsure}'
+                '${sealed ? ',"sealed":true' : ''}}',
             headers: {'content-type': 'application/json'},
           );
         } else if (request.url.pathSegments case ['rooms', final id, 'ws']
@@ -366,6 +380,8 @@ final class InternetServer {
       'maxDevices': maxGuests,
       // The relay joins spliced snapshots (#152).
       'fanout': true,
+      // The relay carries encrypted rooms (#228).
+      'sealed': true,
       if (accessKey != null) 'accessKey': accessKey,
     });
     announce(key: key);
@@ -398,6 +414,8 @@ final class InternetServer {
                 final previous = _rooms[resumedId];
                 final created =
                     previous?.created ?? _waiting[resumedId]?.created;
+                room.sealed =
+                    previous?.sealed ?? _waiting[resumedId]?.sealed ?? false;
                 if (!identical(previous, room)) {
                   // The relay may not have noticed yet that the old
                   // connection is dead.
@@ -409,6 +427,8 @@ final class InternetServer {
                 _waiting.remove(id);
                 if (created != null) room.created = created;
                 announce(resumed: true);
+              case {'type': 'sealed'}:
+                room.sealed = true;
               case {'type': 'end'}:
                 unawaited(_closeRoom(id));
               case {
@@ -555,9 +575,10 @@ final class InternetServer {
           frames = 0;
           window = DateTime.now();
         }
+        final limit = room.sealed ? _maxSealedGuestFrame : _maxGuestFrame;
         if (frame is! String ||
-            frame.length > 65536 ||
-            utf8.encode(frame).length > 65536 ||
+            frame.length > limit ||
+            utf8.encode(frame).length > limit ||
             ++frames > 60) {
           channel.sink.close(3008, 'Message limit');
           return;
@@ -583,7 +604,11 @@ final class InternetServer {
     final room = _rooms[id];
     if (room == null) return;
     if (_waiting.length >= maxRooms) _waiting.remove(_waiting.keys.first);
-    _waiting[id] = (since: DateTime.now(), created: room.created);
+    _waiting[id] = (
+      since: DateTime.now(),
+      created: room.created,
+      sealed: room.sealed,
+    );
     await _closeRoom(id, code: 3015);
   }
 

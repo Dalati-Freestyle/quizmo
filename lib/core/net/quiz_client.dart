@@ -26,6 +26,8 @@ import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
 import 'close_socket.dart';
 import 'origin_socket.dart';
+import 'room_keys.dart';
+import 'sealed_channel.dart';
 import 'relay_access.dart';
 import 'retry_backoff.dart';
 import 'session_uri.dart';
@@ -130,6 +132,9 @@ class QuizClient {
   Stream<String?> get deviceChecks => _deviceChecks.stream;
 
   WebSocketChannel? _channel;
+
+  /// Encrypts the connection to an internet room with a key (#228).
+  SealedGuestEnd? _sealed;
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _resyncTimer;
   Completer<void>? _joinCompleter;
@@ -728,10 +733,13 @@ class QuizClient {
       } on Object {
         // The socket is already gone; nothing left to clean up remotely.
       }
+      await _sealed?.flush();
       await closeSocket(channel);
     }
     await _socketSubscription?.cancel();
     _socketSubscription = null;
+    await _sealed?.cancel();
+    _sealed = null;
     _channel = null;
     _playerId = null;
     _accessToken = null;
@@ -780,6 +788,7 @@ class QuizClient {
   Future<void> _openSocket() async {
     if (_disposed) throw StateError('This client has been disposed.');
     final generation = _connectionGeneration;
+    final roomKey = RoomKeys.of(baseUri);
     if (isInternetSession(baseUri)) {
       final response = await _http
           .get(
@@ -799,6 +808,16 @@ class QuizClient {
             'The host has closed this room. Join a new room to continue.',
           );
         }
+      }
+      // Asked before anything is said: name and code of a guest without the
+      // key must not reach the server.
+      if (roomKey == null &&
+          response.statusCode == 200 &&
+          response.body.contains('"sealed":true')) {
+        throw JoinRejectedException(
+          kRoomCodeNeeded,
+          'This room is encrypted. Add its room code to join.',
+        );
       }
     }
     // The host's own views reach a room behind the sign-in of an app (#229).
@@ -823,7 +842,17 @@ class QuizClient {
       rethrow;
     }
     _checkAttempt(generation);
-    _socketSubscription = channel.stream.listen(
+    final sealed = roomKey == null
+        ? null
+        : SealedGuestEnd(
+            frames: channel.stream,
+            send: channel.sink.add,
+            roomKey: roomKey,
+            prologue: roomPrologue(baseUri, baseUri.pathSegments[1]),
+            onDamaged: () => unawaited(closeSocket(channel)),
+          );
+    _sealed = sealed;
+    _socketSubscription = (sealed?.frames ?? channel.stream).listen(
       (frame) {
         if (_channel == channel) _onFrame(frame);
       },
@@ -895,7 +924,12 @@ class QuizClient {
   void _send(ClientMessage message) {
     final channel = _channel;
     if (channel == null) throw StateError('No connection to the host.');
-    channel.sink.add(message.encode());
+    // With a key nothing ever leaves the device in the clear.
+    if (_sealed case final sealed?) {
+      sealed.add(message.encode());
+    } else {
+      channel.sink.add(message.encode());
+    }
   }
 
   /// What this socket holds when the host sends deltas (#152): the guest

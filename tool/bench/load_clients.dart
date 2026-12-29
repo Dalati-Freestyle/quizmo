@@ -24,9 +24,14 @@ import 'dart:math' as math;
 
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
+import 'package:quizmo/core/net/room_keys.dart';
 
 Future<void> main(List<String> args) async {
   final host = Uri.parse(args[0]);
+  // An encrypted room of the relay (`load_test.dart --sealed`).
+  if (Platform.environment['QUIZMO_LOAD_KEY'] case final key?) {
+    RoomKeys.use(host, base64Decode(key));
+  }
   final count = int.parse(args[1]);
   // Player numbers of this process start here (several processes share the
   // load, so the generator never becomes the bottleneck).

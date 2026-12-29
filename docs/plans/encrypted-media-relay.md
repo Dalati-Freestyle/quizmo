@@ -14,6 +14,8 @@ die Schritte der Umsetzung in Abschnitt 12.
 * **Der Schlüssel steht in keinem Link.** Hinter `#` gäbe der Browser ihn bei der Google-Anmeldung an Googles Seite
   weiter (gemessen, Abschnitt 5). Er kommt stattdessen als QR-Code, den nur Quizmo liest: als Screenshot eingefügt, als Bild
   ausgewählt oder fotografiert. Der Proxy bleibt unverändert.
+* **Nur Internet-Räume über einen Server werden versiegelt.** Im lokalen Netz bleibt alles, wie es ist, auch mit einem
+  Android-Gerät als Host. Dort gibt es keinen Server dazwischen.
 
 ## 2. Was heute offen liegt
 
@@ -212,13 +214,27 @@ keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
 * **Speicher des Servers:** 512 MB für den Container. Blöcke werden nur durchgereicht, nie ganz im Speicher gehalten.
 * **Leitung des Hosts:** In #211 kamen je Spieler und Runde 2 bis 3 MB zusammen. Gleiche Bilder gehen nur einmal hoch.
 
+* **Lasttest des versiegelten Wegs** (`tool/bench/load_test.dart --relay` und `--sealed`, Entwicklungs-PC, 10, 50 und 100
+  Spieler, Host und Relay in einem Prozess): Eine Frage kommt im Median nach 9 bis 52 ms an statt nach 8 bis 46 ms, bei
+  100 Spielern spätestens nach 59 ms statt 62 ms. Der Beitritt dauert rund 20 ms länger. Kein Spieler und kein Schnappschuss
+  ging verloren, die Buzzer-Reihenfolge stimmt. Der gemeinsame Teil eines Schnappschusses geht weiter nur einmal zum Relay.
+  In einem von zwölf Läufen dauerten einzelne Beitritte bis 1,6 s; in sechs Wiederholungen kam das nicht wieder.
+* **Android als Host eines Internet-Raums** ist nicht gemessen (kein Gerät angeschlossen).
+
 ## 12. Schritte der Umsetzung
 
 Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
 
 1. **Kryptokern (erledigt, `lib/core/crypto/`):** Blockformat, Schlüsselableitung, Auffüllen, Aufbau der Codes. Geprüft mit
    Testvektoren aus der GCM-Spezifikation und RFC 5869 und in beide Richtungen mit Googles Tink.
-2. **Versiegelter Nachrichtenweg** mit veröffentlichten Noise-Testvektoren und Lasttest gegen heute.
+2. **Versiegelter Nachrichtenweg (erledigt, noch ohne Bedienung):** Noise-Handshake (`noise_psk.dart`, geprüft mit den
+   veröffentlichten Testvektoren), Kanal (`sealed_channel.dart`), Anschluss an `RelayHost` und `QuizClient`. Offen für die
+   nächsten Schritte:
+   * Der HTTP-Weg für Medien (`/api/media`: Bilder und Töne von Fragen, Profilbilder) läuft noch lesbar durch das Relay. Er
+     muss versiegelt sein, bevor der Schalter in der Oberfläche erscheint (Schritt 5).
+   * Dass ein Raum versiegelt ist, erfährt ein Gerät ohne Code vom Server (`/status`). Ein böswilliger Server könnte das
+     verschweigen und den Namen eines solchen Gastes sehen, aber nie das Spiel. Die Einladung soll es deshalb selbst sagen
+     (Schritt 3, ein Kennzeichen ohne Geheimnis).
 3. **Raum-Code und TV-Code:** anzeigen, einfügen, Bild auswählen, TV verbinden.
 4. **Blockspeicher** auf dem Server mit Grenzen und Löschen.
 5. **Memes anschließen:** Hochladen, Freigeben, Anzeigen auf Spieler und TV.

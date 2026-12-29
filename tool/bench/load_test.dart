@@ -22,6 +22,9 @@
 ///     --per-process=N  simulated players per process (default 25); fewer
 ///                      spread the generator over more cores
 ///     --repeat=N       run every step N times (default 1)
+///     --relay          through an internet relay (in the host's process,
+///                      so the host's numbers include its work)
+///     --sealed         the same with an encrypted room (#228)
 ///     --out=NAME       writes docs/benchmarks/NAME.json (default load)
 /// ```
 /// `QUIZMO_LOAD_LOG=1` prints the host's log.
@@ -30,9 +33,14 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:quizmo/backend/embedded_server.dart';
+import 'package:quizmo/backend/internet_server.dart';
+import 'package:quizmo/backend/relay_host.dart';
 import 'package:quizmo/backend/server_contract.dart';
+import 'package:quizmo/backend/web_client_bundle.dart';
+import 'package:quizmo/core/crypto/streaming_aead.dart' show randomBytes;
 import 'package:quizmo/core/data/game_protocol_builder.dart';
 import 'package:quizmo/core/data/session_checkpoint.dart';
 import 'package:quizmo/core/data/session_recovery.dart';
@@ -41,6 +49,7 @@ import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/models/room_limits.dart';
 import 'package:quizmo/core/protocol/messages.dart';
+import 'package:web_socket_channel/io.dart';
 
 /// Multiple-choice questions per step (`--questions`).
 var _questions = 5;
@@ -118,6 +127,8 @@ Future<Map<String, Object?>> stage(
   required bool stampede,
   required bool recovery,
   bool joinLine = true,
+  bool relay = false,
+  bool sealed = false,
   Duration saveDelay = Duration.zero,
   int? attempts,
 }) async {
@@ -175,18 +186,39 @@ Future<Map<String, Object?>> stage(
     );
     await saving.start();
   }
-  final server = EmbeddedServer(
-    engine: engine,
-    serverName: 'Lasttest',
-    joinLine: joinLine,
-    // The step decides the size of the room; the test has no TVs.
-    limits: RoomLimits(
-      devices: players < RoomLimits.defaultDevices
-          ? RoomLimits.defaultDevices
-          : players,
-      reservedScreens: 0,
-    ),
+  // The step decides the size of the room; the test has no TVs.
+  final limits = RoomLimits(
+    devices: players < RoomLimits.defaultDevices
+        ? RoomLimits.defaultDevices
+        : players,
+    reservedScreens: 0,
   );
+  const origin = 'https://quiz.example.com';
+  final relayServer = relay
+      ? InternetServer(
+          publicOrigin: Uri.parse(origin),
+          webClient: InMemoryWebClientBundle({'index.html': Uint8List(1)}),
+          maxGuests: limits.devices,
+        )
+      : null;
+  final roomKey = sealed ? randomBytes(32) : null;
+  final EmbeddedQuizServer server = relayServer == null
+      ? EmbeddedServer(
+          engine: engine,
+          serverName: 'Lasttest',
+          joinLine: joinLine,
+          limits: limits,
+        )
+      : RelayHost(
+          engine: engine,
+          origin: Uri.parse(
+            'http://127.0.0.1:${await relayServer.start(port: 0)}',
+          ),
+          roomKey: roomKey,
+          limits: limits,
+          connect: (uri) =>
+              IOWebSocketChannel.connect(uri, headers: {'Origin': origin}),
+        );
   // Host side view of the join phase, from the server log.
   int? firstSocketAt;
   int? lastJoinAt;
@@ -205,7 +237,8 @@ Future<Map<String, Object?>> stage(
     }
   });
   final endpoint = await server.start(port: 0);
-  final uri = Uri.parse('http://127.0.0.1:${endpoint.port}');
+  final uri =
+      endpoint.publicUri ?? Uri.parse('http://127.0.0.1:${endpoint.port}');
   var maxRss = ProcessInfo.currentRss;
   final processes = <Process>[];
   final sampler = Timer.periodic(const Duration(milliseconds: 100), (_) {
@@ -234,17 +267,23 @@ Future<Map<String, Object?>> stage(
   });
   final events = StreamController<Map<String, Object?>>.broadcast();
   for (var first = 0; first < players; first += _perProcess) {
-    final process = await Process.start(Platform.resolvedExecutable, [
-      // A generator that falls behind must fail, not eat the machine.
-      '--old_gen_heap_size=$_clientHeapMb',
-      ...clientCommand,
-      '$uri',
-      '${players - first < _perProcess ? players - first : _perProcess}',
-      '$first',
-      Platform.environment['QUIZMO_JOIN_GAP_MS'] ?? '100',
-      stampede ? '1' : '0',
-      ?attempts?.toString(),
-    ]);
+    final process = await Process.start(
+      Platform.resolvedExecutable,
+      [
+        // A generator that falls behind must fail, not eat the machine.
+        '--old_gen_heap_size=$_clientHeapMb',
+        ...clientCommand,
+        '$uri',
+        '${players - first < _perProcess ? players - first : _perProcess}',
+        '$first',
+        Platform.environment['QUIZMO_JOIN_GAP_MS'] ?? '100',
+        stampede ? '1' : '0',
+        ?attempts?.toString(),
+      ],
+      environment: {
+        if (roomKey != null) 'QUIZMO_LOAD_KEY': base64Encode(roomKey),
+      },
+    );
     processes.add(process);
     unawaited(
       process.exitCode.then((code) {
@@ -382,6 +421,7 @@ Future<Map<String, Object?>> stage(
   }
   await events.close();
   await server.stop();
+  await relayServer?.close();
   await logs.cancel();
   await saving?.close();
   await engine.close();
@@ -429,6 +469,11 @@ Future<Map<String, Object?>> stage(
         : (lastJoinAt! - firstSocketAt!) ~/ 1000,
     'recovery': recovery,
     'joinLine': joinLine,
+    'way': sealed
+        ? 'encrypted relay'
+        : relay
+        ? 'relay'
+        : 'local network',
     'simulatedSaveDelayMs': saveDelay.inMilliseconds,
     'savesWhileJoining': joinSaves,
     'saveMsWhileJoining': joinSaveMs,
@@ -476,6 +521,8 @@ Future<void> main(List<String> args) async {
   final stampede = args.contains('--stampede');
   final recovery = !args.contains('--no-recovery');
   final joinLine = !args.contains('--no-join-line');
+  final sealed = args.contains('--sealed');
+  final relay = sealed || args.contains('--relay');
   final attempts = int.tryParse(option('attempts') ?? '');
   final repeat = int.tryParse(option('repeat') ?? '') ?? 1;
   final saveDelay = Duration(
@@ -505,6 +552,8 @@ Future<void> main(List<String> args) async {
         stampede: stampede,
         recovery: recovery,
         joinLine: joinLine,
+        relay: relay,
+        sealed: sealed,
         saveDelay: saveDelay,
         attempts: attempts,
       );

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:shelf/shelf.dart';
@@ -9,8 +10,10 @@ import '../core/models/media_attachment.dart';
 import '../core/models/room_limits.dart';
 import '../core/net/close_socket.dart';
 import '../core/net/retry_backoff.dart';
+import '../core/net/room_keys.dart';
+import '../core/net/sealed_channel.dart';
 import '../core/net/session_uri.dart';
-import '../core/protocol/messages.dart' show SplicedFrame;
+import '../core/protocol/messages.dart' show ProtocolErrorMessage, SplicedFrame;
 import 'handlers/socket_handlers.dart';
 import 'handlers/media_handlers.dart';
 import 'server_contract.dart';
@@ -25,6 +28,7 @@ final class RelayHost implements EmbeddedQuizServer {
     this.serverName = 'Quizmo Host',
     WebSocketChannel Function(Uri)? connect,
     this.onReconnectFailed,
+    this.roomKey,
     RoomLimits limits = const RoomLimits(),
     RetryBackoff? backoff,
     this.heartbeatInterval = const Duration(seconds: 15),
@@ -60,6 +64,11 @@ final class RelayHost implements EmbeddedQuizServer {
   /// app finds out here that its sign-in is over (#229).
   final Future<void> Function()? onReconnectFailed;
 
+  /// The key of the room (#228): with it every connection of a guest is
+  /// encrypted, without one the relay carries plain text as before. Never
+  /// logged and never sent to the relay.
+  final Uint8List? roomKey;
+
   final Uri origin;
   String serverName;
   QuizEngineBloc _engine;
@@ -75,6 +84,9 @@ final class RelayHost implements EmbeddedQuizServer {
   /// Secret of the room: whoever holds it hosts the room behind the
   /// invitation. Never shown, logged or sent to a guest.
   String? _roomKey;
+
+  /// Id of the room.
+  String? _room;
 
   bool _reconnecting = false;
   Timer? _reconnectTimer;
@@ -125,6 +137,104 @@ final class RelayHost implements EmbeddedQuizServer {
   void _send(Map<String, Object?> message) {
     _flushSpliced();
     _socket?.sink.add(jsonEncode(message));
+  }
+
+  /// Encrypts what a broadcast sends to every guest, once.
+  final _sharedSeal = SharedSeal();
+
+  /// Attaches the guest [id] of an encrypted room. The hub hears of it only
+  /// after the handshake, so without the key nobody reaches the game.
+  void _attachSealed(
+    String id,
+    Stream<String> frames,
+    List<int> key,
+    bool Function() isCurrent,
+  ) {
+    final clear = StreamController<String>();
+    SealedHostEnd? end;
+    var refused = false;
+    void send(String data) {
+      if (isCurrent()) _send({'type': 'frame', 'id': id, 'data': data});
+    }
+
+    void close() {
+      if (isCurrent()) _send({'type': 'close', 'id': id});
+    }
+
+    void refuse(String code, String message) {
+      if (refused) return;
+      refused = true;
+      // In the clear: this guest cannot read anything else.
+      send(ProtocolErrorMessage(code: code, message: message).encode());
+      close();
+    }
+
+    final timeout = Timer(const Duration(seconds: 15), () {
+      if (end == null) close();
+    });
+    Future<void> handshake(String frame) async {
+      if (!SealedHostEnd.isHandshake(frame)) {
+        refuse(
+          kRoomCodeNeeded,
+          'Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.',
+        );
+        return;
+      }
+      try {
+        final (accepted, answer) = await SealedHostEnd.accept(
+          frame,
+          roomKey: key,
+          prologue: roomPrologue(origin, _room!),
+          shared: _sharedSeal,
+        );
+        if (!isCurrent()) return;
+        end = accepted;
+        send(answer);
+        _hub!.attach(
+          stream: clear.stream,
+          send: (data) => accepted.send(data, send),
+          sendSpliced: (frame) => accepted.sendSpliced(frame, (sealed) {
+            if (isCurrent()) _sendSpliced(id, sealed);
+          }),
+          close: () => accepted.afterSending(close),
+        );
+      } on Exception {
+        refuse(
+          kRoomCodeWrong,
+          'Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.',
+        );
+      }
+    }
+
+    Future<void>? starting;
+    frames.listen(
+      (frame) async {
+        if (refused) return;
+        if (starting == null) {
+          await (starting = handshake(frame));
+          return;
+        }
+        // A guest speaks only after the answer; anything earlier is not
+        // from a real one and waits like everything else.
+        await starting;
+        end?.receive(frame, clear.add, () {
+          _log(
+            ServerLogLevel.warning,
+            'A guest was disconnected: its encrypted message was damaged.',
+          );
+          close();
+        });
+      },
+      onDone: () {
+        timeout.cancel();
+        // Frames still being opened come first.
+        if (end case final end?) {
+          end.afterReceiving(clear.close);
+        } else {
+          clear.close();
+        }
+      },
+    );
   }
 
   /// Whether the relay joins spliced frames itself (#152); relays before
@@ -255,6 +365,19 @@ final class RelayHost implements EmbeddedQuizServer {
                 return;
               }
               if (json['key'] case final String key) _roomKey = key;
+              _room = room;
+              if (roomKey != null) {
+                if (json['sealed'] != true) {
+                  // Never fall back to a room the server can read.
+                  if (!ready.isCompleted) {
+                    ready.completeError(
+                      StateError('This server cannot carry encrypted rooms.'),
+                    );
+                  }
+                  return;
+                }
+                _send({'type': 'sealed'});
+              }
               if (!ready.isCompleted) ready.complete(room);
             case {'type': 'pong'}:
               _pongMissing = false;
@@ -265,6 +388,10 @@ final class RelayHost implements EmbeddedQuizServer {
               // a late frame for a guest of the old connection must never
               // reach the new one with the same number.
               bool isCurrent() => identical(_guests[id], guest);
+              if (roomKey case final key?) {
+                _attachSealed(id, guest.stream, key, isCurrent);
+                return;
+              }
               _hub!.attach(
                 stream: guest.stream,
                 send: (data) {

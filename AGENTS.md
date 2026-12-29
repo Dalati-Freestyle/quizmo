@@ -865,8 +865,14 @@ the release pipeline does this automatically.
   must stand in `server/pubspec.yaml` too (`test/core/conditional_imports_test.dart`), or only the Docker build fails.
 
 ### Encrypted media over the server (#228, in progress)
-* Design, threat model and steps: `docs/plans/encrypted-media-relay.md`; follow it or change it first. Done so far is only
-  `lib/core/crypto/`, nothing uses it yet.
+* Design, threat model and steps: `docs/plans/encrypted-media-relay.md`; follow it or change it first. Only rooms on an
+  internet server are ever encrypted; the local network stays as it is. No view offers it yet: the media route
+  (`/api/media`) still passes the relay in the clear and has to be sealed first.
+* `noise_psk.dart` is `Noise_NNpsk0_25519_AESGCM_SHA256`, checked against published vectors; never change it.
+  `core/net/sealed_channel.dart` runs it between `RelayHost(roomKey:)` and `QuizClient` (key from `RoomKeys`): the hub
+  hears of a guest only after the handshake, the shared part of a snapshot is encrypted once per broadcast
+  (`SharedSeal`), and nothing falls back to plain text except a refusal. `test/backend/sealed_relay_test.dart` records
+  everything that passes the relay; extend it with every new way of a message.
 * `StreamingAead` is Google Tink's AES-GCM-HKDF streaming format, never change it (`test/fixtures/crypto/tink_streaming.py`
   compares both directions with Tink). `MediaVault` holds a main key that never leaves the host or app; devices get a
   `BlockGrant` per file, only when they may see it, and never through anything the server can read.
