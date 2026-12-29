@@ -2,7 +2,7 @@
 
 Architecture, building, releases, the network contract and how to extend
 Quizmo. The binding rules for contributors and agents are in
-[AGENTS.md](../AGENTS.md). Back to the [overview](../README.md).
+[AGENTS.md](../AGENTS.md) (details per topic in [docs/agents](agents/)). Back to the [overview](../README.md).
 
 ## 1. Architecture at a glance
 

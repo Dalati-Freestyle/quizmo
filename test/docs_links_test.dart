@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const _documents = [
+final _documents = [
   'README.md',
   'README.de.md',
   'AGENTS.md',
@@ -20,6 +20,8 @@ const _documents = [
   'docs/developer-guide.md',
   'docs/platforms-and-modes.md',
   'deploy/README.md',
+  for (final entity in Directory('docs/agents').listSync())
+    if (entity is File) entity.path.replaceAll(r'\', '/'),
 ];
 
 /// The two entry pages: their pictures are checked too, and both must offer
