@@ -13,6 +13,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../crypto/media_vault.dart';
+import '../models/media_attachment.dart';
 import 'block_grants.dart';
 import 'meme_server_store.dart';
 
@@ -146,6 +148,9 @@ final class LanMemeStore implements MemeServerStore {
   @override
   Future<MemeServerSet> loadSet(String setId) =>
       Future.error(const MemeServerException('Kein Server mit Meme-Sets.'));
+
+  @override
+  Future<BlockGrant?> grantOf(MediaAsset asset, Uri server) async => null;
 
   @override
   Uint8List? cachedAsset(String assetId) {

@@ -137,6 +137,8 @@ const englishMessages = <String, String>{
   "Allen Bereichen dieselbe Farbe": "Same colour for all sections",
   "Alles ({0})": "Everything ({0})",
   "Alles aufgeräumt.": "All tidied up.",
+  "Alles bereit. Sets: {0}, Vorlagen: {1}.":
+      "All set. Sets: {0}, templates: {1}.",
   "Alles bereit: Die App kann auf diesem Server Spiele öffnen.":
       "All set: the app can open games on this server.",
   "Alles löschen": "Clear all",
@@ -186,6 +188,7 @@ const englishMessages = <String, String>{
   "An · {0} in {1} s": "On · {0} in {1} s",
   "Andere Adressen": "Other addresses",
   "Andere Datei": "Other file",
+  "Anderen Schlüssel auswählen": "Choose another key",
   "Anderes Bild": "Another picture",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.",
   "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android only lets web pages vibrate while touch feedback (haptic feedback) is on. A web page may not open this setting itself. The name differs between manufacturers, e.g. on Samsung: Settings → Sounds and vibration → System vibration. The Quizmo app vibrates without this setting, too.",
@@ -279,9 +282,12 @@ const englishMessages = <String, String>{
   "Audio konnte nicht abgespielt werden.": "Audio could not be played.",
   "Audioformat erwartet.": "An audio format is required.",
   "Auf GitHub ansehen": "View on GitHub",
+  "Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.": "Your server can hold encrypted meme sets. With the key, this app plays them as the host without importing them. The server itself cannot read them.",
   "Auf dem Jeopardy-Brett liegt keine Frage.":
       "There is no question on the Jeopardy board.",
   "Auf dem Server": "On the server",
+  "Auf dem Server liegt nichts zu diesem Schlüssel.":
+      "The server has nothing for this key.",
   "Auf dem Server · {0} Vorlagen": "On the server · {0} templates",
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Open the TV address on the TV (QR code in the “Server” section) or mark the check as not required.",
   "Auf dem anderen Gerät geht es weiter. Lass Quizmo hier offen, bis alles übertragen ist.": "It continues on the other device. Keep Quizmo open here until everything is transferred.",
@@ -617,6 +623,8 @@ const englishMessages = <String, String>{
   "Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.": "Afterwards exactly the pictures of the file; pictures only here leave the set.",
   "Danach noch ausfüllen": "Still to fill in afterwards",
   "Darin steht kein Code von Quizmo.": "There is no Quizmo code in it.",
+  "Darin steht kein Schlüssel für feste Meme-Sets.":
+      "There is no key for fixed meme sets in it.",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "The reveal takes between 2 seconds and 30 minutes.",
   "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.":
@@ -675,6 +683,8 @@ const englishMessages = <String, String>{
       "This is not a Quizmo library. The file ends in .quizmo-library.",
   "Das ist keine gültige Adresse. Sie muss mit https:// beginnen.":
       "This is not a valid address. It must start with https://.",
+  "Das ist weder eine Schlüsseldatei noch ein Bild mit lesbarem QR-Code.":
+      "This is neither a key file nor a picture with a readable QR code.",
   "Das ist zu groß für den Browser (höchstens {0}). Wähle weniger Meme-Sets.": "This is too large for the browser (at most {0}). Choose fewer meme sets.",
   "Das laufende Quiz endet sofort und zählt nicht für die Gesamtwertung. Spieler und Teams bleiben in der Lobby.": "The running quiz ends right away and does not count for the overall standing. Players and teams stay in the lobby.",
   "Das neue Set hat {0} Vorlagen.": "The new set has {0} templates.",
@@ -826,14 +836,25 @@ const englishMessages = <String, String>{
   "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.":
       "The room code does not fit this room. Ask for the current code.",
   "Der Raum-Code wurde nicht gespeichert.": "The room code was not saved.",
+  "Der Schlüssel entsteht beim Import der Sets: als Datei und als Bild mit QR-Code. Er bleibt auf diesem Gerät. Gib ihn nur an Personen weiter, die alle Sets haben dürfen.": "The key is created when the sets are imported: as a file and as a picture with a QR code. It stays on this device. Only pass it on to people who may have all the sets.",
+  "Der Schlüssel ist da. Richte noch deinen Quizmo-Server ein.":
+      "The key is here. Now set up your Quizmo server.",
+  "Der Schlüssel ließ sich auf diesem Gerät nicht entfernen.":
+      "The key could not be removed from this device.",
+  "Der Schlüssel ließ sich auf diesem Gerät nicht speichern.":
+      "The key could not be saved on this device.",
   "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.": "The server has no more space for meme pictures. Devices without the sets have to import them now.",
+  "Der Server ist nicht erreichbar.": "The server cannot be reached.",
   "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.": "The server cannot be reached. Check the address and your internet connection.",
   "Der Server ist nicht erreichbar. Versuch es noch einmal.":
       "The server cannot be reached. Try again.",
   "Der Server ist nicht erreichbar: {0}": "The server cannot be reached: {0}",
+  "Der Server liefert eine ältere Liste der Sets als früher.":
+      "The server delivers an older list of the sets than before.",
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.":
       "The server is not running yet. The QR code appears once it is started.",
   "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.": "The server does not accept meme pictures. Devices without the sets have to import them.",
+  "Der Server verlangt eine Anmeldung.": "The server asks for a sign-in.",
   "Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.":
       "The server asks for a sign-in. Sign the app in there and try again.",
   "Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.":
@@ -932,6 +953,7 @@ const englishMessages = <String, String>{
   "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen (das schreibt Excel als „CSV“). Bitte prüfe die Umlaute in der Vorschau; stimmen sie nicht, speichere die Datei als „CSV UTF-8“ oder als .xlsx.": "The file is not saved as UTF-8 and was read as Windows-1252 (what Excel writes as “CSV”). Please check accented letters in the preview; if they are wrong, save the file as “CSV UTF-8” or as .xlsx.",
   "Die Datei kann nicht gelesen werden.": "The file cannot be read.",
   "Die Datei konnte nicht gelesen werden.": "The file could not be read.",
+  "Die Datei konnte nicht geöffnet werden.": "The file could not be opened.",
   "Die Einsatzphase läuft noch.": "Betting is still open.",
   "Die Einstellungen wurden inzwischen von jemand anderem geändert.":
       "Somebody else changed the settings meanwhile.",
@@ -1014,6 +1036,9 @@ const englishMessages = <String, String>{
       "The round has already been settled or the judgment has changed.",
   "Die Server-Prüfung wurde noch nicht ausgeführt.":
       "The server check has not run yet.",
+  "Die Sets auf dem Server brauchen ein neueres Quizmo.":
+      "The sets on the server need a newer Quizmo.",
+  "Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.": "The sets on the server only reach other devices in an encrypted room. Switch it on under Settings → Experimental and open the room again.",
   "Die Spalte „{0}“ wird beim Typ „{1}“ nicht verwendet, enthält aber „{2}“.":
       "The column “{0}” is not used by the type “{1}” but contains “{2}”.",
   "Die Spieler wählen zwischen Wahr und Falsch.":
@@ -1084,6 +1109,7 @@ const englishMessages = <String, String>{
   "Die Übertragung war unvollständig. Es wurde nichts übernommen.":
       "The transfer was incomplete. Nothing was taken over.",
   "Diese Antwort kann nicht bewertet werden.": "This answer cannot be graded.",
+  "Diese App hat noch keinen Schlüssel.": "This app has no key yet.",
   "Diese Bewertung zählt nicht.": "This rating does not count.",
   "Diese Bibliothek braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut versuchen.": "This library needs a newer version of Quizmo. Please update Quizmo and try again.",
   "Diese Datei braucht eine neuere Quizmo-Version.":
@@ -1452,6 +1478,8 @@ const englishMessages = <String, String>{
       "Done! The lights react from the next quiz on.",
   "Fertig. Du kannst zu Quizmo zurückkehren.":
       "Done. You can go back to Quizmo.",
+  "Feste Meme-Sets vom Server": "Fixed meme sets on the server",
+  "Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.": "Fixed meme sets on the server are only available in the installed app: their key never gets into the browser. Your own sets work here, too.",
   "Feste Punkte": "Fixed points",
   "Field \"{0}\" expected {1} but received {2}.":
       "Field \"{0}\" expected {1} but received {2}.",
@@ -1727,6 +1755,7 @@ const englishMessages = <String, String>{
       "In the app this video becomes a still picture.",
   "In der Quizmo-App öffnen": "Open in the Quizmo app",
   "In der Zwischenablage ist weder ein Bild noch ein Code. Wähle das Bild stattdessen aus.": "The clipboard holds neither a picture nor a code. Choose the picture instead.",
+  "In der Zwischenablage ist weder ein Bild noch ein Schlüssel. Wähle die Datei stattdessen aus.": "There is neither a picture nor a key in the clipboard. Choose the file instead.",
   "In die Bibliothek übernehmen": "Take into the library",
   "In die Meme-Bibliothek aufnehmen": "Add to the meme library",
   "In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.": "No QR code can be found in this picture. Use a section that shows the whole code clearly.",
@@ -2660,6 +2689,7 @@ const englishMessages = <String, String>{
   "Retro-Desktop": "Retro desktop",
   "Retry": "Retry",
   "Reveal the round before closing it.": "Reveal the round before closing it.",
+  "Richte zuerst deinen Quizmo-Server ein.": "Set up your Quizmo server first.",
   "Richtig": "Correct",
   "Richtig beantwortet. Der Spielleiter beendet die Frage.":
       "Correct answer. The quizmaster ends the question.",
@@ -2715,6 +2745,10 @@ const englishMessages = <String, String>{
   "Schlecht bewertet ({0})": "Rated bad ({0})",
   "Schlechte Frage": "Bad question",
   "Schließen": "Close",
+  "Schlüssel entfernen": "Remove key",
+  "Schlüssel für die verschlüsselten Sets deines Servers":
+      "Key for the encrypted sets on your server",
+  "Schlüsseldatei oder Bild auswählen": "Choose key file or picture",
   "Schmaler": "Narrower",
   "Schnellster Buzzer": "Fastest buzzer",
   "Schon geprüft": "Already checked",
@@ -2767,6 +2801,7 @@ const englishMessages = <String, String>{
   "Sent…": "Sent…",
   "Serif": "Serif",
   "Server": "Server",
+  "Server einrichten": "Set up server",
   "Server entfernen": "Remove server",
   "Server im Bereich „Server“ starten und erneut prüfen.":
       "Start the server in the “Server” section and check again.",
@@ -2779,7 +2814,8 @@ const englishMessages = <String, String>{
   "Set entfernen: {0}": "Remove set: {0}",
   "Set join code": "Set join code",
   "Set {0} von {1}: {2}": "Set {0} of {1}: {2}",
-  "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.": "Nobody has to import sets on the server: every device loads only the pictures it is showing.",
+  "Sets auf dem Server muss niemand importieren: Im WLAN und in verschlüsselten Internet-Räumen lädt jedes Gerät nur die Bilder, die es gerade zeigt.": "Nobody has to import sets on the server: on Wi-Fi and in encrypted internet rooms, every device only loads the pictures it is showing.",
+  "Sets vom Server: {0}": "Sets from the server: {0}",
   "Settings": "Settings",
   "Setz jetzt deine Chips.": "Place your chips now.",
   "Setzt eure Chips auf diese Kategorie.": "Bet your chips on this category.",
@@ -3181,6 +3217,7 @@ const englishMessages = <String, String>{
   "Unbeliebt": "Unpopular",
   "Unbewertet": "Ungraded",
   "Unedited examples will be removed and recreated. Edited examples and your own quizzes will not be changed.": "Unedited examples will be removed and recreated. Edited examples and your own quizzes will not be changed.",
+  "Unerwartete Antwort des Servers.": "Unexpected answer from the server.",
   "Ungespeicherte Änderungen": "Unsaved changes",
   "Ungültige Anteile der Meme-Sets.": "Invalid shares of the meme sets.",
   "Ungültige Designfarbe.": "Invalid design colour.",
@@ -4028,6 +4065,8 @@ const germanMessages = <String, String>{
   "Allen Bereichen dieselbe Farbe": "Allen Bereichen dieselbe Farbe",
   "Alles ({0})": "Alles ({0})",
   "Alles aufgeräumt.": "Alles aufgeräumt.",
+  "Alles bereit. Sets: {0}, Vorlagen: {1}.":
+      "Alles bereit. Sets: {0}, Vorlagen: {1}.",
   "Alles bereit: Die App kann auf diesem Server Spiele öffnen.":
       "Alles bereit: Die App kann auf diesem Server Spiele öffnen.",
   "Alles löschen": "Alles löschen",
@@ -4076,6 +4115,7 @@ const germanMessages = <String, String>{
   "An · {0} in {1} s": "An · {0} in {1} s",
   "Andere Adressen": "Andere Adressen",
   "Andere Datei": "Andere Datei",
+  "Anderen Schlüssel auswählen": "Anderen Schlüssel auswählen",
   "Anderes Bild": "Anderes Bild",
   "Android does not let apps read Wi-Fi passwords. Open the Wi-Fi settings, tap your network and \"Share\", confirm with your fingerprint or PIN, take a screenshot of the QR code and import it here.": "Android lässt Apps keine WLAN-Passwörter auslesen. Öffne die WLAN-Einstellungen, tippe auf dein Netzwerk und „Teilen“, bestätige mit Fingerabdruck oder PIN, mach einen Screenshot vom QR-Code und importiere ihn hier.",
   "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.": "Android lässt Webseiten nur vibrieren, wenn das Berührungsfeedback (haptisches Feedback) eingeschaltet ist. Eine Webseite darf diese Einstellung nicht selbst öffnen. Die Bezeichnung kann je nach Hersteller abweichen, z. B. bei Samsung: Einstellungen → Töne und Vibration → Systemvibration. Die Quizmo-App vibriert auch ohne diese Einstellung.",
@@ -4168,9 +4208,12 @@ const germanMessages = <String, String>{
       "Audio konnte nicht abgespielt werden.",
   "Audioformat erwartet.": "Audioformat erwartet.",
   "Auf GitHub ansehen": "Auf GitHub ansehen",
+  "Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.": "Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.",
   "Auf dem Jeopardy-Brett liegt keine Frage.":
       "Auf dem Jeopardy-Brett liegt keine Frage.",
   "Auf dem Server": "Auf dem Server",
+  "Auf dem Server liegt nichts zu diesem Schlüssel.":
+      "Auf dem Server liegt nichts zu diesem Schlüssel.",
   "Auf dem Server · {0} Vorlagen": "Auf dem Server · {0} Vorlagen",
   "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.": "Auf dem TV die TV-Adresse öffnen (QR-Code im Bereich „Server“) oder den Check als nicht erforderlich markieren.",
   "Auf dem anderen Gerät geht es weiter. Lass Quizmo hier offen, bis alles übertragen ist.": "Auf dem anderen Gerät geht es weiter. Lass Quizmo hier offen, bis alles übertragen ist.",
@@ -4503,6 +4546,8 @@ const germanMessages = <String, String>{
       "Danach genau die Bilder der Datei; lokal überzählige verlassen das Set.",
   "Danach noch ausfüllen": "Danach noch ausfüllen",
   "Darin steht kein Code von Quizmo.": "Darin steht kein Code von Quizmo.",
+  "Darin steht kein Schlüssel für feste Meme-Sets.":
+      "Darin steht kein Schlüssel für feste Meme-Sets.",
   "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.":
       "Das Aufdecken dauert zwischen 2 Sekunden und 30 Minuten.",
   "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.": "Das Bild gilt nur, bis du Quizmo schließt: Es konnte nicht gespeichert werden.",
@@ -4561,6 +4606,8 @@ const germanMessages = <String, String>{
       "Das ist keine Quizmo-Bibliothek. Die Datei endet auf .quizmo-library.",
   "Das ist keine gültige Adresse. Sie muss mit https:// beginnen.":
       "Das ist keine gültige Adresse. Sie muss mit https:// beginnen.",
+  "Das ist weder eine Schlüsseldatei noch ein Bild mit lesbarem QR-Code.":
+      "Das ist weder eine Schlüsseldatei noch ein Bild mit lesbarem QR-Code.",
   "Das ist zu groß für den Browser (höchstens {0}). Wähle weniger Meme-Sets.": "Das ist zu groß für den Browser (höchstens {0}). Wähle weniger Meme-Sets.",
   "Das laufende Quiz endet sofort und zählt nicht für die Gesamtwertung. Spieler und Teams bleiben in der Lobby.": "Das laufende Quiz endet sofort und zählt nicht für die Gesamtwertung. Spieler und Teams bleiben in der Lobby.",
   "Das neue Set hat {0} Vorlagen.": "Das neue Set hat {0} Vorlagen.",
@@ -4708,14 +4755,25 @@ const germanMessages = <String, String>{
   "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.": "Der Raum-Code passt nicht zu diesem Raum. Lass dir den aktuellen Code geben.",
   "Der Raum-Code wurde nicht gespeichert.":
       "Der Raum-Code wurde nicht gespeichert.",
+  "Der Schlüssel entsteht beim Import der Sets: als Datei und als Bild mit QR-Code. Er bleibt auf diesem Gerät. Gib ihn nur an Personen weiter, die alle Sets haben dürfen.": "Der Schlüssel entsteht beim Import der Sets: als Datei und als Bild mit QR-Code. Er bleibt auf diesem Gerät. Gib ihn nur an Personen weiter, die alle Sets haben dürfen.",
+  "Der Schlüssel ist da. Richte noch deinen Quizmo-Server ein.":
+      "Der Schlüssel ist da. Richte noch deinen Quizmo-Server ein.",
+  "Der Schlüssel ließ sich auf diesem Gerät nicht entfernen.":
+      "Der Schlüssel ließ sich auf diesem Gerät nicht entfernen.",
+  "Der Schlüssel ließ sich auf diesem Gerät nicht speichern.":
+      "Der Schlüssel ließ sich auf diesem Gerät nicht speichern.",
   "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.": "Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.",
+  "Der Server ist nicht erreichbar.": "Der Server ist nicht erreichbar.",
   "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.": "Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.",
   "Der Server ist nicht erreichbar. Versuch es noch einmal.":
       "Der Server ist nicht erreichbar. Versuch es noch einmal.",
   "Der Server ist nicht erreichbar: {0}":
       "Der Server ist nicht erreichbar: {0}",
+  "Der Server liefert eine ältere Liste der Sets als früher.":
+      "Der Server liefert eine ältere Liste der Sets als früher.",
   "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.": "Der Server läuft noch nicht. Der QR-Code erscheint, sobald er gestartet ist.",
   "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.": "Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.",
+  "Der Server verlangt eine Anmeldung.": "Der Server verlangt eine Anmeldung.",
   "Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.": "Der Server verlangt eine Anmeldung. Melde die App dort an und versuch es noch einmal.",
   "Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.": "Der Server verlangt einen Benutzernamen und ein Passwort, oder sie stimmen nicht.",
   "Der Spalte „{0}“ ist keine Spalte der Datei zugeordnet.":
@@ -4811,6 +4869,8 @@ const germanMessages = <String, String>{
       "Die Datei kann nicht gelesen werden.",
   "Die Datei konnte nicht gelesen werden.":
       "Die Datei konnte nicht gelesen werden.",
+  "Die Datei konnte nicht geöffnet werden.":
+      "Die Datei konnte nicht geöffnet werden.",
   "Die Einsatzphase läuft noch.": "Die Einsatzphase läuft noch.",
   "Die Einstellungen wurden inzwischen von jemand anderem geändert.":
       "Die Einstellungen wurden inzwischen von jemand anderem geändert.",
@@ -4890,6 +4950,9 @@ const germanMessages = <String, String>{
       "Die Runde wurde bereits aufgelöst oder die Bewertung verändert.",
   "Die Server-Prüfung wurde noch nicht ausgeführt.":
       "Die Server-Prüfung wurde noch nicht ausgeführt.",
+  "Die Sets auf dem Server brauchen ein neueres Quizmo.":
+      "Die Sets auf dem Server brauchen ein neueres Quizmo.",
+  "Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.": "Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.",
   "Die Spalte „{0}“ wird beim Typ „{1}“ nicht verwendet, enthält aber „{2}“.": "Die Spalte „{0}“ wird beim Typ „{1}“ nicht verwendet, enthält aber „{2}“.",
   "Die Spieler wählen zwischen Wahr und Falsch.":
       "Die Spieler wählen zwischen Wahr und Falsch.",
@@ -4957,6 +5020,8 @@ const germanMessages = <String, String>{
       "Die Übertragung war unvollständig. Es wurde nichts übernommen.",
   "Diese Antwort kann nicht bewertet werden.":
       "Diese Antwort kann nicht bewertet werden.",
+  "Diese App hat noch keinen Schlüssel.":
+      "Diese App hat noch keinen Schlüssel.",
   "Diese Bewertung zählt nicht.": "Diese Bewertung zählt nicht.",
   "Diese Bibliothek braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut versuchen.": "Diese Bibliothek braucht eine neuere Quizmo-Version. Bitte Quizmo aktualisieren und erneut versuchen.",
   "Diese Datei braucht eine neuere Quizmo-Version.":
@@ -5327,6 +5392,8 @@ const germanMessages = <String, String>{
       "Fertig! Die Lichter reagieren ab dem nächsten Quiz.",
   "Fertig. Du kannst zu Quizmo zurückkehren.":
       "Fertig. Du kannst zu Quizmo zurückkehren.",
+  "Feste Meme-Sets vom Server": "Feste Meme-Sets vom Server",
+  "Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.": "Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.",
   "Feste Punkte": "Feste Punkte",
   "Field \"{0}\" expected {1} but received {2}.":
       "Feld „{0}“ erwartet {1}, enthält aber {2}.",
@@ -5602,6 +5669,7 @@ const germanMessages = <String, String>{
       "In der App wird aus diesem Video ein Standbild.",
   "In der Quizmo-App öffnen": "In der Quizmo-App öffnen",
   "In der Zwischenablage ist weder ein Bild noch ein Code. Wähle das Bild stattdessen aus.": "In der Zwischenablage ist weder ein Bild noch ein Code. Wähle das Bild stattdessen aus.",
+  "In der Zwischenablage ist weder ein Bild noch ein Schlüssel. Wähle die Datei stattdessen aus.": "In der Zwischenablage ist weder ein Bild noch ein Schlüssel. Wähle die Datei stattdessen aus.",
   "In die Bibliothek übernehmen": "In die Bibliothek übernehmen",
   "In die Meme-Bibliothek aufnehmen": "In die Meme-Bibliothek aufnehmen",
   "In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.": "In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.",
@@ -6531,6 +6599,8 @@ const germanMessages = <String, String>{
   "Retry": "Erneut versuchen",
   "Reveal the round before closing it.":
       "Decke die Lösung auf, bevor du die Runde beendest.",
+  "Richte zuerst deinen Quizmo-Server ein.":
+      "Richte zuerst deinen Quizmo-Server ein.",
   "Richtig": "Richtig",
   "Richtig beantwortet. Der Spielleiter beendet die Frage.":
       "Richtig beantwortet. Der Spielleiter beendet die Frage.",
@@ -6586,6 +6656,10 @@ const germanMessages = <String, String>{
   "Schlecht bewertet ({0})": "Schlecht bewertet ({0})",
   "Schlechte Frage": "Schlechte Frage",
   "Schließen": "Schließen",
+  "Schlüssel entfernen": "Schlüssel entfernen",
+  "Schlüssel für die verschlüsselten Sets deines Servers":
+      "Schlüssel für die verschlüsselten Sets deines Servers",
+  "Schlüsseldatei oder Bild auswählen": "Schlüsseldatei oder Bild auswählen",
   "Schmaler": "Schmaler",
   "Schnellster Buzzer": "Schnellster Buzzer",
   "Schon geprüft": "Schon geprüft",
@@ -6638,6 +6712,7 @@ const germanMessages = <String, String>{
   "Sent…": "Gesendet…",
   "Serif": "Serif",
   "Server": "Server",
+  "Server einrichten": "Server einrichten",
   "Server entfernen": "Server entfernen",
   "Server im Bereich „Server“ starten und erneut prüfen.":
       "Server im Bereich „Server“ starten und erneut prüfen.",
@@ -6649,7 +6724,8 @@ const germanMessages = <String, String>{
   "Set entfernen: {0}": "Set entfernen: {0}",
   "Set join code": "Beitrittscode setzen",
   "Set {0} von {1}: {2}": "Set {0} von {1}: {2}",
-  "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.": "Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.",
+  "Sets auf dem Server muss niemand importieren: Im WLAN und in verschlüsselten Internet-Räumen lädt jedes Gerät nur die Bilder, die es gerade zeigt.": "Sets auf dem Server muss niemand importieren: Im WLAN und in verschlüsselten Internet-Räumen lädt jedes Gerät nur die Bilder, die es gerade zeigt.",
+  "Sets vom Server: {0}": "Sets vom Server: {0}",
   "Settings": "Einstellungen",
   "Setz jetzt deine Chips.": "Setz jetzt deine Chips.",
   "Setzt eure Chips auf diese Kategorie.":
@@ -7046,6 +7122,7 @@ const germanMessages = <String, String>{
   "Unbeliebt": "Unbeliebt",
   "Unbewertet": "Unbewertet",
   "Unedited examples will be removed and recreated. Edited examples and your own quizzes will not be changed.": "Unbearbeitete Beispiele werden entfernt und neu erstellt. Bearbeitete Beispiele und eigene Quizzes bleiben unverändert.",
+  "Unerwartete Antwort des Servers.": "Unerwartete Antwort des Servers.",
   "Ungespeicherte Änderungen": "Ungespeicherte Änderungen",
   "Ungültige Anteile der Meme-Sets.": "Ungültige Anteile der Meme-Sets.",
   "Ungültige Designfarbe.": "Ungültige Designfarbe.",

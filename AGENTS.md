@@ -382,19 +382,17 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 * Large exports in the apps are written into a temporary file and saved with `saveFileFromPath`
   (`common/save_file_path.dart`; Android copies the file as a stream in its own save dialog, #210); never hand a
   whole meme archive to `saveFile` outside the browser.
-* **Server sets** (hosted website only) are the one exception to "every device holds the set": the server that
-  delivers the web client offers sets below its own origin (`/memes/catalog`, `/memes/sets/<id>` with templates
-  as `MemeImage.toJson(includeData: false)`, `/memes/i/<sha256>`; client `core/net/meme_server_store.dart`,
-  `MemeServerStore` with a byte-bounded LRU and shared requests; app-wide `MemeServerAccess`, which is `null`
-  outside a browser, and an unreachable catalog simply means "no server sets", never an error). A quiz still
-  stores plain `MemeSetRef`s (no schema change): `memeSetPlaysFromServer` decides at host time from the catalog,
-  `memePartyState` / `memeStateFor` build the templates from the set's metadata, and the result is the runtime
-  field `MemeState.serverSetIds` (in `forGuests`). Server sets are never "missing" (`MemeState.localSets` is what
-  the engine and the player's import card check; a mixed party still needs its local sets). Pictures are loaded
-  **one by one, by id, when the state shows them** (`MemePictureBytes` inside `MemeServerPictures`, the device's
-  own library first; still placeholder, automatic and manual retry; `renderMemeResult` for saving): never
-  preload a set, and never put an id into a guest snapshot earlier than before. Lists of templates must build
-  lazily (`MemeTemplateReviewPage`, `MemeSetPage` builds only the rows on screen). Box changes of a server template apply to the running game only.
+* **Server sets** (#116, encrypted since #228): an installed app that has the library key plays fixed sets of its own
+  server without importing them (`SealedMemeStore`, app-wide `MemeServerAccess`, always `null` in browsers; `problem` says
+  why a known server offers none). A quiz still stores plain `MemeSetRef`s (no schema change): `memeSetPlaysFromServer`
+  decides at host time from the catalog, `memePartyState` / `memeStateFor` build the templates from the set's metadata, and
+  the result is the runtime field `MemeState.serverSetIds`, which is **host-only**: guests see sets like any other and
+  report them missing. They play while the host sends the pictures: always in the LAN (`HostServerCubit._sendsMemes`), in
+  internet rooms only encrypted; otherwise `MemeHostPanel` says so. Pictures are loaded **one by one, by id, when the
+  state shows them** (`MemePictureBytes` inside `MemeServerPictures`, the device's own library first; still placeholder,
+  automatic and manual retry; `renderMemeResult` for saving): never preload a set, and never put an id into a guest
+  snapshot earlier than before. Lists of templates must build lazily (`MemeTemplateReviewPage`, `MemeSetPage` builds only
+  the rows on screen). Box changes of a server template apply to the running game only.
 * Engine: `engine_meme.dart`, state `GameState.meme` (`MemeState`): guests get `forGuests` (anonymous slots, no
   authors or ratings before the round result), each player `personalizedFor` (own template, texts, rating,
   `ownMemeOnStage`). Template choice `pickMemeTemplate` (least handed in, then least seen by the player); voting
@@ -461,7 +459,7 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   small store of its own (#200, `MemeCleanupProgress`, file `meme-cleanup/`, IndexedDB `quizmo-meme-cleanup`), never by
   saving the library; `MemeCleanup.resume` goes on at the same template and drops what left the library.
 * Meme creator (#206, main menu "Meme erstellen", `memes/meme_creator_page.dart`, deferred): one meme without a party.
-  Templates come from the library and, on the hosted website, from the server sets (metadata first, pictures only for
+  Templates come from the library and, in apps with the key, from the server sets (metadata first, pictures only for
   tiles on screen; a server video shows its poster). `MemeCreatorEditor` treats every box alike (template boxes move,
   resize and go like added ones, at most `memeMaxBoxes`) and shares `meme_box_controls.dart` with the party's caption
   editor and the box editor. The file comes from `renderMemeFile`; sharing goes through `meme_share.dart` (conditional
@@ -864,20 +862,30 @@ the release pipeline does this automatically.
 * The standalone server (`server/`) compiles files of `lib/` with a pubspec of its own: a package that relay code imports
   must stand in `server/pubspec.yaml` too (`test/core/conditional_imports_test.dart`), or only the Docker build fails.
 
-### Encrypted media over the server (#228, in progress)
+### Encrypted media over the server (#228, experimental)
 * Design, threat model and steps: `docs/plans/encrypted-media-relay.md`; follow it or change it first. Only rooms on an
-  internet server are ever encrypted; the local network stays as it is. No view offers it yet: the media route
-  (`/api/media`) still passes the relay in the clear and has to be sealed first.
+  internet server are ever encrypted (switch `EncryptedRoomSettings`, Settings → Experimentell, read when a room opens); the
+  local network stays as it is.
 * `noise_psk.dart` is `Noise_NNpsk0_25519_AESGCM_SHA256`, checked against published vectors; never change it.
   `core/net/sealed_channel.dart` runs it between `RelayHost(roomKey:)` and `QuizClient` (key from `RoomKeys`): the hub
   hears of a guest only after the handshake, the shared part of a snapshot is encrypted once per broadcast
-  (`SharedSeal`), and nothing falls back to plain text except a refusal. `test/backend/sealed_relay_test.dart` records
-  everything that passes the relay; extend it with every new way of a message.
+  (`SharedSeal`), and nothing falls back to plain text except a refusal. `test/backend/sealed_relay_test.dart` and
+  `sealed_media_test.dart` record everything that passes the relay; extend them with every new way of a message.
 * `StreamingAead` is Google Tink's AES-GCM-HKDF streaming format, never change it (`test/fixtures/crypto/tink_streaming.py`
   compares both directions with Tink). `MediaVault` holds a main key that never leaves the host or app; devices get a
   `BlockGrant` per file, only when they may see it, and never through anything the server can read.
-* Keys travel between devices as `SessionCode` (QR code read by Quizmo from a pasted or chosen picture), never in a link:
-  a browser hands everything behind `#` on to the page of a sign-in. Never log, print or store a key in a game file.
+* Keys travel between devices as `SessionCode` (QR code read by Quizmo from a pasted or chosen picture,
+  `presentation/room_code/`), never in a link: a browser hands everything behind `#` on to the page of a sign-in. A TV shows
+  its own code and gets the key sealed (`screen_handover.dart`). Never log, print or store a key in a game file.
+* Block store: `backend/room_blocks.dart` (limits, one answer for everything that is not there, blocks go with the room),
+  filled by the host over `/relay/blocks` (`BlockUploader`). `MemeBlocks` uploads what the party shows next, each picture
+  once, and names the grants for a view (`memesInView`, the same rule as `MemeState.mayStream` / `mayShowOnTv`; a test
+  compares them); they travel as `MediaGrantsMessage`. `/api/media` of such a room is sealed (`core/net/sealed_media.dart`).
+* **Fixed sets:** `tool/import_meme_store.dart` writes encrypted blocks and the key file on the operator's machine; the server
+  serves single blocks (`backend/fixed_blocks.dart`, `/blocks/<id>` and inside a room) and learns nothing about them. In a
+  room on the same server `MemeBlocks` only hands out grants, nothing is uploaded. The `LibraryKey` lives in the secure storage
+  of installed apps (`presentation/memes/server_library/`, conditional export): **nothing that reads it may be reachable from
+  the web app** (`test/core/web_app_contents_test.dart`), and it never goes into a log, an export, a sync or the server.
 
 ### Names and team policy
 * Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure

@@ -1,17 +1,18 @@
-/// Server-hosted meme sets: the layout of a meme store directory and the
-/// plan that turns a meme archive (`*.quizmo-memes.zip`, see
-/// `meme_archive.dart`) or a folder with the same layout into one.
+/// The fixed meme sets of a server: the list of sets, the content of one set
+/// and the plan that turns a meme archive (`*.quizmo-memes.zip`, see
+/// `meme_archive.dart`) or a folder with the same layout into them.
+///
+/// On the server all of it lies encrypted (#228): one flat folder of blocks,
+/// whose names follow from the operator's key (`library_key.dart`):
 ///
 /// ```text
-/// catalog.json       {"version":1,"sets":[{"id","versionId","name","count"}]}
-/// sets/<setId>.json  {"id","versionId","name","images":[MemeImage without data]}
-/// i/<assetId>        unchanged bytes of one picture, video or poster;
-///                    assetId = lowercase hex SHA-256 of the bytes
+/// catalog   {"version":1,"number","sets":[{"id","versionId","name","count","hash"}]}
+/// set       {"id","versionId","name","images":[MemeImage without data]}
+/// asset     unchanged bytes of one picture, video or poster
 /// ```
 ///
 /// This file is pure Dart (layout, JSON, planning). The part that reads and
-/// writes files without ever holding more than one chunk of a picture in
-/// memory is `meme_store_writer_io.dart`.
+/// writes files is `meme_store_writer_io.dart`.
 library;
 
 import 'dart:convert';
@@ -22,23 +23,8 @@ import '../models/models.dart';
 import 'meme_archive.dart' show memeArchiveExtension, memeArchiveKind;
 import 'meme_box_suggestions.dart';
 
-/// Version of the store layout, written to `catalog.json`.
+/// Version of the store layout, written to the catalog.
 const memeStoreVersion = 1;
-
-/// The list of sets of a store.
-const memeStoreCatalogFile = 'catalog.json';
-
-/// Folder of the set files.
-const memeStoreSetsFolder = 'sets';
-
-/// Folder of the picture, video and poster bytes.
-const memeStoreAssetsFolder = 'i';
-
-/// Path of the file of the set [setId], relative to the store.
-String memeStoreSetPath(String setId) => '$memeStoreSetsFolder/$setId.json';
-
-/// Path of the bytes of the asset [assetId], relative to the store.
-String memeStoreAssetPath(String assetId) => '$memeStoreAssetsFolder/$assetId';
 
 /// Largest JSON file (manifest, `set.json`, sidecar, box file) an import
 /// reads into memory.
@@ -64,7 +50,7 @@ final class MemeStoreException implements Exception {
   String toString() => 'MemeStoreException: $message';
 }
 
-/// One set in `catalog.json`.
+/// One set in the catalog.
 final class MemeStoreCatalogEntry {
   /// Creates the entry.
   const MemeStoreCatalogEntry({
@@ -72,6 +58,7 @@ final class MemeStoreCatalogEntry {
     required this.versionId,
     required this.name,
     required this.count,
+    required this.hash,
   });
 
   /// Restores an entry from [json].
@@ -80,6 +67,7 @@ final class MemeStoreCatalogEntry {
     versionId: json.readString('versionId'),
     name: json.readString('name'),
     count: json.readIntOrNull('count') ?? 0,
+    hash: json.readString('hash'),
   );
 
   /// Fixed id of the set.
@@ -94,6 +82,10 @@ final class MemeStoreCatalogEntry {
   /// Number of templates in the set.
   final int count;
 
+  /// SHA-256 of the set's content ([MemeStoreSet.encode]): its block follows
+  /// from it, and no other content passes for the set.
+  final String hash;
+
   /// The reference a meme quiz stores.
   MemeSetRef get ref => MemeSetRef(id: id, versionId: versionId, name: name);
 
@@ -103,51 +95,62 @@ final class MemeStoreCatalogEntry {
     'versionId': versionId,
     'name': name,
     'count': count,
+    'hash': hash,
   };
 }
 
-/// The content of `catalog.json`.
+/// The list of the sets.
 final class MemeStoreCatalog {
   /// Creates a catalog.
-  const MemeStoreCatalog({this.sets = const []});
+  const MemeStoreCatalog({this.sets = const [], this.number = 0});
 
   /// Restores a catalog from [json]; a newer layout is refused.
   factory MemeStoreCatalog.fromJson(JsonMap json) {
     final version = json['version'];
     if (version is! int || version < 1) {
-      throw const MemeStoreException('catalog.json has no valid version.');
+      throw const MemeStoreException('The catalog has no valid version.');
     }
     if (version > memeStoreVersion) {
       throw MemeStoreException(
-        'catalog.json has version $version; this tool writes version '
+        'The catalog has version $version; this tool writes version '
         '$memeStoreVersion.',
       );
     }
     return MemeStoreCatalog(
+      number: json.readInt('number'),
       sets: json.readList('sets', MemeStoreCatalogEntry.fromJson),
     );
   }
 
-  /// Decodes the contents of `catalog.json`.
+  /// Decodes the content of the catalog.
   factory MemeStoreCatalog.decode(String contents) {
     try {
       return MemeStoreCatalog.fromJson(jsonDecode(contents) as JsonMap);
     } on MemeStoreException {
       rethrow;
     } on Object catch (error) {
-      throw MemeStoreException('catalog.json is damaged: $error');
+      throw MemeStoreException('The catalog is damaged: $error');
     }
   }
+
+  /// Grows with every import, so an app notices when a server hands out an
+  /// old list.
+  final int number;
 
   /// The sets of the store.
   final List<MemeStoreCatalogEntry> sets;
 
   /// This catalog with [added]: a set with a known id replaces that set (and
-  /// keeps its place), every other set is appended.
-  MemeStoreCatalog merged(Iterable<MemeStoreCatalogEntry> added) {
+  /// keeps its place), every other set is appended. The [number] must be
+  /// higher than before.
+  MemeStoreCatalog merged(
+    Iterable<MemeStoreCatalogEntry> added, {
+    required int number,
+  }) {
     final byId = {for (final entry in added) entry.id: entry};
     final known = {for (final entry in sets) entry.id};
     return MemeStoreCatalog(
+      number: number,
       sets: [
         for (final entry in sets) byId[entry.id] ?? entry,
         for (final entry in byId.values)
@@ -159,14 +162,15 @@ final class MemeStoreCatalog {
   /// Serializes the catalog.
   JsonMap toJson() => {
     'version': memeStoreVersion,
+    'number': number,
     'sets': [for (final entry in sets) entry.toJson()],
   };
 
-  /// Encodes the catalog for `catalog.json`.
+  /// Encodes the catalog.
   String encode() => jsonEncode(toJson());
 }
 
-/// The content of one `sets/<setId>.json`: a set with the metadata of its
+/// The content of one set with the metadata of its
 /// templates (no picture bytes).
 final class MemeStoreSet {
   /// Creates the set.
@@ -212,6 +216,7 @@ final class MemeStoreSet {
     versionId: versionId,
     name: name,
     count: images.length,
+    hash: sha256.convert(utf8.encode(encode())).toString(),
   );
 
   /// Serializes the set; every template is exactly
@@ -223,7 +228,7 @@ final class MemeStoreSet {
     'images': [for (final image in images) image.toJson(includeData: false)],
   };
 
-  /// Encodes the set for its file.
+  /// Encodes the set for its block.
   String encode() => jsonEncode(toJson());
 }
 

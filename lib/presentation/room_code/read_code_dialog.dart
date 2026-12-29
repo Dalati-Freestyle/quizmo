@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/crypto/session_code.dart';
 import '../common/clipboard_picture.dart';
+import '../common/paste_shortcut.dart';
 import '../common/qr_picture.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -298,14 +299,6 @@ class _ReadCodeDialogState<T extends SessionCode>
     );
     // Browsers hand over what was pasted themselves (`listenForPastes`).
     if (kIsWeb) return dialog;
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyV, control: true): () =>
-            unawaited(_paste()),
-        const SingleActivator(LogicalKeyboardKey.keyV, meta: true): () =>
-            unawaited(_paste()),
-      },
-      child: dialog,
-    );
+    return PasteShortcut(onPaste: () => unawaited(_paste()), child: dialog);
   }
 }

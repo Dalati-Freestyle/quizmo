@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_server_store.dart';
+import '../common/app_update.dart' show AppDownloadLink;
 import '../common/commit_field.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
@@ -168,9 +169,19 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                   const SizedBox(height: QuizmoSpace.sm),
                   Text(
                     context.tr(
-                      'Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.',
+                      'Sets auf dem Server muss niemand importieren: Im WLAN und in verschlüsselten Internet-Räumen lädt jedes Gerät nur die Bilder, die es gerade zeigt.',
                     ),
                   ),
+                ],
+                if (MemeServerAccess.inBrowser) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  Text(
+                    context.tr(
+                      'Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.',
+                    ),
+                    key: const ValueKey('meme-prepare-app-hint'),
+                  ),
+                  const AppDownloadLink(),
                 ],
                 const SizedBox(height: QuizmoSpace.md),
                 MemeSetPicker(
@@ -822,7 +833,7 @@ class MemeHostSettings extends StatelessWidget {
             const Divider(height: QuizmoSpace.xl),
             MemeSessionShares(meme: meme, engine: engine),
           ],
-          if (meme.localSets.isNotEmpty) ...[
+          if (meme.sets.isNotEmpty) ...[
             const Divider(height: QuizmoSpace.xl),
             Text(
               context.tr('Download-Links für Spieler'),
@@ -843,6 +854,34 @@ class MemeHostSettings extends StatelessWidget {
           ],
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Geräte'), style: theme.textTheme.titleSmall),
+          if (!meme.streamed &&
+              players.any(
+                (player) => (meme.missingSets[player] ?? const []).any(
+                  meme.serverSetIds.contains,
+                ),
+              ))
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+              child: Row(
+                key: const ValueKey('meme-server-sets-hint'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 20,
+                    color: colors.warning,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                        'Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (players.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: QuizmoSpace.xs),

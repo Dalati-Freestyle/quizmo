@@ -3,9 +3,9 @@ import 'dart:io';
 
 // The standalone dependency graph in server/ shares these pure Dart sources.
 // ignore: avoid_relative_lib_imports
-import '../../lib/backend/internet_server.dart';
+import '../../lib/backend/fixed_blocks.dart';
 // ignore: avoid_relative_lib_imports
-import '../../lib/backend/meme_store_routes.dart';
+import '../../lib/backend/internet_server.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/room_blocks.dart';
 // ignore: avoid_relative_lib_imports
@@ -38,6 +38,16 @@ Future<void> main() async {
   final blockLimits = BlockLimits.fromSetting(
     Platform.environment['QUIZMO_ROOM_MEDIA_MB'],
   );
+  // Fixed meme sets, encrypted by tool/import_meme_store.dart.
+  final fixedBlocks = FixedBlocks(
+    dataDir == null || dataDir.isEmpty ? null : Directory('$dataDir/memes'),
+  );
+  if (fixedBlocks.hasReadableSets) {
+    stdout.writeln(
+      'WARNING: $dataDir/memes holds the unencrypted meme sets of an older '
+      'version. They are no longer served: delete them and import them again.',
+    );
+  }
   final server = InternetServer(
     blocks: dataDir == null || dataDir.isEmpty || blockLimits == null
         ? null
@@ -47,10 +57,7 @@ Future<void> main() async {
     restartGrace: const Duration(minutes: 2),
     accessKey: accessKey == null || accessKey.isEmpty ? null : accessKey,
     selfPaced: selfPaced,
-    // Server-hosted meme sets, filled by tool/import_meme_store.dart.
-    memeStore: MemeStoreRoutes(
-      dataDir == null || dataDir.isEmpty ? null : Directory('$dataDir/memes'),
-    ),
+    fixedBlocks: fixedBlocks,
     webClient: DirectoryWebClientBundle(
       Directory(Platform.environment['WEB_ROOT'] ?? 'build/web'),
     ),

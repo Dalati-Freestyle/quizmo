@@ -1,55 +1,95 @@
-/// Turns a meme archive into the directory the server hands out meme sets
-/// from (server-hosted meme sets), once and offline.
+/// Encrypts a meme archive into the folder a server hands out fixed meme sets
+/// from (#228), offline on the operator's own machine.
 ///
 /// The input is a `*.quizmo-memes.zip` exported by the app, a ZIP of plain
 /// folders or an already extracted folder with the same layout. The archive
-/// may be much larger than the memory: it is read entry by entry and every
-/// picture is streamed to its file (`lib/core/data/meme_store_writer_io.dart`).
+/// may be much larger than the memory: it is read entry by entry
+/// (`lib/core/data/meme_store_writer_io.dart`).
 ///
 /// ```console
-/// $ dart run tool/import_meme_store.dart public-memes.quizmo-memes.zip out/memes
-/// $ dart run tool/import_meme_store.dart extracted-folder out/memes
-/// $ dart run tool/import_meme_store.dart archive.zip out/memes --dry-run
+/// $ dart run tool/import_meme_store.dart party.quizmo-memes.zip out/memes --key memes.quizmo-key
 /// ```
 ///
-/// Running it again continues an interrupted import (pictures the output
-/// has already are skipped) and merges into an existing `catalog.json`: a
-/// set with a known id is replaced, other sets stay.
+/// The first import creates the key file and its QR code as a picture. Only
+/// `out/memes` goes to the server; the key goes to the apps that host, and
+/// nowhere else. Whoever loses it has to import the originals again with a new
+/// one.
+///
+/// Running it again continues an interrupted import and merges into the
+/// sets that are there: a set with a known id is replaced, others stay.
 library;
 
 import 'dart:io';
 
+import 'package:quizmo/core/crypto/library_key.dart';
 import 'package:quizmo/core/data/meme_store_writer.dart';
 import 'package:quizmo/core/data/meme_store_writer_io.dart';
 
 const _usage = '''
-Usage: dart run tool/import_meme_store.dart <archive.zip|folder> <outDir> [--dry-run]
+Usage: dart run tool/import_meme_store.dart <archive.zip|folder> <outDir> --key <file> [options]
 
-  --dry-run   read and check everything, write nothing''';
+  --key <file>    key of the sets, created by the first import; it must never
+                  get onto the server
+  --new-key       create another key although outDir has blocks already
+  --replace-all   keep only the sets of this import, not those of earlier ones
+  --prune         delete blocks the sets of this key do not need
+  --dry-run       read and check everything, write nothing''';
 
-int main(List<String> args) {
-  final flags = args.where((arg) => arg.startsWith('--')).toSet();
-  final paths = args.where((arg) => !arg.startsWith('--')).toList();
+Future<int> main(List<String> args) async {
+  final paths = <String>[];
+  final flags = <String>{};
+  String? keyPath;
+  for (var i = 0; i < args.length; i++) {
+    if (args[i] == '--key' && i + 1 < args.length) {
+      keyPath = args[++i];
+    } else if (args[i].startsWith('--')) {
+      flags.add(args[i]);
+    } else {
+      paths.add(args[i]);
+    }
+  }
   if (flags.contains('--help')) {
     stdout.writeln(_usage);
     return 0;
   }
-  if (paths.length != 2 || flags.difference({'--dry-run'}).isNotEmpty) {
+  final dryRun = flags.contains('--dry-run');
+  if (paths.length != 2 ||
+      flags.difference({
+        '--dry-run',
+        '--new-key',
+        '--replace-all',
+        '--prune',
+      }).isNotEmpty ||
+      keyPath == null) {
     stderr.writeln(_usage);
     return exitCode = 64;
   }
   final watch = Stopwatch()..start();
   final MemeStoreImportSummary summary;
+  var created = false;
   try {
-    summary = importMemeStore(
+    final LibraryKey key;
+    if (dryRun && !File(keyPath).existsSync()) {
+      key = LibraryKey.random();
+    } else {
+      (:key, :created) = openLibraryKey(
+        keyPath,
+        paths[1],
+        newKey: flags.contains('--new-key'),
+      );
+    }
+    summary = await importMemeStore(
       paths[0],
       paths[1],
-      dryRun: flags.contains('--dry-run'),
+      key: key,
+      dryRun: dryRun,
+      replaceAll: flags.contains('--replace-all'),
+      prune: flags.contains('--prune'),
       log: stdout.writeln,
     );
   } on MemeStoreException catch (error) {
     stderr.writeln('Import failed: ${error.message}');
-    stderr.writeln('catalog.json was not changed.');
+    stderr.writeln('The sets in the output directory were not changed.');
     return exitCode = 1;
   }
   final would = summary.dryRun ? ' (dry run, nothing written)' : '';
@@ -82,6 +122,14 @@ int main(List<String> args) {
     '  peak memory of this run:     '
     '${(ProcessInfo.maxRss / (1024 * 1024)).toStringAsFixed(0)} MiB',
   );
+  if (summary.unused > 0) {
+    stdout.writeln(
+      summary.pruned
+          ? '  deleted, no longer needed:   ${summary.unused}'
+          : '  blocks no set needs:         ${summary.unused} '
+                '(delete them with --prune)',
+    );
+  }
   if (summary.large.isNotEmpty) {
     stdout.writeln(
       '  above 20 MiB (imported; the model has no size limit): '
@@ -90,6 +138,16 @@ int main(List<String> args) {
     for (final file in summary.large) {
       stdout.writeln('    $file');
     }
+  }
+  if (created) {
+    stdout
+      ..writeln()
+      ..writeln('New key: $keyPath')
+      ..writeln('QR code: $keyPath.png')
+      ..writeln(
+        'Keep a copy in a safe place and give it to the apps that host '
+        '(Settings > Fixed meme sets on the server). Never copy it to the server.',
+      );
   }
   return 0;
 }

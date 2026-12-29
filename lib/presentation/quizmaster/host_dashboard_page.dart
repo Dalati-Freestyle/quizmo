@@ -36,6 +36,7 @@ import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
 import '../spectator/tv_page.dart';
+import '../memes/meme_server_access.dart';
 import 'dashboard_panels.dart';
 import 'game_sections.dart';
 import 'host_server_cubit.dart';
@@ -171,6 +172,15 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     widget.quiz,
     checkpoint: widget.checkpoint,
   );
+  @override
+  void initState() {
+    super.initState();
+    // A recovered party goes on with the sets of its server (#228).
+    if (_engine.state.game.meme case final meme? when meme.usesServerSets) {
+      MemeServerAccess.instance.remember(meme.templates.keys);
+    }
+  }
+
   late final GuestWifiCubit _guestWifi = GuestWifiCubit();
   late final HostServerCubit _server = HostServerCubit(
     engine: _engine,
@@ -185,6 +195,8 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     roomLimits: () => RoomLimitSettingsStore.instance.load(),
     // Players in the LAN who lack sets download them from here (#209).
     memeLibrary: () => MemeLibraryAccess.instance.load(),
+    // The fixed sets of the own server, with their key on this device (#228).
+    fixedMemeSets: () => MemeServerAccess.instance.ready(),
     // Experimental (#211): devices without the sets load single pictures.
     memeStreaming: () => MemeStreamingSettings.instance.load(),
     // Experimental (#228): rooms on a server are encrypted end to end.

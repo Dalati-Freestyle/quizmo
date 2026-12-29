@@ -30,6 +30,7 @@ import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/room_limits.dart';
 import '../core/sync/clock.dart';
+import '../core/net/meme_server_store.dart' show MemeServerStore;
 import 'handlers/api_handlers.dart';
 import 'handlers/cors_middleware.dart';
 import 'handlers/meme_archive_handler.dart';
@@ -60,6 +61,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
     RoomLimits limits = const RoomLimits(),
     this.joinLine = true,
     MemeLibraryLoader? memeLibrary,
+    Future<MemeServerStore?> Function()? fixedMemeSets,
   }) : _engine = engine,
        _now = now,
        _webClient = webClient,
@@ -73,6 +75,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
       _memePictures = MemePictureRoute(
         engine: () => _engine,
         library: memeLibrary,
+        fixedSets: fixedMemeSets,
       );
     }
   }

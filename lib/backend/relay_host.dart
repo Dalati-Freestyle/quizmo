@@ -12,6 +12,7 @@ import '../core/models/room_limits.dart';
 import '../core/net/block_protocol.dart';
 import '../core/net/block_uploader.dart';
 import '../core/net/close_socket.dart';
+import '../core/net/meme_server_store.dart' show MemeServerStore;
 import '../core/net/retry_backoff.dart';
 import '../core/net/room_keys.dart';
 import '../core/net/sealed_channel.dart';
@@ -56,6 +57,7 @@ final class RelayHost implements EmbeddedQuizServer {
     this.onReconnectFailed,
     this.roomKey,
     Future<MemeLibrary> Function()? memeLibrary,
+    Future<MemeServerStore?> Function()? fixedMemeSets,
     RoomLimits limits = const RoomLimits(),
     RetryBackoff? backoff,
     this.heartbeatInterval = const Duration(seconds: 15),
@@ -64,11 +66,15 @@ final class RelayHost implements EmbeddedQuizServer {
        _backoff = backoff ?? RetryBackoff(),
        _connect = connect ?? WebSocketChannel.connect,
        _memeLibrary = memeLibrary,
+       _fixedMemeSets = fixedMemeSets,
        _limits = limits;
 
   /// The host's meme library: the pictures of an encrypted room come from
   /// it (#228).
   final Future<MemeLibrary> Function()? _memeLibrary;
+
+  /// The host's access to the fixed sets of its server (#228).
+  final Future<MemeServerStore?> Function()? _fixedMemeSets;
   MemeBlocks? _memes;
   bool _relayHasBlocks = false;
   MemeUploadState _memeUpload = const MemeUploadState();
@@ -96,6 +102,8 @@ final class RelayHost implements EmbeddedQuizServer {
     if (roomKey == null || library == null) return null;
     return MemeBlocks(
       library: library,
+      fixedSets: _fixedMemeSets,
+      server: origin,
       uploader: BlockUploader(
         connect: () => _connect(
           sessionUri(origin).replace(

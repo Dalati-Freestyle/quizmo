@@ -1,6 +1,6 @@
-/// Meme-Party with sets on the server (#116): nobody can miss a server set,
-/// a local set of the same party still has to be on the device, and guests
-/// learn which sets are server sets.
+/// Meme-Party with fixed sets of the host's server (#116, #228): for guests
+/// they are sets like any other, which they lack unless the host sends the
+/// pictures.
 library;
 
 import 'dart:convert';
@@ -48,75 +48,62 @@ void main() {
     }
   }
 
-  test('a device without any set plays a party of server sets', () async {
-    await start(const [_server]);
-    expect(meme().serverSetIds, {'big'});
-    // The player's device holds nothing; p2 never reports; p3 happens to
-    // have an old copy of the set.
-    await send(const ReportMemeSetsEvent(playerId: 'p1', available: []));
-    await send(
-      const ReportMemeSetsEvent(
-        playerId: 'p3',
-        available: [MemeSetRef(id: 'big', versionId: 'old', name: 'Kiste')],
-      ),
-    );
-    expect(meme().missingSets['p1'], isEmpty);
-    expect(meme().missingSets['p3'], isEmpty);
-    await send(const StartMemeRoundEvent());
-    expect(meme().phase, MemePhase.writing);
-    expect(meme().assignments.keys, unorderedEquals(['p1', 'p2', 'p3']));
-  });
-
-  test('a mixed party still needs its local set on the device', () async {
+  test('without the sets a device plays only while the host sends', () async {
     await start(const [_local, _server]);
     await send(const ReportMemeSetsEvent(playerId: 'p1', available: []));
     await send(const ReportMemeSetsEvent(playerId: 'p2', available: [_local]));
     await send(
       const ReportMemeSetsEvent(
         playerId: 'p3',
-        available: [MemeSetRef(id: 'mine', versionId: 'other', name: 'Meine')],
+        available: [
+          _local,
+          MemeSetRef(id: 'big', versionId: 's1', name: 'Kiste'),
+        ],
       ),
     );
-    // Only the local set is ever missing, never the server set.
-    expect(meme().missingSets['p1'], ['mine']);
-    expect(meme().missingSets['p2'], isEmpty);
-    expect(meme().missingSets['p3'], ['mine']);
+    expect(meme().missingSets['p1'], ['mine', 'big']);
+    expect(meme().missingSets['p2'], ['big']);
+    expect(meme().missingSets['p3'], isEmpty);
+    await send(const SetMemeStreamingEvent(true));
     await send(const StartMemeRoundEvent());
-    expect(meme().assignments.keys, ['p2']);
-
-    // The set arrives on p1's device: dealt in from the next round.
-    await send(const ReportMemeSetsEvent(playerId: 'p1', available: [_local]));
-    expect(meme().missingSets['p1'], isEmpty);
+    expect(meme().assignments.keys, unorderedEquals(['p1', 'p2', 'p3']));
   });
 
-  test('guests learn which sets are on the server, and no more templates '
-      'than before', () async {
-    await start(const [_local, _server]);
+  test('not dealt in while nothing is sent', () async {
+    await start(const [_server]);
     await send(const ReportMemeSetsEvent(playerId: 'p1', available: []));
+    await send(const ReportMemeSetsEvent(playerId: 'p2', available: [_server]));
     await send(const StartMemeRoundEvent());
+    expect(meme().assignments.keys, isNot(contains('p1')));
+    expect(meme().assignments.keys, contains('p2'));
+  });
 
+  test('guests do not learn where the host has its sets', () async {
+    await start(const [_local, _server]);
+    await send(const SetMemeStreamingEvent(true));
+    await send(const StartMemeRoundEvent());
+    expect(meme().serverSetIds, {'big'});
     final tv = guestSnapshotOf(engine.state.game, title: 'Quizmo').meme!;
-    expect(tv.serverSetIds, {'big'});
+    expect(tv.serverSetIds, isEmpty);
     expect(tv.sets, [_local, _server]);
-    // While writing a TV knows no template at all.
     expect(tv.templates, isEmpty);
-
-    final p2 = engine.state.game.meme!.personalizedFor('p2');
-    expect(p2.serverSetIds, {'big'});
-    // A player knows the own template only: that is the one picture the
-    // device may ask the server for.
-    expect(p2.templates.keys, [meme().assignments['p2']]);
-    // Not dealt in: nothing to fetch, but the missing local set is named.
-    final p1 = engine.state.game.meme!.personalizedFor('p1');
-    expect(p1.templates, isEmpty);
-    expect(p1.missingSets['p1'], ['mine']);
-
-    // The mark survives the wire.
-    final wire = MemeState.fromJson(
-      jsonDecode(jsonEncode(p2.toJson())) as JsonMap,
+    final p2 = meme().personalizedFor('p2');
+    expect(p2.serverSetIds, isEmpty);
+    expect(p2.templates.keys, contains(meme().assignments['p2']));
+    // A recovered party of the host still knows.
+    final saved = MemeState.fromJson(
+      jsonDecode(jsonEncode(meme().toJson())) as JsonMap,
     );
-    expect(wire.serverSetIds, {'big'});
-    expect(wire.localSets, [_local]);
+    expect(saved.serverSetIds, {'big'});
+    expect(saved.localSets, [_local]);
+  });
+
+  test('a set of the server may have a download link', () async {
+    await start(const [_server]);
+    await send(
+      const SetMemeDownloadLinkEvent('https://example.com/a.zip', setId: 'big'),
+    );
+    expect(meme().downloadLinks['big'], 'https://example.com/a.zip');
   });
 
   test('a reset keeps the server sets', () async {

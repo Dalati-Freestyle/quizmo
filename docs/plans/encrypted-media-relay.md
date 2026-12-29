@@ -250,7 +250,15 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
    das nicht, sagt es der Host, und Geräte ohne Sets sehen wieder die Import-Karte. `/api/media` ist in solchen Räumen
    versiegelt (`core/net/sealed_media.dart`): Die Adresse nennt eine Zufallszahl, Anfrage und Antwort liest nur der Host und
    das Gerät. Der Schalter „Internet-Räume verschlüsseln“ steht unter „Experimentell“. Nicht auf echten Geräten geprüft.
-6. **Feste Sets:** Werkzeug, Schlüssel in den Apps, `/memes/…` entfernen.
+6. **Feste Sets (erledigt):** `tool/import_meme_store.dart` schreibt einen flachen Ordner verschlüsselter Blöcke
+   (`core/crypto/library_key.dart`: alle Kennungen folgen aus `L`) und beim ersten Mal die Schlüsseldatei mit QR-Bild. Es
+   weigert sich, den Schlüssel in den Ordner für den Server zu legen. `backend/fixed_blocks.dart` liefert einzelne Blöcke
+   unter `/blocks/<Kennung>` und unter der Adresse eines Raums; `/memes/…` antwortet 404. Installierte Apps lesen die Sets mit
+   `core/net/sealed_meme_store.dart`, der Schlüssel kommt über Einstellungen → „Feste Meme-Sets vom Server“ in den
+   sicheren Speicher (`presentation/memes/server_library/`, im Browser eine leere Variante). In einem versiegelten Raum auf
+   demselben Server gibt der Host nur die Schlüssel einzelner Bilder frei, hochgeladen wird nichts. Liegen die Sets auf einem
+   anderen Server, gehen die Bilder durch den Raum. Im LAN lädt der Host sie und liefert sie wie bei #211 aus. In einem
+   unverschlüsselten Internet-Raum brauchen Geräte die Sets selbst, das Host-Panel sagt es.
 7. **Abschluss:** Doku, Messungen auf echten Geräten, eigene Sicherheitsprüfung.
 
 ## 13. Nachweis der Akzeptanzkriterien
@@ -261,7 +269,7 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
 | Kein Klartext und kein Schlüssel in Daten, Logs, Anfragen | Test zeichnet alles auf, was der Server empfängt und schreibt, und sucht nach Bildern, IDs, Namen und Schlüsseln in allen üblichen Kodierungen |
 | Serverkopie nutzlos | Derselbe Test, dazu ein Speicherabzug des Serverprozesses |
 | App hostet mit festen Sets, Gäste im Browser | Test und Praxistest |
-| Bibliotheksschlüssel nicht im Browser | Import-Test: Die Web-App enthält den Code nicht |
+| Bibliotheksschlüssel nicht im Browser | `web_app_contents_test.dart`: Die Web-App enthält den Code nicht |
 | Feste Sets nur verschlüsselt | Test des Werkzeugs, `/memes/…` antwortet 404 |
 | Zweiter Medientyp ohne neues Format | Test mit einer Tondatei durch denselben Speicher |
 | Veränderte, vertauschte, gekürzte Blöcke | Test je Fall und Stück |

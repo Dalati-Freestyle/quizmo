@@ -15,7 +15,7 @@ import '../core/net/block_protocol.dart' show kBlockUploadPath;
 import 'app_sign_in_page.dart';
 import 'block_files.dart' show blockNotFound;
 import 'handlers/static_handlers.dart';
-import 'meme_store_routes.dart';
+import 'fixed_blocks.dart';
 import 'room_blocks.dart';
 import 'screen_rendezvous.dart';
 import 'self_paced_host.dart';
@@ -59,7 +59,7 @@ final class InternetServer {
     this.restartGrace = Duration.zero,
     this.accessKey,
     this.selfPaced,
-    this.memeStore = const MemeStoreRoutes(null),
+    this.fixedBlocks = const FixedBlocks(null),
     this.blocks,
   });
 
@@ -69,9 +69,9 @@ final class InternetServer {
   /// Self-paced runs (#113), stored by the relay; `null` disables them.
   final SelfPacedHost? selfPaced;
 
-  /// Server-hosted meme sets (`/memes/...`), read from a store on disk;
-  /// without a directory the catalog is empty.
-  final MemeStoreRoutes memeStore;
+  /// The fixed meme sets of this server, encrypted; the apps that have their
+  /// key load them, and guests get single ones through their room.
+  final FixedBlocks fixedBlocks;
 
   final Uri publicOrigin;
   final WebClientBundle webClient;
@@ -236,7 +236,15 @@ final class InternetServer {
         } else if (path == kAppSignInPath && request.method == 'GET') {
           response = await appSignInPage(request, publicOrigin);
         } else if (request.url.pathSegments case ['memes', ...]) {
-          response = await memeStore.handle(request);
+          // Sets lay here readable before 1.11.0; never the web app instead.
+          response = blockNotFound();
+        } else if (request.url.pathSegments case ['blocks', ...final rest]) {
+          if (request.method != 'GET' && request.method != 'HEAD') {
+            return Response(405, headers: {'allow': 'GET, HEAD'});
+          }
+          response =
+              await fixedBlocks.handle(request, rest.join('/')) ??
+              blockNotFound();
         } else if (path == 'relay/host' && request.method == 'GET') {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
@@ -280,7 +288,9 @@ final class InternetServer {
             return Response(405, headers: {'allow': 'GET, HEAD'});
           }
           response =
-              await blocks?.download(request, id, block) ?? blockNotFound();
+              await fixedBlocks.handle(request, block) ??
+              await blocks?.download(request, id, block) ??
+              blockNotFound();
         } else if (path == 'selfpaced/publish' &&
             request.method == 'GET' &&
             selfPaced != null) {

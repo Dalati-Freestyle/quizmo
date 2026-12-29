@@ -78,6 +78,19 @@ final class BlockGrant extends Equatable {
   /// Opens the [block] the server delivered. Throws a [DamagedDataException]
   /// unless it holds exactly the promised medium.
   Future<Uint8List> open(Uint8List block) async {
+    final bytes = await openBlock(block, blockId: blockId, key: key);
+    if (hashes.sha256.convert(bytes).toString() != assetId) {
+      throw const DamagedDataException();
+    }
+    return bytes;
+  }
+
+  /// Opens a [block] without knowing its content beforehand.
+  static Future<Uint8List> openBlock(
+    Uint8List block, {
+    required String blockId,
+    required String key,
+  }) async {
     final padded = await _blockCipher.open(
       block,
       key: base64Url.decode(base64Url.normalize(key)),
@@ -90,15 +103,7 @@ final class BlockGrant extends Equatable {
     if (length > padded.length - _lengthBytes) {
       throw const DamagedDataException();
     }
-    final bytes = Uint8List.sublistView(
-      padded,
-      _lengthBytes,
-      _lengthBytes + length,
-    );
-    if (hashes.sha256.convert(bytes).toString() != assetId) {
-      throw const DamagedDataException();
-    }
-    return bytes;
+    return Uint8List.sublistView(padded, _lengthBytes, _lengthBytes + length);
   }
 
   // Never print the key.
@@ -163,6 +168,10 @@ final class MediaVault {
     );
     return (grant: grant, block: await sealFor(grant, bytes));
   }
+
+  /// Length of the block for a medium of [bytes] bytes.
+  static int blockLength(int bytes) =>
+      _blockCipher.sealedLength(paddedLength(_lengthBytes + bytes));
 
   /// Encrypts [bytes], the medium of [grant], into its block. Doing it again
   /// gives another block that the same grant opens.

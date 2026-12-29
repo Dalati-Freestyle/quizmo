@@ -13,22 +13,28 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
+import 'package:quizmo/backend/fixed_blocks.dart';
 import 'package:quizmo/backend/internet_server.dart';
 import 'package:quizmo/backend/meme_blocks.dart';
 import 'package:quizmo/backend/relay_host.dart';
 import 'package:quizmo/backend/room_blocks.dart';
 import 'package:quizmo/backend/web_client_bundle.dart';
+import 'package:quizmo/core/crypto/library_key.dart';
 import 'package:quizmo/core/crypto/streaming_aead.dart';
+import 'package:quizmo/core/data/meme_archive.dart';
+import 'package:quizmo/core/data/meme_store_writer_io.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/engine/session_access.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/block_protocol.dart';
 import 'package:quizmo/core/net/media_cache.dart';
 import 'package:quizmo/core/net/meme_lan_store.dart';
-import 'package:quizmo/core/net/meme_server_store.dart' show memePartyState;
+import 'package:quizmo/core/net/meme_server_store.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
+import 'package:quizmo/core/net/relay_access.dart';
 import 'package:quizmo/core/net/room_keys.dart';
 import 'package:quizmo/core/net/sealed_media.dart';
+import 'package:quizmo/core/net/sealed_meme_store.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -114,11 +120,16 @@ void main() {
     QuizEngineBloc game, {
     MemeLibrary? library,
     BlockLimits limits = const BlockLimits(),
+    Future<MemeServerStore?> Function(Uri server)? fixedSets,
+    bool hasFixed = true,
   }) async {
     engine = game;
     server = InternetServer(
       publicOrigin: Uri.parse(_origin),
       blocks: RoomBlocks(Directory('${folder.path}/rooms'), limits: limits),
+      fixedBlocks: FixedBlocks(
+        hasFixed ? Directory('${folder.path}/fixed') : null,
+      ),
       webClient: InMemoryWebClientBundle({
         'index.html': Uint8List.fromList(utf8.encode('<html>quizmo</html>')),
       }),
@@ -130,6 +141,7 @@ void main() {
       origin: base,
       roomKey: key,
       memeLibrary: library == null ? null : () async => library,
+      fixedMemeSets: fixedSets == null ? null : () => fixedSets(base),
       connect: (uri) => _Tap(
         IOWebSocketChannel.connect(uri, headers: {'Origin': _origin}),
         text,
@@ -440,6 +452,91 @@ void main() {
       await _until(() => !meme().streamed);
       expect(host.carriesMemePictures, isFalse);
       expect(uploads.last.stopped, BlockRefusal.roomFull);
+    });
+
+    /// A party whose set lies on a server only; the host's library is empty.
+    Future<void> playFixed({required bool elsewhere}) async {
+      final secret = LibraryKey.random();
+      final set = library.sets.values.single;
+      final zip = File('${folder.path}/in.quizmo-memes.zip')
+        ..writeAsBytesSync(encodeMemeArchive(library, [set]));
+      await importMemeStore(zip.path, '${folder.path}/fixed', key: secret);
+      await zip.delete();
+      late SealedMemeStore fixed;
+      final sets = MemeServerSet(
+        id: set.id,
+        versionId: set.versionId,
+        name: set.name,
+        images: [for (final i in library.images.values) i.withoutData()],
+      );
+      final game = QuizEngineBloc(
+        meme: memePartyState(
+          MemeFormat(
+            sets: [set.ref],
+            rounds: 2,
+            writeSeconds: 0,
+            voteSeconds: 0,
+          ),
+          const MemeLibrary(),
+          serverSets: {set.id: sets},
+        ),
+      );
+      await party.close();
+      InternetServer? other;
+      if (elsewhere) {
+        other = InternetServer(
+          publicOrigin: Uri.parse('https://sets.example.com'),
+          fixedBlocks: FixedBlocks(Directory('${folder.path}/fixed')),
+          webClient: InMemoryWebClientBundle({'index.html': Uint8List(1)}),
+        );
+        addTearDown(other.close);
+      }
+      final away = other == null
+          ? null
+          : Uri.parse('http://127.0.0.1:${await other.start(port: 0)}');
+      await open(
+        game,
+        library: const MemeLibrary(),
+        // The other server has the folder; this one must not find it.
+        hasFixed: !elsewhere,
+        fixedSets: (server) async => fixed,
+      );
+      fixed = SealedMemeStore(
+        access: RelayAccess(origin: away ?? host.origin),
+        key: secret,
+      );
+      addTearDown(fixed.close);
+      engine.add(const SetMemeStreamingEvent(true));
+      final (anna, _, _) = await start();
+      final own = meme().assignments[anna.playerId]!;
+      expect(await store(anna).asset(own), library.images[own]!.asset.bytes);
+      for (final id in meme().templates.keys) {
+        if (meme().mayStream(anna.playerId!, id)) continue;
+        expect(
+          await anna.grants.of(id, timeout: const Duration(milliseconds: 10)),
+          isNull,
+        );
+      }
+      await expectUnseen(library.images[own]!.asset.bytes!);
+      expect(text.toString(), isNot(contains(own)));
+      expect(text.toString(), isNot(contains('Geheimes Set')));
+      expect(text.toString(), isNot(contains(secret.text)));
+    }
+
+    test('fixed sets of the server are shown without an upload', () async {
+      await playFixed(elsewhere: false);
+      expect(binary.length, 0);
+      expect(
+        Directory('${folder.path}/rooms')
+            .listSync(recursive: true)
+            .whereType<File>(),
+        isEmpty,
+      );
+    });
+
+    test('fixed sets of another server go through the room', () async {
+      await playFixed(elsewhere: true);
+      expect(binary.length, greaterThan(0));
     });
 
     test('nothing is uploaded when every device has the sets', () async {

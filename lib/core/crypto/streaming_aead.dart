@@ -77,6 +77,13 @@ final class StreamingAead {
     }
   }
 
+  /// Length of [clearBytes] bytes once they are encrypted.
+  int sealedLength(int clearBytes) {
+    final rest = clearBytes - _firstClear;
+    final segments = rest <= 0 ? 1 : 1 + (rest + _nextClear - 1) ~/ _nextClear;
+    return headerBytes + clearBytes + segments * tagBytes;
+  }
+
   /// Encrypts [clear] with [key]. [context] is not stored; the same bytes
   /// are needed to decrypt.
   Future<Uint8List> seal(

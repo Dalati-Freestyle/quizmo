@@ -60,6 +60,7 @@ Stand: Quizmo 1.9.0. Dieses Dokument behauptet keine vollständige Prüfung oder
 | 42 | Memes zuschneiden (#214) | Der Rahmen wird auf dem Bild gezogen. | Umgesetzt: Verschieben und Größe gehen auch über beschriftete Knöpfe, „Ganzes Bild“, „Zuschnitt übernehmen“ und „Abbrechen“ sind Knöpfe mit Text. Die Ziehpunkte sind für Screenreader ausgeblendet. |
 | 43 | Ganze Bibliothek (#222–#224) | Neue Seite mit Übersicht und Unterschieden, Exportdialog. | Umgesetzt: Überschreiben oder Zusammenführen sind beschriftete Optionsfelder. Bei Unterschieden stehen beide Stände mit Gerätename als Text nebeneinander; die Wahl zeigen Optionssymbol, Rahmen und Auswahlstatus, nicht nur die Farbe. „Noch n offen“ steht als Text. Nicht geprüft: Bedienung mit einem echten Screenreader. |
 | 44 | Aufräumansicht (#221) | Neue Reihenfolge und Zähler. | Umgesetzt: Der Grund und alle Zähler stehen als Text auf der Karte, Symbole ergänzen nur. |
+| 45 | Verschlüsselte Räume und feste Meme-Sets (#228) | Raum-Code, TV-Code, Schlüssel der Sets, Hinweise beim Hochladen. | Umgesetzt: Jeder QR-Code lässt sich auch als Text weitergeben oder einlesen. Auswählen und Einfügen sind Knöpfe, Strg+V geht zusätzlich, auch nach einem Fehlversuch. Jeder Stand steht als Symbol und Satz da und wird angesagt. Die Kontrollzahl beim TV steht als Text auf beiden Geräten. |
 
 ## Manuelle Prüfung (Checkliste)
 

@@ -14,6 +14,7 @@ import '../core/models/meme.dart';
 import '../core/models/meme_game.dart';
 import '../core/net/block_protocol.dart';
 import '../core/net/block_uploader.dart';
+import '../core/net/meme_server_store.dart' show MemeServerStore;
 
 /// The hub's view of the encrypted media of a room.
 abstract interface class GuestMediaGrants {
@@ -39,7 +40,17 @@ final class MemeBlocks implements GuestMediaGrants {
     required this.uploader,
     required this.onUnavailable,
     required this.onSkipped,
+    this.fixedSets,
+    this.server,
   });
+
+  /// The host's access to the fixed sets of a server (#228), for templates
+  /// that are not in its library. Those on [server] itself are not uploaded:
+  /// guests get the grants for the blocks that lie there already.
+  final Future<MemeServerStore?> Function()? fixedSets;
+
+  /// The server of the room.
+  final Uri? server;
 
   /// The host's meme library.
   final Future<MemeLibrary> Function() library;
@@ -56,8 +67,11 @@ final class MemeBlocks implements GuestMediaGrants {
   /// Lives as long as the room, in memory only.
   final _vault = MediaVault.random();
 
-  /// What the server has, by asset id.
+  /// What the room has on the server, by asset id.
   final _grants = <String, BlockGrant>{};
+
+  /// Grants for the server's fixed sets, by asset id.
+  final _fixed = <String, BlockGrant>{};
 
   /// Being encrypted or uploaded: block id by asset id.
   final _underWay = <String, String>{};
@@ -73,9 +87,11 @@ final class MemeBlocks implements GuestMediaGrants {
   @override
   Iterable<BlockGrant> grantsFor(MemeState view) sync* {
     for (final id in memesInView(view)) {
-      if (_grants[id] case final grant?) yield grant;
+      if (_grants[id] ?? _fixed[id] case final grant?) yield grant;
       if (view.templates[id]?.poster case final poster?) {
-        if (_grants[poster.id] case final grant?) yield grant;
+        if (_grants[poster.id] ?? _fixed[poster.id] case final grant?) {
+          yield grant;
+        }
       }
     }
   }
@@ -114,6 +130,7 @@ final class MemeBlocks implements GuestMediaGrants {
     if (parts.every(
       (part) =>
           _grants.containsKey(part) ||
+          _fixed.containsKey(part) ||
           _skipped.contains(part) ||
           _underWay.containsKey(part),
     )) {
@@ -125,17 +142,44 @@ final class MemeBlocks implements GuestMediaGrants {
     } on Object {
       return;
     }
-    if (image == null || _closed) return;
-    await _upload(image.asset, image.name, urgent: urgent);
-    if (image.poster case final poster?) {
-      await _upload(poster, image.name, urgent: urgent);
+    if (_closed) return;
+    MemeServerStore? fixed;
+    if (image == null) {
+      try {
+        fixed = await fixedSets?.call();
+      } on Object {
+        fixed = null;
+      }
+      if (fixed == null || _closed) return;
+      if (await _grantFixed(fixed, template)) return;
     }
+    final source = image ?? template;
+    for (final asset in [source.asset, ?source.poster]) {
+      await _upload(asset, source.name, urgent: urgent, fixed: fixed);
+    }
+  }
+
+  /// Whether the pictures of [template] lie on the server of the room already.
+  Future<bool> _grantFixed(MemeServerStore fixed, MemeImage template) async {
+    final server = this.server;
+    if (server == null) return false;
+    final grants = [
+      for (final asset in [template.asset, ?template.poster])
+        ?await fixed.grantOf(asset, server),
+    ];
+    if (grants.isEmpty || _closed) return grants.isNotEmpty;
+    for (final grant in grants) {
+      _fixed[grant.assetId] = grant;
+    }
+    _changes.add(null);
+    return true;
   }
 
   Future<void> _upload(
     MediaAsset asset,
     String name, {
     required bool urgent,
+    MemeServerStore? fixed,
     bool retried = false,
   }) async {
     if (_grants.containsKey(asset.id) ||
@@ -153,7 +197,7 @@ final class MemeBlocks implements GuestMediaGrants {
       );
       refusal = await uploader.upload(grant.blockId, () async {
         // Read when its turn comes; the library keeps no pictures in memory.
-        final bytes = asset.bytes;
+        final bytes = asset.bytes ?? await fixed?.asset(asset.id);
         if (bytes == null) throw StateError('The picture is gone.');
         return _seal(grant, bytes);
       }, urgent: urgent);
@@ -171,7 +215,7 @@ final class MemeBlocks implements GuestMediaGrants {
         _skipped.add(asset.id);
         onSkipped(name);
       case BlockRefusal.roomFull when !retried && _makeRoom():
-        await _upload(asset, name, urgent: urgent, retried: true);
+        await _upload(asset, name, urgent: urgent, fixed: fixed, retried: true);
       case BlockRefusal.unavailable when !_closed && !uploader.isClosed:
         // The host could not read its own file.
         _skipped.add(asset.id);
@@ -202,6 +246,7 @@ final class MemeBlocks implements GuestMediaGrants {
     _closed = true;
     uploader.close();
     _grants.clear();
+    _fixed.clear();
     unawaited(_changes.close());
   }
 }

@@ -84,7 +84,7 @@ void main() {
       expect(plain.localSets, [local]);
     });
 
-    test('carries the mark through JSON, a reset and to guests', () {
+    test('carries the mark through JSON and a reset, never to guests', () {
       final state = start();
       final restored = MemeState.fromJson(
         jsonDecode(jsonEncode(state.toJson())) as JsonMap,
@@ -92,12 +92,8 @@ void main() {
       expect(restored, state);
       expect(restored.serverSetIds, {'big'});
       expect(state.reset().serverSetIds, {'big'});
-      expect(state.forGuests().serverSetIds, {'big'});
-      expect(state.personalizedFor('p1').serverSetIds, {'big'});
-      final guest = MemeState.fromJson(
-        jsonDecode(jsonEncode(state.forGuests().toJson())) as JsonMap,
-      );
-      expect(guest.serverSetIds, {'big'});
+      expect(state.forGuests().serverSetIds, isEmpty);
+      expect(state.personalizedFor('p1').serverSetIds, isEmpty);
     });
 
     test('a state of an older version has no server sets', () {

@@ -103,8 +103,8 @@ Since 1.11.0 the apps can open a room on your server, too (Settings → **Your
 own Quizmo server**, then **Own server** in the server panel of the dashboard).
 The server needs 1.11.0 as well. Only HTTPS addresses are accepted, plain HTTP
 only for `localhost`. The choice holds for the lobby; a running game does not
-move between the local network and the server. Server-hosted meme sets are not
-offered in the apps; sets of the app's own library work.
+move between the local network and the server. Fixed meme sets of the server are
+encrypted and play only in apps that have their key (`deploy/README.md`).
 
 * `/api/health` answers `"apps":1` when apps can host. `/relay/app` gives the
   same answer behind the sign-in of the proxy, so the app learns whether it may

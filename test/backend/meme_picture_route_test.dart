@@ -13,7 +13,7 @@ import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/meme_lan_store.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
-import 'package:quizmo/core/net/meme_server_store.dart' show memePartyState;
+import 'package:quizmo/core/net/meme_server_store.dart';
 import 'package:shelf/shelf.dart';
 
 MemeImage _meme(int width) => MemeImage(
@@ -23,6 +23,19 @@ MemeImage _meme(int width) => MemeImage(
   ),
   name: 'meme$width',
 );
+
+class _Fixed extends Fake implements MemeServerStore {
+  _Fixed(this.pictures);
+
+  final Map<String, Uint8List> pictures;
+  final asked = <String>[];
+
+  @override
+  Future<Uint8List> asset(String assetId) async {
+    asked.add(assetId);
+    return pictures[assetId]!;
+  }
+}
 
 void main() {
   late MemeLibrary library;
@@ -118,6 +131,35 @@ void main() {
     }
     await send(const StartMemeRoundEvent());
     expect((await ask(stage)).statusCode, 200);
+  });
+
+  test('a set of the own server that is not in the library', () async {
+    final fixed = _Fixed({
+      for (final image in library.images.values) image.id: image.asset.bytes!,
+    });
+    MemeServerStore? store;
+    route = MemePictureRoute(
+      engine: () => engine,
+      library: () async => const MemeLibrary(),
+      fixedSets: () async => store,
+    );
+    for (final MapEntry(key: player, value: id) in meme().assignments.entries) {
+      await send(
+        SubmitMemeEvent(
+          playerId: player,
+          entry: MemeEntry(imageId: id),
+        ),
+      );
+    }
+    final stage = meme().currentEntry!.imageId;
+    expect((await ask(stage)).statusCode, 404);
+    store = fixed;
+    final answer = await ask(stage);
+    expect(answer.statusCode, 200);
+    expect(answer.body, library.images[stage]!.asset.bytes);
+    final next = meme().entries[meme().votingOrder[1]]!.imageId;
+    expect((await ask(next)).statusCode, 404);
+    expect(fixed.asked, [stage]);
   });
 
   test("a player's credential does not open the TV's way", () async {

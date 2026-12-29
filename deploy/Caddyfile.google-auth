@@ -3,8 +3,8 @@
 # Every visitor (host, players, TV) signs in with a Google account whose
 # address is on a fixed list. oauth2-proxy (see compose.google-auth.yaml) does
 # the sign-in and keeps the session cookie; Caddy asks it before every
-# request, including the WebSocket of a game and the server-hosted meme sets
-# (`/memes/...`). Invitation links carry no key here: leave QUIZMO_ACCESS_KEY
+# request, including the WebSocket of a game and the encrypted blocks
+# (`/blocks/...`). Invitation links carry no key here: leave QUIZMO_ACCESS_KEY
 # unset, so a link alone opens nothing.
 #
 # Required environment of the caddy service: QUIZMO_DOMAIN.

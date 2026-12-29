@@ -7,12 +7,14 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart';
 
 import '../core/data/media_store_io.dart' show FileMediaSource;
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/models.dart';
+import '../core/net/meme_server_store.dart' show MemeServerStore;
 import 'handlers/player_credential.dart';
 import 'meme_archive_offer_io.dart' show MemeLibraryLoader;
 
@@ -20,13 +22,21 @@ import 'meme_archive_offer_io.dart' show MemeLibraryLoader;
 final class MemePictureRoute {
   /// Creates the route; [engine] is asked on every request, so the next quiz
   /// of a lobby is served by its own engine.
-  MemePictureRoute({required this.engine, required this.library});
+  MemePictureRoute({
+    required this.engine,
+    required this.library,
+    this.fixedSets,
+  });
 
   /// The engine of the quiz on stage.
   final QuizEngineBloc Function() engine;
 
   /// The host's meme library.
   final MemeLibraryLoader library;
+
+  /// The host's access to the fixed sets of its server (#228), for templates
+  /// that are not in its library.
+  final Future<MemeServerStore?> Function()? fixedSets;
 
   /// Parallel requests one device may have; more wait for a moment (429).
   static const maxParallel = 3;
@@ -60,7 +70,8 @@ final class MemePictureRoute {
       return Response(429, headers: const {'retry-after': '1'});
     }
     final image = (await library()).images[template.id];
-    final asset = template.id == id ? image?.asset : image?.poster;
+    final source = image ?? template;
+    final asset = template.id == id ? source.asset : source.poster;
     if (asset == null || asset.id != id) return gone;
     final file = _fileOf(asset);
     final int length;
@@ -69,7 +80,7 @@ final class MemePictureRoute {
       length = await file.length();
       body = file.openRead();
     } else {
-      final bytes = asset.bytes;
+      final bytes = asset.bytes ?? await _fixed(id);
       if (bytes == null) return gone;
       length = bytes.length;
       body = Stream<List<int>>.value(bytes);
@@ -85,6 +96,14 @@ final class MemePictureRoute {
         'x-content-type-options': 'nosniff',
       },
     );
+  }
+
+  Future<Uint8List?> _fixed(String id) async {
+    try {
+      return await (await fixedSets?.call())?.asset(id);
+    } on Object {
+      return null;
+    }
   }
 
   /// The file behind [asset] when the store holds it on disk.

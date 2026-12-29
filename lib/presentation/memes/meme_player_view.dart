@@ -154,7 +154,11 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   void _report(MemeLibrary library) {
     final available = [
       for (final ref in meme.sets)
-        if (library.sets[ref.id] case final set?) set.ref,
+        if (library.sets[ref.id] case final set?)
+          set.ref
+        // The host's own device in the preview.
+        else if (MemeServerAccess.instance.holds(ref))
+          ref,
     ];
     final key = [
       widget.state.playerId,
@@ -171,7 +175,7 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   Widget build(BuildContext context) => MemeLook(
     style: meme.style,
     design: widget.state.game!.design,
-    // Pictures of server sets are loaded by id when the state shows them.
+    // Without the sets, pictures are loaded by id when the state shows them.
     child: MemeServerPictures.forParty(
       meme,
       lan: _lan,
@@ -183,11 +187,12 @@ class _MemePlayerViewState extends State<MemePlayerView> {
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
       if (library != null) _report(library);
-      // Sets on the server are never missing: nobody imports them. While
-      // the LAN host streams (#211), nothing is missing either.
-      final missing = meme.streamed
-          ? const <MemeSetRef>[]
-          : library?.missing(meme.localSets) ?? const <MemeSetRef>[];
+      // While the host sends the pictures (#211, #228) nothing is missing.
+      final missing = [
+        if (!meme.streamed)
+          for (final ref in library?.missing(meme.sets) ?? <MemeSetRef>[])
+            if (!MemeServerAccess.instance.holds(ref)) ref,
+      ];
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final finished = meme.phase == MemePhase.finished;

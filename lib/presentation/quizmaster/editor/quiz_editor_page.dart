@@ -368,7 +368,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         // their templates (no pictures) are loaded first. Without a server,
         // or when it cannot be reached, the preview opens as before.
         final server = MemeServerAccess.instance;
-        if (draft.format is! MemeFormat || server.store == null) {
+        if (draft.format is! MemeFormat) {
           open();
           return;
         }

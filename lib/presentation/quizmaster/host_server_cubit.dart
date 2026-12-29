@@ -17,6 +17,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/meme.dart' show MemeLibrary;
 import '../../core/models/room_limits.dart';
 import '../../core/net/lan_discovery.dart';
+import '../../core/net/meme_server_store.dart' show MemeServerStore;
 import '../../core/net/origin_socket.dart';
 import '../../core/net/relay_access.dart';
 import '../../core/net/room_keys.dart';
@@ -171,6 +172,7 @@ class HostServerCubit extends Cubit<HostServerState> {
     HostVersionLoader? appVersion,
     Future<RoomLimits> Function()? roomLimits,
     Future<MemeLibrary> Function()? memeLibrary,
+    Future<MemeServerStore?> Function()? fixedMemeSets,
     Future<bool> Function()? memeStreaming,
     RelayAccessLoader? relayAccess,
     Future<bool> Function()? encryptRoom,
@@ -182,6 +184,7 @@ class HostServerCubit extends Cubit<HostServerState> {
        _memeStreaming = memeStreaming,
        _roomLimits = roomLimits,
        _memeLibrary = memeLibrary,
+       _fixedMemeSets = fixedMemeSets,
        _webClient = webClient,
        _appVersion = appVersion,
        _guestWifi = guestWifi,
@@ -249,6 +252,9 @@ class HostServerCubit extends Cubit<HostServerState> {
   /// to players who lack them (#209).
   final Future<MemeLibrary> Function()? _memeLibrary;
 
+  /// The fixed sets of the host's server (#228), installed apps only.
+  final Future<MemeServerStore?> Function()? _fixedMemeSets;
+
   /// The host's experimental switch (#211), read when a room opens in the
   /// LAN; the internet relay never streams.
   final Future<bool> Function()? _memeStreaming;
@@ -284,6 +290,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       limits: limits,
       roomKey: roomKey,
       memeLibrary: _memeLibrary,
+      fixedMemeSets: _fixedMemeSets,
       connect: (uri) => connectWithOrigin(
         uri,
         access.origin,
@@ -326,17 +333,17 @@ class HostServerCubit extends Cubit<HostServerState> {
   StreamSubscription<MemeUploadState>? _memeUploads;
 
   /// Whether devices without the sets get the pictures: in the LAN when the
-  /// host switched it on, in an encrypted room as long as the server takes
+  /// host switched it on or plays fixed sets nobody else can have, in an encrypted room as long as the server takes
   /// them (#228), never through a server that could read them.
-  bool get _sendsMemes => switch (_server) {
+  bool _sendsMemes(QuizEngineBloc engine) => switch (_server) {
     final RelayHost relay => relay.carriesMemePictures,
-    _ => _streamsMemes,
+    _ => _streamsMemes || engine.state.game.meme!.usesServerSets,
   };
 
   /// Tells [engine] whether this room streams meme pictures.
   void _applyMemeStreaming(QuizEngineBloc engine) {
     if (engine.state.game.meme == null) return;
-    engine.add(SetMemeStreamingEvent(_sendsMemes));
+    engine.add(SetMemeStreamingEvent(_sendsMemes(engine)));
   }
 
   /// The size of the open room, or `null` while no room is open. Behind an
@@ -401,6 +408,7 @@ class HostServerCubit extends Cubit<HostServerState> {
               guestWifi: _guestWifi,
               limits: limits,
               memeLibrary: _memeLibrary,
+              fixedMemeSets: _fixedMemeSets,
               roomKey: roomKey,
             );
       _server = server;

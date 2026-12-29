@@ -40,7 +40,7 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
   void initState() {
     super.initState();
     MemeLibraryAccess.instance.load().ignore();
-    // Without a server (apps, LAN) this stays empty and nothing shows.
+    // Without a server or its key this stays empty and nothing shows.
     MemeServerAccess.instance.loadCatalog().ignore();
   }
 
@@ -141,6 +141,36 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
                 if (value ?? false) set.ref,
               ]),
             ),
+          ValueListenableBuilder<String?>(
+            valueListenable: MemeServerAccess.instance.problem,
+            builder: (context, problem, _) => problem == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+                    child: Row(
+                      key: const ValueKey('meme-pick-server-problem'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.cloud_off_outlined,
+                            size: 20,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: QuizmoSpace.sm),
+                        Expanded(
+                          child: Text(
+                            context.tr('Sets vom Server: {0}', [
+                              context.tr(problem),
+                            ]),
+                            style: quiet,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
           // Sets the quiz names but this device cannot play: a problem, so
           // each stands out with icon and words on its own ground.
           for (final ref in missing) ...[

@@ -617,7 +617,7 @@ Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
   // Pictures from the LAN host while it streams (#211), else the server.
   final source = (meme?.streamed ?? false)
       ? MemeServerAccess.lanParty
-      : (meme?.usesServerSets ?? false)
+      : (meme?.usesServerSets ?? false) || MemeServerAccess.instance.plays(meme)
       ? MemeServerAccess.instance
       : null;
   if (!(template?.asset.hasData ?? false) && source != null) {

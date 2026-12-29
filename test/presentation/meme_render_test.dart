@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:quizmo/core/crypto/media_vault.dart';
 import 'package:quizmo/core/data/meme_library_repository.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/meme_server_store.dart';
@@ -29,6 +30,9 @@ class _Store implements MemeServerStore {
     return _pictures[assetId] ??
         (throw const MemeServerException('404', statusCode: 404));
   }
+
+  @override
+  Future<BlockGrant?> grantOf(MediaAsset asset, Uri server) async => null;
 
   @override
   Uint8List? cachedAsset(String assetId) => null;

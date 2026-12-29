@@ -35,7 +35,7 @@ class MemeDownloadLinkFields extends StatelessWidget {
         value: meme.downloadLinks[MemeState.allSetsLink] ?? '',
         onChanged: (link) => engine.add(SetMemeDownloadLinkEvent(link)),
       ),
-      for (final ref in meme.localSets) ...[
+      for (final ref in meme.sets) ...[
         const SizedBox(height: QuizmoSpace.sm),
         _LinkField(
           key: ValueKey('meme-link-${ref.id}'),

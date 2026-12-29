@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../common/app_update.dart';
 import '../common/quizmo_theme.dart';
 import 'home_assistant_settings.dart';
+import '../memes/server_library/server_library.dart';
 import 'internet_host/internet_host_dialog.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
@@ -315,6 +316,19 @@ class _SettingsPageState extends State<SettingsPage> {
                         'Spiele aus der App über das Internet hosten',
                       ),
                       onTap: () => showInternetHostDialog(context),
+                    ),
+                  ],
+                  // The fixed meme sets of that server (#228).
+                  if (serverLibrarySupported) ...[
+                    const Divider(indent: 56),
+                    _link(
+                      key: const ValueKey('settings-server-library'),
+                      icon: Icons.key_outlined,
+                      title: context.tr('Feste Meme-Sets vom Server'),
+                      subtitle: context.tr(
+                        'Schlüssel für die verschlüsselten Sets deines Servers',
+                      ),
+                      onTap: () => showServerLibraryDialog(context),
                     ),
                   ],
                   // Smart home events (#111): only the host device in the LAN.
