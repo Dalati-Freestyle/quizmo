@@ -1,0 +1,244 @@
+# Entwurf: Medien über den Server, Ende-zu-Ende verschlüsselt (#228)
+
+Stand: 29.12.2026, **Vorschlag vor der Umsetzung**. Noch nichts davon ist gebaut. Offene Entscheidungen stehen in
+Abschnitt 10.
+
+## 1. Kurzfassung
+
+* In Internet-Spielen bekommen Geräte ohne Meme-Sets einzelne Bilder über den Server. Der Server sieht dabei nur
+  verschlüsselte Blöcke unter zufälligen Kennungen.
+* Die festen Meme-Sets liegen genauso verschlüsselt auf dem Server. Ihren Schlüssel haben nur installierte Apps, die hosten.
+* **Bilder allein zu verschlüsseln reicht nicht.** Die Spielnachrichten laufen heute lesbar durch das Relay, und darin
+  stehen Set-Namen, Textfelder und die SHA-256-Kennungen der Vorlagen. Würden auch die Bildschlüssel dort mitlaufen,
+  wäre alles umsonst. Deshalb wird der ganze Nachrichtenweg zwischen Host und Gästen versiegelt.
+* **Der Schlüssel hinter `#` braucht eine kleine öffentliche Seite.** Sonst geht er bei der Google-Anmeldung nicht nur
+  verloren, der Browser gibt ihn auch an Googles Anmeldeseite weiter (gemessen, Abschnitt 5).
+
+## 2. Was heute offen liegt
+
+| Stelle | Heute | Folge |
+| --- | --- | --- |
+| Spielnachrichten (`InternetServer`) | Das Relay entpackt jede Nachricht als Text | Wer den Server liest, sieht Namen, Antworten, Chat, Set-Namen (`MemeState.sets`), Vorlagen-IDs und Zugangsdaten der Spieler |
+| Vorlagen-ID | SHA-256 des Bildes | Ein bekanntes Bild ist sofort zu erkennen |
+| Vorladen von Medien | ChaCha20 ohne eigene Echtheitsprüfung, Schlüssel in den Schnappschüssen | Der Server kann mitlesen |
+| Feste Sets (`/memes/…`) | Unverschlüsselt, nur durch die Anmeldung davor geschützt | Eine Kopie der Festplatte genügt |
+
+Auf dem eigenen Server liegen zurzeit **keine** Meme-Sets. Dort gibt es also nichts umzustellen und keine alten Backups
+mit Sets aus Quizmos Datenverzeichnis.
+
+## 3. Bedrohungsmodell
+
+### Was geschützt wird
+Bilder und andere Medien, Set-Namen, Vorlagennamen, Textfelder, der Bibliotheksschlüssel und in versiegelten Räumen
+auch der übrige Spielverkehr.
+
+### Gegen wen
+
+| Angreifer | Kann | Bekommt |
+| --- | --- | --- |
+| Dieb einer vollständigen Serverkopie (Platte, Umgebung, Logs, Arbeitsspeicher, Backup) | alles lesen, was dort liegt | Nur verschlüsselte Blöcke, ihre Zahl, ungefähre Größe und Zeiten |
+| Mitschneider der Leitung, der später einen Quantencomputer hat | heute aufzeichnen, später entschlüsseln | Nichts: Auch hinter TLS schützen 256-Bit-Schlüssel, die nie lesbar über die Leitung gingen, solange er den Link nicht hat |
+| Fremder ohne Einladung | Adressen raten, Anfragen stellen | Immer dieselbe Antwort „404“ |
+| Neugieriger Mitspieler | alles, was sein eigenes Gerät weiß | Nur Bilder, die sein Gerät zu diesem Zeitpunkt haben darf |
+| Server, der Daten verändert | Blöcke tauschen, kürzen, alte einspielen, Nachrichten fälschen | Das Gerät erkennt es und zeigt nichts an |
+
+### Wogegen es nicht hilft
+* **Aktiv übernommener Server und Gäste im Browser.** Der Server liefert die Web-App aus. Eine manipulierte Web-App
+  kann die Schlüssel des laufenden Spiels abgreifen, nie den der Bibliothek.
+* **Wer die Einladung hat, ist eingeladen.** Der Link enthält den Raumschlüssel. Auch der Messenger, über den er
+  verschickt wird, kann ihn lesen. Wer den Link später findet und
+  den Verkehr mitgeschnitten hat, bräuchte zusätzlich einen Quantencomputer, um das Spiel nachträglich zu lesen.
+* **Ein Mitspieler, der mit dem Server zusammenarbeitet**, kann sich gegenüber anderen Gästen als Host ausgeben, denn
+  alle Gäste eines Raums kennen denselben Raumschlüssel.
+* **Kopien auf Geräten.** Ein gezeigtes Bild lässt sich abfotografieren oder behalten.
+* **Metadaten.** Der Server sieht Zeiten, Anzahl, ungefähre Größen, IP-Adressen und die Anmeldung am Proxy.
+* **Selbstlernmodus und gemeinsames Bearbeiten** bleiben unverändert und sind nicht Teil dieses Tickets.
+
+## 4. Schlüssel
+
+Alle Schlüssel sind 256 Bit lang und kommen aus dem Zufallsgenerator des Betriebssystems. Abgeleitet wird mit
+HKDF-SHA256. Keiner davon hängt allein an RSA
+oder elliptischen Kurven.
+
+| Schlüssel | Wer hat ihn | Zweck |
+| --- | --- | --- |
+| Raumschlüssel `R` | Host und Gäste, aus dem Link | Versiegelt die Nachrichten |
+| Medienschlüssel des Spiels `M` | nur der Host, im Arbeitsspeicher | Daraus folgt je Datei ein Dateischlüssel |
+| Bibliotheksschlüssel `L` | nur installierte Apps, im sicheren Speicher | Katalog und Dateischlüssel der festen Sets |
+| Dateischlüssel | das Gerät, das die Datei jetzt haben darf | `HKDF(M oder L, info = "quizmo/file/1" + Block-ID)` |
+
+* Gäste bekommen **nie** `M` oder `L`, nur einzelne Dateischlüssel. Daraus lässt sich nicht zurückrechnen. Deshalb wird
+  der Dateischlüssel nicht aus `R` abgeleitet: Sonst könnte jeder Gast mit der Block-ID jedes Bild vorab öffnen.
+* `R` und `M` gelten für einen Raum. Sie stehen in keiner Datei und in keinem Log. Startet die Host-App neu, entsteht ein
+  neuer Raum mit neuem Link. Nach einer bloßen Verbindungsstörung bleiben Raum und Link wie bisher.
+
+## 5. Wie der Raumschlüssel auf die Geräte kommt
+
+### Befund
+Gemessen mit Chromium: Eine Seite mit `#k=…` antwortet mit einer Weiterleitung auf eine andere Adresse, danach steht
+`#k=…` in der Adresse **der anderen Seite**. Hinter der Google-Anmeldung landet der Schlüssel damit auf
+`accounts.google.com`, wo Skripte ihn lesen können, und nach der Rückkehr fehlt er.
+
+### Lösung: eine öffentliche Seite `/join`
+1. Der Link lautet `https://server/join#r=<Raum>&k=<Schlüssel>`. Weder Raum noch Schlüssel gehen an den Server.
+2. `/join` ist eine kleine statische Seite ohne Spieldaten und **ohne Anmeldung davor**. Sie legt den Schlüssel im
+   Browser ab (je Raum, höchstens 12 Stunden, gelöscht beim Verlassen) und öffnet `/rooms/<Raum>`.
+3. Erst jetzt kommt die Anmeldung. Danach findet die Web-App den Schlüssel im Browser.
+
+Dafür braucht der Proxy **eine zusätzliche Regel**, wie es sie für `/api/health` schon gibt:
+
+```caddyfile
+handle /join {
+    reverse_proxy quizmo:8080
+}
+```
+
+oauth2-proxy bleibt unverändert. Die App prüft vor dem Start, ob `/join` ohne Anmeldung erreichbar ist. Wenn nicht,
+bleibt die verschlüsselte Verteilung aus, und Quizmo nennt den Grund. Ein Schlüssel geht nie auf gut Glück in einen Link.
+
+### TV mit kurzer Adresse
+1. Ein TV ohne Schlüssel erzeugt einen Einmalschlüssel und zeigt ihn als QR-Code mit einer Prüfnummer.
+2. Jemand, der schon im Raum ist, scannt ihn mit der Handykamera, vergleicht die Nummer und tippt auf „TV verbinden“.
+3. Das Handy schickt dem TV den Raumschlüssel, versiegelt mit dem Einmalschlüssel. Das Relay sieht nur Chiffretext.
+
+Wer einen fremden QR-Code scannt und bestätigt, lädt damit ein fremdes Gerät ein. Deshalb fragt das Handy immer nach und
+nennt Raum und Prüfnummer.
+
+Zum Abtippen gibt es keinen Code: Ein kurzer Code wäre für das Relay durchprobierbar, ein sicherer hätte
+52 Zeichen. Wer am TV einen Browser mit Link-Eingabe hat, nutzt den vollständigen TV-Link. Derselbe Weg hilft jedem
+Gast, dessen Link den Schlüssel verloren hat.
+
+### Zugangsschlüssel bei Basic Auth
+`quizmo_key` wandert ebenfalls hinter das `#`. `/join` gibt ihn beim Öffnen des Raums wie bisher an den Proxy weiter.
+
+## 6. Versiegelter Nachrichtenweg
+
+* Jede Verbindung zwischen Gast und Host beginnt mit dem veröffentlichten Muster `NNpsk0` aus dem
+  [Noise-Protokoll](https://noiseprotocol.org/noise.html) (X25519, AES-256-GCM, SHA-256), mit `R` als vorab geteiltem
+  Schlüssel. Danach hat jede Richtung einen eigenen Schlüssel und einen Zähler. Wiederholte, vertauschte oder fehlende
+  Nachrichten beenden die Verbindung.
+* **Warum beides:** `R` hält auch dann, wenn X25519 einmal durch Quantencomputer fällt. X25519 schützt alte Mitschnitte,
+  falls der Link später in falsche Hände gerät, und verhindert, dass Gäste mit `R` einander mitlesen.
+* Der gemeinsame Teil eines Schnappschusses (#152) wird nur einmal versiegelt, mit einem zufälligen Gruppenschlüssel, den
+  jeder Gast über seine eigene Verbindung bekommt. Der persönliche Teil nennt Zähler und Prüfwert des gemeinsamen,
+  damit der Server keinen anderen unterschieben kann. Dieser Teil ist **unsere eigene Zusammensetzung** aus
+  Standardbausteinen und deshalb ein Schwerpunkt der Sicherheitsprüfung.
+* **Kein Rückfall:** Ein Gerät mit Raumschlüssel nimmt nichts Unversiegeltes an, außer „Raum voll“ und „Raum
+  geschlossen“. Ältere Apps bekommen den Hinweis, Quizmo zu aktualisieren.
+* Vor dem Versiegeln wird nicht komprimiert, weil die Länge sonst Inhalte verraten kann.
+* Mit-Host-Links und TV-Links enthalten den Raumschlüssel ebenso.
+
+## 7. Speicherformat der Blöcke
+
+Kein eigenes Verfahren, sondern [AES-GCM-HKDF-Streaming aus Google Tink](https://developers.google.com/tink/streaming-aead/aes_gcm_hkdf_streaming)
+mit 256-Bit-Schlüssel, SHA-256 und 64 KiB je Stück (Sicherheitsanalyse: Hoang und Shen, 2020).
+
+* Kopf: Länge (1 Byte), Salz (32), Nonce-Anfang (7). Nonce je Stück: Anfang, Nummer (4), Kennzeichen für das letzte
+  Stück (1). So fällt jedes veränderte, vertauschte oder fehlende Stück auf, und jedes Stück ist einzeln prüfbar.
+* Die Block-ID geht als Zusatzdaten ein. Ein Block unter fremder ID lässt sich nicht öffnen.
+* Block-IDs sind 256 zufällige Bits und haben nichts mit dem SHA-256 der Datei zu tun.
+* **Größe verschleiern:** Die genaue Dateigröße würde bekannte Bilder verraten. Der Inhalt beginnt deshalb mit der echten
+  Länge (8 Bytes) und wird nach dem Padmé-Verfahren aufgefüllt, höchstens etwa 12 % mehr.
+* Nach dem Entschlüsseln prüft das Gerät den SHA-256 gegen die Vorlagen-ID. Erst dann wird etwas angezeigt.
+* Das Format kennt keine Memes. Medientyp und Verwendung stehen nur in der versiegelten Freigabe
+  (`Block-ID, Dateischlüssel, SHA-256, MIME-Typ`).
+
+## 8. Hochladen, Ausliefern, Löschen
+
+### Bilder eines Spiels
+1. Der Host verschlüsselt nur, was das Spiel braucht: die nächsten Vorlagen, Kandidaten fürs Neu-Ziehen und das Meme auf
+   der Bühne, jedes Bild einmal.
+2. Er lädt über eine eigene Verbindung in Stücken hoch, damit das Spiel nicht wartet (der Proxy lässt je
+   HTTP-Anfrage nur 64 KB zu). Das Recht dazu gibt das Relay nur dem Host des Raums. Der Fortschritt ist sichtbar.
+3. Ist ein Block vollständig, gibt der Host ihn frei: mit dem versiegelten Schnappschuss, nur an die Geräte, für die
+   `MemeState.mayStream` oder `mayShowOnTv` es erlaubt. **Vorher kennt das Gerät weder Kennung noch Schlüssel.** Der
+   Server muss die Spielregeln dafür nicht kennen.
+4. Das Gerät lädt den Block, prüft, entschlüsselt und nutzt den Zwischenspeicher aus #211.
+
+### Löschen
+* Blöcke liegen je Raum in einem eigenen Ordner. Er wird gelöscht, wenn der Raum endet, wenn der Host länger als
+  5 Minuten fehlt und spätestens nach 12 Stunden.
+* Beim Start leert der Server alle Raum-Ordner. Kommt der Host danach in seinen Raum zurück, lädt er Fehlendes neu hoch.
+* Selbst eine übersehene Datei wäre wertlos, denn `M` existiert nur im Arbeitsspeicher des Hosts.
+
+### Grenzen (Startwerte, werden gemessen)
+
+| Grenze | Wert |
+| --- | --- |
+| Ein Block | 64 MiB |
+| Je Raum | 512 MiB und 4.000 Blöcke |
+| Ganzer Server | 4 GiB, einstellbar, 0 schaltet ab |
+| Gleichzeitige Downloads je Raum | 32, weitere warten |
+
+Ist eine Grenze erreicht, sagt Quizmo das dem Host. Geräte ohne die Sets sehen dann wie heute die Import-Karte.
+
+### Schalter
+Wie bei #211 unter „Experimentell“, zunächst aus. Er gilt für neue Räume. Ausgeschaltet bleibt alles wie in 1.10.1.
+
+## 9. Feste Meme-Sets
+
+* `tool/import_meme_store.dart` verschlüsselt auf dem Rechner des Betreibers und schreibt nur Blöcke. Set-Namen,
+  Vorlagennamen und Textfelder stehen in verschlüsselten Blöcken.
+* Die Adresse des Katalogs folgt aus `L`. Wer den Schlüssel nicht hat, findet ihn nicht. Der Katalog trägt eine
+  fortlaufende Nummer, damit die App merkt, wenn der Server einen alten ausliefert.
+* Beim ersten Import erzeugt das Werkzeug eine Schlüsseldatei. Installierte Apps lesen sie als Datei oder als Bild eines
+  QR-Codes ein und legen den Schlüssel im sicheren Speicher ab. Der Code dafür ist in der Web-App nicht enthalten.
+* Schlüssel wechseln heißt neu importieren: neuer Schlüssel, neue Kennungen, danach werden die alten Blöcke gelöscht. Geht
+  der Schlüssel verloren, hilft nur das Original.
+* Die Adressen `/memes/…` entfallen.
+
+**Folgen für die Website:** Wer im Browser hostet, sieht einen Hinweis auf die App. Auch „Meme erstellen“ kann im Browser
+keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
+
+## 10. Entscheidungen
+
+| Frage | Vorschlag | Begründung |
+| --- | --- | --- |
+| Nur Bilder oder den ganzen Nachrichtenweg versiegeln? | Den ganzen | Sonst sind die Kriterien zu Set-Namen, Arbeitsspeicher und Schlüsseln nicht erfüllbar |
+| Darf Caddy eine Regel für `/join` bekommen? | Ja | Ohne sie darf kein Link einen Schlüssel tragen, jeder Gast müsste wie ein TV verbunden werden |
+| Zwischenspeichern oder durchreichen? | Zwischenspeichern | Schon entschieden (28.12.2026) |
+| Bibliotheksschlüssel verteilen | Datei oder QR-Bild, nur in Apps | Vorschlag aus dem Ticket |
+| TV | Mit dem Handy scannen | Kein schwacher Code nötig |
+
+## 11. Messungen und Risiken
+
+* **TLS:** Der eigene Server (Caddy 2.10.2) wählt X25519MLKEM768, wenn der Client es anbietet. Dart 3.14.3, die Basis der
+  Apps, bietet es an (geprüft gegen einen fremden Server unter Windows). Offen: TLS 1.2 ist noch erlaubt, Safari und Android
+  sind nicht gemessen.
+* **Rechenzeit:** AES-256-GCM in reinem Dart schafft auf dem Entwicklungs-PC rund 15 MB/s und braucht 0,14 ms für 2 KB. Bei
+  128 Gästen und 25 Schnappschüssen je Sekunde wäre das rechnerisch knapp ein halber Prozessorkern. Für Android als Host
+  ist das vermutlich zu langsam für große Räume. Deshalb kommen die Verfahren des Betriebssystems zum Einsatz, wo es
+  sie gibt, im Browser Web Crypto. Gemessen wird vor dem Einbau in das Spiel.
+* **Speicher des Servers:** 512 MB für den Container. Blöcke werden nur durchgereicht, nie ganz im Speicher gehalten.
+* **Leitung des Hosts:** In #211 kamen je Spieler und Runde 2 bis 3 MB zusammen. Gleiche Bilder gehen nur einmal hoch.
+
+## 12. Schritte der Umsetzung
+
+Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
+
+1. **Kryptokern:** Blockformat, Schlüsselableitung, Auffüllen. Testvektoren aus NIST, RFC 5869 und für Noise, dazu Blöcke, die
+   Googles Tink erzeugt hat und umgekehrt.
+2. **Versiegelter Nachrichtenweg** mit Lasttest gegen heute.
+3. **`/join`, Links, TV verbinden.**
+4. **Blockspeicher** auf dem Server mit Grenzen und Löschen.
+5. **Memes anschließen:** Hochladen, Freigeben, Anzeigen auf Spieler und TV.
+6. **Feste Sets:** Werkzeug, Schlüssel in den Apps, `/memes/…` entfernen.
+7. **Abschluss:** Doku, Messungen auf echten Geräten, eigene Sicherheitsprüfung.
+
+## 13. Nachweis der Akzeptanzkriterien
+
+| Kriterium | Nachweis |
+| --- | --- |
+| Gerät ohne Sets spielt mit, auch iPhone, TV zeigt alles | Test mit echtem Relay, danach echte Geräte |
+| Kein Klartext und kein Schlüssel in Daten, Logs, Anfragen | Test zeichnet alles auf, was der Server empfängt und schreibt, und sucht nach Bildern, IDs, Namen und Schlüsseln in allen üblichen Kodierungen |
+| Serverkopie nutzlos | Derselbe Test, dazu ein Speicherabzug des Serverprozesses |
+| App hostet mit festen Sets, Gäste im Browser | Test und Praxistest |
+| Bibliotheksschlüssel nicht im Browser | Import-Test: Die Web-App enthält den Code nicht |
+| Feste Sets nur verschlüsselt | Test des Werkzeugs, `/memes/…` antwortet 404 |
+| Zweiter Medientyp ohne neues Format | Test mit einer Tondatei durch denselben Speicher |
+| Veränderte, vertauschte, gekürzte Blöcke | Test je Fall und Stück |
+| Fremde bekommen keinen Hinweis | Gleiche Antwort für unbekannte, gelöschte und fremde Kennungen |
+| Kein Bild zu früh | Test: Freigaben stimmen mit `mayStream` und `mayShowOnTv` überein |
+| Nichts bleibt übrig | Test für Ende, Ablauf, Absturz und Neustart |
+| TLS gemessen | Abschnitt 11, wird in die Hosting-Doku übernommen |
+| Sicherheitsprüfung | Schritt 7 |
