@@ -10,6 +10,9 @@ services:
       # Optional: devices per room including TVs and co-hosts (2 to 300,
       # empty = 128). Above 128 is unmeasured on a server, see README.md.
       QUIZMO_MAX_ROOM_DEVICES: ${QUIZMO_MAX_ROOM_DEVICES:-}
+      # Optional: disk space in MiB for the encrypted media of all open rooms
+      # (empty = 4096, 0 = off). Deleted with each room.
+      QUIZMO_ROOM_MEDIA_MB: ${QUIZMO_ROOM_MEDIA_MB:-}
     # Self-paced runs (#113) survive restarts and updates.
     volumes:
       - quizmo_data:/data

@@ -11,9 +11,12 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/models/room_limits.dart';
 import '../core/net/relay_sign_in.dart';
+import '../core/net/block_protocol.dart' show kBlockUploadPath;
 import 'app_sign_in_page.dart';
+import 'block_files.dart' show blockNotFound;
 import 'handlers/static_handlers.dart';
 import 'meme_store_routes.dart';
+import 'room_blocks.dart';
 import 'screen_rendezvous.dart';
 import 'self_paced_host.dart';
 import 'web_client_bundle.dart';
@@ -57,7 +60,11 @@ final class InternetServer {
     this.accessKey,
     this.selfPaced,
     this.memeStore = const MemeStoreRoutes(null),
+    this.blocks,
   });
+
+  /// The encrypted media of the open rooms (#228); `null` switches it off.
+  final RoomBlocks? blocks;
 
   /// Self-paced runs (#113), stored by the relay; `null` disables them.
   final SelfPacedHost? selfPaced;
@@ -194,6 +201,7 @@ final class InternetServer {
         'Missing web build. Run dart run tool/bundle_web_client.dart first.',
       );
     }
+    await blocks?.open();
     final static = createWebClientHandler(webClient);
     _server = await shelf_io.serve(
       (request) async {
@@ -245,6 +253,34 @@ final class InternetServer {
           } finally {
             _pendingHosts--;
           }
+        } else if (path == kBlockUploadPath && request.method == 'GET') {
+          final blocks = this.blocks;
+          if (blocks == null) return Response.notFound('Not found');
+          if (origin != publicOrigin.origin) {
+            return Response.forbidden('Origin required');
+          }
+          if (!_allowUpgrade(request, host: true)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await webSocketHandler(
+            (WebSocketChannel channel, String? _) =>
+                blocks.connected(channel, (key) {
+                  // Only the host of an open room knows its key.
+                  final id = _roomIdOf(key);
+                  return _rooms.containsKey(id) ? id : null;
+                }),
+          )(request);
+        } else if (request.url.pathSegments case [
+          'rooms',
+          final id,
+          'blocks',
+          final block,
+        ]) {
+          if (request.method != 'GET' && request.method != 'HEAD') {
+            return Response(405, headers: {'allow': 'GET, HEAD'});
+          }
+          response =
+              await blocks?.download(request, id, block) ?? blockNotFound();
         } else if (path == 'selfpaced/publish' &&
             request.method == 'GET' &&
             selfPaced != null) {
@@ -356,11 +392,14 @@ final class InternetServer {
           unawaited(_loseHost(entry.key));
         }
       }
-      _waiting.removeWhere(
-        (_, room) =>
+      _waiting.removeWhere((id, room) {
+        final over =
             now.difference(room.since) > hostGrace ||
-            now.difference(room.created) > roomLifetime,
-      );
+            now.difference(room.created) > roomLifetime;
+        if (over) unawaited(blocks?.closeRoom(id));
+        return over;
+      });
+      unawaited(blocks?.sweep());
     });
     return _server!.port;
   }
@@ -398,6 +437,8 @@ final class InternetServer {
       'fanout': true,
       // The relay carries encrypted rooms (#228).
       'sealed': true,
+      // The relay keeps encrypted media (#228).
+      if (blocks != null) 'blocks': true,
       if (accessKey != null) 'accessKey': accessKey,
     });
     announce(key: key);
@@ -619,7 +660,11 @@ final class InternetServer {
   Future<void> _loseHost(String id) async {
     final room = _rooms[id];
     if (room == null) return;
-    if (_waiting.length >= maxRooms) _waiting.remove(_waiting.keys.first);
+    if (_waiting.length >= maxRooms) {
+      final oldest = _waiting.keys.first;
+      _waiting.remove(oldest);
+      unawaited(blocks?.closeRoom(oldest));
+    }
     _waiting[id] = (
       since: DateTime.now(),
       created: room.created,
@@ -632,7 +677,10 @@ final class InternetServer {
   Future<void> _closeRoom(String id, {int code = 3001}) async {
     final room = _rooms.remove(id);
     if (room == null) return;
-    if (code == 3001) _screens.closeRoom(id);
+    if (code == 3001) {
+      _screens.closeRoom(id);
+      unawaited(blocks?.closeRoom(id));
+    }
     for (final pending in room.mediaRequests.values) {
       pending.complete(Response(410, body: 'Room closed'));
     }
@@ -655,6 +703,7 @@ final class InternetServer {
     _waiting.clear();
     _screens.close();
     await _server?.close(force: true);
+    await blocks?.close();
     _server = null;
     _upgradeWindows.clear();
   }

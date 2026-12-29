@@ -7,6 +7,8 @@ import '../../lib/backend/internet_server.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/meme_store_routes.dart';
 // ignore: avoid_relative_lib_imports
+import '../../lib/backend/room_blocks.dart';
+// ignore: avoid_relative_lib_imports
 import '../../lib/backend/web_client_bundle_io.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/self_paced_host.dart';
@@ -32,7 +34,14 @@ Future<void> main() async {
   final maxGuests = InternetServer.maxGuestsFrom(
     Platform.environment['QUIZMO_MAX_ROOM_DEVICES'],
   );
+  // Encrypted media of the open rooms (#228), deleted with them.
+  final blockLimits = BlockLimits.fromSetting(
+    Platform.environment['QUIZMO_ROOM_MEDIA_MB'],
+  );
   final server = InternetServer(
+    blocks: dataDir == null || dataDir.isEmpty || blockLimits == null
+        ? null
+        : RoomBlocks(Directory('$dataDir/rooms'), limits: blockLimits),
     publicOrigin: Uri.parse(origin),
     maxGuests: maxGuests,
     restartGrace: const Duration(minutes: 2),

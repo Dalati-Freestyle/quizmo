@@ -239,7 +239,10 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
    (`screen_handover.dart`, `screen_rendezvous.dart`). Die Einladung trägt `sealed=1`, ein Kennzeichen ohne Geheimnis: Ein
    Gerät ohne Code fragt danach, bevor der Server einen Namen hört. Hineinziehen geht nur im Browser, in der Windows-App
    gibt es dafür Strg+V und „Bild auswählen“. Der Schalter für die Spielleitung bleibt bis Schritt 5 unsichtbar.
-4. **Blockspeicher** auf dem Server mit Grenzen und Löschen.
+4. **Blockspeicher (erledigt):** `backend/room_blocks.dart` (Grenzen, Löschen), `backend/block_files.dart` (Ausliefern in
+   Stücken), `core/net/block_uploader.dart` (Host). Hochgeladen wird über den WebSocket `/relay/blocks`, das Recht dazu ist
+   das Geheimnis des Raums. Dateien sind nur nummeriert, welcher Block wo liegt, weiß nur der Arbeitsspeicher. Der Platz
+   für alle Räume heißt `QUIZMO_ROOM_MEDIA_MB` (leer = 4096, 0 = aus) und braucht `QUIZMO_DATA_DIR`.
 5. **Memes anschließen:** Hochladen, Freigeben, Anzeigen auf Spieler und TV.
 6. **Feste Sets:** Werkzeug, Schlüssel in den Apps, `/memes/…` entfernen.
 7. **Abschluss:** Doku, Messungen auf echten Geräten, eigene Sicherheitsprüfung.
