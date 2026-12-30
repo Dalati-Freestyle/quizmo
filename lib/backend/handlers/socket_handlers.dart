@@ -969,7 +969,7 @@ class SocketHub {
           );
           return;
         }
-        final playerName = cleanDisplayName(name);
+        final playerName = cleanPlayerName(name);
         final teamName = newTeamName == null
             ? null
             : cleanDisplayName(newTeamName);
