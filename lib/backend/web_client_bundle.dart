@@ -33,6 +33,26 @@ abstract interface class WebClientBundle {
   Future<Uint8List?> read(String path);
 }
 
+/// A bundle that can tell about a file without reading it, so a browser that
+/// has the file already costs nothing (#216).
+abstract interface class DescribedWebClientBundle implements WebClientBundle {
+  /// What is known about [path], or `null` when the bundle has no such file.
+  Future<WebFileInfo?> describe(String path);
+}
+
+/// A file of a [DescribedWebClientBundle].
+final class WebFileInfo {
+  /// Creates the description of one file.
+  const WebFileInfo({required this.tag, this.gzip});
+
+  /// Changes whenever the content does; hexadecimal digits only.
+  final String tag;
+
+  /// The file as a gzip stream when the bundle holds it compressed and that
+  /// saves something; the host never compresses anything itself.
+  final Uint8List? gzip;
+}
+
 /// A bundle backed by an in-memory map, used by tests and as an empty default.
 final class InMemoryWebClientBundle implements WebClientBundle {
   /// Creates a bundle that serves [files] keyed by relative path.

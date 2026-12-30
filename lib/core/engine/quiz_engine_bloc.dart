@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
 
+import '../data/background.dart';
 import '../models/models.dart';
 import '../sync/clock.dart';
 import 'media_preload_registry.dart';
@@ -704,6 +705,10 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// Hidden stages of revealed pictures (#100) per picture and settings, so
   /// that they are computed once.
   final Map<String, List<MediaAsset>> _stagesByPicture = {};
+  bool _preparingStages = false;
+
+  /// How many pictures have their hidden stages (#100), for tests.
+  int get preparedPictures => _stagesByPicture.length;
 
   /// Set while the host waits for drafts of a closed round.
   _DraftWait? _draftWait;

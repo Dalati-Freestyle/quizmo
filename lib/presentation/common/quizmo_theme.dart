@@ -15,6 +15,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/color_vision.dart';
@@ -397,6 +398,23 @@ TextTheme _textTheme(
       letterSpacing: 0.1,
     ),
   );
+}
+
+/// Themes by what they are made of. The game asks for its theme with every
+/// snapshot, and two themes made of the same parts do not count as equal:
+/// every widget below would build again (#216). The editor of a design runs
+/// through many colours, so only the last few stay.
+final class ThemeMemory {
+  final _themes = <Object, ThemeData>{};
+
+  /// The theme of [parts], made with [build] when it is new.
+  ThemeData of(Object parts, ThemeData Function() build) {
+    // The platform decides about density and scrolling (tests switch it).
+    final key = (parts, defaultTargetPlatform);
+    final theme = _themes.remove(key) ?? build();
+    if (_themes.length >= 12) _themes.remove(_themes.keys.first);
+    return _themes[key] = theme;
+  }
 }
 
 /// Builds the Quizmo theme for [brightness].

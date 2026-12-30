@@ -91,8 +91,13 @@ final class QuizLibraryCubit extends Cubit<QuizLibraryState> {
   Future<void> load() async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      var quizzes = await _repository.loadAll();
-      final newerVersion = await _repository.newerSchemaVersion();
+      var (:quizzes, :newerVersion) = switch (_repository) {
+        final QuizLibrarySource source => await source.loadLibrary(),
+        final repository => (
+          quizzes: await repository.loadAll(),
+          newerVersion: await repository.newerSchemaVersion(),
+        ),
+      };
       // Hidden quizzes of a newer Quizmo still count: no examples over them.
       if (quizzes.isEmpty && newerVersion == null) {
         quizzes = await _saveExamples();

@@ -15,6 +15,7 @@ import 'package:video_player/video_player.dart';
 import '../../core/net/meme_lan_store.dart';
 import '../../core/models/models.dart';
 import '../common/media_playback_source.dart';
+import '../common/near_screen.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_look.dart';
@@ -186,11 +187,22 @@ class MemePictureBytes extends StatelessWidget {
     final remote =
         MemeServerPictures.enabledIn(context) && server.store != null;
     return FutureBuilder<void>(
-      future: access.ready,
+      future: access.partyReady,
       builder: (context, snapshot) => ValueListenableBuilder<MemeLibrary?>(
-        valueListenable: access.library,
+        valueListenable: access.party,
         builder: (context, library, _) {
           final local = library?.images[imageId];
+          if (local != null && !local.asset.hasData) {
+            // Known to a browser, but not in its memory (#216).
+            if (access.pictures case final pictures?) {
+              return _ServerPicture(
+                access: pictures,
+                imageId: imageId,
+                template: local,
+                builder: builder,
+              );
+            }
+          }
           // This device's own copy first; the server only once the library
           // is read and does not have the picture.
           if (!remote || library == null || (local?.asset.hasData ?? false)) {
@@ -259,7 +271,8 @@ class _ServerPictureState extends State<_ServerPicture> {
   @override
   void didUpdateWidget(_ServerPicture oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.imageId != widget.imageId) {
+    if (oldWidget.imageId != widget.imageId ||
+        !identical(oldWidget.access, widget.access)) {
       _retries = 0;
       _start();
     }
@@ -521,9 +534,11 @@ class MemeView extends StatelessWidget {
                 children: [
                   MemeCropped(
                     crop: crop,
-                    child: image.isVideo
-                        ? _VideoPicture(image: image)
-                        : _Picture(bytes: image.asset.bytes!),
+                    child: NearScreen(
+                      builder: (context) => image.isVideo
+                          ? _VideoPicture(image: image)
+                          : _Picture(asset: image.asset),
+                    ),
                   ),
                   for (final (box, text, typed) in all)
                     _BoxText(
@@ -634,20 +649,45 @@ class MemeFrame extends StatelessWidget {
 }
 
 class _Picture extends StatefulWidget {
-  const _Picture({required this.bytes});
-  final Uint8List bytes;
+  const _Picture({required this.asset});
+
+  /// The picture, with its bytes at hand.
+  final MediaAsset asset;
   @override
   State<_Picture> createState() => _PictureState();
 }
 
 class _PictureState extends State<_Picture> {
-  late MemoryImage image = MemoryImage(widget.bytes);
+  late MemoryImage image = MemoryImage(widget.asset.bytes!);
+
+  /// From this size on a moving picture is not kept after it was shown.
+  static const _heavy = 1024 * 1024;
 
   @override
   void didUpdateWidget(_Picture oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.bytes, widget.bytes)) {
-      image = MemoryImage(widget.bytes);
+    final bytes = widget.asset.bytes!;
+    if (!identical(image.bytes, bytes)) {
+      _letGo(oldWidget.asset);
+      image = MemoryImage(bytes);
+    }
+  }
+
+  @override
+  void dispose() {
+    _letGo(widget.asset);
+    super.dispose();
+  }
+
+  /// Flutter's image cache counts one frame of a GIF but keeps the whole
+  /// file with it, in browsers even a second time for the decoder: a few
+  /// large ones filled the memory of a phone (#216). Another view that still
+  /// shows the picture keeps it.
+  void _letGo(MediaAsset asset) {
+    final moves =
+        asset.mimeType == 'image/gif' || asset.mimeType == 'image/webp';
+    if (moves && image.bytes.length >= _heavy) {
+      PaintingBinding.instance.imageCache.evict(image, includeLive: false);
     }
   }
 

@@ -4,6 +4,8 @@
 /// pictures is moved over on first load.
 library;
 
+import 'dart:typed_data';
+
 import '../models/models.dart';
 import 'background.dart';
 import 'media_documents.dart';
@@ -59,6 +61,25 @@ final class MemeLibraryRepository {
     }
     return library;
   }
+
+  /// The library without the bytes of its pictures ([readPicture] has them):
+  /// enough to know the sets and templates, and light for a browser, where
+  /// [load] reads every picture into memory (#216).
+  Future<MemeLibrary> loadIndex() async {
+    var contents = await _store.read();
+    if (contents == null || contents.trim().isEmpty) return const MemeLibrary();
+    if (_media == null) return _decode(contents);
+    if (!MediaDocuments.isIndex(contents)) {
+      // An old document: moves its pictures over first.
+      final library = await load();
+      contents = await _store.read();
+      if (contents == null || !MediaDocuments.isIndex(contents)) return library;
+    }
+    return MemeLibrary.decode(contents);
+  }
+
+  /// The bytes of the picture [id]; `null` when this device lacks them.
+  Future<Uint8List?> readPicture(String id) async => _media?.read(id);
 
   /// A place on the storage for an import (see [MediaStore.createStaging]).
   Future<MediaStaging?> createStaging() async => _media?.createStaging();

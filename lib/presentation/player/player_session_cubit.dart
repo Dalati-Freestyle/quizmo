@@ -85,6 +85,22 @@ final class PlayerSessionState extends Equatable {
   /// Round trip time backing the offset.
   final int roundTripMicros;
 
+  /// Whether [next] only carries another measurement of the clock, which
+  /// comes several times every ten seconds: the numbers on screen follow on
+  /// their own, the page stays as it is (#216). A buzzer that is about to
+  /// open and the reaction game time themselves by that clock while they are
+  /// built, so there every measurement counts.
+  bool onlyClockMoved(PlayerSessionState next) =>
+      identical(game, next.game) &&
+      game?.round.release == null &&
+      game?.warmup == null &&
+      (roundTripMicros == 0) == (next.roundTripMicros == 0) &&
+      copyWith(
+            clockOffsetMicros: next.clockOffsetMicros,
+            roundTripMicros: next.roundTripMicros,
+          ) ==
+          next;
+
   /// Option this client already sent for the running round.
   final String? lastSubmittedOptionId;
 

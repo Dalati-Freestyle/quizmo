@@ -18,6 +18,7 @@ import '../../core/net/meme_archive_client.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
+import 'meme_library_access.dart';
 import 'meme_library_ui.dart' show importMemeZip;
 
 /// The most a browser downloads of one set: it holds the download in memory
@@ -97,6 +98,7 @@ class _MemeHostDownloadState extends State<MemeHostDownload> {
       // A closed import dialog stops the rest: the player decided.
       if (taken == false) break;
     }
+    await MemeLibraryAccess.instance.release();
     if (mounted) setState(() => _phase = _Phase.offered);
   }
 

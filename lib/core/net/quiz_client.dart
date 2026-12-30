@@ -635,6 +635,7 @@ class QuizClient {
           clockOffsetMicros: clock.clockOffsetMicros,
           roundTripMicros: clock.roundTripMicros,
           snapshotDeltas: true,
+          partDeltas: true,
           reportsReady: true,
           diagnosticLog: log.id,
         ),

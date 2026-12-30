@@ -33,7 +33,11 @@ The hub, room size, snapshots, the relay, private servers, internet games and en
   the top-level fields of the guest game that changed since their revision (`GameDelta`: revision, base, removed;
   the frame's `game` holds just those fields, `players` stays empty) plus a `RosterDelta` (revision, base, upsert,
   remove). The hub keeps the last `_rosterLogLength` changes of both; a client further behind (new socket, resync)
-  gets everything, a personalized game (poker stakes) is always sent whole. `QuizClient` merges fields and roster
+  gets everything. A personalized game (Meme-Party, poker stakes, team jokers) is compared with what that very
+  connection holds (`_OwnGame`, #216): built only from `personalizedFor`, so a delta never tells more than the whole view
+  would. `GameState.personalFieldsToJson` must name every field `personalizedFor` may change. Clients that also send
+  `partDeltas` (since 1.11.0) get `meme` part by part (`GameDelta.parts`), others the field as a whole; a change between
+  shared and own game, and a resync, start whole again. `QuizClient` merges fields and roster
   before anybody sees the snapshot and sends `SnapshotResyncRequest` when a delta does not fit or does not read.
   Older clients get the whole game as before; never stop sending it to clients that did not ask.
   `test/backend/snapshot_delta_test.dart` checks after every step that the merged game equals the guest snapshot.
@@ -45,6 +49,11 @@ The hub, room size, snapshots, the relay, private servers, internet games and en
   meanwhile (`_broadcastCommitted` skips it only when it would repeat the last one): large rooms have large save files,
   and a room that changed faster than the host saved heard nothing while it stayed busy (#152,
   `test/backend/broadcast_under_load_test.dart`).
+* Every state asks twice for its save (engine listener and broadcast). `SessionRecovery` writes only what is not in the
+  store yet and completes each caller with its own save (`_ensureSaved`, #216); a notice or a measured clock alone is no
+  reason to save. `checkpoint()` always writes (the running clock every second, the page going away, "Retry").
+* Measured clocks of players stay with the host: `redactedForPlayers` drops them (`Player.withoutClock`), and a state
+  that differs in nothing else (`GameState.sameButClocks`) is neither saved nor sent to the room.
 * Load test: `tool/bench/load_test.dart` (steps up to 500, `--stampede` for everybody at the same instant), results
   in `docs/performance.md`; rerun it when touching the hub. `test/backend/join_stampede_test.dart` is its small fixed
   step for CI: it checks outcomes (nobody turned away, buzzer order by host timestamp), never timings.

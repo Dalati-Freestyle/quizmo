@@ -7,6 +7,8 @@ Names, team policy, join requests, own pictures, reactions, chat and the co-host
 * Player and team names go through `cleanDisplayName` / `displayNameProblem` (`core/models/display_name.dart`, pure
   Dart): controls, direction marks and invisible characters are removed, white space collapsed, at most 40 visible
   characters (grapheme clusters), extremely wide characters (e.g. U+FDFD) rejected. Server and engine use the same check.
+* `cleanPlayerName` is `cleanDisplayName` for the name typed when joining (game and self-paced run): the whole name "Chris",
+  in any spelling of upper and lower case, becomes "Christoph" (#129). Team names and renames by the host stay as typed.
 * `GameState.allowTeamRename` / `allowTeamCreation` (host settings, `SetTeamPolicyEvent`, default on, shown in the shared
   players panel) decide what players may do; the host may always. `GameState.teamRenameBlock` is the only rule for player
   renames (off, answers open, at most every `teamRenameInterval`); the server answers with its error code.

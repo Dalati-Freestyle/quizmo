@@ -11,8 +11,9 @@ What keeps buzzers and times fair: the clock of every device, measuring it again
   player does then waits for a fresh probe (`_whenSynced`): every message with a client timestamp goes through it.
 * The clock is measured in series of `QuizClient.probesPerSeries`, one after the other, every 10 seconds (#232): the first
   answer often finds the radio of a phone asleep. The estimator keeps 80 seconds and trusts the fastest probe. The host
-  gets one `ClockReport` per series, and `_onTimeSync` drops tiny changes, else a full room would be sent state for
-  nothing.
+  gets one `ClockReport` per series, `_onTimeSync` drops tiny changes, and the room never hears of a measurement. The
+  player page does not rebuild for one either (`PlayerSessionState.onlyClockMoved`), except while a buzzer is about to
+  open or the reaction game runs: those time themselves by that clock while they are built.
 * `jitterMicros` only looks at the three fastest probes; beyond `unsureAboveMicros` the host sees „Uhrenabgleich
   unsicher“ at that device (`Player.clockUnsure`).
 * `ClockSyncEstimator` forgets all older probes when a new one contradicts them: also a host that slept is noticed.

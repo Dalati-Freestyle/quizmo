@@ -17,6 +17,7 @@ import '../crypto/media_vault.dart';
 import '../models/media_attachment.dart';
 import 'block_grants.dart';
 import 'meme_server_store.dart';
+import 'picture_memory.dart';
 
 /// A device's disk cache for pictures of one party.
 abstract interface class MemePictureDisk {
@@ -97,12 +98,13 @@ final class LanMemeStore implements MemeServerStore {
     this.grants,
     this.disk,
     http.Client? client,
-    this.maxCacheBytes = 48 * 1024 * 1024,
+    int maxCacheBytes = 48 * 1024 * 1024,
     this.parallel = 3,
     this.timeout = const Duration(seconds: 60),
   }) : _room = host,
        _base = Uri(scheme: host.scheme, host: host.host, port: host.port),
-       _client = client ?? http.Client();
+       _client = client ?? http.Client(),
+       _memory = PictureMemory(maxCacheBytes);
 
   final Uri _room;
   final Uri _base;
@@ -121,9 +123,6 @@ final class LanMemeStore implements MemeServerStore {
   /// The disk cache, if this device keeps pictures.
   final MemePictureDisk? disk;
 
-  /// Bytes kept in memory (least recently used go first).
-  final int maxCacheBytes;
-
   /// Requests to the host at the same time (the host allows 3 per player).
   final int parallel;
 
@@ -133,8 +132,7 @@ final class LanMemeStore implements MemeServerStore {
   /// What this store did.
   final MemeLanStats stats = MemeLanStats();
 
-  final _memory = <String, Uint8List>{};
-  int _memoryBytes = 0;
+  final PictureMemory _memory;
   final _loading = <String, Future<Uint8List>>{};
   int _running = 0;
   final _waiting = Queue<Completer<void>>();
@@ -153,12 +151,7 @@ final class LanMemeStore implements MemeServerStore {
   Future<BlockGrant?> grantOf(MediaAsset asset, Uri server) async => null;
 
   @override
-  Uint8List? cachedAsset(String assetId) {
-    final bytes = _memory.remove(assetId);
-    if (bytes == null) return null;
-    _memory[assetId] = bytes;
-    return bytes;
-  }
+  Uint8List? cachedAsset(String assetId) => _memory[assetId];
 
   @override
   Future<Uint8List> asset(String assetId) {
@@ -196,7 +189,7 @@ final class LanMemeStore implements MemeServerStore {
         final stored = await disk.read(id);
         if (stored != null && sha256.convert(stored).toString() == id) {
           stats.fromDisk++;
-          _remember(id, stored);
+          _memory[id] = stored;
           return stored;
         }
       } on Object {
@@ -211,7 +204,7 @@ final class LanMemeStore implements MemeServerStore {
       }
     }
     final bytes = await _fromHost(id);
-    _remember(id, bytes);
+    _memory[id] = bytes;
     if (disk != null) {
       unawaited(disk.write(id, bytes).catchError((Object _) {}));
     }
@@ -292,18 +285,6 @@ final class LanMemeStore implements MemeServerStore {
     }
   }
 
-  void _remember(String id, Uint8List bytes) {
-    final old = _memory.remove(id);
-    if (old != null) _memoryBytes -= old.length;
-    _memory[id] = bytes;
-    _memoryBytes += bytes.length;
-    // The newest stays even when it alone is larger than the limit.
-    while (_memoryBytes > maxCacheBytes && _memory.length > 1) {
-      final oldest = _memory.keys.first;
-      _memoryBytes -= _memory.remove(oldest)!.length;
-    }
-  }
-
   /// Ends the store; with [clearDisk] the disk cache is emptied (the party
   /// is over).
   Future<void> close({bool clearDisk = false}) async {
@@ -311,7 +292,6 @@ final class LanMemeStore implements MemeServerStore {
     _closed = true;
     _client.close();
     _memory.clear();
-    _memoryBytes = 0;
     if (clearDisk) {
       try {
         await disk?.clear();

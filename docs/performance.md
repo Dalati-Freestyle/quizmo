@@ -451,12 +451,18 @@ thermische Grenzen. Die Bildwiederholrate des Messrechners (170 Hz) beeinflusst 
 (`--no-wasm` baut nur JavaScript).
 Begründung: Wasm ist auf schwachen Handys deutlich flüssiger. Im LAN startet es sogar schneller, obwohl es 13 % mehr Programm lädt und keine deferred Teile kennt. Der
 einzige gemessene Nachteil ist ein um 5 % längerer Start über eine sehr langsame Internetleitung. Browser ohne WasmGC
-(Safari vor 18.2, viele Smart-TVs, Chrome vor 119) bekommen automatisch den JavaScript-Build. Für sie ändert sich nichts.
+(viele Smart-TVs, Chrome vor 119) bekommen automatisch den JavaScript-Build. Für sie ändert sich nichts.
+**Berichtigt (#216):** Auch alle Browser auf iPhone und iPad bekommen JavaScript, unabhängig von der Version. Der Lader von
+Flutter schließt Apples WebKit fest aus, und Chrome läuft dort ebenfalls auf WebKit.
 
 ### Nebenbefund: Ressourcen vom CDN
 Der Web-Build lädt **CanvasKit von `www.gstatic.com`** und eine **Roboto-Schrift von `fonts.gstatic.com`**, obwohl
 CanvasKit im Paket liegt (Flutter-Standard ohne `--no-web-resources-cdn`). In einem Gäste-WLAN ohne Internet laden
-Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-first“ und ist als eigene Aufgabe vorgeschlagen.
+Spieler und TVs den Renderer dann nicht vom Host.
+
+**Geändert (#216):** `tool/bundle_web_client.dart` baut mit `--no-web-resources-cdn`, der Renderer kommt vom Host. Roboto steht
+als Schriftfamilie in `pubspec.yaml` (die Datei lag für das PDF schon im Paket); dann lädt Flutter sie nicht mehr von Google.
+Nur Ersatzschriften für Zeichen, die in keiner mitgelieferten Schrift stehen (etwa Emojis), kommen weiter von dort.
 
 ## 4. Meme-Bilder im WLAN streamen (#211, experimentell)
 
@@ -498,8 +504,8 @@ Party.
 
 ### Offen
 * Echte Geräte: Pixel als Host, Pad und ein echtes iPhone als Spieler über echtes WLAN (beim Test gesperrt).
-* Sehr große GIFs (Dänemark, bis 48 MB) werden wie alle anderen vorgeladen; auf einem iPhone mit wenig Speicher kann
-  das knapp werden.
+* Sehr große GIFs (Dänemark, bis 48 MB) werden wie alle anderen vorgeladen. Seit #216 liegt jedes nur noch einmal statt
+  zusätzlich als Base64-Text im Speicher; auf einem iPhone hält der Decoder trotzdem eine eigene Kopie.
 
 ## 5. Uhrenabgleich in Serien (#232)
 
@@ -537,6 +543,21 @@ Rechner, 30.12.2026. Jeder simulierte Spieler führt ein eigenes Protokoll; eing
 Kein messbarer Unterschied im Spiel. Die Protokolle sind hier kurz (23 Einträge je Gerät); ein langes Spiel im echten
 WLAN ist nicht gemessen.
 
+## 7. Persönliche Spielstände der Meme-Party (#216)
+
+Bis 1.10 bekam jeder Spieler einer Meme-Party mit jeder Bewertung den ganzen Spielstand. Jetzt merkt sich der Host je
+Verbindung, was das Gerät hat, und schickt nur den Unterschied, auch innerhalb des Feldes `meme`. Einmaliger Lauf am
+30.12.2026 im Test (`SocketHub` ohne Netz, 8 Spieler, 300 Vorlagen, jeder bewertet jedes Meme), Summe je Gerät:
+
+| Gespielte Runden | nur Änderungen | Feld `meme` immer ganz | Median je Nachricht |
+| --- | --- | --- | --- |
+| 1 | 40 KB | 155 KB | 354 / 2.188 B |
+| 2 | 85 KB | 530 KB | 356 / 2.640 B |
+| 3 | 133 KB | 1.130 KB | 356 / 5.451 B |
+
+Die Vergleichsspalte ist ein Gerät, das nur ganze Felder versteht; der frühere Stand lag darüber. Eine Nachricht wächst
+nicht mehr mit der Länge des Abends. **Offen:** Wirkung auf einem echten iPhone, vor allem beim Speicher mit großen GIFs.
+
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
   Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge
@@ -567,4 +588,5 @@ WLAN ist nicht gemessen.
 | Upload eines Relay-Hosts je Übertragung, 300 Gäste | 159 MB → 141 KB |
 | 200 Geräte treten im selben Augenblick bei | kein Abbruch, Host fertig nach 0,3–0,4 s |
 | Web-Player als Wasm (umgestellt), langsames Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |
+| Spielstände einer Meme-Party je Gerät, 8 Spieler, 3 Runden | 1.130 KB → 133 KB |
 | Meme-Party ohne Sets (Streaming, 855 MB-Paket, 3 Runden) | < 10 MB je Gerät statt 855 MB, ~96 % der Bilder beim Anzeigen schon da |
