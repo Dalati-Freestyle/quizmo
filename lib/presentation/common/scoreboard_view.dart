@@ -20,6 +20,7 @@ class ScoreboardView extends StatelessWidget {
     required this.game,
     this.highlightPlayerId,
     this.maxEntries = 12,
+    this.compact = false,
     super.key,
   });
 
@@ -32,23 +33,53 @@ class ScoreboardView extends StatelessWidget {
   /// Maximum number of rows before the list is truncated.
   final int maxEntries;
 
+  /// The short form below a question (#144): teams without their members, at
+  /// most [maxEntries] rows of either, but always the own one, and how many
+  /// are missing.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
-    if (game.poker != null) {
-      return _TeamStandings(game: game, highlightPlayerId: highlightPlayerId);
-    }
+    if (game.poker != null) return _teams();
     return switch (game.mode) {
-      TeamMode() => _TeamStandings(
-        game: game,
-        highlightPlayerId: highlightPlayerId,
-      ),
+      TeamMode() => _teams(),
       SoloMode() => _PlayerStandings(
         game: game,
         highlightPlayerId: highlightPlayerId,
         maxEntries: maxEntries,
+        compact: compact,
       ),
     };
   }
+
+  Widget _teams() => _TeamStandings(
+    game: game,
+    highlightPlayerId: highlightPlayerId,
+    maxEntries: compact ? maxEntries : null,
+  );
+}
+
+/// The first [max] of [ranked] and, when it is further down, the [own] entry.
+List<(T, int)> _shortList<T>(
+  List<(T, int)> ranked,
+  int max,
+  bool Function(T entry) own,
+) => [...ranked.take(max), ...ranked.skip(max).where((entry) => own(entry.$1))];
+
+/// "+3 more" below a shortened list.
+class _MoreRows extends StatelessWidget {
+  const _MoreRows(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+    child: Text(
+      context.tr('+{0} more', [count]),
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  );
 }
 
 class _PlayerStandings extends StatelessWidget {
@@ -56,16 +87,21 @@ class _PlayerStandings extends StatelessWidget {
     required this.game,
     required this.highlightPlayerId,
     required this.maxEntries,
+    required this.compact,
   });
 
   final GameState game;
   final String? highlightPlayerId;
   final int maxEntries;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ranked = rankPlayers(game).take(maxEntries);
+    final all = rankPlayers(game);
+    final ranked = compact
+        ? _shortList(all, maxEntries, (p) => p.id == highlightPlayerId)
+        : all.take(maxEntries).toList();
     if (ranked.isEmpty) {
       return Text(
         context.tr("No scores yet."),
@@ -89,6 +125,8 @@ class _PlayerStandings extends StatelessWidget {
                       eliminationLabel(context.tr, game, player.id)
                 : null,
           ),
+        if (compact && all.length > ranked.length)
+          _MoreRows(all.length - ranked.length),
       ],
     );
   }
@@ -101,10 +139,17 @@ class _PlayerStandings extends StatelessWidget {
 }
 
 class _TeamStandings extends StatelessWidget {
-  const _TeamStandings({required this.game, required this.highlightPlayerId});
+  const _TeamStandings({
+    required this.game,
+    required this.highlightPlayerId,
+    this.maxEntries,
+  });
 
   final GameState game;
   final String? highlightPlayerId;
+
+  /// Shortens the list and leaves out the members; `null` shows everything.
+  final int? maxEntries;
 
   @override
   Widget build(BuildContext context) {
@@ -117,10 +162,14 @@ class _TeamStandings extends StatelessWidget {
       );
     }
 
-    final ranked = rankTeams(game);
+    final all = rankTeams(game);
     final myTeamId = highlightPlayerId == null
         ? null
         : game.players[highlightPlayerId]?.teamId;
+    final ranked = switch (maxEntries) {
+      final max? => _shortList(all, max, (team) => team.id == myTeamId),
+      null => all,
+    };
 
     return Column(
       children: [
@@ -141,34 +190,39 @@ class _TeamStandings extends StatelessWidget {
               final lines => lines.join(' · '),
             },
           ),
-          for (final player in game.players.values.where(
-            (player) => player.teamId == team.id,
-          ))
-            Padding(
-              padding: const EdgeInsets.only(left: QuizmoSpace.xxxl, bottom: 2),
-              child: Row(
-                children: [
-                  PlayerAvatar(player.id, size: 20, gap: QuizmoSpace.xs),
-                  Expanded(
-                    child: Text(
-                      player.name,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: player.isConnected
-                            ? theme.colorScheme.onSurfaceVariant
-                            : theme.colorScheme.outline,
-                        fontWeight: player.id == highlightPlayerId
-                            ? FontWeight.w700
-                            : null,
+          if (maxEntries == null)
+            for (final player in game.players.values.where(
+              (player) => player.teamId == team.id,
+            ))
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: QuizmoSpace.xxxl,
+                  bottom: 2,
+                ),
+                child: Row(
+                  children: [
+                    PlayerAvatar(player.id, size: 20, gap: QuizmoSpace.xs),
+                    Expanded(
+                      child: Text(
+                        player.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: player.isConnected
+                              ? theme.colorScheme.onSurfaceVariant
+                              : theme.colorScheme.outline,
+                          fontWeight: player.id == highlightPlayerId
+                              ? FontWeight.w700
+                              : null,
+                        ),
                       ),
                     ),
-                  ),
-                  // Points belong to the team; members carry no score.
-                ],
+                    // Points belong to the team; members carry no score.
+                  ],
+                ),
               ),
-            ),
-          const SizedBox(height: QuizmoSpace.sm),
+          if (maxEntries == null) const SizedBox(height: QuizmoSpace.sm),
         ],
+        if (all.length > ranked.length) _MoreRows(all.length - ranked.length),
       ],
     );
   }

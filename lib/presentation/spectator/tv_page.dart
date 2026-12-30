@@ -3301,12 +3301,7 @@ class _AwardsRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = QuizmoColors.of(context);
 
-    final byPlayer = <String, int>{};
-    for (final event in game.scores.history) {
-      if (event.questionId != questionId) continue;
-      byPlayer[event.playerId] = (byPlayer[event.playerId] ?? 0) + event.points;
-    }
-    final awards = byPlayer.entries.where((entry) => entry.value != 0).toList()
+    final awards = game.scores.pointsByPlayer(questionId).entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     if (awards.isEmpty) return const SizedBox.shrink();
 

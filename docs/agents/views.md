@@ -25,6 +25,17 @@ views MUST be checked in both, and the views are shared structurally:
    `OutdatedWebClientBanner` and the tech check fails ("Web-Player"); rebuild the bundle with
    `dart run tool/bundle_web_client.dart` before testing a host on real devices.
 
+## What the TV tells, on the player's device (#144)
+
+* `PlayerRoundOverview` (`presentation/player/round_overview.dart`) is the last thing in the player's question view, for
+  guests without a TV in sight: how many answered while the question is open (not in buzzer or verbal rounds, not during a
+  vote), after the reveal the points of this question, everybody's answers and the short standings
+  (`ScoreboardView.compact`: the own row always stays). Wide windows have the standings beside the question instead.
+* It renders the guest snapshot only and stays below every control, so nothing it shows moves an answer under a finger.
+  After the reveal it waits for the drumroll like the solution. Kinds that show everybody's answers in a result view of
+  their own are left out in its exhaustive switch; a new kind has to decide there.
+* TV and phone take the points of a question from `ScoreState.pointsByPlayer`.
+
 ## Changing the Web Player
 
 The embedded host serves the Flutter Web player itself, so a guest only needs

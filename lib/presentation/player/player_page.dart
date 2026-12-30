@@ -56,6 +56,7 @@ import '../common/connection_status_view.dart';
 import 'submission_status_view.dart';
 import '../spectator/tv_page.dart';
 import 'join_queue_notice.dart';
+import 'round_overview.dart';
 import 'player_final_page.dart';
 import 'player_session_cubit.dart';
 import 'team_join_view.dart';
@@ -1905,6 +1906,8 @@ class _QuestionStage extends StatelessWidget {
         ],
       ),
     );
+    // Last on the page: what the TV tells the room (#144).
+    final overview = _overview(context);
     if (state.game?.poker case final poker?) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1934,6 +1937,7 @@ class _QuestionStage extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           view,
+          overview,
         ],
       );
     }
@@ -1984,10 +1988,16 @@ class _QuestionStage extends StatelessWidget {
             ],
           );
     if (jeopardy == null || !jeopardy.hasActiveQuestion) {
-      if (jokerControls == null) return view;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [view, const SizedBox(height: 16), jokerControls],
+        children: [
+          view,
+          if (jokerControls != null) ...[
+            const SizedBox(height: 16),
+            jokerControls,
+          ],
+          overview,
+        ],
       );
     }
     return Column(
@@ -2004,7 +2014,27 @@ class _QuestionStage extends StatelessWidget {
           const SizedBox(height: 24),
           _PlayerBoard(state: state, jeopardy: jeopardy),
         ],
+        overview,
       ],
+    );
+  }
+
+  /// The overview keeps the secret of the drumroll like the solution does.
+  Widget _overview(BuildContext context) {
+    final game = state.game;
+    if (game == null) return const SizedBox.shrink();
+    final overview = PlayerRoundOverview(
+      game: game,
+      playerId: state.playerId,
+      // Wide windows have the standings beside the question.
+      showStandings: !formFactorOf(context).isWide,
+    );
+    if (!PlayerRoundOverview.isRevealed(game)) return overview;
+    return _AfterDrumroll(
+      key: ValueKey(
+        'overview-${game.round.question?.id}-${game.round.startedAtHostMicros}',
+      ),
+      child: overview,
     );
   }
 }
