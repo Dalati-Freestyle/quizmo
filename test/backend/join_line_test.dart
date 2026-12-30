@@ -144,6 +144,19 @@ void main() {
     },
   );
 
+  test('a Chris joins as Christoph, the others as typed (#129)', () async {
+    final typed = [_Device(hub, 'chris'), _Device(hub, 'Christina')];
+    devices.addAll(typed);
+    for (final device in typed) {
+      device.join();
+    }
+    await _until(() => typed.every((d) => d.joined));
+    expect(
+      engine.state.game.players.values.map((player) => player.name),
+      unorderedEquals(['Christoph', 'Christina']),
+    );
+  });
+
   test('the joins of a stampede share the saves instead of waiting for one '
       'save per group', () async {
     slowSaves(const Duration(milliseconds: 400));

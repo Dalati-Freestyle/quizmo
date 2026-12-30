@@ -59,6 +59,14 @@ String cleanDisplayName(String raw) {
   return buffer.toString();
 }
 
+/// [cleanDisplayName] for the name a player types when joining. A "Chris",
+/// however it is written, always joins as "Christoph" (#129). Only the whole
+/// name counts, and the host may still rename the player afterwards.
+String cleanPlayerName(String raw) {
+  final name = cleanDisplayName(raw);
+  return name.toLowerCase() == 'chris' ? 'Christoph' : name;
+}
+
 /// What is wrong with the already cleaned [name], or `null` when it is fine.
 DisplayNameProblem? displayNameProblem(String name) {
   if (name.trim().isEmpty) return DisplayNameProblem.empty;
