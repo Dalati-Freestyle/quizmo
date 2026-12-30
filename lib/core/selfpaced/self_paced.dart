@@ -219,7 +219,7 @@ final class SelfPacedRun {
     DateTime now,
   ) {
     if (isOver(now)) return (id: null, token: null, error: 'over');
-    final name = cleanDisplayName(rawName);
+    final name = cleanPlayerName(rawName);
     if (displayNameProblem(name) != null || name.isEmpty) {
       return (id: null, token: null, error: 'name');
     }
