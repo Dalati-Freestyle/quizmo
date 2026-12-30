@@ -724,13 +724,14 @@ final class RelayHost implements EmbeddedQuizServer {
         _engine,
         maxBodyBytes: mediaChunkBytes,
       );
-      final bytes = await response.read().expand((chunk) => chunk).toList();
+      final body = BytesBuilder(copy: false);
+      await response.read().forEach(body.add);
       answer({
         'type': 'mediaResponse',
         'request': request,
         'status': response.statusCode,
         'headers': response.headers,
-        'body': base64Encode(bytes),
+        'body': base64Encode(body.takeBytes()),
       });
     } on Object {
       answer({

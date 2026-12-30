@@ -129,6 +129,21 @@ class _PlayerView extends StatefulWidget {
   State<_PlayerView> createState() => _PlayerViewState();
 }
 
+/// The measured clock of this device: rebuilds alone with every measurement.
+class _MeasuredClock extends StatelessWidget {
+  const _MeasuredClock({required this.builder});
+
+  final Widget Function(BuildContext context, int offset, int roundTrip)
+  builder;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<PlayerSessionCubit, PlayerSessionState, (int, int)>(
+        selector: (state) => (state.clockOffsetMicros, state.roundTripMicros),
+        builder: (context, clock) => builder(context, clock.$1, clock.$2),
+      );
+}
+
 class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
   @override
   void initState() {
@@ -159,6 +174,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
       listener: (context, state) =>
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.tr(state.error!)))),
+      buildWhen: (previous, current) => !previous.onlyClockMoved(current),
       // The quiz design (#97) colours the whole page, app bar included.
       builder: (context, state) => QuizDesignTheme.of(
         state.game,
@@ -1038,16 +1054,18 @@ class _GameBoard extends StatelessWidget {
                   icon: Icons.wifi_tethering,
                   child: Column(
                     children: [
-                      InfoRow(
-                        label: context.tr("Latency"),
-                        value: state.roundTripMicros == 0
-                            ? '—'
-                            : formatMicrosAsMillis(state.roundTripMicros ~/ 2),
+                      _MeasuredClock(
+                        builder: (context, offset, roundTrip) => InfoRow(
+                          label: context.tr("Latency"),
+                          value: roundTrip == 0
+                              ? '—'
+                              : formatMicrosAsMillis(roundTrip ~/ 2),
+                        ),
                       ),
-                      InfoRow(
-                        label: context.tr("Clock offset"),
-                        value: formatSignedMicrosAsMillis(
-                          state.clockOffsetMicros,
+                      _MeasuredClock(
+                        builder: (context, offset, roundTrip) => InfoRow(
+                          label: context.tr("Clock offset"),
+                          value: formatSignedMicrosAsMillis(offset),
                         ),
                       ),
                       InfoRow(
@@ -1432,16 +1450,18 @@ class _QuestionStage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: QuizmoSpace.lg),
-          Text(
-            state.roundTripMicros == 0
-                ? context.tr("Clock sync pending")
-                : context.tr("Clock synced · latency {0}", [
-                    formatMicrosAsMillis(state.roundTripMicros ~/ 2),
-                  ]),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          _MeasuredClock(
+            builder: (context, offset, roundTrip) => Text(
+              roundTrip == 0
+                  ? context.tr("Clock sync pending")
+                  : context.tr("Clock synced · latency {0}", [
+                      formatMicrosAsMillis(roundTrip ~/ 2),
+                    ]),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(height: QuizmoSpace.lg),
@@ -1727,8 +1747,12 @@ class _QuestionStage extends StatelessWidget {
         playerId: state.playerId,
         hasBuzzed: state.hasBuzzed,
         onBuzz: cubit.buzz,
-        clockOffsetMicros: state.clockOffsetMicros,
-        roundTripMicros: state.roundTripMicros,
+        latency: _MeasuredClock(
+          builder: (context, offset, roundTrip) => LatencyBadge(
+            clockOffsetMicros: offset,
+            roundTripMicros: roundTrip,
+          ),
+        ),
       ),
     };
 

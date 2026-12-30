@@ -40,7 +40,22 @@ ThemeData designedTheme(
   QuizDesign design,
   Brightness brightness, {
   ColorVision vision = ColorVision.off,
-}) {
+}) => _themes.of((
+  design.isDefault,
+  design.backgroundColor,
+  design.accentColor,
+  design.font,
+  brightness,
+  vision,
+), () => _designedTheme(design, brightness, vision));
+
+final _themes = ThemeMemory();
+
+ThemeData _designedTheme(
+  QuizDesign design,
+  Brightness brightness,
+  ColorVision vision,
+) {
   final base = buildQuizmoTheme(brightness, vision: vision);
   if (design.isDefault) return base;
   final background = design.backgroundColor;

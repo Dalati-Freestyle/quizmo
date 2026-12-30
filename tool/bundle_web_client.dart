@@ -107,7 +107,11 @@ Future<int> main(List<String> args) async {
     return 1;
   }
 
-  final encoded = ZipEncoder().encodeBytes(archive);
+  // The host sends the entries as they are packed here.
+  final encoded = ZipEncoder().encodeBytes(
+    archive,
+    level: DeflateLevel.bestCompression,
+  );
   outputFile.parent.createSync(recursive: true);
   outputFile.writeAsBytesSync(encoded);
 
@@ -135,6 +139,9 @@ Future<int> _runFlutterBuild({
       'web',
       if (isDebug) '--debug' else '--release',
       if (wasm) '--wasm',
+      // The renderer comes from the host, not from a server of Google: a
+      // Wi-Fi without internet is enough to play (#216).
+      '--no-web-resources-cdn',
     ],
     workingDirectory: projectRoot,
     mode: ProcessStartMode.inheritStdio,

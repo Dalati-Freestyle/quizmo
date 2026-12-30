@@ -61,7 +61,7 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   @override
   void initState() {
     super.initState();
-    MemeLibraryAccess.instance.load().ignore();
+    MemeLibraryAccess.instance.loadForParty().ignore();
     _syncLan();
   }
 
@@ -114,10 +114,9 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   void _prefetch() {
     final lan = _lan;
     if (lan == null) return;
-    final library = MemeLibraryAccess.instance.library.value;
     final ids = [
       for (final id in meme.prefetch)
-        if (!(library?.images[id]?.asset.hasData ?? false)) id,
+        if (!MemeLibraryAccess.instance.has(id)) id,
     ];
     final key = ids.join(',');
     if (key == _prefetched) return;
@@ -184,7 +183,7 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   );
 
   Widget _view() => ValueListenableBuilder<MemeLibrary?>(
-    valueListenable: MemeLibraryAccess.instance.library,
+    valueListenable: MemeLibraryAccess.instance.party,
     builder: (context, library, _) {
       if (library != null) _report(library);
       // While the host sends the pictures (#211, #228) nothing is missing.
@@ -397,7 +396,10 @@ class _MissingSets extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
               ),
-              onPressed: () => importMemeFiles(context, quizzes: const []),
+              onPressed: () async {
+                await importMemeFiles(context, quizzes: const []);
+                await MemeLibraryAccess.instance.release();
+              },
               icon: const Icon(Icons.file_open_outlined),
               label: Text(context.tr('Meme-Sets importieren (ZIP)')),
             ),

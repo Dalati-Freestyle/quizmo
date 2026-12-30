@@ -328,7 +328,8 @@ final class MediaAsset extends Equatable {
   /// the app trusts (the meme store of the own origin). The file signature
   /// is checked, the SHA-256 is not computed again: hashing megabytes
   /// would freeze a browser tab, and the server addresses by content. The
-  /// [bytes] are kept as they are (no decoding from [data] later).
+  /// [bytes] are kept as they are: a Base64 copy would cost a phone a third
+  /// more memory than the picture itself (#216).
   factory MediaAsset.fetched({
     required String id,
     required String mimeType,
@@ -341,13 +342,7 @@ final class MediaAsset extends Equatable {
         'Dateiinhalt passt nicht zum Medienformat oder enthält unsicheres SVG.',
       );
     }
-    final asset = MediaAsset(
-      id: id,
-      mimeType: mimeType,
-      data: base64Encode(bytes),
-    );
-    _decoded[asset] = bytes;
-    return asset;
+    return MediaAsset.raw(id: id, mimeType: mimeType, bytes: bytes);
   }
 
   JsonMap toJson({bool includeData = true}) {

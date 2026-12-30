@@ -2092,7 +2092,10 @@ class _QuestionStage extends StatelessWidget {
               round.status == RoundStatus.acceptingAnswers &&
                   question.hasTimeLimit &&
                   !(game.poker?.betting ?? false)
-              ? _CountdownBar(state: state, limit: question.timeLimit)
+              // Five times a second only this strip is painted (#216).
+              ? RepaintBoundary(
+                  child: _CountdownBar(state: state, limit: question.timeLimit),
+                )
               : null,
         ),
         SizedBox(height: hasMedia ? 8 : 28),

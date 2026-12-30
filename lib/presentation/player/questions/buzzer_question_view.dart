@@ -23,8 +23,7 @@ class BuzzerQuestionView extends StatelessWidget {
     required this.playerId,
     required this.hasBuzzed,
     required this.onBuzz,
-    required this.clockOffsetMicros,
-    required this.roundTripMicros,
+    required this.latency,
     this.enabled = true,
     this.showButton = true,
     super.key,
@@ -49,11 +48,8 @@ class BuzzerQuestionView extends StatelessWidget {
   /// Invoked synchronously on pointer down.
   final VoidCallback onBuzz;
 
-  /// Measured `client - host` offset, rendered for transparency.
-  final int clockOffsetMicros;
-
-  /// Round trip time backing the offset.
-  final int roundTripMicros;
+  /// The measured clock, shown for transparency ([LatencyBadge]).
+  final Widget latency;
   final bool enabled;
 
   @override
@@ -86,10 +82,7 @@ class BuzzerQuestionView extends StatelessWidget {
           style: promptStyle(context, question),
         ),
         const SizedBox(height: QuizmoSpace.lg),
-        _LatencyBadge(
-          clockOffsetMicros: clockOffsetMicros,
-          roundTripMicros: roundTripMicros,
-        ),
+        latency,
         if (round.status == RoundStatus.revealed &&
             question.expectedAnswer != null) ...[
           const SizedBox(height: QuizmoSpace.lg),
@@ -253,13 +246,19 @@ class BuzzerDock extends StatelessWidget {
   );
 }
 
-class _LatencyBadge extends StatelessWidget {
-  const _LatencyBadge({
+/// How well the clock of this device matches the host's.
+class LatencyBadge extends StatelessWidget {
+  /// Shows one measurement.
+  const LatencyBadge({
     required this.clockOffsetMicros,
     required this.roundTripMicros,
+    super.key,
   });
 
+  /// Measured `client - host` offset.
   final int clockOffsetMicros;
+
+  /// Round trip time backing the offset; 0 before the first measurement.
   final int roundTripMicros;
 
   @override

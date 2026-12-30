@@ -403,7 +403,10 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
     with WidgetsBindingObserver {
   SessionRecovery? _recovery;
   StreamSubscription<RecoveryException>? _errors;
-  Timer? _ticker;
+  StreamSubscription<void>? _saves;
+
+  /// Whether the page shows a failed save.
+  bool _failing = false;
   String? _startupError;
   bool _ready = false;
   bool _leaving = false;
@@ -433,16 +436,17 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
       );
       _recovery = recovery;
       _errors = recovery.errors.listen((_) {
-        if (mounted) setState(() {});
+        if (mounted) setState(() => _failing = true);
+      });
+      _saves = recovery.saves.listen((_) {
+        // Saved again; the time of the save updates itself (#216).
+        if (mounted && _failing) setState(() => _failing = false);
       });
       await recovery.start();
       if (!mounted) {
         await recovery.close();
         return;
       }
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
-      });
       setState(() {
         _ready = true;
       });
@@ -518,7 +522,6 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
       // The error is shown; the next quiz replaces the save anyway.
     }
     await _recovery?.close();
-    _ticker?.cancel();
     if (!mounted) return;
     await widget.onNextQuiz(quiz);
   }
@@ -526,8 +529,8 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker?.cancel();
     unawaited(_errors?.cancel());
+    unawaited(_saves?.cancel());
     final closing = _recovery?.close() ?? Future<void>.value();
     widget.onRecoveryClosing?.call(closing);
     unawaited(closing);
@@ -561,6 +564,7 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
                       OutlinedButton(
                         onPressed: () async {
                           await _errors?.cancel();
+                          await _saves?.cancel();
                           await _recovery?.close();
                           if (!mounted) return;
                           setState(() {
@@ -995,7 +999,8 @@ class _RecoveryPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = QuizmoColors.of(context);
-    final failed = recovery.lastError != null;
+    final failure = recovery.lastError;
+    final failed = failure != null;
     Widget note(String text) => Padding(
       padding: const EdgeInsets.only(top: QuizmoSpace.xs),
       child: Text(
@@ -1022,20 +1027,24 @@ class _RecoveryPanel extends StatelessWidget {
               ),
               const SizedBox(width: QuizmoSpace.sm),
               Expanded(
-                child: Text(
-                  !failed
-                      ? context.tr('Automatic recovery save: {0}', [
-                          recovery.lastSavedAtMicros == null
-                              ? '-'
-                              : savedAtText(
-                                  context,
-                                  recovery.lastSavedAtMicros!,
-                                ),
-                        ])
-                      : context.tr(recovery.lastError!.message),
-                  style: TextStyle(
-                    color: failed ? scheme.error : null,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                // A running round saves every second: only this line follows.
+                child: StreamBuilder<void>(
+                  stream: recovery.saves,
+                  builder: (context, _) => Text(
+                    !failed
+                        ? context.tr('Automatic recovery save: {0}', [
+                            recovery.lastSavedAtMicros == null
+                                ? '-'
+                                : savedAtText(
+                                    context,
+                                    recovery.lastSavedAtMicros!,
+                                  ),
+                          ])
+                        : context.tr(failure.message),
+                    style: TextStyle(
+                      color: failed ? scheme.error : null,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),

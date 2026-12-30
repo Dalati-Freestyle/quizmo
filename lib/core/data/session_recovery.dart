@@ -46,14 +46,24 @@ final class SessionRecovery {
   Uri? previousJoinUri;
   final _errors = StreamController<RecoveryException>.broadcast();
   Stream<RecoveryException> get errors => _errors.stream;
+
+  /// Tells after every successful save; see [lastSavedAtMicros].
+  Stream<void> get saves => _saves.stream;
+  final _saves = StreamController<void>.broadcast();
   StreamSubscription<QuizEngineState>? _subscription;
   StreamSubscription<Object?>? _accessSubscription;
   Timer? _timer;
   Future<void> _tail = Future.value();
   bool _closed = false;
   bool _ownsStore = false;
-  SessionCheckpoint? _pending;
-  bool _writing = false;
+
+  /// The save being written and the one after it. Whoever asks for a save
+  /// while one is being written shares the next one.
+  _Save? _running;
+  _Save? _next;
+
+  /// The last save in the store.
+  _Save? _done;
 
   /// The store still holds the game of the quiz before (#141). It goes right
   /// before the first save: a store never swaps the quiz below a saved game.
@@ -92,7 +102,7 @@ final class SessionRecovery {
       await store.release();
       rethrow;
     }
-    engine.persistRecovery = checkpoint;
+    engine.persistRecovery = _ensureSaved;
     _accessSubscription = engine.access.stream.listen((_) {
       unawaited(_saveAutomatically());
     });
@@ -104,7 +114,8 @@ final class SessionRecovery {
     _timer = Timer.periodic(interval, (_) {
       if (engine.state.game.round.status.acceptsInput &&
           !engine.state.game.recoveryPaused) {
-        unawaited(_saveAutomatically());
+        // Only the time moved on; a resumed round continues from it.
+        unawaited(_saveAutomatically(always: true));
       }
     });
     // Like the automatic saves: only once every player can resume (a lobby
@@ -122,20 +133,32 @@ final class SessionRecovery {
     }
   }
 
-  Future<void> _saveAutomatically() async {
+  Future<void> _saveAutomatically({bool always = false}) async {
     try {
-      await checkpoint();
+      await (always ? checkpoint() : _ensureSaved());
     } on RecoveryException {
       // checkpoint publishes a visible error; the last durable file is kept.
     }
   }
 
+  /// Completes once the game as it is now is in the store; writes only what
+  /// is not there yet. Every state asks twice for its save (the listener and
+  /// the message to the room), and a notice alone changes nothing (#216).
+  Future<void> _ensureSaved() {
+    if (_closed || lastError != null) return checkpoint();
+    final latest = _next ?? _running ?? _done;
+    if (latest == null || !latest.holds(this)) return checkpoint();
+    return latest.done.future;
+  }
+
+  /// Writes the game with the current time of the host. Completes with this
+  /// save, not with the ones asked for while it is being written.
   Future<void> checkpoint() {
     if (_closed) {
       return Future.error(const RecoveryException('Recovery is closed.'));
     }
     final game = engine.state.game;
-    _pending = SessionCheckpoint(
+    final snapshot = SessionCheckpoint(
       sessionId: engine.recoverySessionId!,
       quiz: quiz,
       game: game.copyWith(hostTimeMicros: engine.hostNowMicros),
@@ -146,48 +169,57 @@ final class SessionRecovery {
       previousJoinUri: previousJoinUri,
       accessState: engine.access.state,
     );
-    if (!_writing) {
-      _writing = true;
-      _tail = _drain();
-    }
-    return _tail;
+    final save = _next = _Save(
+      game: game,
+      snapshot: snapshot,
+      done: _next?.done ?? Completer<void>(),
+    );
+    if (_running == null) _tail = _drain();
+    return save.done.future;
   }
 
   Future<void> _drain() async {
-    try {
-      while (_pending != null) {
-        final snapshot = _pending!;
-        _pending = null;
-        snapshot.validate();
-        final contents = snapshot.encode(
-          quizDocument: _quizDocument,
-          quizDigest: _quizDigest,
-        );
-        if (_replacesEarlierQuiz) {
-          await store.delete();
-          _replacesEarlierQuiz = false;
-        }
-        await store.write(contents, _quizDocument);
-        engine.committedRecoveryGame = snapshot.game;
-        lastSavedAtMicros = snapshot.savedAtMicros;
+    while (_next != null) {
+      final save = _running = _next!;
+      _next = null;
+      try {
+        await _write(save.snapshot);
+        _done = save;
+        _running = null;
         lastError = null;
+        save.done.complete();
+        _saves.add(null);
+      } on Object catch (cause) {
+        final error = cause is RecoveryException
+            ? cause
+            : const RecoveryException(
+                'Recovery could not be saved. Check free space and storage permissions; '
+                'the last successful save is retained. Retry before continuing.',
+              );
+        _running = null;
+        lastError = error;
+        _errors.add(error);
+        if (!engine.isClosed && !engine.state.game.recoveryPaused && !_closed) {
+          engine.add(const PauseForRecoveryEvent());
+        }
+        save.done.completeError(error);
       }
-    } on Object catch (cause) {
-      final error = cause is RecoveryException
-          ? cause
-          : const RecoveryException(
-              'Recovery could not be saved. Check free space and storage permissions; '
-              'the last successful save is retained. Retry before continuing.',
-            );
-      lastError = error;
-      _errors.add(error);
-      if (!engine.isClosed && !engine.state.game.recoveryPaused && !_closed) {
-        engine.add(const PauseForRecoveryEvent());
-      }
-      throw error;
-    } finally {
-      _writing = false;
     }
+  }
+
+  Future<void> _write(SessionCheckpoint snapshot) async {
+    snapshot.validate();
+    final contents = snapshot.encode(
+      quizDocument: _quizDocument,
+      quizDigest: _quizDigest,
+    );
+    if (_replacesEarlierQuiz) {
+      await store.delete();
+      _replacesEarlierQuiz = false;
+    }
+    await store.write(contents, _quizDocument);
+    engine.committedRecoveryGame = snapshot.game;
+    lastSavedAtMicros = snapshot.savedAtMicros;
   }
 
   Future<void> close() => _closing ??= _close();
@@ -201,11 +233,8 @@ final class SessionRecovery {
     await _subscription?.cancel();
     await _accessSubscription?.cancel();
     if (_ownsStore) engine.persistRecovery = null;
-    try {
-      await _tail;
-    } on RecoveryException {
-      // The error has already been surfaced and must not prevent lease release.
-    }
+    // Errors were already surfaced and never stop the drain: the lease goes.
+    await _tail;
     if (_ownsStore) {
       _ownsStore = false;
       try {
@@ -215,5 +244,31 @@ final class SessionRecovery {
       }
     }
     await _errors.close();
+    await _saves.close();
+  }
+}
+
+/// One save on its way into the store.
+final class _Save {
+  _Save({required this.game, required this.snapshot, required this.done});
+
+  /// The game of the engine; [snapshot] carries it with its own time.
+  final GameState game;
+  final SessionCheckpoint snapshot;
+  final Completer<void> done;
+
+  /// Whether the state of [recovery] is what this save holds, apart from
+  /// the time and the measured clocks (a resumed game measures them anew).
+  bool holds(SessionRecovery recovery) {
+    final engine = recovery.engine;
+    final now = engine.state.game;
+    final tokens = engine.resumeTokenHashes;
+    return snapshot.sessionId == engine.recoverySessionId &&
+        snapshot.previousJoinUri == recovery.previousJoinUri &&
+        identical(snapshot.accessState, engine.access.state) &&
+        (identical(game, now) || game.sameButClocks(now)) &&
+        now.players.keys.every(
+          (id) => snapshot.resumeTokenHashes[id] == tokens[id],
+        );
   }
 }

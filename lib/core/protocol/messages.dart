@@ -125,6 +125,7 @@ final class JoinRequest extends ClientMessage {
     this.clockOffsetMicros = 0,
     this.roundTripMicros = 0,
     this.snapshotDeltas = false,
+    this.partDeltas = false,
     this.reportsReady = false,
     this.diagnosticLog,
   });
@@ -140,6 +141,7 @@ final class JoinRequest extends ClientMessage {
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
     snapshotDeltas: json.readBool('snapshotDeltas', orElse: false),
+    partDeltas: json.readBool('partDeltas', orElse: false),
     reportsReady: json.readBool('reportsReady', orElse: false),
     diagnosticLog: _logId(json),
   );
@@ -177,6 +179,10 @@ final class JoinRequest extends ClientMessage {
   /// the key send the whole roster in every snapshot, as before.
   final bool snapshotDeltas;
 
+  /// Whether the client applies [GameDelta.parts] (#216). Without it a
+  /// Meme-Party travels whole with every rating.
+  final bool partDeltas;
+
   @override
   JsonMap toJson() => {
     'type': _type,
@@ -189,6 +195,7 @@ final class JoinRequest extends ClientMessage {
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
     if (snapshotDeltas) 'snapshotDeltas': true,
+    if (partDeltas) 'partDeltas': true,
     if (reportsReady) 'reportsReady': true,
     'log': ?diagnosticLog,
   };
@@ -196,6 +203,7 @@ final class JoinRequest extends ClientMessage {
   @override
   List<Object?> get props => [
     snapshotDeltas,
+    partDeltas,
     reportsReady,
     diagnosticLog,
     name,
@@ -827,7 +835,12 @@ final class GameSnapshotMessage extends ServerMessage {
 /// others are as the client has them, [removed] ones are gone), without it
 /// the whole game.
 final class GameDelta extends Equatable {
-  const GameDelta({required this.revision, this.base, this.removed = const []});
+  const GameDelta({
+    required this.revision,
+    this.base,
+    this.removed = const [],
+    this.parts = const {},
+  });
 
   factory GameDelta.fromJson(JsonMap json) => GameDelta(
     revision: json.readInt('revision'),
@@ -835,25 +848,47 @@ final class GameDelta extends Equatable {
     removed: json['removed'] == null
         ? const []
         : json.readStringList('removed'),
+    parts: switch (json.readObjectOrNull('parts')) {
+      final value? => {
+        for (final field in value.keys) field: value.readStringList(field),
+      },
+      null => const {},
+    },
   );
 
   final int revision;
   final int? base;
   final List<String> removed;
 
+  /// Fields that carry only what changed inside of them (#216), with the
+  /// keys that are gone there: the state of a Meme-Party holds every meme of
+  /// the evening, and a rating changes a few bytes of it. Only for clients
+  /// that asked for it ([JoinRequest.partDeltas]).
+  final Map<String, List<String>> parts;
+
   /// [held] (the game JSON at [base]) with [fields] of this delta applied.
-  JsonMap applyTo(JsonMap held, JsonMap fields) => base == null
-      ? {...fields}
-      : ({...held, ...fields}..removeWhere((key, _) => removed.contains(key)));
+  JsonMap applyTo(JsonMap held, JsonMap fields) {
+    if (base == null) return {...fields};
+    final next = {...held, ...fields}
+      ..removeWhere((key, _) => removed.contains(key));
+    for (final MapEntry(key: field, value: gone) in parts.entries) {
+      next[field] = {
+        if (held[field] case final JsonMap before) ...before,
+        if (fields[field] case final JsonMap changed) ...changed,
+      }..removeWhere((key, _) => gone.contains(key));
+    }
+    return next;
+  }
 
   JsonMap toJson() => {
     'revision': revision,
     if (base != null) 'base': base,
     if (removed.isNotEmpty) 'removed': removed,
+    if (parts.isNotEmpty) 'parts': parts,
   };
 
   @override
-  List<Object?> get props => [revision, base, removed];
+  List<Object?> get props => [revision, base, removed, parts];
 }
 
 /// A web socket frame as `head + shared + tail`: many connections get the

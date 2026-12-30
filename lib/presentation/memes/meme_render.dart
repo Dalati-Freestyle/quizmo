@@ -610,12 +610,17 @@ Future<MemeFile?> renderMemeResultFile(
 
 /// The template of [result] with its bytes, from the library or the server.
 Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
-  final library = await MemeLibraryAccess.instance.load();
+  final access = MemeLibraryAccess.instance;
+  final library = await access.loadForParty();
   final id = result.entry.imageId;
-  final known = meme?.templates[id];
-  var template = library.images[id];
-  // Pictures from the LAN host while it streams (#211), else the server.
-  final source = (meme?.streamed ?? false)
+  final own = library.images[id];
+  final known = own ?? meme?.templates[id];
+  var template = own;
+  // This device's own picture (a browser reads it now, #216), pictures from
+  // the LAN host while it streams (#211), else the server.
+  final source = own != null && access.pictures != null
+      ? access.pictures
+      : (meme?.streamed ?? false)
       ? MemeServerAccess.lanParty
       : (meme?.usesServerSets ?? false) || MemeServerAccess.instance.plays(meme)
       ? MemeServerAccess.instance
@@ -629,6 +634,19 @@ Future<MemeImage?> _resultTemplate(MemeResult result, MemeState? meme) async {
   }
   if (template == null || !template.asset.hasData) return null;
   return template;
+}
+
+/// Whether the meme of [result] moves ([memeMoves]). The picture is only
+/// loaded where its type does not say (WebP).
+Future<bool> _resultMoves(MemeResult result, MemeState? meme) async {
+  final id = result.entry.imageId;
+  final library = await MemeLibraryAccess.instance.loadForParty();
+  var template = library.images[id] ?? meme?.templates[id];
+  if (template?.asset case final asset?
+      when asset.mimeType == 'image/webp' && !asset.hasData) {
+    template = await _resultTemplate(result, meme);
+  }
+  return template != null && memeMoves(template);
 }
 
 /// A file name part made of [text]: letters, digits and dashes only.
@@ -757,14 +775,9 @@ Future<void> saveMemeResult(
   required int round,
   required int place,
 }) async {
-  final library = await MemeLibraryAccess.instance.load();
-  final template =
-      library.images[result.entry.imageId] ??
-      game.meme?.templates[result.entry.imageId];
+  final moves = await _resultMoves(result, game.meme);
   if (!context.mounted) return;
-  final motion = template != null && memeMoves(template)
-      ? await askMemeMotion(context)
-      : MemeMotion.mp4;
+  final motion = moves ? await askMemeMotion(context) : MemeMotion.mp4;
   if (motion == null) return;
   final file = await renderMemeResultFile(result, game.meme, motion: motion);
   if (!context.mounted) return;
@@ -790,13 +803,10 @@ Future<void> saveMemeResult(
 
 /// Saves every meme of the party as a ZIP; moving ones as the person chooses.
 Future<void> exportMemeParty(BuildContext context, GameState game) async {
-  final library = await MemeLibraryAccess.instance.load();
-  final moves = [
-    for (final round in game.meme?.history ?? const <List<MemeResult>>[])
-      for (final result in round)
-        library.images[result.entry.imageId] ??
-            game.meme?.templates[result.entry.imageId],
-  ].nonNulls.any(memeMoves);
+  var moves = false;
+  for (final result in (game.meme?.history ?? const []).expand((r) => r)) {
+    if (moves = await _resultMoves(result, game.meme)) break;
+  }
   if (!context.mounted) return;
   final motion = moves ? await askMemeMotion(context) : MemeMotion.mp4;
   if (motion == null) return;
