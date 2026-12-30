@@ -24,6 +24,7 @@ void main() {
     'index.html': _bytes('<html>shell</html>'),
     'main.dart.js': _bytes('console.log(1)'),
     'assets/fonts/Icons.otf': _bytes('font-bytes'),
+    'flutter-canvaskit/${'a' * 40}/skwasm.wasm': _bytes('engine'),
   });
   final handler = createWebClientHandler(bundle);
 
@@ -67,13 +68,50 @@ void main() {
       expect(response.statusCode, 404);
     });
 
-    test('never caches the shell but does cache hashed assets', () async {
+    test('never caches the shell, keeps the engine of a version', () async {
       final shell = await handler(_get('/index.html'));
-      final asset = await handler(_get('/assets/fonts/Icons.otf'));
+      final engine = await handler(
+        _get('/flutter-canvaskit/${'a' * 40}/skwasm.wasm'),
+      );
 
       expect(shell.headers['cache-control'], contains('no-store'));
-      expect(asset.headers['cache-control'], contains('max-age'));
+      expect(engine.headers['cache-control'], contains('immutable'));
     });
+
+    test(
+      'a browser asks for the program again and loads only changes',
+      () async {
+        Request again(String tag) => Request(
+          'GET',
+          Uri.parse('http://localhost:8080/main.dart.js'),
+          headers: {'if-none-match': tag},
+        );
+        final first = await handler(_get('/main.dart.js'));
+        expect(first.headers['cache-control'], 'no-cache');
+        final tag = first.headers['etag']!;
+
+        // As a compressing proxy passes it on, too.
+        for (final sent in [
+          tag,
+          'W/$tag',
+          '"other", $tag',
+          '${tag.substring(0, tag.length - 1)}-zstd"',
+        ]) {
+          final same = await handler(again(sent));
+          expect(same.statusCode, 304, reason: sent);
+          expect(await same.readAsString(), isEmpty);
+          expect(same.headers['etag'], tag);
+        }
+
+        // After the update.
+        final updated = createWebClientHandler(
+          InMemoryWebClientBundle({'main.dart.js': _bytes('console.log(2)')}),
+        );
+        final fresh = await updated(again(tag));
+        expect(fresh.statusCode, 200);
+        expect(await fresh.readAsString(), 'console.log(2)');
+      },
+    );
 
     test('answers HEAD without a body', () async {
       final response = await handler(_get('/index.html', method: 'HEAD'));

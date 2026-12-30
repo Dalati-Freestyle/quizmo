@@ -228,9 +228,19 @@ class _SessionHomeState extends State<_SessionHome> {
       ? sessionUri(widget.launchUri ?? Uri.base)
       : null;
   late final Future<SavedPlayerSession?> _saved = _load();
+
+  /// The game this device was playing, when it still runs. A game that is over
+  /// or was left must not open the join form at every start.
   Future<SavedPlayerSession?> _load() async {
+    if (_invitedRoom != null) return null;
     try {
-      return await PlayerSessionStore().read();
+      final store = PlayerSessionStore();
+      final saved = await store.read();
+      if (saved == null || saved.use != SavedSessionUse.playing) return null;
+      final game = await askForGame(saved.host);
+      if (game.open) return saved;
+      if (game.closed) await store.save(saved.usedAs(SavedSessionUse.closed));
+      return null;
     } on Object {
       return null;
     }
@@ -243,7 +253,11 @@ class _SessionHomeState extends State<_SessionHome> {
         ? PlayerPage(initialHostUri: _invitedRoom, onHome: _openMenu)
         : RecoveryGate(
             store: widget.recoveryStore,
-            child: snapshot.data != null && !_menu
+            child: snapshot.connectionState != ConnectionState.done
+                ? const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  )
+                : snapshot.data != null && !_menu
                 ? PlayerPage(
                     initialHostUri: snapshot.data!.host,
                     restoresSession: true,

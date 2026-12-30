@@ -47,6 +47,16 @@ the LAN address — no install, no second web server.
    imports: they still defer work, but their code is in the main module. Frame and load measurements:
    `tool/bench/frames/`, `docs/performance.md` section 3.
 
+6. Flutter names its files the same in every version, so the host answers with an `ETag` and `no-cache`: the browser asks
+   every time and gets a 304 (`static_handlers.dart`). Only `flutter-canvaskit/<version>/` may be kept without asking.
+
+## Start of the app
+
+`_SessionHome` (`app.dart`) goes back into the last game only when this device was still playing it
+(`SavedSessionUse.playing`) and the host answers that it runs (`askForGame`); otherwise the main menu opens. Closing the
+player page means `menu`, a room closed by its host `closed`. The identity stays saved, so the player comes back as the
+same one through "join as a player" or a new link to the same game.
+
 ## Changing the TV (Spectator) Screen
 
 `http://<host>:8080/tv` is a read-only big-screen view (smart TV browser,

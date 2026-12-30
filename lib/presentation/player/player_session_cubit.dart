@@ -419,6 +419,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           // Somebody joined a host meanwhile.
           call != _connectCall ||
           saved == null ||
+          (host == null && saved.use == SavedSessionUse.closed) ||
           (host != null && !samePlayerSession(saved.host, host))) {
         return;
       }
@@ -457,6 +458,18 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           ),
         );
       }
+    }
+  }
+
+  /// Tells the next start of the app what to do with this game.
+  Future<void> _useSavedAs(SavedSessionUse use) async {
+    final saved = _saved;
+    if (saved == null || _localSend != null || saved.use == use) return;
+    _saved = saved.usedAs(use);
+    try {
+      await _store.save(_saved!);
+    } on Object {
+      /* The next start asks the host anyway. */
     }
   }
 
@@ -900,6 +913,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   void _stopForClosedRoom(String message) {
     if (isClosed) return;
     if (_baseUri case final room?) unawaited(RoomKeys.forget(room));
+    unawaited(_useSavedAs(SavedSessionUse.closed));
     _intentionalDisconnect = true;
     _retryTimer?.cancel();
     _retryTimer = null;
@@ -1444,6 +1458,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   @override
   Future<void> close() async {
     _intentionalDisconnect = true;
+    // The player went to the main menu: the app starts there, too.
+    if (_saved?.use == SavedSessionUse.playing) {
+      unawaited(_useSavedAs(SavedSessionUse.menu));
+    }
     _attemptLimit?.cancel();
     _avatarSettings.changes.removeListener(_avatarChanged);
     await _teardown();

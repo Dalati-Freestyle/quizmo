@@ -9,6 +9,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 
@@ -56,6 +57,19 @@ const Set<String> _noCacheFiles = {
   'flutter_service_worker.js',
   'version.json',
 };
+
+/// The engine files lie in a folder named after their Flutter version: what is
+/// in there never changes.
+final _pinned = RegExp(r'^flutter-canvaskit/[0-9a-f]{40}/');
+
+/// A browser behind a compressing proxy sends the tag back as weak or with the
+/// name of the compression (Caddy).
+final _tagInRequest = RegExp(r'"([0-9a-f]+)(?:-[a-z]+)?"');
+
+/// Tags of the files; a bundle hands out the same bytes again.
+final Expando<String> _tags = Expando();
+
+String _tagOf(Uint8List bytes) => _tags[bytes] ??= '${sha1.convert(bytes)}';
 
 /// Returns the MIME type announced for [path].
 String mimeTypeFor(String path) {
@@ -107,6 +121,7 @@ Handler createWebClientHandler(WebClientBundle bundle) {
       path: path,
       bytes: bytes,
       isHead: request.method == 'HEAD',
+      knownTags: request.headers['if-none-match'],
     );
   };
 }
@@ -145,15 +160,30 @@ Response _fileResponse({
   required String path,
   required Uint8List bytes,
   required bool isHead,
+  required String? knownTags,
 }) {
+  final stored = !_noCacheFiles.contains(path);
+  final tag = stored ? _tagOf(bytes) : null;
+  // Flutter names its files the same in every version. The browser keeps them,
+  // but asks every time whether they are still the same: after an update it
+  // otherwise ran the old program, or mixed parts of both, for an hour.
+  final caching = {
+    'cache-control': !stored
+        ? 'no-cache, no-store, must-revalidate'
+        : _pinned.hasMatch(path)
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache',
+    if (tag != null) 'etag': '"$tag"',
+  };
+  if (tag != null &&
+      knownTags != null &&
+      _tagInRequest.allMatches(knownTags).any((match) => match[1] == tag)) {
+    return Response.notModified(headers: caching);
+  }
   final headers = <String, String>{
     'content-type': mimeTypeFor(path),
     'content-length': '${bytes.length}',
-    // Hashed Flutter assets are safe to cache; the shell and the bootstrap
-    // scripts are not, because they pin the version of everything else.
-    'cache-control': _noCacheFiles.contains(path)
-        ? 'no-cache, no-store, must-revalidate'
-        : 'public, max-age=3600',
+    ...caching,
   };
   return Response.ok(isHead ? null : bytes, headers: headers);
 }
