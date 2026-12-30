@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../diagnostics/device_diagnostics_tile.dart';
 import '../l10n/app_localizations.dart';
 import '../common/app_update.dart';
 import '../common/quizmo_theme.dart';
@@ -439,6 +440,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
               ],
+            ),
+            // The technical log of this device (#227), for everybody.
+            _SettingsSection(
+              title: context.tr('Fehlersuche'),
+              children: const [DeviceDiagnosticsTile()],
             ),
             // Switches still being tried out (#211).
             _SettingsSection(

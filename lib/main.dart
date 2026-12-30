@@ -12,11 +12,13 @@ import 'presentation/app.dart';
 import 'presentation/common/platform_media.dart';
 import 'presentation/common/browser_exit_guard.dart';
 import 'presentation/common/touch_age.dart';
+import 'presentation/diagnostics/device_diagnostics.dart';
 import 'presentation/room_code/room_key_storage.dart';
 import 'presentation/spectator/tv_launch.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  initializeDeviceDiagnostics();
   initializePlatformMedia();
   initializeBrowserExitGuard();
   initializeTouchAge();

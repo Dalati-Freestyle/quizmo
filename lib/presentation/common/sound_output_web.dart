@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:web/web.dart' as web;
 
+import '../diagnostics/device_diagnostics.dart';
 import 'sound_output_base.dart';
 
 SoundOutput createSoundOutput() => _WebSoundOutput();
@@ -65,7 +66,8 @@ class _WebSoundOutput implements SoundOutput {
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
       );
       return await context.decodeAudioData(bytes.buffer.toJS).toDart;
-    } on Object {
+    } on Object catch (error) {
+      logMediaProblem('Sound', error);
       unawaited(_sounds.remove(asset));
       return null;
     }
@@ -85,8 +87,8 @@ class _WebSoundOutput implements SoundOutput {
         ..buffer = buffer
         ..connect(gain)
         ..start();
-    } on Object {
-      /* Sounds are optional. */
+    } on Object catch (error) {
+      logMediaProblem('Sound', error);
     }
   }
 

@@ -16,6 +16,7 @@ import 'quizmo_theme.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../diagnostics/device_diagnostics.dart';
 import '../l10n/app_localizations.dart';
 
 import 'package:flutter_highlight/flutter_highlight.dart';
@@ -418,6 +419,11 @@ class _LoadedMediaState extends State<_LoadedMedia> {
   void _load() {
     final asset = widget.attachment.asset;
     download = asset == null || asset.hasData ? null : cache!.load(asset);
+    // The view shows the failure; the log keeps it (#227).
+    download?.then<void>(
+      (_) {},
+      onError: (Object error) => logMediaProblem('Loading a medium', error),
+    );
   }
 
   @override
@@ -1340,7 +1346,8 @@ class _AudioViewState extends State<_AudioView>
         setState(() => ready = true);
         _applyPlayback(false);
       }
-    } on Object {
+    } on Object catch (failure) {
+      logMediaProblem('Audio', failure);
       if (mounted) {
         setState(
           () => error = context.tr(
@@ -1401,7 +1408,8 @@ class _AudioViewState extends State<_AudioView>
                         }
                         try {
                           await player.play();
-                        } on Object {
+                        } on Object catch (failure) {
+                          logMediaProblem('Audio', failure);
                           if (mounted) {
                             setState(
                               () => error = context.tr(
@@ -1596,7 +1604,8 @@ class _VideoViewState extends State<_VideoView>
       if (mounted && _first > Duration.zero) await video.seekTo(_first);
       if (mounted) await _applyPlayback(false);
       _update();
-    } on Object {
+    } on Object catch (failure) {
+      logMediaProblem('Video', failure);
       if (mounted) {
         setState(
           () => error = context.tr(
@@ -1606,6 +1615,8 @@ class _VideoViewState extends State<_VideoView>
       }
     }
   }
+
+  bool _errorLogged = false;
 
   /// Whether the browser refused to start with sound (and the video itself is
   /// fine).
@@ -1620,6 +1631,12 @@ class _VideoViewState extends State<_VideoView>
   void _update() {
     if (!mounted) return;
     final video = controller?.value;
+    if (video != null && video.hasError && !_errorLogged) {
+      _errorLogged = true;
+      logMediaProblem(
+        _refused ? 'Video start (refused by the browser)' : 'Video',
+      );
+    }
     // A press on the browser's own controls must not undo the host's pause.
     if (widget.playback == MediaPlayback.paused &&
         (video?.isPlaying ?? false)) {
@@ -1854,6 +1871,7 @@ class _YoutubeViewState extends State<_YoutubeView>
     _errors = player.stream.listen((value) {
       if (!mounted) return;
       if (value.hasError && value.error != _error) {
+        logMediaProblem('YouTube (${value.error.name})');
         setState(() => _error = value.error);
       }
       if (value.playerState == youtube.PlayerState.playing) {

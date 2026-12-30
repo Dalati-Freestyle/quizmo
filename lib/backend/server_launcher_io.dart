@@ -3,6 +3,7 @@ library;
 
 import 'dart:typed_data';
 
+import '../core/diagnostics/diagnostics_collector.dart';
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/meme.dart' show MemeLibrary;
@@ -33,6 +34,7 @@ EmbeddedQuizServer createEmbeddedServer({
   Future<MemeServerStore?> Function()? fixedMemeSets,
   // Internet rooms only (#228); the local network is never encrypted.
   Uint8List? roomKey,
+  DiagnosticsCollector? diagnostics,
 }) => EmbeddedServer(
   engine: engine,
   serverName: serverName,
@@ -40,5 +42,6 @@ EmbeddedQuizServer createEmbeddedServer({
   guestWifi: guestWifi,
   limits: limits,
   memeLibrary: memeLibrary,
+  diagnostics: diagnostics,
   fixedMemeSets: fixedMemeSets,
 );

@@ -3265,5 +3265,22 @@
   "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.": "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.",
   "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.": "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.",
   "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.",
-  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter."
+  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.",
+  "Diagnose-Protokoll": "Diagnose-Protokoll",
+  "Diagnose-Protokoll speichern": "Diagnose-Protokoll speichern",
+  "Diagnose-Protokoll gespeichert.": "Diagnose-Protokoll gespeichert.",
+  "Das Diagnose-Protokoll konnte nicht gespeichert werden.": "Das Diagnose-Protokoll konnte nicht gespeichert werden.",
+  "Noch kein anderes Gerät war dabei.": "Noch kein anderes Gerät war dabei.",
+  "Protokolle da: {0} von {1} Geräten": "Protokolle da: {0} von {1} Geräten",
+  "Jedes Gerät schreibt mit, was technisch passiert: Verbindung, Uhr, Medien und Fehler. Keine Antworten, Chats, Codes oder Bilder. Alles bleibt auf diesem Gerät, bis du es exportierst.": "Jedes Gerät schreibt mit, was technisch passiert: Verbindung, Uhr, Medien und Fehler. Keine Antworten, Chats, Codes oder Bilder. Alles bleibt auf diesem Gerät, bis du es exportierst.",
+  "Protokolle der Geräte einsammeln": "Protokolle der Geräte einsammeln",
+  "Aus: Der Export enthält nur dieses Gerät und was schon da ist.": "Aus: Der Export enthält nur dieses Gerät und was schon da ist.",
+  "Spielernamen mit exportieren": "Spielernamen mit exportieren",
+  "Aus: Statt der Namen stehen dort nur Nummern.": "Aus: Statt der Namen stehen dort nur Nummern.",
+  "Protokolle werden eingesammelt …": "Protokolle werden eingesammelt …",
+  "Diagnose-Protokoll exportieren": "Diagnose-Protokoll exportieren",
+  "Diagnose-Protokoll dieses Geräts": "Diagnose-Protokoll dieses Geräts",
+  "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.": "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.",
+  "Fehlersuche": "Fehlersuche",
+  "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).": "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats)."
 }

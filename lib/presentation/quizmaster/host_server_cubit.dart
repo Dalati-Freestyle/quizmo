@@ -12,6 +12,8 @@ import '../../backend/server_contract.dart';
 import '../../backend/server_launcher.dart';
 import '../../backend/web_client_bundle.dart';
 import '../../core/crypto/streaming_aead.dart' show randomBytes;
+import '../../core/diagnostics/diagnostic_log.dart';
+import '../../core/diagnostics/diagnostics_collector.dart';
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/meme.dart' show MemeLibrary;
@@ -177,7 +179,9 @@ class HostServerCubit extends Cubit<HostServerState> {
     RelayAccessLoader? relayAccess,
     Future<bool> Function()? encryptRoom,
     Future<RelayProbe> Function(RelayAccess)? probe,
-  }) : _engine = engine,
+    DiagnosticsCollector? diagnostics,
+  }) : diagnostics = diagnostics ?? DiagnosticsCollector(),
+       _engine = engine,
        _relayAccess = relayAccess,
        _encryptRoom = encryptRoom,
        _probe = probe ?? probeRelay,
@@ -213,6 +217,10 @@ class HostServerCubit extends Cubit<HostServerState> {
       }
     });
   }
+
+  /// The technical logs of the lobby (#227); stays while the server is
+  /// stopped and when the lobby moves on.
+  final DiagnosticsCollector diagnostics;
 
   /// Friendly name announced to clients.
   String serverName;
@@ -291,6 +299,7 @@ class HostServerCubit extends Cubit<HostServerState> {
       roomKey: roomKey,
       memeLibrary: _memeLibrary,
       fixedMemeSets: _fixedMemeSets,
+      diagnostics: diagnostics,
       connect: (uri) => connectWithOrigin(
         uri,
         access.origin,
@@ -410,6 +419,7 @@ class HostServerCubit extends Cubit<HostServerState> {
               memeLibrary: _memeLibrary,
               fixedMemeSets: _fixedMemeSets,
               roomKey: roomKey,
+              diagnostics: diagnostics,
             );
       _server = server;
       _logSubscription = server.logs.listen(_appendLog);
@@ -462,6 +472,12 @@ class HostServerCubit extends Cubit<HostServerState> {
           clearOutdatedWebClient: true,
         ),
       );
+      diagnostics.hostLog.addError(
+        error,
+        null,
+        kind: DiagnosticKind.server,
+        prefix: 'The room could not be opened',
+      );
     }
   }
 
@@ -492,6 +508,7 @@ class HostServerCubit extends Cubit<HostServerState> {
     await _teardown();
     await _discoverySubscription?.cancel();
     await _discovery.close();
+    await diagnostics.dispose();
     return super.close();
   }
 
@@ -545,6 +562,15 @@ class HostServerCubit extends Cubit<HostServerState> {
 
   void _appendLog(ServerLogEntry entry) {
     if (isClosed) return;
+    diagnostics.hostLog.add(
+      DiagnosticKind.server,
+      entry.message,
+      level: switch (entry.level) {
+        ServerLogLevel.info => DiagnosticLevel.info,
+        ServerLogLevel.warning => DiagnosticLevel.warning,
+        ServerLogLevel.error => DiagnosticLevel.error,
+      },
+    );
     if (entry.level == ServerLogLevel.error &&
         _server?.isRunning == false &&
         state.status == HostServerStatus.running) {

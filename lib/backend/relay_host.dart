@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:shelf/shelf.dart';
 
+import '../core/diagnostics/diagnostics_collector.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/media_attachment.dart';
 import '../core/models/meme.dart' show MemeLibrary;
@@ -62,12 +63,16 @@ final class RelayHost implements EmbeddedQuizServer {
     RetryBackoff? backoff,
     this.heartbeatInterval = const Duration(seconds: 15),
     this.playersReturnTime = const Duration(seconds: 20),
+    this.diagnostics,
   }) : _engine = engine,
        _backoff = backoff ?? RetryBackoff(),
        _connect = connect ?? WebSocketChannel.connect,
        _memeLibrary = memeLibrary,
        _fixedMemeSets = fixedMemeSets,
        _limits = limits;
+
+  /// Collects the technical logs of the devices (#227).
+  final DiagnosticsCollector? diagnostics;
 
   /// The host's meme library: the pictures of an encrypted room come from
   /// it (#228).
@@ -403,6 +408,7 @@ final class RelayHost implements EmbeddedQuizServer {
         mediaGrants: _memes,
         serverName: serverName,
         limits: _effectiveLimits,
+        diagnostics: diagnostics,
         onLog: (entry) {
           if (!_logs.isClosed) _logs.add(entry);
         },

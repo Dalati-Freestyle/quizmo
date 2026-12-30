@@ -26,6 +26,7 @@ import 'dart:io';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
+import '../core/diagnostics/diagnostics_collector.dart';
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/room_limits.dart';
@@ -62,6 +63,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
     this.joinLine = true,
     MemeLibraryLoader? memeLibrary,
     Future<MemeServerStore?> Function()? fixedMemeSets,
+    this.diagnostics,
   }) : _engine = engine,
        _now = now,
        _webClient = webClient,
@@ -88,6 +90,9 @@ class EmbeddedServer implements EmbeddedQuizServer {
 
   /// See `SocketHub.joinLine`: off only in the load test.
   final bool joinLine;
+
+  /// Collects the technical logs of the devices (#227).
+  final DiagnosticsCollector? diagnostics;
 
   RoomLimits _limits;
 
@@ -166,6 +171,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
       memePictures: _memePictures != null,
       limits: _limits,
       joinLine: joinLine,
+      diagnostics: diagnostics,
     );
     _hub = hub;
 

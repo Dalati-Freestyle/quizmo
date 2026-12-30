@@ -12,6 +12,7 @@ import '../common/question_media_view.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../diagnostics/diagnostics_panel.dart';
 import '../l10n/app_localizations.dart';
 import '../room_code/room_code_actions.dart';
 import '../room_code/room_code_card.dart';
@@ -2841,31 +2842,29 @@ class ServerLogPanel extends StatelessWidget {
     return PanelCard(
       title: context.tr("Server log"),
       icon: Icons.terminal,
-      child: recent.isEmpty
-          ? EmptyHint(context.tr("Nothing logged yet."))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final entry in recent)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      entry.message,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: switch (entry.level) {
-                          ServerLogLevel.error => theme.colorScheme.error,
-                          ServerLogLevel.warning => QuizmoColors.of(
-                            context,
-                          ).warning,
-                          ServerLogLevel.info =>
-                            theme.colorScheme.onSurfaceVariant,
-                        },
-                      ),
-                    ),
-                  ),
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (recent.isEmpty) EmptyHint(context.tr("Nothing logged yet.")),
+          for (final entry in recent)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                entry.message,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: switch (entry.level) {
+                    ServerLogLevel.error => theme.colorScheme.error,
+                    ServerLogLevel.warning => QuizmoColors.of(context).warning,
+                    ServerLogLevel.info => theme.colorScheme.onSurfaceVariant,
+                  },
+                ),
+              ),
             ),
+          const Divider(height: QuizmoSpace.xl),
+          const DiagnosticsControls(),
+        ],
+      ),
     );
   }
 }

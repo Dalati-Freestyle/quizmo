@@ -22,6 +22,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:quizmo/core/diagnostics/diagnostic_log.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
 import 'package:quizmo/core/net/room_keys.dart';
@@ -52,7 +53,7 @@ Future<void> main(List<String> args) async {
   var finishedClients = 0;
 
   Future<void> player(int index) async {
-    final client = QuizClient(baseUri: host);
+    final client = QuizClient(baseUri: host, log: DiagnosticLog());
     clients.add(client);
     final watch = Stopwatch()..start();
     var positions = 0;

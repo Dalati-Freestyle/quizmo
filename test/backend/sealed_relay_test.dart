@@ -15,6 +15,8 @@ import 'package:quizmo/backend/relay_host.dart';
 import 'package:quizmo/backend/server_contract.dart';
 import 'package:quizmo/backend/web_client_bundle.dart';
 import 'package:quizmo/core/crypto/streaming_aead.dart';
+import 'package:quizmo/core/diagnostics/diagnostic_log.dart';
+import 'package:quizmo/core/diagnostics/diagnostics_collector.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/net/quiz_client.dart';
@@ -83,10 +85,12 @@ final class _Room {
           ],
         );
     final log = <String>[];
+    final diagnostics = DiagnosticsCollector(hostLog: DiagnosticLog());
     final host = RelayHost(
       engine: engine,
       origin: base,
       roomKey: key,
+      diagnostics: diagnostics,
       connect: (uri) => _Tap(
         IOWebSocketChannel.connect(uri, headers: {'Origin': _origin}),
         log,
@@ -103,6 +107,7 @@ final class _Room {
   final InternetServer server;
   final QuizEngineBloc engine;
   final RelayHost host;
+  DiagnosticsCollector get diagnostics => host.diagnostics!;
   final List<String> log;
   final List<ServerLogEntry> logs;
   final clients = <QuizClient>[];
@@ -188,6 +193,28 @@ void main() {
     }
     expect(room.logs.join('\n'), isNot(contains(base64Encode(key))));
   });
+
+  for (final sealed in [true, false]) {
+    test('technical logs come over the server (#227), '
+        '${sealed ? 'encrypted' : 'as the game does'}', () async {
+      final key = sealed ? randomBytes(32) : null;
+      final room = await _Room.open(key: key);
+      if (key != null) RoomKeys.use(room.uri, key);
+      final player = room.client();
+      await player.connect(name: 'Ada', handshakeProbes: 1);
+      room.diagnostics.collect();
+      final log = room.diagnostics.devices.single;
+      for (var i = 0; i < 200 && log.asked; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(log.status, DiagnosticDeviceStatus.complete);
+      expect(log.logs.values.single.entries, isNotEmpty);
+      expect(
+        room.log.any((frame) => frame.contains('diagnosticsChunk')),
+        !sealed,
+      );
+    });
+  }
 
   test('without the key a guest is told so before it says its name', () async {
     final room = await _Room.open(key: randomBytes(32));

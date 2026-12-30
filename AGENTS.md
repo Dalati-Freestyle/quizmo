@@ -25,6 +25,7 @@ This file holds what applies to every ticket. The rules of a topic are in `docs/
 | **any change to the quiz model or a saved field** (`schemaVersion`, importers), lobby with several quizzes, quality check, CSV / Excel | [quiz-files.md](docs/agents/quiz-files.md) |
 | storage, media store, history, trash, question pool, statistics, editing together, handover, library sync | [library.md](docs/agents/library.md) |
 | hub, snapshots, wire messages, room size, joining, relay, internet rooms, encryption, access keys, background hosting | [server-and-rooms.md](docs/agents/server-and-rooms.md) |
+| technical logs of the devices, anything written to a log, their export | [diagnostics.md](docs/agents/diagnostics.md) |
 | loading, playing or showing pictures, audio, video, YouTube | [media.md](docs/agents/media.md) |
 | the Meme-Party as a game: sets, rounds, voting, captions, feedback, pictures on the devices | [meme-party.md](docs/agents/meme-party.md) |
 | meme templates, boxes, crops, meme library, clean up, meme creator, saving memes (PNG, MP4, GIF) | [meme-library.md](docs/agents/meme-library.md) |

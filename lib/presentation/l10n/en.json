@@ -3265,5 +3265,22 @@
   "Länger: auch Geräte mit langsamer Verbindung zählen richtig. Kürzer: der Gewinner steht schneller fest.": "Longer: devices with a slow connection count correctly too. Shorter: the winner is known sooner.",
   "Länger: der Buzzer geht auch bei langsamer Verbindung überall gleichzeitig auf. Kürzer: es geht schneller los.": "Longer: the buzzer opens everywhere at once even with a slow connection. Shorter: it starts sooner.",
   "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Longer: slow devices can keep up. Shorter: a silent device holds up the game less.",
-  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Longer: last-second answers arrive safely. Shorter: the game goes on sooner."
+  "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Longer: last-second answers arrive safely. Shorter: the game goes on sooner.",
+  "Diagnose-Protokoll": "Technical log",
+  "Diagnose-Protokoll speichern": "Save technical log",
+  "Diagnose-Protokoll gespeichert.": "Technical log saved.",
+  "Das Diagnose-Protokoll konnte nicht gespeichert werden.": "The technical log could not be saved.",
+  "Noch kein anderes Gerät war dabei.": "No other device has joined yet.",
+  "Protokolle da: {0} von {1} Geräten": "Logs received: {0} of {1} devices",
+  "Jedes Gerät schreibt mit, was technisch passiert: Verbindung, Uhr, Medien und Fehler. Keine Antworten, Chats, Codes oder Bilder. Alles bleibt auf diesem Gerät, bis du es exportierst.": "Every device notes what happens technically: connection, clock, media and errors. No answers, chats, codes or pictures. Everything stays on this device until you export it.",
+  "Protokolle der Geräte einsammeln": "Collect the logs of the devices",
+  "Aus: Der Export enthält nur dieses Gerät und was schon da ist.": "Off: the export contains only this device and what has already arrived.",
+  "Spielernamen mit exportieren": "Export player names too",
+  "Aus: Statt der Namen stehen dort nur Nummern.": "Off: numbers take the place of the names.",
+  "Protokolle werden eingesammelt …": "Collecting the logs …",
+  "Diagnose-Protokoll exportieren": "Export technical log",
+  "Diagnose-Protokoll dieses Geräts": "Technical log of this device",
+  "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.": "Helps when something went wrong: connection, clock, media and errors since the start, plus the last game you hosted here. No answers, names, codes or pictures.",
+  "Fehlersuche": "Troubleshooting",
+  "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).": "The host receives a technical log of this device (connection and errors, no answers or chats)."
 }

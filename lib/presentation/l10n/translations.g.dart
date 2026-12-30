@@ -320,7 +320,11 @@ const englishMessages = <String, String>{
   "Aus dem Fragenpool": "From the question pool",
   "Aus der Liste entfernen": "Remove from the list",
   "Aus einer Datei importieren": "Import from a file",
+  "Aus: Der Export enthält nur dieses Gerät und was schon da ist.":
+      "Off: the export contains only this device and what has already arrived.",
   "Aus: Du steuerst das Quiz.": "Off: you run the quiz.",
+  "Aus: Statt der Namen stehen dort nur Nummern.":
+      "Off: numbers take the place of the names.",
   "Ausblenden": "Hide",
   "Ausgeglichen": "Balanced",
   "Ausgeklappt": "Expanded",
@@ -635,6 +639,8 @@ const englishMessages = <String, String>{
       "The picture could not be copied. Save it instead.",
   "Das Bild lässt sich nicht lesen.": "The picture cannot be read.",
   "Das Bild wird gelesen …": "Reading the picture …",
+  "Das Diagnose-Protokoll konnte nicht gespeichert werden.":
+      "The technical log could not be saved.",
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.":
       "The item \"{0}\" appears more than once: the order is ambiguous.",
   "Das Ende muss in der Zukunft liegen.": "The end must be in the future.",
@@ -910,6 +916,11 @@ const englishMessages = <String, String>{
   "Details der Lösungs-Medien": "Details of the solution media",
   "Deuteranopie (Grün)": "Deuteranopia (green)",
   "Dezent": "Subtle",
+  "Diagnose-Protokoll": "Technical log",
+  "Diagnose-Protokoll dieses Geräts": "Technical log of this device",
+  "Diagnose-Protokoll exportieren": "Export technical log",
+  "Diagnose-Protokoll gespeichert.": "Technical log saved.",
+  "Diagnose-Protokoll speichern": "Save technical log",
   "Dicker Stift": "Thick pen",
   "Die Anleitung konnte nicht gespeichert werden.":
       "The guide could not be saved.",
@@ -1045,6 +1056,7 @@ const englishMessages = <String, String>{
       "The column “{0}” is not used by the type “{1}” but contains “{2}”.",
   "Die Spieler wählen zwischen Wahr und Falsch.":
       "Players choose between true and false.",
+  "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).": "The host receives a technical log of this device (connection and errors, no answers or chats).",
   "Die Spielleitung bereitet die Sets vor …":
       "The host is preparing the sets …",
   "Die Spielleitung bewertet.": "The host judges.",
@@ -1468,6 +1480,7 @@ const englishMessages = <String, String>{
   "Fehler ab (ms)": "Error above (ms)",
   "Fehler, neuer Versuch ({0} %)": "error, retrying ({0} %)",
   "Fehler: {0} · Hinweise: {1}. Fehler verhindern den Start und müssen behoben werden.": "Errors: {0} · Notes: {1}. Errors prevent the start and have to be fixed.",
+  "Fehlersuche": "Troubleshooting",
   "Fehlertoleranz": "Typo tolerance",
   "Fehlertoleranz muss zwischen 0 und 5 liegen.":
       "Typo tolerance must be between 0 and 5.",
@@ -1683,6 +1696,7 @@ const englishMessages = <String, String>{
   "Hier spielen alle für sich, ohne Teams.":
       "Everybody plays alone here, without teams.",
   "Hier tippen": "Tap here",
+  "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.": "Helps when something went wrong: connection, clock, media and errors since the start, plus the last game you hosted here. No answers, names, codes or pictures.",
   "Hineinzoomen": "Zoom in",
   "Hintergrundfarbe": "Background colour",
   "Hints need schemaVersion 13.": "Hints need schemaVersion 13.",
@@ -1828,6 +1842,7 @@ const englishMessages = <String, String>{
       "Every interstitial slide needs its own ID.",
   "Jeder Joker darf nur einmal pro Quiz vorkommen.":
       "Each joker may appear only once per quiz.",
+  "Jedes Gerät schreibt mit, was technisch passiert: Verbindung, Uhr, Medien und Fehler. Keine Antworten, Chats, Codes oder Bilder. Alles bleibt auf diesem Gerät, bis du es exportierst.": "Every device notes what happens technically: connection, clock, media and errors. No answers, chats, codes or pictures. Everything stays on this device until you export it.",
   "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.": "Every team can talk things over, even during a question. Only the team can read it, not even you.",
   "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.": "Each team bets per question. Correct: double stake returned. Wrong or no answer: stake lost. 0 chips = sit out, unless a minimum stake applies. Teams that bet less by the time betting closes are raised to the minimum (all-in if they lack the chips). Create at least one team.",
   "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.": "Every team starts with this number of lives. A wrong or missing answer costs one (in buzzer questions only wrong attempts). The last team in the game wins. If all remaining teams lose their last life at once, nobody goes out (sudden death). Teams that are out may keep guessing for fun.",
@@ -2326,6 +2341,7 @@ const englishMessages = <String, String>{
   "Noch kein Gäste-WLAN hinterlegt. Bitte in den Einstellungen eintragen.":
       "No guest Wi-Fi stored yet. Please enter it in the settings.",
   "Noch kein Meme-Set ausgewählt.": "No meme set selected yet.",
+  "Noch kein anderes Gerät war dabei.": "No other device has joined yet.",
   "Noch keine Antworten.": "No answers yet.",
   "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.":
       "No layouts saved yet. “Save” keeps the current layout here.",
@@ -2529,6 +2545,9 @@ const englishMessages = <String, String>{
   "Protokoll als PDF speichern": "Save protocol as PDF",
   "Protokoll ansehen": "View protocol",
   "Protokoll gespeichert.": "Protocol saved.",
+  "Protokolle da: {0} von {1} Geräten": "Logs received: {0} of {1} devices",
+  "Protokolle der Geräte einsammeln": "Collect the logs of the devices",
+  "Protokolle werden eingesammelt …": "Collecting the logs …",
   "Prüfe …": "Checking …",
   "Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.": "Checks server, connections, clock sync, TV and media. The game state does not change. For a real test, connect at least one player device and the TV.",
   "Prüfung starten.": "Start the check.",
@@ -2908,6 +2927,7 @@ const englishMessages = <String, String>{
   "Spieler-Reihenfolge": "Player order",
   "Spieler-Reihenfolge festlegen": "Set player order",
   "Spieler-Verbindungen": "Player connections",
+  "Spielernamen mit exportieren": "Export player names too",
   "Spielleiter": "Host",
   "Spielleitung": "Hosting",
   "Spielleitung beendet die Runde": "Host ends the round",
@@ -4280,7 +4300,11 @@ const germanMessages = <String, String>{
   "Aus dem Fragenpool": "Aus dem Fragenpool",
   "Aus der Liste entfernen": "Aus der Liste entfernen",
   "Aus einer Datei importieren": "Aus einer Datei importieren",
+  "Aus: Der Export enthält nur dieses Gerät und was schon da ist.":
+      "Aus: Der Export enthält nur dieses Gerät und was schon da ist.",
   "Aus: Du steuerst das Quiz.": "Aus: Du steuerst das Quiz.",
+  "Aus: Statt der Namen stehen dort nur Nummern.":
+      "Aus: Statt der Namen stehen dort nur Nummern.",
   "Ausblenden": "Ausblenden",
   "Ausgeglichen": "Ausgeglichen",
   "Ausgeklappt": "Ausgeklappt",
@@ -4591,6 +4615,8 @@ const germanMessages = <String, String>{
       "Das Bild konnte nicht kopiert werden. Speichere es stattdessen.",
   "Das Bild lässt sich nicht lesen.": "Das Bild lässt sich nicht lesen.",
   "Das Bild wird gelesen …": "Das Bild wird gelesen …",
+  "Das Diagnose-Protokoll konnte nicht gespeichert werden.":
+      "Das Diagnose-Protokoll konnte nicht gespeichert werden.",
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.": "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.",
   "Das Ende muss in der Zukunft liegen.":
       "Das Ende muss in der Zukunft liegen.",
@@ -4859,6 +4885,11 @@ const germanMessages = <String, String>{
   "Details der Lösungs-Medien": "Details der Lösungs-Medien",
   "Deuteranopie (Grün)": "Deuteranopie (Grün)",
   "Dezent": "Dezent",
+  "Diagnose-Protokoll": "Diagnose-Protokoll",
+  "Diagnose-Protokoll dieses Geräts": "Diagnose-Protokoll dieses Geräts",
+  "Diagnose-Protokoll exportieren": "Diagnose-Protokoll exportieren",
+  "Diagnose-Protokoll gespeichert.": "Diagnose-Protokoll gespeichert.",
+  "Diagnose-Protokoll speichern": "Diagnose-Protokoll speichern",
   "Dicker Stift": "Dicker Stift",
   "Die Anleitung konnte nicht gespeichert werden.":
       "Die Anleitung konnte nicht gespeichert werden.",
@@ -4991,6 +5022,7 @@ const germanMessages = <String, String>{
   "Die Spalte „{0}“ wird beim Typ „{1}“ nicht verwendet, enthält aber „{2}“.": "Die Spalte „{0}“ wird beim Typ „{1}“ nicht verwendet, enthält aber „{2}“.",
   "Die Spieler wählen zwischen Wahr und Falsch.":
       "Die Spieler wählen zwischen Wahr und Falsch.",
+  "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).": "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).",
   "Die Spielleitung bereitet die Sets vor …":
       "Die Spielleitung bereitet die Sets vor …",
   "Die Spielleitung bewertet.": "Die Spielleitung bewertet.",
@@ -5416,6 +5448,7 @@ const germanMessages = <String, String>{
   "Fehler ab (ms)": "Fehler ab (ms)",
   "Fehler, neuer Versuch ({0} %)": "Fehler, neuer Versuch ({0} %)",
   "Fehler: {0} · Hinweise: {1}. Fehler verhindern den Start und müssen behoben werden.": "Fehler: {0} · Hinweise: {1}. Fehler verhindern den Start und müssen behoben werden.",
+  "Fehlersuche": "Fehlersuche",
   "Fehlertoleranz": "Fehlertoleranz",
   "Fehlertoleranz muss zwischen 0 und 5 liegen.":
       "Fehlertoleranz muss zwischen 0 und 5 liegen.",
@@ -5630,6 +5663,7 @@ const germanMessages = <String, String>{
   "Hier spielen alle für sich, ohne Teams.":
       "Hier spielen alle für sich, ohne Teams.",
   "Hier tippen": "Hier tippen",
+  "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.": "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.",
   "Hineinzoomen": "Hineinzoomen",
   "Hintergrundfarbe": "Hintergrundfarbe",
   "Hints need schemaVersion 13.": "Tipps brauchen schemaVersion 13.",
@@ -5774,6 +5808,7 @@ const germanMessages = <String, String>{
       "Jede Zwischenfolie braucht eine eigene ID.",
   "Jeder Joker darf nur einmal pro Quiz vorkommen.":
       "Jeder Joker darf nur einmal pro Quiz vorkommen.",
+  "Jedes Gerät schreibt mit, was technisch passiert: Verbindung, Uhr, Medien und Fehler. Keine Antworten, Chats, Codes oder Bilder. Alles bleibt auf diesem Gerät, bis du es exportierst.": "Jedes Gerät schreibt mit, was technisch passiert: Verbindung, Uhr, Medien und Fehler. Keine Antworten, Chats, Codes oder Bilder. Alles bleibt auf diesem Gerät, bis du es exportierst.",
   "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.": "Jedes Team kann sich absprechen, auch während der Frage. Nur das Team liest mit, auch du nicht.",
   "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.": "Jedes Team setzt pro Frage. Richtig: doppelter Einsatz zurück. Falsch oder keine Antwort: Einsatz verloren. 0 Chips = aussetzen, sofern kein Mindesteinsatz gilt. Wer bis zum Schließen weniger setzt, wird auf den Mindesteinsatz angehoben (all-in, wenn die Chips nicht reichen). Mindestens ein Team anlegen.",
   "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.": "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
@@ -6274,6 +6309,7 @@ const germanMessages = <String, String>{
   "Noch kein Gäste-WLAN hinterlegt. Bitte in den Einstellungen eintragen.":
       "Noch kein Gäste-WLAN hinterlegt. Bitte in den Einstellungen eintragen.",
   "Noch kein Meme-Set ausgewählt.": "Noch kein Meme-Set ausgewählt.",
+  "Noch kein anderes Gerät war dabei.": "Noch kein anderes Gerät war dabei.",
   "Noch keine Antworten.": "Noch keine Antworten.",
   "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.": "Noch keine Layouts gespeichert. „Speichern“ legt das aktuelle Layout hier ab.",
   "Noch keine Meme-Sets": "Noch keine Meme-Sets",
@@ -6474,6 +6510,9 @@ const germanMessages = <String, String>{
   "Protokoll als PDF speichern": "Protokoll als PDF speichern",
   "Protokoll ansehen": "Protokoll ansehen",
   "Protokoll gespeichert.": "Protokoll gespeichert.",
+  "Protokolle da: {0} von {1} Geräten": "Protokolle da: {0} von {1} Geräten",
+  "Protokolle der Geräte einsammeln": "Protokolle der Geräte einsammeln",
+  "Protokolle werden eingesammelt …": "Protokolle werden eingesammelt …",
   "Prüfe …": "Prüfe …",
   "Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.": "Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.",
   "Prüfung starten.": "Prüfung starten.",
@@ -6853,6 +6892,7 @@ const germanMessages = <String, String>{
   "Spieler-Reihenfolge": "Spieler-Reihenfolge",
   "Spieler-Reihenfolge festlegen": "Spieler-Reihenfolge festlegen",
   "Spieler-Verbindungen": "Spieler-Verbindungen",
+  "Spielernamen mit exportieren": "Spielernamen mit exportieren",
   "Spielleiter": "Spielleiter",
   "Spielleitung": "Spielleitung",
   "Spielleitung beendet die Runde": "Spielleitung beendet die Runde",

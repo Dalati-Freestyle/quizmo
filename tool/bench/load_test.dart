@@ -25,6 +25,7 @@
 ///     --relay          through an internet relay (in the host's process,
 ///                      so the host's numbers include its work)
 ///     --sealed         the same with an encrypted room (#228)
+///     --no-logs        without the technical logs of the devices (#227)
 ///     --out=NAME       writes docs/benchmarks/NAME.json (default load)
 /// ```
 /// `QUIZMO_LOAD_LOG=1` prints the host's log.
@@ -45,6 +46,8 @@ import 'package:quizmo/core/data/game_protocol_builder.dart';
 import 'package:quizmo/core/data/session_checkpoint.dart';
 import 'package:quizmo/core/data/session_recovery.dart';
 import 'package:quizmo/core/data/session_recovery_store_io.dart';
+import 'package:quizmo/core/diagnostics/diagnostic_log.dart';
+import 'package:quizmo/core/diagnostics/diagnostics_collector.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/core/models/room_limits.dart';
@@ -129,6 +132,7 @@ Future<Map<String, Object?>> stage(
   bool joinLine = true,
   bool relay = false,
   bool sealed = false,
+  bool collectLogs = true,
   Duration saveDelay = Duration.zero,
   int? attempts,
 }) async {
@@ -203,12 +207,16 @@ Future<Map<String, Object?>> stage(
         )
       : null;
   final roomKey = sealed ? randomBytes(32) : null;
+  final diagnostics = collectLogs
+      ? DiagnosticsCollector(hostLog: DiagnosticLog())
+      : null;
   final EmbeddedQuizServer server = relayServer == null
       ? EmbeddedServer(
           engine: engine,
           serverName: 'Lasttest',
           joinLine: joinLine,
           limits: limits,
+          diagnostics: diagnostics,
         )
       : RelayHost(
           engine: engine,
@@ -217,6 +225,7 @@ Future<Map<String, Object?>> stage(
           ),
           roomKey: roomKey,
           limits: limits,
+          diagnostics: diagnostics,
           connect: (uri) =>
               IOWebSocketChannel.connect(uri, headers: {'Origin': origin}),
         );
@@ -413,6 +422,27 @@ Future<Map<String, Object?>> stage(
       press.hostTimestampMicros -
           (opensAt + 1500000 + plannedOffset(press.playerId)),
   ]..sort();
+  // The logs of all devices (#227), as at the end of a game.
+  int? logsMillis;
+  var logEntries = 0;
+  var logsComplete = 0;
+  if (diagnostics != null) {
+    engine.add(const EndRoundEvent());
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final watch = Stopwatch()..start();
+    diagnostics.collect();
+    while (diagnostics.devices.any((device) => device.asked) &&
+        watch.elapsed < const Duration(minutes: 1)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    logsMillis = watch.elapsedMilliseconds;
+    for (final device in diagnostics.devices) {
+      if (device.status == DiagnosticDeviceStatus.complete) logsComplete++;
+      for (final log in device.logs.values) {
+        logEntries += log.entries.length;
+      }
+    }
+  }
   engine.add(const FinishQuizEvent(early: true));
   final parts = await results.timeout(const Duration(minutes: 5));
   final result = {
@@ -465,6 +495,9 @@ Future<Map<String, Object?>> stage(
   }
   return {
     'players': players,
+    'logs': diagnostics == null
+        ? null
+        : {'complete': logsComplete, 'entries': logEntries, 'ms': logsMillis},
     'mode': stampede ? 'stampede' : 'ramp',
     'joinAttemptsAllowed': attempts ?? 'client default',
     'joined': present,
@@ -569,6 +602,7 @@ Future<void> main(List<String> args) async {
         joinLine: joinLine,
         relay: relay,
         sealed: sealed,
+        collectLogs: !args.contains('--no-logs'),
         saveDelay: saveDelay,
         attempts: attempts,
       );

@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../diagnostics/diagnostic_log.dart';
 import '../models/models.dart';
 import '../protocol/messages.dart';
 import '../engine/co_host.dart';
@@ -82,7 +83,9 @@ class QuizClient {
     NowMicros? wallClock,
     this.resyncInterval = const Duration(seconds: 10),
     RetryBackoff? backoff,
+    DiagnosticLog? log,
   }) : _backoff = backoff ?? RetryBackoff(),
+       log = log ?? DiagnosticLog.device,
        _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
        _now = now,
@@ -99,6 +102,9 @@ class QuizClient {
 
   /// Live clock offset estimate against the host.
   final ClockSyncEstimator clock;
+
+  /// The technical log of this device (#227).
+  final DiagnosticLog log;
 
   final http.Client _http;
   final bool _ownsHttpClient;
@@ -179,6 +185,77 @@ class QuizClient {
   /// Device checks of the host's technical check: an id asks the player to
   /// confirm the device by a tap, `null` ends the request.
   Stream<String?> get deviceChecks => _deviceChecks.stream;
+
+  final _collected = StreamController<bool>.broadcast();
+  bool _collectsLog = false;
+
+  /// Whether the host collects the technical log of this device (#227).
+  Stream<bool> get logCollected => _collected.stream;
+
+  void _onDiagnostics(DiagnosticsMessage message) {
+    _collectsLog = message.collect;
+    if (!_collected.isClosed) _collected.add(message.collect);
+    final after = message.after;
+    if (!_collectsLog || after == null) return;
+    final piece = log.sessionEntries(
+      after: after,
+      maxChars: DiagnosticsChunkMessage.maxChars,
+    );
+    try {
+      _send(
+        DiagnosticsChunkMessage(
+          logId: log.id,
+          entries: piece.entries,
+          more: piece.more,
+          app: log.app,
+          platform: log.platform,
+          dropped: log.dropped,
+        ),
+      );
+    } on StateError {
+      // The socket closed meanwhile; the host asks again after a reconnect.
+    }
+  }
+
+  String? _loggedPhase;
+
+  void _logPhase(GameState game) {
+    final phase = describePhase(game);
+    if (phase == _loggedPhase) return;
+    _loggedPhase = phase;
+    log.add(DiagnosticKind.phase, phase);
+  }
+
+  int _loggedOffset = 0;
+  int _loggedTrip = 0;
+  int? _clockLoggedAt;
+
+  /// Writes a measured clock: the first one, every notable change and one
+  /// every five minutes.
+  void _logClock() {
+    log.clockOffsetMicros = clock.clockOffsetMicros;
+    final last = _clockLoggedAt;
+    final offset = clock.clockOffsetMicros;
+    final trip = clock.roundTripMicros;
+    final now = _now();
+    if (last != null &&
+        (offset - _loggedOffset).abs() < 5000 &&
+        (trip < 50000 || trip < _loggedTrip * 2) &&
+        now - last < const Duration(minutes: 5).inMicroseconds) {
+      return;
+    }
+    _clockLoggedAt = now;
+    _loggedOffset = offset;
+    _loggedTrip = trip;
+    final unsure = clock.jitterMicros > ClockSyncEstimator.unsureAboveMicros;
+    log.add(
+      DiagnosticKind.clock,
+      'Offset ${formatSignedMicrosAsMillis(offset)}, round trip '
+      '${formatMicrosAsMillis(trip)}, jitter '
+      '${formatMicrosAsMillis(clock.jitterMicros)}',
+      level: unsure ? DiagnosticLevel.warning : DiagnosticLevel.info,
+    );
+  }
 
   /// Takes the grants for encrypted media on the server (#228); whoever
   /// reconnects with a new client passes its own on.
@@ -266,7 +343,7 @@ class QuizClient {
       await _openSocket();
       final accepted = Completer<void>();
       _joinCompleter = accepted;
-      _send(CoHostRequest(token));
+      _send(CoHostRequest(token, diagnosticLog: log.id));
       await accepted.future.timeout(joinTimeout);
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
     } on Object catch (error) {
@@ -559,6 +636,7 @@ class QuizClient {
           roundTripMicros: clock.roundTripMicros,
           snapshotDeltas: true,
           reportsReady: true,
+          diagnosticLog: log.id,
         ),
       );
 
@@ -575,6 +653,11 @@ class QuizClient {
       _lastError = error;
       if (!finalAttempt && !_inLobby && _isTransient(error)) {
         // Stays "connecting": the device is still on its way in.
+        log.add(
+          DiagnosticKind.connection,
+          'Attempt $_joinAttempts failed: ${describeError(error)}',
+          level: DiagnosticLevel.warning,
+        );
         await _drop(announce: false);
         throw _RetryJoin(error, stackTrace);
       }
@@ -653,7 +736,13 @@ class QuizClient {
       final accepted = Completer<void>();
       _joinCompleter = accepted;
 
-      _send(WatchRequest(joinCode: joinCode, snapshotDeltas: true));
+      _send(
+        WatchRequest(
+          joinCode: joinCode,
+          snapshotDeltas: true,
+          diagnosticLog: log.id,
+        ),
+      );
       await accepted.future.timeout(joinTimeout);
       _startSeries();
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
@@ -863,6 +952,7 @@ class QuizClient {
     await _admissions.close();
     await _joinQueue.close();
     await _clockChanges.close();
+    await _collected.close();
   }
 
   // --------------------------------------------------------------- internals ---
@@ -957,7 +1047,7 @@ class QuizClient {
         if (_channel != channel) return;
         _failJoin(error);
         _lastError = error;
-        _emitStatus(QuizClientStatus.failed);
+        _emitStatus(QuizClientStatus.failed, reason: 'transport error');
       },
     );
   }
@@ -1011,12 +1101,18 @@ class QuizClient {
     if (before == null || (lead - before).abs() < 250000) return;
     if (_status != QuizClientStatus.connected || _channel == null) return;
     _staleSince = _now();
+    log.add(
+      DiagnosticKind.clock,
+      'The device slept or its clock was set: '
+      '${formatSignedMicrosAsMillis(lead - before)}',
+      level: DiagnosticLevel.warning,
+    );
     final channel = _channel;
     _staleTimer?.cancel();
     // A connection that died in the sleep answers nothing.
     _staleTimer = Timer(const Duration(seconds: 5), () {
       if (_channel != channel || channel == null) return;
-      _onSocketClosed();
+      _onSocketClosed(reason: 'no answer after the device woke up');
       unawaited(closeSocket(channel));
     });
     _startSeries();
@@ -1061,6 +1157,7 @@ class QuizClient {
 
   Future<void> checkConnection() async {
     if (_status != QuizClientStatus.connected) return;
+    var reason = 'nothing heard from the host for 30 s';
     _noticeSleep();
     final channel = _channel;
     if (_now() - _lastFrameAt <= const Duration(seconds: 30).inMicroseconds) {
@@ -1070,9 +1167,10 @@ class QuizClient {
         return;
       } on StateError catch (error) {
         _lastError = error;
+        reason = 'the connection is gone';
       }
     }
-    _onSocketClosed();
+    _onSocketClosed(reason: reason);
     await closeSocket(channel);
   }
 
@@ -1230,6 +1328,7 @@ class QuizClient {
         if (probe != null && !probe.isCompleted) probe.complete();
         final seriesOver = _continueSeries();
         if (seriesOver) {
+          _logClock();
           _send(
             ClockReport(
               clockOffsetMicros: clock.clockOffsetMicros,
@@ -1262,6 +1361,7 @@ class QuizClient {
       case GameSnapshotMessage():
         final snapshot = _withDeltas(message);
         if (snapshot == null) break;
+        _logPhase(snapshot.game);
         if (!_games.isClosed) _games.add(snapshot.game);
         _prepareBuzzer(snapshot.game);
         if (!_snapshots.isClosed) _snapshots.add(snapshot);
@@ -1283,8 +1383,16 @@ class QuizClient {
       // A refused reaction or chat message is no join or session error.
       case ProtocolErrorMessage(:final code)
           when SocialRefusal.values.any((refusal) => refusal.name == code):
+        log.add(DiagnosticKind.refused, 'The host refused: $code');
         if (!_socialRefusals.isClosed) _socialRefusals.add(code);
+      case DiagnosticsMessage():
+        _onDiagnostics(message);
       case ProtocolErrorMessage():
+        log.add(
+          DiagnosticKind.refused,
+          'The host refused: ${message.code}',
+          level: DiagnosticLevel.warning,
+        );
         _awaitingApproval = false;
         _admissions.add(false);
         _leaveQueue();
@@ -1309,9 +1417,9 @@ class QuizClient {
     }
   }
 
-  void _onSocketClosed() {
-    final roomClosed =
-        _channel?.closeCode == 3001 || _status == QuizClientStatus.closed;
+  void _onSocketClosed({String? reason}) {
+    final code = _channel?.closeCode;
+    final roomClosed = code == 3001 || _status == QuizClientStatus.closed;
     _resyncTimer?.cancel();
     _resyncTimer = null;
     _clockIsFresh();
@@ -1322,6 +1430,11 @@ class QuizClient {
     if (_status != QuizClientStatus.disconnected) {
       _emitStatus(
         roomClosed ? QuizClientStatus.closed : QuizClientStatus.disconnected,
+        reason:
+            reason ??
+            (roomClosed
+                ? 'the room is closed'
+                : 'the connection closed, code ${code ?? 'none'}'),
       );
     }
   }
@@ -1335,8 +1448,34 @@ class QuizClient {
     }
   }
 
-  void _emitStatus(QuizClientStatus status) {
+  void _emitStatus(QuizClientStatus status, {String? reason}) {
+    if (status == QuizClientStatus.connecting) log.beginSession(baseUri);
+    _logStatus(status, reason);
     _status = status;
     if (!_statuses.isClosed) _statuses.add(status);
+  }
+
+  void _logStatus(QuizClientStatus status, String? reason) {
+    if (status == _status && reason == null) return;
+    final failed = status == QuizClientStatus.failed;
+    final why = [
+      ?reason,
+      if (failed)
+        switch (_lastError) {
+              final JoinRejectedException refusal => 'refused: ${refusal.code}',
+              final error? => describeError(error),
+              null => null,
+            } ??
+            'unknown',
+      if (reason == null && status == QuizClientStatus.disconnected)
+        'left on purpose',
+    ];
+    log.add(
+      DiagnosticKind.connection,
+      '${status.name}${why.isEmpty ? '' : ' (${why.join(', ')})'}',
+      level: failed || (reason != null && status != QuizClientStatus.closed)
+          ? DiagnosticLevel.warning
+          : DiagnosticLevel.info,
+    );
   }
 }

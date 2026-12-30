@@ -14,6 +14,8 @@ import '../memes/meme_host.dart';
 import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
 
+import '../diagnostics/diagnostics_panel.dart';
+import '../diagnostics/host_log_store.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/experimental_settings.dart';
 import '../settings/room_limit_settings.dart';
@@ -188,11 +190,23 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   @override
   void initState() {
     super.initState();
+    _journal = HostLogJournal(
+      _server.diagnostics,
+      continued: widget.checkpoint != null,
+    );
     // A recovered party goes on with the sets of its server (#228).
     if (_engine.state.game.meme case final meme? when meme.usesServerSets) {
       MemeServerAccess.instance.remember(meme.templates.keys);
     }
+    unawaited(
+      CollectDiagnosticsSettings.instance.load().then((on) {
+        if (mounted) _server.diagnostics.enabled = on;
+      }),
+    );
   }
+
+  /// Saves the technical log of this host next to the game (#227).
+  late final HostLogJournal _journal;
 
   late final GuestWifiCubit _guestWifi = GuestWifiCubit();
   late final HostServerCubit _server = HostServerCubit(
@@ -302,6 +316,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     _saveQuestionRatings();
     // Like nested providers: the server first, the engine last, all at once.
     unawaited(_server.close());
+    unawaited(_journal.close());
     unawaited(_guestWifi.close());
     unawaited(_engine.close());
     super.dispose();

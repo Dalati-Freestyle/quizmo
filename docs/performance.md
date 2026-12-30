@@ -524,6 +524,19 @@ Derselbe Lasttest, ein Lauf (`buzzer-release.json`): Vom Start der Frage bis all
 gemeldet haben, dauert es mit 100 Spielern 327 ms und mit 200 Spielern 674 ms; keines fehlte. Danach kommen 1,5 s Vorlauf.
 Snapshot höchstens 73 bzw. 207 ms, Buzzer-Verspätung P50 / max. 6 / 14 ms.
 
+## 6. Technische Protokolle der Geräte (#227)
+
+`dart run tool/bench/load_test.dart 100 200`, mit und ohne `--no-logs`, je zwei Läufe, Host und Spieler auf demselben
+Rechner, 30.12.2026. Jeder simulierte Spieler führt ein eigenes Protokoll; eingesammelt wird nach der letzten Frage.
+
+| Spieler | Snapshot Median (mit / ohne) | langsamstes Gerät (mit / ohne) | Buzzer nach Zeitstempel | alle Protokolle beim Host |
+| --- | --- | --- | --- | --- |
+| 100 | 26, 29 / 25, 24 ms | 62, 53 / 66, 62 ms | ja / ja | 77 ms (2.300 Einträge) |
+| 200 | 46, 49 / 49, 45 ms | 63, 66 / 64, 65 ms | ja / ja | 124 ms (4.600 Einträge) |
+
+Kein messbarer Unterschied im Spiel. Die Protokolle sind hier kurz (23 Einträge je Gerät); ein langes Spiel im echten
+WLAN ist nicht gemessen.
+
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
   Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge

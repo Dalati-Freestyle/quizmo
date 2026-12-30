@@ -48,6 +48,7 @@ final class PlayerSessionState extends Equatable {
     this.submissionStatus = SubmissionStatus.idle,
     this.answers,
     this.deviceCheckId,
+    this.logCollected = false,
     this.chat = const [],
     this.teamChat = const [],
     this.socialRefusal,
@@ -112,6 +113,9 @@ final class PlayerSessionState extends Equatable {
   /// Running device check of the host's technical check that this device
   /// has not confirmed yet; `null` otherwise.
   final String? deviceCheckId;
+
+  /// Whether the host gets the technical log of this device (#227).
+  final bool logCollected;
 
   /// The chat of the session (#112), oldest first.
   final List<ChatEntry> chat;
@@ -193,6 +197,7 @@ final class PlayerSessionState extends Equatable {
     SubmissionStatus? submissionStatus,
     Object? answers = _unset,
     String? deviceCheckId,
+    bool? logCollected,
     bool clearDeviceCheck = false,
     List<ChatEntry>? chat,
     List<ChatEntry>? teamChat,
@@ -231,6 +236,7 @@ final class PlayerSessionState extends Equatable {
     deviceCheckId: clearDeviceCheck
         ? null
         : deviceCheckId ?? this.deviceCheckId,
+    logCollected: logCollected ?? this.logCollected,
   );
 
   @override
@@ -249,6 +255,7 @@ final class PlayerSessionState extends Equatable {
     submissionStatus,
     answers,
     deviceCheckId,
+    logCollected,
     chat,
     teamChat,
     socialRefusal,
@@ -588,6 +595,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   StreamSubscription<bool>? _admissionSubscription;
   StreamSubscription<JoinQueuedMessage?>? _queueSubscription;
   StreamSubscription<String?>? _deviceCheckSubscription;
+  StreamSubscription<bool>? _logSubscription;
   String _joiningName = '';
   String? _lastQuestionId;
   int? _lastRoundStart;
@@ -651,6 +659,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       if (!isClosed && state.joinQueue != queue) {
         emit(state.copyWith(joinQueue: queue));
       }
+    });
+    _logSubscription = client.logCollected.listen((collected) {
+      if (!isClosed) emit(state.copyWith(logCollected: collected));
     });
     _deviceCheckSubscription = client.deviceChecks.listen((checkId) {
       if (isClosed) return;
@@ -1540,6 +1551,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _queueSubscription?.cancel();
     _queueSubscription = null;
     await _deviceCheckSubscription?.cancel();
+    await _logSubscription?.cancel();
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();
     await _teamChatSubscription?.cancel();
@@ -1553,6 +1565,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _lobbySubscription = null;
     _admissionSubscription = null;
     _deviceCheckSubscription = null;
+    _logSubscription = null;
     _teamDraftsSubscription = null;
     _chatSubscription = null;
     _teamChatSubscription = null;

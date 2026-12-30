@@ -12,6 +12,7 @@ import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/warmup_view.dart';
 import '../settings/avatar_settings.dart';
+import '../diagnostics/diagnostics_notice.dart';
 import '../l10n/app_localizations.dart';
 import '../room_code/room_code_actions.dart';
 import '../room_code/room_code_card.dart';
@@ -1221,6 +1222,11 @@ class PlayerGameColumn extends StatelessWidget {
           SubmissionStatusView(state: state),
           if (state.deviceCheckId != null && state.isConnected)
             const DeviceCheckBanner(),
+          if (state.logCollected &&
+              state.playerId != null &&
+              state.game != null &&
+              (!state.game!.isStarted || state.game!.isOver))
+            const DiagnosticsNotice(),
           Expanded(
             child:
                 state.playerId != null &&

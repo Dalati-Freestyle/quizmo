@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:shelf/shelf.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../../core/diagnostics/diagnostics_collector.dart';
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/meme_action_events.dart';
 import '../../core/engine/player_avatars.dart';
@@ -27,6 +28,7 @@ import '../../core/sync/clock.dart';
 import '../../core/sync/clock_sync.dart';
 import '../meme_blocks.dart';
 import '../server_contract.dart';
+import 'diagnostics_pull.dart';
 import 'socket_upgrade.dart';
 
 /// One open web socket, possibly not joined yet.
@@ -172,10 +174,18 @@ class SocketHub {
     this.mediaGrants,
     this.limits = const RoomLimits(),
     this.joinLine = true,
+    DiagnosticsCollector? diagnostics,
   }) : _engine = engine,
        _now = now,
        _onLog = onLog,
        _guestWifi = guestWifi {
+    if (diagnostics != null) {
+      _diagnostics = DiagnosticsPull(
+        collector: diagnostics,
+        game: () => _engine.state.game,
+        now: now,
+      );
+    }
     _listenToEngine();
     _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
     _grantsSubscription = mediaGrants?.changes.listen((_) {
@@ -201,7 +211,11 @@ class SocketHub {
 
   QuizEngineBloc _engine;
 
+  /// The technical logs of the devices (#227); `null` when nobody collects.
+  DiagnosticsPull? _diagnostics;
+
   void _listenToEngine() {
+    _diagnostics?.gameChanged(_engine.state.game);
     _knownPlayerIds = _engine.state.game.players.keys.toSet();
     _chatOnTv = _engine.state.game.chatOnTv;
     _engineSubscription = _engine.stream.listen(_broadcastState);
@@ -727,6 +741,7 @@ class SocketHub {
   /// Closes every socket and stops listening to the engine.
   Future<void> close() async {
     _heartbeatTimer?.cancel();
+    _diagnostics?.dispose();
     _broadcastTimer?.cancel();
     await _guestWifiSubscription?.cancel();
     await _grantsSubscription?.cancel();
@@ -1076,6 +1091,11 @@ class SocketHub {
           _engine.access.revokeReadCredential(old.id);
           old.handshakeTimeout?.cancel();
           _connections.remove(old.id);
+          _diagnostics?.left(old.id);
+          _log(
+            ServerLogLevel.info,
+            'Socket ${old.id} was replaced by ${connection.id}.',
+          );
           old.subscription?.cancel();
           old.closeSocket();
         }
@@ -1123,7 +1143,7 @@ class SocketHub {
               message: 'Joining could not be saved. Ask the host to retry recovery storage.',
             ),
           );
-          _onDisconnected(connection, reason: 'replaced');
+          _onDisconnected(connection, reason: 'the join was not saved');
           await connection.closeSocket();
           return;
         }
@@ -1148,7 +1168,19 @@ class SocketHub {
         }
         connection.chatTeam = null;
         _syncTeamChat(connection);
-        _log(ServerLogLevel.info, 'Participant $playerId joined.');
+        _log(
+          ServerLogLevel.info,
+          'Participant $playerId ${returning == null ? 'joined' : 'is back'} '
+          'on socket ${connection.id}.',
+        );
+        _diagnostics?.entered(
+          connection.id,
+          playerId,
+          DiagnosticRole.player,
+          logId: message.diagnosticLog,
+          name: _engine.state.game.players[playerId]?.name,
+          send: connection.send,
+        );
 
       case LobbyRequest():
         if (connection.playerId != null || connection.isSpectator) return;
@@ -1300,6 +1332,8 @@ class SocketHub {
         connection.send(
           UploadDoneMessage(uploadId: uploadId, assetId: asset?.id),
         );
+      case DiagnosticsChunkMessage():
+        _diagnostics?.receive(connection.id, message);
       case CoHostRequest(:final token):
         if (connection.playerId != null ||
             connection.isSpectator ||
@@ -1326,6 +1360,13 @@ class SocketHub {
           CoHostSnapshotMessage(game: _engine.state.game.coHostView()),
         );
         _log(ServerLogLevel.info, 'Co-host ${connection.id} connected.');
+        _diagnostics?.entered(
+          connection.id,
+          connection.id,
+          DiagnosticRole.coHost,
+          logId: message.diagnosticLog,
+          send: connection.send,
+        );
       case CoHostCommandMessage(:final command):
         if (!connection.isCoHost) return;
         if (!command.allowedWith(_engine.coHosts.rights)) {
@@ -1383,6 +1424,13 @@ class SocketHub {
           connection.send(GuestWifiMessage(guestWifi.state));
         }
         _log(ServerLogLevel.info, 'Spectator ${connection.id} is watching.');
+        _diagnostics?.entered(
+          connection.id,
+          connection.id,
+          DiagnosticRole.tv,
+          logId: message.diagnosticLog,
+          send: connection.send,
+        );
 
       case SyncPing(:final clientSentAtMicros):
         // Stamped last so that parsing cost is not attributed to the network.
@@ -1574,7 +1622,7 @@ class SocketHub {
         );
 
       case LeaveNotice():
-        _onDisconnected(connection, reason: 'kicked');
+        _onDisconnected(connection, reason: 'left on purpose');
         connection.closeSocket();
 
       case SnapshotResyncRequest():
@@ -1593,6 +1641,7 @@ class SocketHub {
 
   void _onDisconnected(_Connection connection, {String? reason}) {
     if (_connections.remove(connection.id) == null) return;
+    _diagnostics?.left(connection.id);
     _engine.access.revokeReadCredential(connection.id);
     _engine.mediaScreens.report(connection.id, blocked: false);
     _engine.mediaPreloadStatuses.remove(connection.id);
@@ -1678,6 +1727,7 @@ class SocketHub {
   }
 
   void _broadcastState(QuizEngineState state) {
+    _diagnostics?.gameChanged(state.game);
     _sendCoHostState(state);
     if (state.game.chatOnTv != _chatOnTv) {
       _chatOnTv = state.game.chatOnTv;
@@ -2128,7 +2178,7 @@ class SocketHub {
   }) {
     connection.send(ProtocolErrorMessage(code: code, message: message));
     if (close) {
-      _onDisconnected(connection, reason: 'refused');
+      _onDisconnected(connection, reason: 'refused: $code');
       unawaited(connection.closeSocket());
     }
   }
