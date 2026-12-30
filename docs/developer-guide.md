@@ -271,6 +271,10 @@ download filenames and versioned container tags also end the version in `-beta`.
 Native app/installer versions remain numeric with the `pubspec.yaml` build
 number. Manual runs of **Release** on `develop` also use the beta channel.
 
+A newer push stops the older beta runs, so the newest state of `develop` starts
+right away. A run that is already publishing finishes first. Production runs are
+never stopped.
+
 Production and beta runs share one concurrency group. Once a replacement beta's
 checks and builds succeed, the workflow deletes all previous Quizmo `-beta`
 releases (including drafts), their downloads and tags before creating the new
