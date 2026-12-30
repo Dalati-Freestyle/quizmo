@@ -11,24 +11,7 @@ import '../../core/diagnostics/diagnostics_export.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import '../quizmaster/host_server_cubit.dart';
-import '../settings/experimental_settings.dart' show ExperimentalSwitchStore;
 import 'device_diagnostics_tile.dart';
-
-/// Whether the host collects the logs of the devices (host device; on by
-/// default, because a problem is only noticed when it is too late to switch it
-/// on).
-class CollectDiagnosticsSettings {
-  CollectDiagnosticsSettings._();
-
-  static ExperimentalSwitchStore instance = ExperimentalSwitchStore(
-    'quizmo.host.collect-diagnostics',
-    byDefault: true,
-  );
-
-  /// Replaces [instance] (tests).
-  @visibleForTesting
-  static void useStore(ExperimentalSwitchStore store) => instance = store;
-}
 
 /// Switch, state and export for the open lobby. Shows nothing where no host
 /// is around (the quiz preview).

@@ -17,7 +17,7 @@ void main() {
   Future<void> pump(WidgetTester tester, {required bool host}) async {
     final cubit = LocaleCubit(store: _MemoryLanguageStore());
     addTearDown(cubit.close);
-    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.physicalSize = const Size(900, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -44,11 +44,21 @@ void main() {
     expect(find.byKey(const ValueKey('settings-ai-guide')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-tech-check')), findsOneWidget);
     expect(find.text('Create a quiz with AI'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('settings-diagnostics-collect')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('players and TVs do not see host settings', (tester) async {
     await pump(tester, host: false);
     expect(find.byKey(const ValueKey('settings-admin-layout')), findsNothing);
     expect(find.byKey(const ValueKey('settings-ai-guide')), findsNothing);
+    // Only their own log is theirs.
+    expect(
+      find.byKey(const ValueKey('settings-diagnostics-collect')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('settings-diagnostics')), findsOneWidget);
   });
 }

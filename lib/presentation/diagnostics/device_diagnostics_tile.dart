@@ -11,6 +11,7 @@ import '../../core/diagnostics/diagnostic_log.dart';
 import '../../core/diagnostics/diagnostics_export.dart' deferred as zip;
 import '../common/save_file.dart';
 import '../l10n/app_localizations.dart';
+import '../settings/experimental_settings.dart' show ExperimentalSwitchStore;
 import 'host_log_store.dart';
 
 /// Saves the bytes of an export; replaced in tests.
@@ -47,6 +48,59 @@ Future<void> exportDiagnostics(
   } on Object {
     messenger.showSnackBar(SnackBar(content: Text(failed)));
   }
+}
+
+/// Whether the host collects the logs of the devices (host device; on by
+/// default, because a problem is only noticed when it is too late to switch it
+/// on).
+class CollectDiagnosticsSettings {
+  CollectDiagnosticsSettings._();
+
+  static ExperimentalSwitchStore instance = ExperimentalSwitchStore(
+    'quizmo.host.collect-diagnostics',
+    byDefault: true,
+  );
+
+  /// Replaces [instance] (tests).
+  @visibleForTesting
+  static void useStore(ExperimentalSwitchStore store) => instance = store;
+}
+
+/// The switch for it in the settings of a host device: the one in the lobby
+/// sits in a section that is hidden at first. Holds for the open lobby, too.
+class CollectDiagnosticsSwitch extends StatefulWidget {
+  const CollectDiagnosticsSwitch({super.key});
+
+  @override
+  State<CollectDiagnosticsSwitch> createState() =>
+      _CollectDiagnosticsSwitchState();
+}
+
+class _CollectDiagnosticsSwitchState extends State<CollectDiagnosticsSwitch> {
+  final _store = CollectDiagnosticsSettings.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_store.load());
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _store.value,
+    builder: (context, on, _) => SwitchListTile(
+      key: const ValueKey('settings-diagnostics-collect'),
+      contentPadding: EdgeInsets.zero,
+      value: on,
+      onChanged: (value) => unawaited(_store.save(value)),
+      title: Text(context.tr('Protokolle der Geräte einsammeln')),
+      subtitle: Text(
+        context.tr(
+          'Als Spielleitung bekommst du nach dem Spiel die technischen Protokolle aller Geräte und kannst sie im Ergebnisbericht exportieren. Aus: Kein Gerät schickt dir sein Protokoll.',
+        ),
+      ),
+    ),
+  );
 }
 
 /// Exports the log of this device alone (settings, every device).

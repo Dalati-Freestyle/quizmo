@@ -14,7 +14,7 @@ import '../memes/meme_host.dart';
 import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
 
-import '../diagnostics/diagnostics_panel.dart';
+import '../diagnostics/device_diagnostics_tile.dart';
 import '../diagnostics/host_log_store.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/experimental_settings.dart';
@@ -198,11 +198,15 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     if (_engine.state.game.meme case final meme? when meme.usesServerSets) {
       MemeServerAccess.instance.remember(meme.templates.keys);
     }
-    unawaited(
-      CollectDiagnosticsSettings.instance.load().then((on) {
-        if (mounted) _server.diagnostics.enabled = on;
-      }),
-    );
+    _collectLogs.value.addListener(_applyCollectLogs);
+    unawaited(_collectLogs.load().then((_) => _applyCollectLogs()));
+  }
+
+  /// The stored switch; also changed in the settings while the lobby is open.
+  final _collectLogs = CollectDiagnosticsSettings.instance;
+
+  void _applyCollectLogs() {
+    if (mounted) _server.diagnostics.enabled = _collectLogs.value.value;
   }
 
   /// Saves the technical log of this host next to the game (#227).
@@ -314,6 +318,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   void dispose() {
     _saveMemeFeedback();
     _saveQuestionRatings();
+    _collectLogs.value.removeListener(_applyCollectLogs);
     // Like nested providers: the server first, the engine last, all at once.
     unawaited(_server.close());
     unawaited(_journal.close());

@@ -21,7 +21,8 @@ What the devices note, how the host collects it, and the export (#227). Core rul
 * **Time:** entries stay on the clock of the device and are converted with the offset of their moment when they are sent;
   the export knows only the host clock.
 * **Host:** `HostServerCubit.diagnostics` lives as long as the lobby. The switch (`CollectDiagnosticsSettings`, on by
-  default) and the export are `DiagnosticsControls`, in the server log section and in the final report; without a
+  default) is in the settings ("Fehlersuche") and, with the export, in `DiagnosticsControls`: in the server log section
+  (hidden in a fresh dashboard layout) and in the final report; without a
   `HostServerCubit` (the preview) they show nothing. `HostLogJournal` keeps the host's own log next to the saved game, for
   the last game only. Players read in the lobby and at the end that the host gets the log (`DiagnosticsNotice`).
 * **Export:** `diagnostics_export.dart` writes a ZIP: `overview.txt` (every device, also the ones whose log is missing and

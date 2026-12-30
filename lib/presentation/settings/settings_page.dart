@@ -444,7 +444,10 @@ class _SettingsPageState extends State<SettingsPage> {
             // The technical log of this device (#227), for everybody.
             _SettingsSection(
               title: context.tr('Fehlersuche'),
-              children: const [DeviceDiagnosticsTile()],
+              children: [
+                if (widget.hostSettings) const CollectDiagnosticsSwitch(),
+                const DeviceDiagnosticsTile(),
+              ],
             ),
             // Switches still being tried out (#211).
             _SettingsSection(

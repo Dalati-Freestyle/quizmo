@@ -226,13 +226,17 @@ class DiagnosticLog {
   String? _lastError;
   int _lastErrorAt = -1 << 62;
 
-  /// Whether [addError] was called in the last [time].
-  bool wroteErrorWithin(Duration time) =>
-      _now() - _lastErrorAt < time.inMicroseconds;
+  int _lastAppErrorAt = -1 << 62;
+
+  /// Whether the app itself (not the page around it) reported an error in the
+  /// last [time].
+  bool wroteAppErrorWithin(Duration time) =>
+      _now() - _lastAppErrorAt < time.inMicroseconds;
 
   /// Writes an error nobody caught (or a failed medium with [kind] media).
   /// The same one again within a second is written once: Flutter and the
   /// browser both report it, and a broken frame repeats 60 times a second.
+  /// [fromPage] tells that the browser reported it, not the app.
   void addError(
     Object error,
     StackTrace? stack, {
@@ -240,7 +244,9 @@ class DiagnosticLog {
     String prefix = 'Uncaught',
     DiagnosticLevel level = DiagnosticLevel.error,
     String? stackText,
+    bool fromPage = false,
   }) {
+    if (!fromPage) _lastAppErrorAt = _now();
     final message = '$prefix: ${describeError(error)}';
     final now = _now();
     if (message == _lastError && now - _lastErrorAt < 1000000) return;
@@ -363,10 +369,18 @@ String describeError(Object error) {
     RangeError(:final name) => 'RangeError${name == null ? '' : ' ($name)'}',
     ArgumentError(:final name, :final message) =>
       'ArgumentError${name == null ? '' : ' ($name)'}: ${message ?? ''}',
-    _ => '${error.runtimeType}: ${'$error'.trimLeft().split('\n').first}',
+    _ => describeNamedError(
+      '${error.runtimeType}',
+      '$error'.trimLeft().split('\n').first,
+    ),
   };
   return scrubDiagnostic(text);
 }
+
+/// [text] with the name of its class, unless a release build on the web
+/// shortened that to something that says nothing.
+String describeNamedError(String type, String text) =>
+    type.startsWith('minified:') ? text : '$type: $text';
 
 /// Name of the kind of [question]. Written out: a release build shortens the
 /// names of classes.

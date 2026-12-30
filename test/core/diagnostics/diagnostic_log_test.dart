@@ -107,6 +107,23 @@ void main() {
     expect(log.entries, hasLength(2));
   });
 
+  test('an error of the page is only left out when the app wrote it', () {
+    var now = 0;
+    final log = DiagnosticLog(now: () => now);
+    const time = Duration(milliseconds: 500);
+    log.addError(StateError('of the page'), null, fromPage: true);
+    expect(log.wroteAppErrorWithin(time), isFalse);
+    log.addError(StateError('of the app'), null);
+    expect(log.wroteAppErrorWithin(time), isTrue);
+    now += 600000;
+    expect(log.wroteAppErrorWithin(time), isFalse);
+  });
+
+  test('a shortened class name of a release build is left out', () {
+    expect(describeNamedError('StateError', 'broken'), 'StateError: broken');
+    expect(describeNamedError('minified:Class5208', 'broken'), 'broken');
+  });
+
   test('another host never gets the entries of an earlier room', () {
     var now = 1000;
     final log = DiagnosticLog(now: () => now);

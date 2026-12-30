@@ -3282,5 +3282,6 @@
   "Diagnose-Protokoll dieses Geräts": "Technical log of this device",
   "Hilft, wenn etwas nicht geklappt hat: Verbindung, Uhr, Medien und Fehler seit dem Start, dazu das letzte Spiel, das du hier geleitet hast. Keine Antworten, Namen, Codes oder Bilder.": "Helps when something went wrong: connection, clock, media and errors since the start, plus the last game you hosted here. No answers, names, codes or pictures.",
   "Fehlersuche": "Troubleshooting",
-  "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).": "The host receives a technical log of this device (connection and errors, no answers or chats)."
+  "Die Spielleitung bekommt ein technisches Protokoll dieses Geräts (Verbindung und Fehler, keine Antworten oder Chats).": "The host receives a technical log of this device (connection and errors, no answers or chats).",
+  "Als Spielleitung bekommst du nach dem Spiel die technischen Protokolle aller Geräte und kannst sie im Ergebnisbericht exportieren. Aus: Kein Gerät schickt dir sein Protokoll.": "As the host you receive the technical logs of all devices after the game and can export them in the final report. Off: no device sends you its log."
 }

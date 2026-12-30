@@ -15,8 +15,15 @@ void listenForPageErrors(DiagnosticLog log) {
     // Flutter usually reports the same error too, a moment earlier or later.
     unawaited(
       Future<void>.delayed(const Duration(milliseconds: 100), () {
-        if (log.wroteErrorWithin(const Duration(milliseconds: 500))) return;
-        log.addError(_PageError(message), null, stackText: stack);
+        if (log.wroteAppErrorWithin(const Duration(milliseconds: 500))) {
+          return;
+        }
+        log.addError(
+          _PageError(message),
+          null,
+          stackText: stack,
+          fromPage: true,
+        );
       }),
     );
   }
