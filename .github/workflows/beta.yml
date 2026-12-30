@@ -8,7 +8,27 @@ permissions:
   contents: read
 
 jobs:
+  # Only the newest state of develop is worth a beta: a new push stops the older
+  # runs, except one that is publishing (its beta is replaced afterwards).
+  # `cancel-in-progress` knows no such exception and could stop a run between
+  # deleting the old beta and publishing the new one.
+  supersede:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stop older beta runs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { cancelOlderBetas } = require('./tool/ci_tests.cjs');
+            await cancelOlderBetas({ github, context, core });
+
   release:
+    needs: supersede
     uses: ./.github/workflows/release.yml
     with:
       beta: true

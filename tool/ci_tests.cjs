@@ -1,5 +1,5 @@
-// Test runs of the pipeline (#197): the commit a beta is compared with, and
-// the maintenance ticket of a failed daily run. Tested in ci_tests.test.cjs.
+// Test runs of the pipeline (#197): the commit a beta is compared with, the
+// older betas a new one stops, and the maintenance ticket of a failed daily run. Tested in ci_tests.test.cjs.
 const marker = '<!-- quizmo-daily-tests -->';
 const label = 'maintenance';
 
@@ -26,6 +26,47 @@ async function lastTestedBeta({ github, context, core }) {
     core.warning(`No beta to compare with: ${error.message}`);
   }
   return '';
+}
+
+// Stops the beta runs that are older than this one and returns their ids. A run
+// whose publish job has started goes on: stopped halfway, it would leave no
+// beta at all. Runs of other workflows (production) are never touched, and a
+// problem here must not stop the new beta.
+async function cancelOlderBetas({ github, context, core }) {
+  const stopped = [];
+  let runs = [];
+  try {
+    const { data } = await github.rest.actions.listWorkflowRuns({
+      ...context.repo, workflow_id: 'beta.yml', branch: 'develop',
+      event: 'push', per_page: 50,
+    });
+    runs = data.workflow_runs;
+  } catch (error) {
+    core.warning(`Older betas not found: ${error.message}`);
+  }
+  for (const run of runs) {
+    if (run.status === 'completed' || run.run_number >= context.runNumber) continue;
+    try {
+      const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun({
+        ...context.repo, run_id: run.id, per_page: 50,
+      });
+      const publishing = jobs.some((job) =>
+        /(^|\/ )publish$/.test(job.name) && job.status === 'in_progress');
+      if (publishing) {
+        core.info(`Run ${run.id} is publishing and goes on`);
+        continue;
+      }
+      await github.rest.actions.cancelWorkflowRun({
+        ...context.repo, run_id: run.id,
+      });
+      core.info(`Run ${run.id} (${run.head_sha}) is stopped`);
+      stopped.push(run.id);
+    } catch (error) {
+      // It may have ended meanwhile.
+      core.warning(`Run ${run.id} not stopped: ${error.message}`);
+    }
+  }
+  return stopped;
 }
 
 // The failed tests of a `flutter test` log. On GitHub Actions each one is a
@@ -98,4 +139,6 @@ async function reportFailure({ github, context, sha = '', log = '' }) {
   return data.number;
 }
 
-module.exports = { lastTestedBeta, failingTests, reportFailure, marker };
+module.exports = {
+  lastTestedBeta, cancelOlderBetas, failingTests, reportFailure, marker,
+};

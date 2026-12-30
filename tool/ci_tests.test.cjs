@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { lastTestedBeta, failingTests, reportFailure, marker } = require('./ci_tests.cjs');
+const {
+  lastTestedBeta, cancelOlderBetas, failingTests, reportFailure, marker,
+} = require('./ci_tests.cjs');
 
 const context = { repo: { owner: 'o', repo: 'r' }, runId: 9 };
 const log = [
@@ -32,6 +34,53 @@ test('without an answer from GitHub there is no base', async () => {
   } } };
   const core = { warning: (text) => warnings.push(text) };
   assert.equal(await lastTestedBeta({ github, context, core }), '');
+  assert.equal(warnings.length, 1);
+});
+
+test('a new beta stops the older ones, but none that is publishing', async () => {
+  const run = (id, status) => ({ id, run_number: id, status, head_sha: `sha${id}` });
+  const jobs = {
+    4: [{ name: 'release / publish', status: 'in_progress' }],
+    5: [{ name: 'release / android', status: 'in_progress' },
+      { name: 'release / publish', status: 'queued' }],
+    6: [{ name: 'release / verify', status: 'in_progress' }],
+    7: [{ name: 'supersede', status: 'completed' }],
+  };
+  const stopped = [];
+  const asked = [];
+  const warnings = [];
+  const github = { rest: { actions: {
+    listWorkflowRuns: async (query) => {
+      asked.push(query.workflow_id);
+      return { data: { workflow_runs: [
+        run(10, 'queued'), run(9, 'in_progress'), run(7, 'pending'),
+        run(6, 'in_progress'), run(5, 'in_progress'), run(4, 'in_progress'),
+        run(3, 'completed'),
+      ] } };
+    },
+    listJobsForWorkflowRun: async ({ run_id }) => ({ data: { jobs: jobs[run_id] } }),
+    cancelWorkflowRun: async ({ run_id }) => {
+      if (run_id === 6) throw new Error('409'); // ended meanwhile
+      stopped.push(run_id);
+    },
+  } } };
+  const core = { info: () => {}, warning: (text) => warnings.push(text) };
+  assert.deepEqual(
+    await cancelOlderBetas({ github, context: { ...context, runNumber: 9 }, core }),
+    [7, 5],
+  );
+  assert.deepEqual(stopped, [7, 5]);
+  assert.deepEqual(asked, ['beta.yml']); // never a production release
+  assert.equal(warnings.length, 1);
+});
+
+test('a new beta goes on when the older ones cannot be read', async () => {
+  const warnings = [];
+  const github = { rest: { actions: {
+    listWorkflowRuns: async () => { throw new Error('403'); },
+  } } };
+  const core = { warning: (text) => warnings.push(text) };
+  assert.deepEqual(await cancelOlderBetas({ github, context, core }), []);
   assert.equal(warnings.length, 1);
 });
 
