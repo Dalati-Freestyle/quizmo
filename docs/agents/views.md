@@ -49,6 +49,8 @@ the LAN address — no install, no second web server.
 
 6. Flutter names its files the same in every version, so the host answers with an `ETag` and `no-cache`: the browser asks
    every time and gets a 304 (`static_handlers.dart`). Only `flutter-canvaskit/<version>/` may be kept without asking.
+   A `DescribedWebClientBundle` knows the tag without reading the file, and the packed player goes out as it lies in the
+   ZIP (gzip, never compressed on the fly, #216). Renderer and default font come from the host, never from a CDN.
 
 ## Start of the app
 

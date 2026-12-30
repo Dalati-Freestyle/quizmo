@@ -90,6 +90,13 @@ final class _Connection {
   bool snapshotDeltas = false;
   int? rosterRevision;
   int? gameRevision;
+
+  /// Whether the client applies changes inside of a field, too (#216).
+  bool partDeltas = false;
+
+  /// The game this socket holds while it gets one of its own (its memes, the
+  /// stake of its team); `null` while it holds the same as everybody.
+  _OwnGame? ownGame;
   bool isLobby = false;
   JoinRequest? pendingJoin;
 
@@ -135,6 +142,59 @@ final class _SharedSnapshot {
   /// The game fields sent for each base revision in this broadcast: most
   /// connections share one, so its frame is built (and relayed) once.
   final Map<int?, ({String encoded, GameDelta delta})> deltas = {};
+}
+
+/// A game only one connection gets, field by field as it was sent: the next
+/// snapshot carries what differs from it. Built from nothing but the view of
+/// that player, so a delta can never tell more than the whole view would.
+final class _OwnGame {
+  _OwnGame({required this.revision, required this.fields, required this.meme});
+
+  /// Counts the snapshots of this connection only.
+  final int revision;
+  final Map<String, String> fields;
+
+  /// The fields inside of `meme`; `null` without a party or when the client
+  /// takes the field as a whole.
+  final Map<String, String>? meme;
+
+  /// What a client that holds [before] lacks, encoded.
+  ({String encoded, GameDelta delta}) since(_OwnGame? before) {
+    if (before == null) {
+      return (
+        encoded: _joinFields(fields, fields.keys),
+        delta: GameDelta(revision: revision),
+      );
+    }
+    final changed = {
+      for (final MapEntry(:key, :value) in fields.entries)
+        if (before.fields[key] != value) key: value,
+    };
+    final parts = <String, List<String>>{};
+    if ((before.meme, meme) case (final held?, final now?)
+        when changed.containsKey('meme')) {
+      changed['meme'] = _joinFields(now, [
+        for (final MapEntry(:key, :value) in now.entries)
+          if (held[key] != value) key,
+      ]);
+      parts['meme'] = [
+        for (final key in held.keys)
+          if (!now.containsKey(key)) key,
+      ];
+    }
+    return (
+      encoded: _joinFields(changed, changed.keys),
+      delta: GameDelta(
+        revision: revision,
+        base: before.revision,
+        removed: [
+          for (final key in before.fields.keys)
+            if (!fields.containsKey(key)) key,
+        ],
+        parts: parts,
+      ),
+    );
+  }
 }
 
 /// The top-level fields of [game] as JSON, each encoded once.
@@ -919,6 +979,7 @@ class SocketHub {
           return;
         }
         connection.snapshotDeltas = message.snapshotDeltas;
+        connection.partDeltas = message.partDeltas;
         // One after the other (#152): a join that is not its turn yet waits
         // in the line and is replayed by `_admitJoins`.
         if (!admitted && joinLine) {
@@ -1629,6 +1690,7 @@ class SocketHub {
         if (!connection.snapshotDeltas) return;
         connection.rosterRevision = null;
         connection.gameRevision = null;
+        connection.ownGame = null;
         _log(
           ServerLogLevel.warning,
           'Socket ${connection.id} asked for the whole game again.',
@@ -1726,9 +1788,16 @@ class SocketHub {
     }
   }
 
+  /// The game of the last state the engine published.
+  GameState? _seenGame;
+
   void _broadcastState(QuizEngineState state) {
     _diagnostics?.gameChanged(state.game);
     _sendCoHostState(state);
+    final seen = _seenGame;
+    _seenGame = state.game;
+    // A device measured its clock: nobody but the host sees that (#216).
+    if (seen != null && seen.sameButClocks(state.game)) return;
     if (state.game.chatOnTv != _chatOnTv) {
       _chatOnTv = state.game.chatOnTv;
       final entries = _chatOnTv ? _engine.social.chat : const <ChatEntry>[];
@@ -1912,16 +1981,24 @@ class SocketHub {
       if (identical(personal, guest)) {
         final base = connection.gameRevision;
         fields = common.deltas[base] ??= _gameDeltaFrom(base, common.fields);
-        connection.gameRevision = _gameRevision;
+        connection
+          ..gameRevision = _gameRevision
+          ..ownGame = null;
       } else {
-        // A game of its own (a poker team's stake): whole, and the next one
-        // is whole again.
-        final own = _encodedFields(personal.copyWith(players: const {}));
-        fields = (
-          encoded: _joinFields(own, own.keys),
-          delta: GameDelta(revision: _gameRevision),
+        // A game of its own (memes, a poker team's stake): compared with what
+        // this very device holds (#216). Back in the common game it gets
+        // everything once.
+        final held = connection.ownGame;
+        final own = _ownGame(
+          personal,
+          common.fields,
+          revision: (held?.revision ?? 0) + 1,
+          parts: connection.partDeltas,
         );
-        connection.gameRevision = null;
+        fields = own.since(held);
+        connection
+          ..gameRevision = null
+          ..ownGame = own;
       }
       return GameSnapshotMessage(
         personal.copyWith(players: const {}),
@@ -1941,6 +2018,35 @@ class SocketHub {
       mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
       // Most players see the very same game: encoded once per broadcast.
       encodedGame: identical(personal, guest) ? shared?.encodedGame : null,
+    );
+  }
+
+  /// [personal] field by field; what is the same for all guests comes from
+  /// [common].
+  static _OwnGame _ownGame(
+    GameState personal,
+    Map<String, String> common, {
+    required int revision,
+    required bool parts,
+  }) {
+    final own = personal.personalFieldsToJson();
+    final meme = switch (own['meme']) {
+      final JsonMap value when parts => {
+        for (final MapEntry(:key, value: field) in value.entries)
+          key: jsonEncode(field),
+      },
+      _ => null,
+    };
+    return _OwnGame(
+      revision: revision,
+      meme: meme,
+      fields: {
+        ...common,
+        for (final MapEntry(:key, :value) in own.entries)
+          key: key == 'meme' && meme != null
+              ? _joinFields(meme, meme.keys)
+              : jsonEncode(value),
+      },
     );
   }
 

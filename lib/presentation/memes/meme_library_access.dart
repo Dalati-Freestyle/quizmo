@@ -6,17 +6,26 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/data/device_meme_pictures.dart';
 import '../../core/data/media_store.dart';
 import '../../core/data/meme_import.dart';
 import '../../core/data/meme_library_repository.dart';
 import '../../core/models/models.dart';
 import 'meme_library_store.dart';
+import 'meme_server_access.dart';
 
 /// Loads the meme library once and keeps it in memory; changes are saved and
 /// announced through [library].
 class MemeLibraryAccess {
-  /// Creates access on [repository].
-  MemeLibraryAccess(this._repository);
+  /// Creates access on [repository]. With [byId] (browsers) the views of a
+  /// party load every picture on its own, see [party].
+  MemeLibraryAccess(this._repository, {bool byId = kIsWeb}) : _byId = byId {
+    if (_byId) {
+      library.addListener(() {
+        if (library.value case final loaded?) _index.value = loaded;
+      });
+    }
+  }
 
   /// The access of this app.
   static MemeLibraryAccess instance = MemeLibraryAccess(
@@ -31,6 +40,51 @@ class MemeLibraryAccess {
 
   /// The library; `null` until it is loaded.
   final ValueNotifier<MemeLibrary?> library = ValueNotifier(null);
+
+  /// The library as the views of a party need it (#216). Where pictures are
+  /// read when somebody looks (apps) it is [library]. A browser would have
+  /// to read all of them into memory first, which a phone does not survive;
+  /// there it knows sets and templates only, and [pictures] has the bytes.
+  ValueListenable<MemeLibrary?> get party => _byId ? _index : library;
+
+  /// Loads single pictures of [party] that come without bytes; `null` where
+  /// they always have them.
+  late final MemeServerAccess? pictures = _byId
+      ? MemeServerAccess(DeviceMemePictures(_repository.readPicture))
+      : null;
+
+  final bool _byId;
+  final ValueNotifier<MemeLibrary?> _index = ValueNotifier(null);
+  Future<void>? _partyReady;
+
+  /// Completes once [party] is loaded; always the same future (see [ready]).
+  Future<void> get partyReady =>
+      _byId ? _partyReady ??= loadForParty().then((_) {}) : ready;
+
+  /// [party], loaded on first use.
+  Future<MemeLibrary> loadForParty() async {
+    if (!_byId) return load();
+    if (_index.value case final known?) return known;
+    final index = await _repository.loadIndex();
+    return _index.value ??= index;
+  }
+
+  /// Whether this device has the picture [id], as far as [party] is loaded.
+  bool has(String id) => switch (party.value?.images[id]) {
+    final image? => image.asset.hasData || pictures != null,
+    null => false,
+  };
+
+  /// Lets go of the pictures an import on a player's device left in memory;
+  /// [party] stays. Does nothing where they are read when needed.
+  Future<void> release() async {
+    if (!_byId || library.value == null) return;
+    library.value = null;
+    _loading = null;
+    _ready = null;
+    final index = await _repository.loadIndex();
+    if (library.value == null) _index.value = index;
+  }
 
   Future<MemeLibrary>? _loading;
   Future<void>? _ready;

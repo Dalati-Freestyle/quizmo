@@ -19,6 +19,9 @@ Theme, styles, brightness, colour vision, quiz design, game sounds, vibration. C
   `MarqueeFrame`, `FuseBar`): TV, the player's big moments and entry screens; dashboard, editor and settings stay calm.
 * Nothing animates without end (tests use `pumpAndSettle`, the TV runs unattended) and everything respects
   `QuizmoMotion.reduced`. Decoration is hidden from screen readers; colour is never the only signal.
+* A theme that depends on the game comes from a `ThemeMemory` (`designedTheme`, `memeLookTheme`): two themes made of the
+  same parts are not equal, and a new one per snapshot rebuilds every widget below (#216). A new input of such a theme
+  belongs into its key.
 * Fonts are bundled (`assets/fonts/ui/`, Latin subset, OFL) so LAN guests get them from the host.
 * Styles for every mode (#149): `LookStyle` (`core/models/look_style.dart`) is the circus plus the party styles:
   sticker wall (party standard), group chat, arcade, retro desktop, gallery, front page, comic, instant photo or

@@ -52,7 +52,8 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
 
 * `Question.pictureReveal` (`PictureReveal`: mode, duration or the time limit, steps, `deductPoints`) belongs to the
   base class, so every kind and format has it; it uncovers `Question.ownPicture` (the first image of `media`).
-* The host computes the hidden stages once (`picture_stages.dart`, package:image, JPEG ≤ 720 px) and puts them into
+* The host computes the hidden stages once (`picture_stages.dart`, package:image, JPEG ≤ 720 px), for the coming
+  question ahead of time in the background (`_prepareStages`; on a board for all open ones), and puts them into
   `RoundState.revealStages`; guests get references only. `visibleGuestMedia(game, hostNowMicros:)` serves the
   stages up to one ahead of the current one and the original only after the reveal is over (or the round revealed),
   so the original can never be fetched early. Stages follow the host clock from the answer clock's start

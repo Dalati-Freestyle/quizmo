@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizmo/backend/handlers/socket_handlers.dart';
@@ -40,6 +41,8 @@ final class _Device {
     }
     return roster;
   }
+
+  Iterable<Player> snapshotPlayers() => roster().values;
 
   /// The game as a client holds it after merging every delta.
   GameState game() {
@@ -107,6 +110,38 @@ void main() {
     expect(first.roster().values.map((p) => p.name).toSet(), {'Ada', 'Bob'});
     expect(second.roster().values.map((p) => p.name).toSet(), {'Ada', 'Bob'});
     expect(first.roster(), engine.publishedGame.players);
+  });
+
+  test('the measured clock of a device stays with the host', () async {
+    final devices = [
+      _Device(hub)..send(const JoinRequest(name: 'Ada', snapshotDeltas: true)),
+      _Device(hub)..send(const JoinRequest(name: 'Old')),
+      _Device(hub)..send(const WatchRequest(snapshotDeltas: true)),
+    ];
+    await settle();
+    final before = [for (final device in devices) device.frames.length];
+    devices.first.send(
+      const ClockReport(
+        clockOffsetMicros: 5000000,
+        roundTripMicros: 40000,
+        jitterMicros: 900000,
+      ),
+    );
+    await settle();
+    final ada = engine.state.game.players.values.first;
+    expect(ada.roundTripMicros, 40000);
+    expect(ada.clockUnsure, isTrue);
+    // Nobody is woken up for it ...
+    expect([for (final device in devices) device.frames.length], before);
+    // ... and the next snapshot does not tell.
+    engine.add(const StartGameEvent());
+    await settle();
+    for (final device in devices) {
+      final players = device.snapshotPlayers();
+      expect(players, hasLength(2));
+      expect(players.map((p) => p.isClockSynced), everyElement(isFalse));
+      expect(players.map((p) => p.clockUnsure), everyElement(isFalse));
+    }
   });
 
   test('an older client keeps getting the whole roster', () async {
@@ -291,5 +326,218 @@ void main() {
       rounds.add(const CloseRoundEvent());
       await check('close q$q');
     }
+  });
+
+  group('a game of its own (#216)', () {
+    /// A Meme-Party in which one device takes changes inside of a field, one
+    /// (an app before 1.11.0) only whole fields.
+    Future<void> party(
+      Future<void> Function(
+        QuizEngineBloc party,
+        List<_Device> devices,
+        Future<void> Function(String step) check,
+      )
+      play,
+    ) async {
+      final party = QuizEngineBloc(
+        random: math.Random(3),
+        meme: MemeState.start(
+          const MemeFormat(
+            sets: [MemeSetRef(id: 'a', versionId: 'v', name: 'A')],
+            rounds: 3,
+          ),
+          [
+            for (var i = 0; i < 40; i++)
+              MemeImage(
+                asset: MediaAsset(
+                  id: '$i'.padLeft(64, 'a'),
+                  mimeType: 'image/png',
+                ),
+                name: 'Vorlage $i',
+              ),
+          ],
+        ),
+      );
+      final partyHub = SocketHub(
+        engine: party,
+        serverName: 'Test',
+        joinLine: false,
+      );
+      addTearDown(() async {
+        await partyHub.close();
+        await party.close();
+      });
+      final devices = <_Device>[];
+      for (var i = 0; i < 3; i++) {
+        devices.add(
+          _Device(partyHub)..send(
+            JoinRequest(name: 'P$i', snapshotDeltas: true, partDeltas: i != 1),
+          ),
+        );
+        await settle();
+      }
+      Future<void> check(String step) async {
+        await settle();
+        final game = party.publishedGame;
+        final guest = guestSnapshotOf(game, title: 'Test');
+        for (final (index, id) in game.players.keys.indexed) {
+          expect(
+            devices[index].game().toJson(),
+            game.personalizedFor(guest, id).toJson(),
+            reason: '$step, $id',
+          );
+        }
+      }
+
+      await play(party, devices, check);
+    }
+
+    Future<void> round(
+      QuizEngineBloc party,
+      Future<void> Function(String step) check,
+      String name,
+    ) async {
+      final ids = party.state.game.players.keys.toList();
+      party.add(const StartMemeRoundEvent());
+      await check('$name starts');
+      party.add(RerollMemeEvent(ids.first));
+      await check('$name reroll');
+      for (final id in ids) {
+        party.add(
+          SubmitMemeEvent(
+            playerId: id,
+            entry: MemeEntry(
+              imageId: party.state.game.meme!.assignments[id]!,
+              texts: ['$name von $id'],
+            ),
+          ),
+        );
+      }
+      await check('$name memes');
+      while (party.state.game.meme!.phase == MemePhase.voting) {
+        final index = party.state.game.meme!.votingIndex;
+        for (final id in ids) {
+          party.add(
+            RateMemeEvent(
+              playerId: id,
+              votingIndex: index,
+              vote: MemeVote.like,
+            ),
+          );
+          await check('$name, meme $index rated by $id');
+        }
+        party.add(const NextMemeEvent());
+        await check('$name after meme $index');
+      }
+    }
+
+    test('every device holds exactly its own view, step by step', () async {
+      await party((party, devices, check) async {
+        await check('lobby');
+        await round(party, check, 'Runde 1');
+        await round(party, check, 'Runde 2');
+        expect(party.state.game.meme!.history, hasLength(2));
+      });
+    });
+
+    test('a rating carries neither the templates nor the history', () async {
+      await party((party, devices, check) async {
+        await round(party, check, 'Runde 1');
+        party.add(const StartMemeRoundEvent());
+        await check('second round');
+        final ids = party.state.game.players.keys.toList();
+        for (final id in ids) {
+          party.add(
+            SubmitMemeEvent(
+              playerId: id,
+              entry: MemeEntry(
+                imageId: party.state.game.meme!.assignments[id]!,
+                texts: const ['x'],
+              ),
+            ),
+          );
+        }
+        await check('second memes');
+        // Until the second device may rate: nobody rates the own meme.
+        while (party.state.game.meme!.currentAuthorId == ids[1]) {
+          party.add(const NextMemeEvent());
+          await check('next meme');
+        }
+        final rater = party.state.game.meme!.currentAuthorId == ids[0] ? 2 : 0;
+        final before = devices[rater].frames.length;
+        final whole = devices[1].frames.length;
+        for (final index in [rater, 1]) {
+          party.add(
+            RateMemeEvent(
+              playerId: ids[index],
+              votingIndex: party.state.game.meme!.votingIndex,
+              vote: MemeVote.like,
+            ),
+          );
+        }
+        await check('two ratings');
+        expect(devices[rater].frames.length, greaterThan(before));
+        final small = ServerMessage.decode(
+          devices[rater].frames[before],
+        ) as GameSnapshotMessage;
+        expect(small.gameDelta!.base, isNotNull);
+        expect(small.gameDelta!.parts.keys, ['meme']);
+        final meme = small.rawGame!['meme']! as JsonMap;
+        expect(meme.keys, contains('votes'));
+        expect(meme.keys, isNot(contains('templates')));
+        expect(meme.keys, isNot(contains('history')));
+        // Apps before 1.11.0 get the field as a whole.
+        expect(devices[1].frames.length, greaterThan(whole));
+        final old = ServerMessage.decode(
+          devices[1].frames[whole],
+        ) as GameSnapshotMessage;
+        expect(old.gameDelta!.parts, isEmpty);
+        expect((old.rawGame!['meme']! as JsonMap).keys, contains('history'));
+        expect(
+          devices[rater].frames[before].length,
+          lessThan(devices[1].frames[whole].length ~/ 3),
+        );
+      });
+    });
+
+    test('after a resync request everything comes once', () async {
+      await party((party, devices, check) async {
+        party.add(const StartMemeRoundEvent());
+        await check('round');
+        devices.first.send(const SnapshotResyncRequest());
+        await check('resync');
+        expect(devices.first.snapshots.last.gameDelta!.base, isNull);
+        party.add(RerollMemeEvent(party.state.game.players.keys.first));
+        await check('reroll');
+        expect(devices.first.snapshots.last.gameDelta!.base, isNotNull);
+      });
+    });
+
+    test('a delta with parts survives JSON', () {
+      const delta = GameDelta(
+        revision: 4,
+        base: 3,
+        parts: {
+          'meme': ['gone'],
+        },
+      );
+      final decoded = GameDelta.fromJson(delta.toJson());
+      expect(decoded, delta);
+      expect(
+        decoded.applyTo(
+          {
+            'round': 1,
+            'meme': <String, Object?>{'a': 1, 'gone': 2, 'c': 3},
+          },
+          {
+            'meme': <String, Object?>{'a': 9},
+          },
+        ),
+        {
+          'round': 1,
+          'meme': {'a': 9, 'c': 3},
+        },
+      );
+    });
   });
 }

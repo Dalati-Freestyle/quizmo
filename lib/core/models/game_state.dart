@@ -872,6 +872,32 @@ final class GameState extends Equatable {
     return null;
   }
 
+  /// Whether [other] differs in nothing but the measured clocks of the
+  /// players: those show on the host only and are not kept for a resume, so
+  /// they are no reason to save or to tell the room (#216). `false` for the
+  /// very same players, whatever else changed.
+  bool sameButClocks(GameState other) {
+    if (identical(players, other.players) ||
+        players.length != other.players.length) {
+      return false;
+    }
+    final theirs = other.players.entries.iterator;
+    for (final MapEntry(:key, :value) in players.entries) {
+      theirs.moveNext();
+      if (key != theirs.current.key) return false;
+      final player = theirs.current.value;
+      if (!identical(value, player) &&
+          value.withoutClock() != player.withoutClock()) {
+        return false;
+      }
+    }
+    return copyWith(
+          players: other.players,
+          hostTimeMicros: other.hostTimeMicros,
+        ) ==
+        other;
+  }
+
   /// Returns a copy that is safe to hand to a player client.
   ///
   /// Always strips the upcoming bank and host notes. In deferred mode, also
@@ -890,6 +916,10 @@ final class GameState extends Equatable {
         ? const <String, AnswerSubmission>{}
         : {for (final answer in onTurnAnswers) answer.playerId: answer};
     return copyWith(
+      players: {
+        for (final MapEntry(:key, :value) in players.entries)
+          key: value.withoutClock(),
+      },
       corrections: const [],
       rosterLog: const [],
       mutedPlayerIds: const {},
@@ -999,6 +1029,14 @@ final class GameState extends Equatable {
       jokers: jokers == null ? guest.jokers : jokers!.forGuests(teamId),
     );
   }
+
+  /// The fields of [toJson] that [personalizedFor] may change; all others are
+  /// the same for every guest, so the hub encodes them once.
+  JsonMap personalFieldsToJson() => {
+    'poker': poker?.toJson(),
+    if (meme != null) 'meme': meme!.toJson(),
+    if (jokers != null) 'jokers': jokers!.toJson(),
+  };
 
   /// The game as a co-host sees it (#98): everything the host sees, but
   /// without media bytes (the co-host loads media like a player, if at all).

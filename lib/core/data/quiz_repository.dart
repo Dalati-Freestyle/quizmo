@@ -90,8 +90,15 @@ abstract interface class QuizRepository {
   Future<void> recreateExamples(DateTime timestamp);
 }
 
+/// A repository that answers both questions of the library page with one
+/// read; the library may hold hundreds of quizzes (#216).
+abstract interface class QuizLibrarySource implements QuizRepository {
+  /// [loadAll] and [newerSchemaVersion] together.
+  Future<({List<Quiz> quizzes, int? newerVersion})> loadLibrary();
+}
+
 /// Serializes a complete library through an injected [QuizLibraryStore].
-final class PersistentQuizRepository implements QuizRepository {
+final class PersistentQuizRepository implements QuizLibrarySource {
   /// Creates a repository backed by [store]; with [media] the library is an
   /// index document and its media live in the media store (#125).
   PersistentQuizRepository({required QuizLibraryStore store, MediaStore? media})
@@ -126,11 +133,17 @@ final class PersistentQuizRepository implements QuizRepository {
   }
 
   @override
-  Future<int?> newerSchemaVersion() async {
-    final newer = (await _read()).newer;
-    if (newer.isEmpty) return null;
-    return newer.map((entry) => entry.version).reduce((a, b) => a > b ? a : b);
+  Future<({List<Quiz> quizzes, int? newerVersion})> loadLibrary() async {
+    final library = await _read();
+    return (quizzes: library.quizzes, newerVersion: _newest(library.newer));
   }
+
+  @override
+  Future<int?> newerSchemaVersion() async => _newest((await _read()).newer);
+
+  static int? _newest(List<_NewerQuiz> newer) => newer.isEmpty
+      ? null
+      : newer.map((entry) => entry.version).reduce((a, b) => a > b ? a : b);
 
   Future<_Library> _read() async {
     final contents = await _store.read();

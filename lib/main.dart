@@ -5,6 +5,7 @@
 /// and `lib/presentation` (Flutter UI).
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'core/net/room_keys.dart';
@@ -18,6 +19,11 @@ import 'presentation/spectator/tv_launch.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // A phone browser reloads the page when it runs out of memory (#216); the
+  // default of 100 MB holds pictures nobody looks at any more.
+  if (kIsWeb) {
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 64 << 20;
+  }
   initializeDeviceDiagnostics();
   initializePlatformMedia();
   initializeBrowserExitGuard();

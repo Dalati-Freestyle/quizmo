@@ -27,7 +27,7 @@ async function sample() {
     const s = await page.evaluate(() => ({
       stats: globalThis.quizmoMemeStats ?? null,
       heap: performance.memory ? performance.memory.usedJSHeapSize : null,
-      wasm: performance.getEntriesByType('resource').some((e) => e.name.endsWith('.wasm')),
+      wasm: performance.getEntriesByType('resource').some((e) => e.name.endsWith('main.dart.wasm')),
     }));
     log.samples.push({ at: Date.now() - log.started, ...s });
     save();

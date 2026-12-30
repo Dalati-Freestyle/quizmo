@@ -62,6 +62,12 @@ final class Player extends Equatable {
   /// travel over the media route only.
   final String? avatarId;
 
+  /// What other devices get to see: the measured clock is for the host only.
+  Player withoutClock() =>
+      clockOffsetMicros == 0 && roundTripMicros == 0 && !clockUnsure
+      ? this
+      : copyWith(clockOffsetMicros: 0, roundTripMicros: 0, clockUnsure: false);
+
   /// Estimated one way latency between this client and the host.
   Duration get latency => Duration(microseconds: roundTripMicros ~/ 2);
 

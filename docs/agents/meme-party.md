@@ -37,6 +37,11 @@ The party itself: sets of a party, pictures on the devices, engine, scoring, vie
   (`meme_picture_disk.dart`: IndexedDB `quizmo-meme-stream` in browsers, the only storage on plain `http://192.168…`;
   a folder in the apps; device switch `MemePictureCacheSettings`), emptied when the device leaves the party. With the
   switch off nothing of it runs. Measurements: `docs/performance.md` section 4, `tool/bench/meme_stream_host.dart`.
+* **Memory of a browser player (#216):** a phone browser reloads the page when it runs out of memory, so in a browser a
+  party never loads the bytes of the whole library. `MemeLibraryAccess.loadForParty` reads names and templates only, and
+  `DeviceMemePictures` brings single pictures by id (at most 48 MB at a time). `NearScreen` builds pictures only close to
+  the visible part of a list, and large GIFs leave the image cache with their view. Views of a party use
+  `access.party` / `access.pictures`, never `access.load`; call `release()` after an import.
 * **Server sets** (#116, encrypted since #228): an installed app that has the library key plays fixed sets of its own
   server without importing them (`SealedMemeStore`, app-wide `MemeServerAccess`, always `null` in browsers; `problem` says
   why a known server offers none). A quiz still stores plain `MemeSetRef`s (no schema change): `memeSetPlaysFromServer`

@@ -162,6 +162,12 @@ void main() {
 
       final loaded = await repository.loadAll();
       expect(loaded.map((quiz) => quiz.id), ['legacy']);
+      // The library page gets both answers from one read.
+      final reads = store.reads;
+      final library = await repository.loadLibrary();
+      expect(store.reads, reads + 1);
+      expect(library.quizzes, loaded);
+      expect(library.newerVersion, Quiz.currentSchemaVersion + 1);
       expect(loaded.single.schemaVersion, Quiz.currentSchemaVersion);
       expect(
         await repository.newerSchemaVersion(),
@@ -220,10 +226,14 @@ void main() {
 
 final class _MemoryStore implements QuizLibraryStore {
   String? contents;
+  int reads = 0;
   bool failWrites = false;
 
   @override
-  Future<String?> read() async => contents;
+  Future<String?> read() async {
+    reads++;
+    return contents;
+  }
 
   @override
   Future<void> write(String contents) async {
