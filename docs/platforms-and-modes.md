@@ -10,8 +10,8 @@ Quizmo runs in two modes:
   WebSocket server** in its own process. Guests on the same network open the
   host's address or scan a QR code; no internet and no install are needed.
 * **Internet mode (your domain):** the host plays in a browser under an HTTPS
-  domain or in an installed app that uses your server (since 1.11.0); players and TVs join an internet room through an invitation link,
-  relayed by the Quizmo server (see [Internet hosting](internet-hosting.md#internet-hosting-under-your-domain)).
+  domain or in an installed app that uses your server (since 1.11.0); players
+  and TVs join an internet room through an invitation link, relayed by the Quizmo server (see [Internet hosting](internet-hosting.md#internet-hosting-under-your-domain)).
 
 Buzzer races are decided by **latency-compensated timestamps**, not by who
 sits closest to the access point (see
@@ -39,8 +39,9 @@ bar) before the first question, then **Start quiz**. After the last question,
 **Finish quiz** shows players and the TV the final page.
 
 **Host (internet):** open `https://your-domain`, choose **Host a quiz**, select
-a quiz and start hosting. Share the invitation link and its `/tv` link. Keep
-the host tab open and the device awake.
+a quiz and start hosting. In an installed app choose **Own server** in the
+**Server** section instead. Share the invitation link and its `/tv` link. Keep
+the host tab or app open and the device awake.
 
 **Player:** open the host's address (`http://<host>:8080`) or the invitation
 link in any browser, or scan the QR code; enter a name and pick or create a
@@ -95,11 +96,12 @@ with an AI assistant using the AI quiz guide ([English](ai-quiz-guide.en.md),
 | Formats | Standard (solutions after each question or at the end), Jeopardy (board, Daily Double, steals, optional minus points), Pokerchips (stakes per team), Biggest Snowflake (the rarest answer wins), Knock-out (lives), Meme-Party (captioning and rating meme templates, no questions). |
 | Question types | Multiple choice (single and multiple answers), buzzer, short answer (typo tolerance, optional manual grading), ordering, matching, estimation, true/false, map location, picture spot, creative tasks (drawing or photo). Every type works in Standard, Jeopardy, Pokerchips and Knock-out; Biggest Snowflake plays the kinds with a fixed set of answers (multiple choice, true/false, ordering, matching). See [question types and media](question-types-and-media.md). |
 | Media | Images, audio (playback limit), MP4, YouTube, code, OpenStreetMap maps on questions and solutions; uploads travel inside the quiz file. |
-| Teams and scoring | Solo or teams, fixed points, speed bonus, buzzer ranking, manual grading, manual point changes for players or teams with a mandatory reason, undo via counter-corrections. |
+| Teams and scoring | Solo or teams, teams drawn at random, team chat, fixed points, speed bonus, buzzer ranking, manual grading, manual point changes for players or teams with a mandatory reason, undo via counter-corrections. |
 | Hosting | Session access (join code, host approval, lobby lock, kick/ban), player merge, team assignment, recovery after a crash, customisable admin view, edited in place ("Customise view": drag the tiles, change colour and visibility on the tile; order, colours, optional sections hidden, every section collapsible with the state remembered, a library of named layouts, layout export and import), tech check before the game. |
-| Players and TV | Timer on the player device, buzzer with clock sync, final page with standings, protocol view and PDF download; TV view with QR codes, guest Wi-Fi code, standings and end screen. |
+| Players and TV | Own pictures, warm-up game in the lobby, timer on the player device, buzzer that opens everywhere at once with clock sync and a duel for ties, awards, final page with standings, protocol view and PDF download; TV view with QR codes, guest Wi-Fi code, standings and end screen. |
 | Reports | Final report with CSV export for the host; the game protocol (standings, all questions, answers and corrections with reasons) for players and TV at the end. |
-| Editor | Quiz library (local), editor for every type and format, preview with simulated players, import/export as one `*.quizmo.json` file, example quizzes, AI quiz guide download in the settings. |
+| Memes | Meme library with sets, meme creator (caption, crop, save as PNG, MP4 or GIF). |
+| Editor | Quiz library (local; a quiz or the whole library goes to another app in the Wi-Fi), quality check, table import (CSV/Excel), editor for every type and format, preview with simulated players, import/export as one `*.quizmo.json` file, example quizzes, AI quiz guide download in the settings. |
 
 More documentation: [hosting guide](hosting-guide.md),
 [internet hosting](internet-hosting.md), [developer guide](developer-guide.md),

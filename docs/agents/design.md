@@ -64,6 +64,9 @@ Theme, styles, brightness, colour vision, quiz design, game sounds, vibration. C
   palettes only together with it.
 * To look at a change, render it: `test/support/design_shots.dart` (`shot(...)`, real fonts) in a throwaway test with
   `flutter test --update-goldens`; do not commit the pictures.
+* The pictures of the README (`docs/images/`) come from `dart run tool/readme_images.dart` (scenes in
+  `test/support/readme_images.dart`, #237). When a view they show changes visibly, render them again before the release,
+  look at every one, and never put real names or addresses into them.
 
 ## Quiz design (#97, schema 26)
 

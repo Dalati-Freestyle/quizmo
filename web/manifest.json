@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#343e44",
     "theme_color": "#343e44",
-    "description": "Local-first, multi-device quiz platform.",
+    "description": "Turns your living room into a quiz show: one device hosts, everybody plays along in the browser on their phone, and a TV shows the stage.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
