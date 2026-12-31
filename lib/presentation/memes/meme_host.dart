@@ -11,7 +11,6 @@ import '../../core/engine/meme_party_rules.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_server_store.dart';
-import '../common/app_update.dart' show AppDownloadLink;
 import '../common/commit_field.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
@@ -28,6 +27,7 @@ import 'meme_set_picker.dart';
 import 'meme_set_shares.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
+import 'server_library/server_library.dart';
 
 /// The lobby state of [quiz] with the templates of [library] and of the
 /// server sets loaded for it ([serverSets] by set id, by default the ones
@@ -188,15 +188,32 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                     ),
                   ),
                 ],
-                if (MemeServerAccess.inBrowser) ...[
+                // A browser always plays on the server of its page, so that
+                // one may hold sets this browser has no key for yet.
+                if (MemeServerAccess.inBrowser &&
+                    serverLibrarySupported &&
+                    MemeServerAccess.instance.catalog.value.isEmpty) ...[
                   const SizedBox(height: QuizmoSpace.sm),
                   Text(
                     context.tr(
-                      'Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.',
+                      'Liegen auf diesem Server feste Meme-Sets? Dann lass diesen Browser dafür freischalten. Eigene Sets gehen auch so.',
                     ),
-                    key: const ValueKey('meme-prepare-app-hint'),
+                    key: const ValueKey('meme-prepare-unlock-hint'),
                   ),
-                  const AppDownloadLink(),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const ValueKey('meme-prepare-unlock'),
+                      onPressed: _loading
+                          ? null
+                          : () async {
+                              await showServerLibraryDialog(context);
+                              if (mounted) setState(() {});
+                            },
+                      icon: const Icon(Icons.key_outlined),
+                      label: Text(context.tr('Feste Meme-Sets vom Server')),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: QuizmoSpace.md),
                 MemeSetPicker(

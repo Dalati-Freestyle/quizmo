@@ -215,12 +215,20 @@ void main() {
       likes: likes,
       buddies: buddies,
     );
-    GameState party(List<List<MemeResult>> history) => GameState(
+    GameState party(
+      List<List<MemeResult>> history, {
+      MemeScoring scoring = const MemeScoring(),
+    }) => GameState(
       players: const {
         'a': Player(id: 'a', name: 'Ada'),
         'b': Player(id: 'b', name: 'Ben'),
       },
-      meme: MemeState(sets: const [], templates: const {}, history: history),
+      meme: MemeState(
+        sets: const [],
+        templates: const {},
+        history: history,
+        scoring: scoring,
+      ),
     );
     final award =
         memeAward(
@@ -231,6 +239,26 @@ void main() {
             )!
             as TopMemeAward;
     expect((names(award), award.round, award.likes), ('Ben', 2, 2));
+    // A buddy counts as in the points of the party (1.5 likes, or as set):
+    // four likes beat two likes with one buddy.
+    final close = [
+      [result('a', 4, 0), result('b', 2, 1)],
+    ];
+    expect(names(memeAward(party(close))!), 'Ada');
+    expect(
+      names(
+        memeAward(party(close, scoring: const MemeScoring(buddyLikes: 3)))!,
+      ),
+      'Ben',
+    );
+    expect(
+      memeAward(
+        party([
+          [result('a', 0, 2)],
+        ], scoring: const MemeScoring(buddyLikes: 0)),
+      ),
+      isNull,
+    );
     expect(memeAward(party([])), isNull);
     expect(memeAward(const GameState()), isNull);
   });

@@ -1,7 +1,5 @@
-/// The fixed meme sets of a server for an installed app that has their key
-/// (#228): everything comes as encrypted blocks and is opened here.
-///
-/// The web app must never contain this file, see [LibraryKey].
+/// The fixed meme sets of a server for a device that has their key (#228):
+/// everything comes as encrypted blocks and is opened here.
 library;
 
 import 'dart:async';
