@@ -125,6 +125,14 @@ Finder _on(Key side, Finder matching) =>
     find.descendant(of: find.byKey(side), matching: matching);
 
 void main() {
+  // Before the tests, not with the first meme: there the font arrives when the
+  // test is over and asks for a frame, which newer Flutter versions take for
+  // an animation that nobody stopped.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await ensureMemeFonts();
+  });
+
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
