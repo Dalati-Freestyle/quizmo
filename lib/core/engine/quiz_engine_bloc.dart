@@ -179,6 +179,11 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
        _initialBank = questionBank,
        _memeRandom = random ?? math.Random(),
        _initialBoard = jeopardyBoard,
+       _modeFollowsTeams =
+           pokerStartingChips == null &&
+           meme == null &&
+           (restoredGame?.mode ?? mode) is SoloMode &&
+           (restoredGame?.teams ?? teams).isEmpty,
        super(
          QuizEngineState(
            game:
@@ -530,6 +535,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     });
     on<PlaceDailyDoubleWagerEvent>(_onPlaceDailyDoubleWager);
     on<SetJeopardyTurnEvent>(_onSetJeopardyTurn);
+    on<SetBoardAnswerersEvent>(_onSetBoardAnswerers);
     if (pokerStartingChips != null &&
         (pokerStartingChips < 1 ||
             pokerStartingChips > 1000000 ||
@@ -653,6 +659,10 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   final NowMicros _now;
   final List<Question> _initialBank;
   final JeopardyBoard? _initialBoard;
+
+  /// Whether the scoring follows the teams made in the lobby
+  /// ([_withModeOfTeams]): the quiz has none, and the host did not choose.
+  bool _modeFollowsTeams;
   Timer? _graceTimer;
   final Timer Function(Duration, void Function()) _createTimer;
   Timer? _roundTimer;

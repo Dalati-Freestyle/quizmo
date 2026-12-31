@@ -657,6 +657,17 @@ final class PlaceDailyDoubleWagerEvent extends QuizEngineEvent {
   List<Object?> get props => [wager, playerId, questionId];
 }
 
+/// Sets who may answer the questions of the board in this game.
+final class SetBoardAnswerersEvent extends QuizEngineEvent {
+  /// Lets [answerers] answer from the next question on.
+  const SetBoardAnswerersEvent(this.answerers);
+
+  final BoardAnswerers answerers;
+
+  @override
+  List<Object?> get props => [answerers];
+}
+
 /// Hands the next pick to [teamId], overriding the automatic rotation.
 final class SetJeopardyTurnEvent extends QuizEngineEvent {
   /// Gives [teamId] the pick.
