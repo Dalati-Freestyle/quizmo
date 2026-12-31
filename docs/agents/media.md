@@ -18,7 +18,9 @@ Preloading, playback and size of pictures, audio, video and maps. Core rules and
 
 * `MediaPlayback` (`presentation/common/media_playback.dart`) states what a view may do: the TV plays `automatic`, player
   devices and the host's device only `onDemand` (never by themselves, whatever the host pressed), `stopped` media stand
-  still but may be started, `paused` (host command, buzzer) locks playback on every device. Always derive it with
+  still but may be started, `paused` (host command, buzzer) locks playback on every device. The own TV view of a player at
+  a computer ([views.md](views.md#the-tv-view-of-a-player-at-a-computer)) is a TV here: `automatic`, with a volume of its
+  own that outlives the view; the controls next to it show no media. Always derive it with
   `MediaPlayback.onTv` / `onDevice`; the commands also serve slides, and the pause ends with the next question or slide.
 * After the reveal only the solution media are on screen when there are some (`visibleQuestionMedia` in
   `common/reveal_media.dart`); the hidden side is removed, so question and solution audio never play together.

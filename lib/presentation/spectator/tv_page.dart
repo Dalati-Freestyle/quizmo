@@ -58,6 +58,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/sound_output.dart';
+import '../common/stage_beside.dart';
 import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
@@ -579,6 +580,7 @@ class TvScreen extends StatelessWidget {
 
   Widget _content(BuildContext context) {
     final game = state.game;
+    final full = game == null ? null : _fullStage(game, state);
     return Padding(
       padding: const EdgeInsets.fromLTRB(64, 40, 64, 48),
       child: Column(
@@ -589,69 +591,118 @@ class TvScreen extends StatelessWidget {
           Expanded(
             child: game == null
                 ? _ConnectingStage(state: state, joinUri: joinUri ?? Uri())
-                : game.warmup != null
-                ? WarmupTvStage(game: game)
-                : game.isFinished && game.protocol != null
-                ? TvFinalStage(
-                    protocol: game.protocol!,
-                    review: game.showFinalReview
-                        ? _TvPanel(
-                            child: _FinalReviewStage(
-                              key: ValueKey(
-                                game.roundHistory.first.startedAtHostMicros,
-                              ),
+                : full ??
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _MainStage(
                               game: game,
                               state: state,
-                            ),
-                          )
-                        : null,
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _MainStage(
-                          game: game,
-                          state: state,
-                          joinUri: joinUri,
-                        ),
-                      ),
-                      const SizedBox(width: 40),
-                      SizedBox(
-                        width: 620,
-                        child: switch (state.guestWifi) {
-                          // The Jeopardy board replaces the lobby, so the
-                          // join codes take the (still empty) standings slot.
-                          final wifi when _JoinColumn.isJeopardyOpening(game) =>
-                            _JoinColumn(
-                              wifi: wifi,
                               joinUri: joinUri,
-                              game: game,
                             ),
-                          final wifi? when !_LobbyStage.isPregame(game) =>
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: _StandingsPanel(
-                                    game: game,
-                                    maxEntries: 6,
-                                  ),
+                          ),
+                          const SizedBox(width: 40),
+                          SizedBox(
+                            width: 620,
+                            child: switch (state.guestWifi) {
+                              // The Jeopardy board replaces the lobby, so the
+                              // join codes take the (still empty) standings slot.
+                              final wifi
+                                  when _JoinColumn.isJeopardyOpening(game) =>
+                                _JoinColumn(
+                                  wifi: wifi,
+                                  joinUri: joinUri,
+                                  game: game,
                                 ),
-                                const SizedBox(height: 24),
-                                _WifiCorner(wifi: wifi),
-                              ],
-                            ),
-                          _ => _StandingsPanel(game: game),
-                        },
+                              final wifi? when !_LobbyStage.isPregame(game) =>
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: _StandingsPanel(
+                                        game: game,
+                                        maxEntries: 6,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    _WifiCorner(wifi: wifi),
+                                  ],
+                                ),
+                              _ => _StandingsPanel(game: game),
+                            },
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The stage of the TV alone, without its header and standings: for a player
+/// who has it on the own screen, in the look of that page. Host clock, avatars
+/// and reactions come from there.
+class TvStageView extends StatelessWidget {
+  /// Creates the stage for [state], which has a game.
+  const TvStageView({required this.state, this.onPickQuestion, super.key});
+
+  final SpectatorSessionState state;
+
+  /// Picks a field of the Jeopardy board; `null`: the board only shows.
+  final ValueChanged<String>? onPickQuestion;
+
+  /// The smallest canvas for what [game] shows now: the room it has on the
+  /// 1920×1080 of [TvScreen]. A larger one of any shape is fine.
+  static Size canvasFor(GameState game) => switch (game) {
+    // Two halves beside each other.
+    GameState(warmup: _?) => const Size(1400, 760),
+    GameState(isFinished: true, protocol: _?) => const Size(1500, 888),
+    _ => const Size(1132, 888),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final game = state.game!;
+    return Stack(
+      children: [
+        MediaSeekCommand(
+          seek: game.tvMediaSeek,
+          child:
+              _fullStage(game, state) ??
+              _MainStage(
+                game: game,
+                state: state,
+                joinUri: null,
+                onPickQuestion: onPickQuestion,
+              ),
+        ),
+        Positioned.fill(child: _FirstBuzzFlash(round: game.round)),
+      ],
+    );
+  }
+}
+
+/// What takes the whole stage, standings included: the reaction game and the
+/// end of the quiz. `null` for everything else.
+Widget? _fullStage(GameState game, SpectatorSessionState state) {
+  if (game.warmup != null) return WarmupTvStage(game: game);
+  final protocol = game.protocol;
+  if (!game.isFinished || protocol == null) return null;
+  return TvFinalStage(
+    protocol: protocol,
+    review: game.showFinalReview
+        ? _TvPanel(
+            child: _FinalReviewStage(
+              key: ValueKey(game.roundHistory.first.startedAtHostMicros),
+              game: game,
+              state: state,
+            ),
+          )
+        : null,
+  );
 }
 
 class _Header extends StatelessWidget {
@@ -996,11 +1047,15 @@ class _MainStage extends StatelessWidget {
     required this.game,
     required this.state,
     required this.joinUri,
+    this.onPickQuestion,
   });
 
   final GameState game;
   final SpectatorSessionState state;
   final Uri? joinUri;
+
+  /// See [TvStageView.onPickQuestion]; a TV takes no input.
+  final ValueChanged<String>? onPickQuestion;
 
   @override
   Widget build(BuildContext context) {
@@ -1071,6 +1126,7 @@ class _MainStage extends StatelessWidget {
             game: game,
             jeopardy: board,
             joinUri: joinUri,
+            onPick: onPickQuestion,
           ),
           (null, null) => _LobbyStage(
             key: const ValueKey('lobby'),
@@ -1187,8 +1243,11 @@ class _JeopardyBoardStage extends StatelessWidget {
     required this.game,
     required this.jeopardy,
     required this.joinUri,
+    this.onPick,
     super.key,
   });
+
+  final ValueChanged<String>? onPick;
 
   final GameState game;
   final JeopardyState jeopardy;
@@ -1243,6 +1302,7 @@ class _JeopardyBoardStage extends StatelessWidget {
             completedQuestionIds: game.completedQuestionIds,
             winners: game.questionWinners,
             pendingQuestionId: jeopardy.pendingPickQuestionId,
+            onSelect: onPick,
             style: JeopardyBoardStyle.tv,
           ),
         ),
@@ -1391,13 +1451,18 @@ class _LobbyStage extends StatelessWidget {
                   ),
                 ),
               ),
-              if (isPregame(game))
+              // Beside the player's ticket, which has it too.
+              if (isPregame(game) && !StageBeside.of(context))
                 const SizedBox(
                   width: 900,
                   child: MediaPreloadView(large: true),
                 ),
-              const SizedBox(height: QuizmoSpace.xxxl),
-              if (wifi case final wifi? when isPregame(game))
+              // Whoever sees this on the own screen is in already.
+              if (!StageBeside.of(context))
+                const SizedBox(height: QuizmoSpace.xxxl),
+              if (StageBeside.of(context))
+                const SizedBox.shrink()
+              else if (wifi case final wifi? when isPregame(game))
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1951,24 +2016,43 @@ class _QuestionStage extends StatelessWidget {
       questionSide: round.showsQuestionMedia,
     );
     final hasMedia = visible.question || visible.solution;
+    // On a player's own screen the options stand in the controls next to the
+    // stage; here they come with the solution.
+    final beside = StageBeside.of(context);
+    final answeredBeside =
+        beside &&
+        !isRevealed &&
+        switch (current) {
+          MultipleChoiceQuestion() ||
+          OrderingQuestion() ||
+          MatchingQuestion() ||
+          ShortAnswerQuestion() ||
+          EstimationQuestion() ||
+          TrueFalseQuestion() => true,
+          BuzzerQuestion() ||
+          ImagePinQuestion() ||
+          CreativeQuestion() ||
+          LocationQuestion() => false,
+        };
     // Next to media only what has something to read: options, items, who
     // buzzed, the solution.
     final listsAnswers =
         isRevealed ||
-        switch (current) {
-          MultipleChoiceQuestion() ||
-          OrderingQuestion() ||
-          MatchingQuestion() => true,
-          BuzzerQuestion() => round.buzzerQueue.isNotEmpty,
-          // The picture is the question: it is always on stage.
-          ImagePinQuestion() => true,
-          // The gallery once the answers closed.
-          CreativeQuestion() => round.gallery.isNotEmpty,
-          ShortAnswerQuestion() ||
-          LocationQuestion() ||
-          EstimationQuestion() ||
-          TrueFalseQuestion() => false,
-        };
+        !answeredBeside &&
+            switch (current) {
+              MultipleChoiceQuestion() ||
+              OrderingQuestion() ||
+              MatchingQuestion() => true,
+              BuzzerQuestion() => round.buzzerQueue.isNotEmpty,
+              // The picture is the question: it is always on stage.
+              ImagePinQuestion() => true,
+              // The gallery once the answers closed.
+              CreativeQuestion() => round.gallery.isNotEmpty,
+              ShortAnswerQuestion() ||
+              LocationQuestion() ||
+              EstimationQuestion() ||
+              TrueFalseQuestion() => false,
+            };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2119,7 +2203,8 @@ class _QuestionStage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
         ],
-        if (!isRevealed && round.shownHints.isNotEmpty) ...[
+        // Beside the stage the hints are complete and next to the answer.
+        if (!isRevealed && !beside && round.shownHints.isNotEmpty) ...[
           _HintStrip(game: game),
           const SizedBox(height: 20),
         ],
@@ -2195,6 +2280,33 @@ class _QuestionStage extends StatelessWidget {
                   // Boards fill their space and are shrunk as a whole when
                   // little is left; text lists only shrink as far as needed.
                   child: switch (current) {
+                    // Like the board of a buzzer: one sign, one line.
+                    _ when answeredBeside => Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.how_to_vote_outlined,
+                              size: 120,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              answerProgressText(context, game),
+                              key: const ValueKey('stage-answer-progress'),
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontSize: 44,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     // A revealed snowflake round has no right option to mark;
                     // it shows the answers by rarity like every other kind.
                     MultipleChoiceQuestion()

@@ -20,8 +20,10 @@ import '../common/awards_view.dart';
 import '../common/near_screen.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
+import '../common/stage_beside.dart';
 import '../l10n/app_localizations.dart';
 import '../player/player_session_cubit.dart';
+import '../player/player_stage.dart';
 import '../settings/experimental_settings.dart';
 import 'meme_box_controls.dart';
 import 'meme_cropper.dart';
@@ -34,6 +36,7 @@ import 'meme_look.dart';
 import 'meme_picture_disk.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
+import 'meme_tv_stage.dart';
 import 'meme_view.dart';
 
 part 'meme_player_finale.dart';
@@ -42,9 +45,19 @@ part 'meme_player_guess.dart';
 /// The Meme-Party view of the joined player in [state].
 class MemePlayerView extends StatefulWidget {
   /// Creates the view.
-  const MemePlayerView({required this.state, super.key});
+  const MemePlayerView({
+    required this.state,
+    this.staged = false,
+    this.footer,
+    super.key,
+  });
 
   final PlayerSessionState state;
+
+  /// Whether the page shows the TV view beside the controls (a player at a
+  /// computer); [footer] then stands below the controls.
+  final bool staged;
+  final Widget? footer;
 
   @override
   State<MemePlayerView> createState() => _MemePlayerViewState();
@@ -52,6 +65,9 @@ class MemePlayerView extends StatefulWidget {
 
 class _MemePlayerViewState extends State<MemePlayerView> {
   String? _reported;
+
+  /// Keeps the caption being written when the page changes its layout.
+  final _phaseKey = GlobalKey(debugLabel: 'meme-phase');
 
   MemeState get meme => widget.state.game!.meme!;
 
@@ -199,6 +215,15 @@ class _MemePlayerViewState extends State<MemePlayerView> {
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final finished = meme.phase == MemePhase.finished;
+      final content = KeyedSubtree(
+        key: _phaseKey,
+        child: missing.isNotEmpty
+            ? _MissingSets(missing: missing, links: memeLinksFor(meme, missing))
+            : _phase(),
+      );
+      if (widget.staged) {
+        return StageBeside(child: _staged(content, ready: missing.isEmpty));
+      }
       return LayoutBuilder(
         builder: (context, constraints) {
           // One readable column in the middle of a wide window.
@@ -238,55 +263,89 @@ class _MemePlayerViewState extends State<MemePlayerView> {
                     : theme.textTheme.titleLarge,
               ),
               const SizedBox(height: QuizmoSpace.lg),
-              if (missing.isNotEmpty)
-                _MissingSets(
-                  missing: missing,
-                  links: memeLinksFor(meme, missing),
-                )
-              else
-                switch (meme.phase) {
-                  MemePhase.lobby => _Notice(
-                    icon: Icons.check_circle,
-                    tone: _NoticeTone.success,
-                    text: context.tr(
-                      'Bereit! Warte, bis die Spielleitung startet.',
-                    ),
-                  ),
-                  MemePhase.writing => _Writing(
-                    key: ValueKey(
-                      'meme-writing-${meme.round}-${meme.assignments[widget.state.playerId]}',
-                    ),
-                    state: widget.state,
-                  ),
-                  MemePhase.voting => _Voting(state: widget.state),
-                  MemePhase.roundResult => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _GuessSummary(
-                        results: meme.results,
-                        playerId: widget.state.playerId,
-                      ),
-                      MemeResultsList(
-                        results: meme.results,
-                        game: widget.state.game!,
-                        celebrate: true,
-                      ),
-                    ],
-                  ),
-                  MemePhase.finaleShow => _FinaleShow(state: widget.state),
-                  MemePhase.finaleVote => _FinaleVote(state: widget.state),
-                  MemePhase.finaleResult => MemeFinaleResults(
-                    game: widget.state.game!,
-                    celebrate: true,
-                  ),
-                  MemePhase.finished => _Finished(state: widget.state),
-                },
+              content,
             ],
           );
         },
       );
     },
   );
+
+  Widget _phase() {
+    // The winner is celebrated once: on the stage where there is one.
+    final celebrate = !widget.staged;
+    return switch (meme.phase) {
+      MemePhase.lobby => _Notice(
+        icon: Icons.check_circle,
+        tone: _NoticeTone.success,
+        text: context.tr('Bereit! Warte, bis die Spielleitung startet.'),
+      ),
+      MemePhase.writing => _Writing(
+        key: ValueKey(
+          'meme-writing-${meme.round}-${meme.assignments[widget.state.playerId]}',
+        ),
+        state: widget.state,
+        footer: widget.footer,
+      ),
+      MemePhase.voting => _Voting(state: widget.state),
+      MemePhase.roundResult => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _GuessSummary(results: meme.results, playerId: widget.state.playerId),
+          MemeResultsList(
+            results: meme.results,
+            game: widget.state.game!,
+            celebrate: celebrate,
+          ),
+        ],
+      ),
+      MemePhase.finaleShow => _FinaleShow(state: widget.state),
+      MemePhase.finaleVote => _FinaleVote(state: widget.state),
+      MemePhase.finaleResult => MemeFinaleResults(
+        game: widget.state.game!,
+        celebrate: celebrate,
+      ),
+      MemePhase.finished => _Finished(state: widget.state),
+    };
+  }
+
+  /// The page at a computer: the TV view beside [content]. Whoever writes a
+  /// caption gets the large side for the own picture instead.
+  Widget _staged(Widget content, {required bool ready}) {
+    final playerId = widget.state.playerId;
+    final own = meme.templates[meme.assignments[playerId]];
+    if (ready && meme.phase == MemePhase.writing && own != null) return content;
+    return StagedLayout(
+      footer: widget.footer,
+      stage: TvMemePictures.shared(
+        access: _lan,
+        child: PlayerStage(state: widget.state),
+      ),
+      controls: ListView(
+        // Every phase starts at its top, see below.
+        key: ValueKey(meme.phase),
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        children: switch (meme.phase) {
+          // The memes to save and look at are a long list.
+          MemePhase.roundResult || MemePhase.finaleResult => [
+            StageStandings(state: widget.state),
+            const SizedBox(height: QuizmoSpace.lg),
+            content,
+          ],
+          // The end has the standings itself.
+          MemePhase.finished => [content],
+          MemePhase.lobby ||
+          MemePhase.writing ||
+          MemePhase.voting ||
+          MemePhase.finaleShow ||
+          MemePhase.finaleVote => [
+            content,
+            StageStandings(state: widget.state),
+          ],
+        },
+      ),
+    );
+  }
 
   /// Widest the column gets; a meme is a picture, so a little more than a
   /// question without media.
@@ -438,8 +497,11 @@ class _MissingSets extends StatelessWidget {
 }
 
 class _Writing extends StatefulWidget {
-  const _Writing({required this.state, super.key});
+  const _Writing({required this.state, this.footer, super.key});
   final PlayerSessionState state;
+
+  /// Below the fields when the picture stands beside them.
+  final Widget? footer;
   @override
   State<_Writing> createState() => _WritingState();
 }
@@ -627,17 +689,13 @@ class _WritingState extends State<_Writing> {
     final cropping = handedIn ? null : _cropping;
     if (cropping != null) {
       void change(MemeCrop next) => setState(() => _cropping = next);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Deadline(meme: meme),
-          _Stage(
-            child: MemeCropPicture(
-              template: template,
-              crop: cropping,
-              onChanged: change,
-            ),
-          ),
+      return _page(
+        picture: MemeCropPicture(
+          template: template,
+          crop: cropping,
+          onChanged: change,
+        ),
+        controls: [
           const SizedBox(height: QuizmoSpace.md),
           MemeCropControls(
             crop: cropping,
@@ -648,59 +706,49 @@ class _WritingState extends State<_Writing> {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Deadline(meme: meme),
-        // The reroll stands above the template (#145): next to the picture,
-        // far from "Meme abgeben", and it never covers a part of it.
-        if (!handedIn && meme.rerolls > 0) ...[
-          Align(
-            alignment: Alignment.centerRight,
-            child: _RerollButton(rerollsLeft: rerollsLeft),
-          ),
-          // Room for the tape of the frame, which reaches above the picture.
-          const SizedBox(height: QuizmoSpace.md),
-        ],
-        // A new template (the first one, a reroll) arrives in the style of
-        // the party.
-        _Stage(
-          child: MemeEntrance(
-            trigger: template.id,
-            child: MemeFrame(
-              seed: meme.round,
-              child: MemeView(
-                key: const ValueKey('meme-editor-preview'),
-                imageId: template.id,
-                // What the game knows about the picture (type, poster), for
-                // a template that is loaded from the server.
-                template: template,
-                boxes: boxes,
-                crop: layout.crop,
-                texts: entry.texts,
-                removedBoxes: removed,
-                extras: [
-                  for (final (box, controller) in extras)
-                    // An empty own text is not handed in.
-                    if (!handedIn || controller.text.trim().isNotEmpty)
-                      MemeExtraText(box: box, text: controller.text),
-                ],
-                // A meme that is handed in shows what the others will see.
-                showHints: !handedIn,
-                overlay: handedIn
-                    ? null
-                    : (context, size) => MemeBoxesOverlay(
-                        size: size,
-                        boxes: [for (final (box, _) in extras) box],
-                        selected: selectedExtra,
-                        onSelect: (index) =>
-                            setState(() => selectedExtra = index),
-                        onChanged: _setExtra,
-                      ),
-              ),
-            ),
+    return _page(
+      // The reroll stands above the template (#145): next to the picture,
+      // far from "Meme abgeben", and it never covers a part of it.
+      reroll: !handedIn && meme.rerolls > 0
+          ? _RerollButton(rerollsLeft: rerollsLeft)
+          : null,
+      // A new template (the first one, a reroll) arrives in the style of
+      // the party.
+      picture: MemeEntrance(
+        trigger: template.id,
+        child: MemeFrame(
+          seed: meme.round,
+          child: MemeView(
+            key: const ValueKey('meme-editor-preview'),
+            imageId: template.id,
+            // What the game knows about the picture (type, poster), for
+            // a template that is loaded from the server.
+            template: template,
+            boxes: boxes,
+            crop: layout.crop,
+            texts: entry.texts,
+            removedBoxes: removed,
+            extras: [
+              for (final (box, controller) in extras)
+                // An empty own text is not handed in.
+                if (!handedIn || controller.text.trim().isNotEmpty)
+                  MemeExtraText(box: box, text: controller.text),
+            ],
+            // A meme that is handed in shows what the others will see.
+            showHints: !handedIn,
+            overlay: handedIn
+                ? null
+                : (context, size) => MemeBoxesOverlay(
+                    size: size,
+                    boxes: [for (final (box, _) in extras) box],
+                    selected: selectedExtra,
+                    onSelect: (index) => setState(() => selectedExtra = index),
+                    onChanged: _setExtra,
+                  ),
           ),
         ),
+      ),
+      controls: [
         const SizedBox(height: QuizmoSpace.md),
         _TemplateVerdict(
           verdict: meme.templateVerdicts[template.id]?[playerId],
@@ -843,6 +891,90 @@ class _WritingState extends State<_Writing> {
           ),
         ],
       ],
+    );
+  }
+
+  /// The picture above its [controls], or large beside them at a computer.
+  Widget _page({
+    required Widget picture,
+    required List<Widget> controls,
+    Widget? reroll,
+  }) {
+    final button = reroll == null
+        ? null
+        : Align(alignment: Alignment.centerRight, child: reroll);
+    if (!StageBeside.of(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Deadline(meme: meme),
+          if (button != null) ...[
+            button,
+            // Room for the tape of the frame, which reaches above the picture.
+            const SizedBox(height: QuizmoSpace.md),
+          ],
+          _Stage(child: picture),
+          ...controls,
+        ],
+      );
+    }
+    final theme = Theme.of(context);
+    return StagedLayout(
+      footer: widget.footer,
+      stage: Padding(
+        padding: const EdgeInsets.all(QuizmoSpace.lg),
+        child: Card(
+          margin: EdgeInsets.zero,
+          color: theme.colorScheme.surfaceContainerLow,
+          child: Padding(
+            padding: const EdgeInsets.all(QuizmoSpace.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MemeOverline(
+                            context.tr('Runde {0} von {1}', [
+                              meme.round,
+                              meme.rounds,
+                            ]),
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(height: QuizmoSpace.xs),
+                          Text(
+                            memePhaseText(context, meme),
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
+                    ),
+                    ?reroll,
+                  ],
+                ),
+                const SizedBox(height: QuizmoSpace.lg),
+                _Deadline(meme: meme),
+                Expanded(child: Center(child: picture)),
+              ],
+            ),
+          ),
+        ),
+      ),
+      controls: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          QuizmoSpace.lg,
+          QuizmoSpace.sm,
+          QuizmoSpace.lg,
+          QuizmoSpace.lg,
+        ),
+        children: [
+          ...controls,
+          StageStandings(state: widget.state),
+        ],
+      ),
     );
   }
 }
@@ -1154,6 +1286,7 @@ class _VotingState extends State<_Voting> {
       );
     }
 
+    final beside = StageBeside.of(context);
     // Every meme of the vote arrives anew.
     final picture = MemeEntrance(
       trigger: meme.votingIndex,
@@ -1193,11 +1326,14 @@ class _VotingState extends State<_Voting> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Deadline(meme: meme),
+        // The TV view next to it has the clock and the meme.
+        if (!beside) _Deadline(meme: meme),
         if (meme.ownMemeOnStage) ...[
           // The own meme on stage: the style marks it.
-          _Stage(child: picture),
-          const SizedBox(height: QuizmoSpace.lg),
+          if (!beside) ...[
+            _Stage(child: picture),
+            const SizedBox(height: QuizmoSpace.lg),
+          ],
           _Notice(
             icon: Icons.person_outline,
             tone: _NoticeTone.stage,
@@ -1207,8 +1343,10 @@ class _VotingState extends State<_Voting> {
             textKey: const ValueKey('meme-own'),
           ),
         ] else ...[
-          _Stage(child: picture),
-          const SizedBox(height: QuizmoSpace.lg),
+          if (!beside) ...[
+            _Stage(child: picture),
+            const SizedBox(height: QuizmoSpace.lg),
+          ],
           Row(
             children: [
               for (final (index, (vote, icon, label)) in [

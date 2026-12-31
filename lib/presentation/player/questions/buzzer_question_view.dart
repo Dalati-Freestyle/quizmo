@@ -11,6 +11,7 @@ import '../../common/buzzer_button.dart';
 import '../../common/buzzer_hold.dart';
 import '../../common/quiz_markdown.dart';
 import '../../common/quizmo_theme.dart';
+import '../../common/stage_beside.dart';
 import '../../common/warmup_view.dart';
 import 'new_question_views.dart';
 
@@ -76,15 +77,18 @@ class BuzzerQuestionView extends StatelessWidget {
           ),
           const SizedBox(height: QuizmoSpace.xl),
         ],
-        QuizMarkdown(
-          question.prompt,
-          textAlign: TextAlign.center,
-          style: promptStyle(context, question),
-        ),
-        const SizedBox(height: QuizmoSpace.lg),
+        if (!StageBeside.of(context)) ...[
+          QuizMarkdown(
+            question.prompt,
+            textAlign: TextAlign.center,
+            style: promptStyle(context, question),
+          ),
+          const SizedBox(height: QuizmoSpace.lg),
+        ],
         latency,
         if (round.status == RoundStatus.revealed &&
-            question.expectedAnswer != null) ...[
+            question.expectedAnswer != null &&
+            !StageBeside.of(context)) ...[
           const SizedBox(height: QuizmoSpace.lg),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -124,6 +128,7 @@ class BuzzerPad extends StatelessWidget {
     required this.hasBuzzed,
     required this.onBuzz,
     this.enabled = true,
+    this.autofocus = false,
     super.key,
   });
 
@@ -134,6 +139,9 @@ class BuzzerPad extends StatelessWidget {
   /// Invoked synchronously on pointer down.
   final VoidCallback onBuzz;
   final bool enabled;
+
+  /// Takes the keyboard when nothing else has it, so the space bar buzzes.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) => switch (round.duel) {
@@ -147,6 +155,7 @@ class BuzzerPad extends StatelessWidget {
             : BuzzerMode.ready,
         quiet: phase == WarmupPhase.waiting,
         label: phase == WarmupPhase.waiting ? 'Warte …' : 'Jetzt!',
+        autofocus: autofocus,
         onPressed: onBuzz,
       ),
     ),
@@ -181,7 +190,12 @@ class BuzzerPad extends StatelessWidget {
       BuzzerMode.locked => context.tr("Buzzer closed"),
       BuzzerMode.ready => null,
     };
-    return BuzzerButton(mode: mode, hint: hint, onPressed: onBuzz);
+    return BuzzerButton(
+      mode: mode,
+      hint: hint,
+      autofocus: autofocus,
+      onPressed: onBuzz,
+    );
   }
 }
 

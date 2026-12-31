@@ -31,10 +31,30 @@ views MUST be checked in both, and the views are shared structurally:
   guests without a TV in sight: how many answered while the question is open (not in buzzer or verbal rounds, not during a
   vote), after the reveal the points of this question, everybody's answers and the short standings
   (`ScoreboardView.compact`: the own row always stays). Wide windows have the standings beside the question instead.
+  It is left out next to an own TV view (below).
 * It renders the guest snapshot only and stays below every control, so nothing it shows moves an answer under a finger.
   After the reveal it waits for the drumroll like the solution. Kinds that show everybody's answers in a result view of
   their own are left out in its exhaustive switch; a new kind has to decide there.
 * TV and phone take the points of a question from `ScoreState.pointsByPlayer`.
+
+## The TV view of a player at a computer
+
+For rounds where everybody sits at an own screen, `PlayerGameColumn` shows the TV view and the controls side by side.
+
+* **When:** `stageFits` (room for both: a laptop, never a phone) and `StageSettings` (per device; without a choice on at
+  Windows, macOS and Linux, also in a browser there). `StageToggleButton` switches it, in the app bar or, in the preview,
+  above the game. Below that size and with the view hidden the page is the one of a phone.
+* **Stage:** `PlayerStage` renders `TvStageView` (`tv_page.dart`), the same widgets as the TV, from the guest snapshot of
+  this player. Never build a second version of a TV view for it: a new view or format appears there by itself.
+* **Marker:** `StageBeside.of(context)` tells both sides that they stand next to each other. The controls then leave out
+  what the stage shows (question, media, solution, slide, overview), and the stage leaves out what only a room needs (join
+  codes, "on the phone") and the options before the reveal, which are in the controls. Whoever adds something to one side
+  checks that it is on the page exactly once.
+* **Answers that need room** (`_answeredOnPicture`: map, picture, creative task, and the caption of a Meme-Party) take the
+  large side until the reveal. A new question kind has to decide there.
+* `StagedLayout` gives both sides the `MediaQuery` size of their part, so the views lay themselves out like on a phone of
+  that width. The controls keep their `GlobalKey`: a half typed answer survives switching the view.
+* Tests: `test/presentation/player/player_stage_test.dart`.
 
 ## Changing the Web Player
 

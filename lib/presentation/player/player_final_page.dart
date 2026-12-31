@@ -13,6 +13,7 @@ import '../common/protocol_view.dart';
 import '../common/question_media_view.dart';
 import '../common/quizmo_theme.dart';
 import '../common/score_progress_chart.dart';
+import '../common/stage_beside.dart';
 import '../l10n/app_localizations.dart';
 import 'protocol_pdf.dart' deferred as protocol_pdf;
 import 'question_ratings_view.dart';
@@ -151,7 +152,8 @@ class _PlayerFinalPageState extends State<PlayerFinalPage> {
           fontWeight: FontWeight.w400,
         ),
       ),
-      if (protocol.standings.isNotEmpty) ...[
+      // The TV view next to it has the podium.
+      if (protocol.standings.isNotEmpty && !StageBeside.of(context)) ...[
         const SizedBox(height: QuizmoSpace.xl),
         // The list below says the same in words.
         ExcludeSemantics(

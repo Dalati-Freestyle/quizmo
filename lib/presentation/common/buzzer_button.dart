@@ -45,8 +45,12 @@ class BuzzerButton extends StatefulWidget {
     this.label = 'BUZZ',
     this.hint,
     this.quiet = false,
+    this.autofocus = false,
     super.key,
   });
+
+  /// Takes the keyboard focus when nothing else has it.
+  final bool autofocus;
 
   /// Invoked synchronously on pointer down while [mode] is [BuzzerMode.ready].
   final VoidCallback onPressed;
@@ -198,6 +202,7 @@ class _BuzzerButtonState extends State<BuzzerButton>
       value: widget.hint,
       onTap: ready ? _press : null,
       child: Focus(
+        autofocus: widget.autofocus,
         onKeyEvent: _onKey,
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: Listener(

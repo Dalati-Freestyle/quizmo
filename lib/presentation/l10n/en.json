@@ -3400,5 +3400,11 @@
   "Das Gerät kann danach alle festen Meme-Sets dieses Servers spielen, aber keine weiteren Geräte freischalten. Zurücknehmen kannst du das nur, indem du die Sets mit einem neuen Schlüssel importierst.": "The device can then play all fixed meme sets of this server, but cannot unlock other devices. You can only take this back by importing the sets with a new key.",
   "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.": "This is a browser. Somebody who takes over the server can get at the sets there. The installed app is safer.",
   "Freischalten": "Unlock",
-  "Liegen auf diesem Server feste Meme-Sets? Dann lass diesen Browser dafür freischalten. Eigene Sets gehen auch so.": "Are there fixed meme sets on this server? Then ask to unlock this browser for them. Your own sets work without that."
+  "Liegen auf diesem Server feste Meme-Sets? Dann lass diesen Browser dafür freischalten. Eigene Sets gehen auch so.": "Are there fixed meme sets on this server? Then ask to unlock this browser for them. Your own sets work without that.",
+  "TV-Ansicht": "TV view",
+  "TV-Ansicht anzeigen": "Show the TV view",
+  "TV-Ansicht ausblenden": "Hide the TV view",
+  "Oder drück die Leertaste.": "Or press the space bar.",
+  "Alle wählen gerade.": "Everybody is choosing right now.",
+  "Alle beschriften gerade ihre Vorlage.": "Everybody is captioning their template right now."
 }

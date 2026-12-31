@@ -9,6 +9,7 @@ import '../../../core/models/models.dart';
 import 'new_question_views.dart';
 import '../../common/quiz_markdown.dart';
 import '../../common/quizmo_theme.dart';
+import '../../common/stage_beside.dart';
 
 /// Shows the prompt and the selectable options.
 ///
@@ -144,8 +145,10 @@ class _MultipleChoiceQuestionViewState extends State<MultipleChoiceQuestionView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // The question leads; the options follow right below it.
-        QuizMarkdown(question.prompt, style: promptStyle(context, question)),
-        const SizedBox(height: QuizmoSpace.lg),
+        if (!StageBeside.of(context)) ...[
+          QuizMarkdown(question.prompt, style: promptStyle(context, question)),
+          const SizedBox(height: QuizmoSpace.lg),
+        ],
         for (final option in question.options) ...[
           _OptionTile(
             multiple: question.allowMultipleAnswers,

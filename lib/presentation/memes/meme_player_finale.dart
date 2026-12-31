@@ -15,22 +15,25 @@ class _FinaleShow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Deadline(meme: meme),
-        _Stage(
-          child: MemeEntrance(
-            trigger: step,
-            child: MemeFrame(
-              seed: step,
-              highlight: own,
-              child: MemeView.entry(
-                result.entry,
-                meme.templates[result.entry.imageId],
-                boxes: result.boxes,
+        // The TV view next to it has the clock and the meme.
+        if (!StageBeside.of(context)) ...[
+          _Deadline(meme: meme),
+          _Stage(
+            child: MemeEntrance(
+              trigger: step,
+              child: MemeFrame(
+                seed: step,
+                highlight: own,
+                child: MemeView.entry(
+                  result.entry,
+                  meme.templates[result.entry.imageId],
+                  boxes: result.boxes,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: QuizmoSpace.lg),
+          const SizedBox(height: QuizmoSpace.lg),
+        ],
         _Notice(
           icon: own ? Icons.person_outline : Icons.visibility_outlined,
           tone: own ? _NoticeTone.stage : _NoticeTone.quiet,
@@ -90,10 +93,11 @@ class _FinaleVoteState extends State<_FinaleVote> {
     final confirmed = _confirmed;
     final mine = _pending ?? confirmed;
     final memes = meme.finaleMemes;
+    final beside = StageBeside.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Deadline(meme: meme),
+        if (!beside) _Deadline(meme: meme),
         // Always in the same place, so nothing jumps under the finger when
         // the vote arrives.
         Semantics(
@@ -142,6 +146,10 @@ class _FinaleVoteState extends State<_FinaleVote> {
                       number: index + 1,
                       result: result,
                       picked: result.authorId == mine,
+                      // The stage shows them with their numbers, unless there
+                      // are too many for it.
+                      pictures:
+                          !beside || memes.length > TvMemeStage.maxFinaleMemes,
                     ),
                   ),
               ],
@@ -157,6 +165,7 @@ class _FinaleVoteState extends State<_FinaleVote> {
     required int number,
     required MemeResult result,
     required bool picked,
+    required bool pictures,
   }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -182,30 +191,32 @@ class _FinaleVoteState extends State<_FinaleVote> {
           children: [
             // The picture can be tapped too; screen readers and keyboards
             // use the button below it.
-            GestureDetector(
-              excludeFromSemantics: true,
-              onTap: own ? null : pick,
-              child: SizedBox(
-                height: _pictureHeight,
-                // Only the pictures on the screen are held and animated.
-                child: NearScreen(
-                  builder: (_) => Center(
-                    child: MemeFrame(
-                      radius: QuizmoRadius.sm,
-                      seed: number,
-                      child: MemeView.entry(
-                        result.entry,
-                        widget.state.game!.meme!.templates[result
-                            .entry
-                            .imageId],
-                        boxes: result.boxes,
+            if (pictures) ...[
+              GestureDetector(
+                excludeFromSemantics: true,
+                onTap: own ? null : pick,
+                child: SizedBox(
+                  height: _pictureHeight,
+                  // Only the pictures on the screen are held and animated.
+                  child: NearScreen(
+                    builder: (_) => Center(
+                      child: MemeFrame(
+                        radius: QuizmoRadius.sm,
+                        seed: number,
+                        child: MemeView.entry(
+                          result.entry,
+                          widget.state.game!.meme!.templates[result
+                              .entry
+                              .imageId],
+                          boxes: result.boxes,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: QuizmoSpace.md),
+              const SizedBox(height: QuizmoSpace.md),
+            ],
             if (own)
               SizedBox(
                 height: 52,
