@@ -11,6 +11,7 @@ extension _ScoringRules on QuizEngineBloc {
         (game.isStarted || game.round.question != null)) {
       game = game.copyWith(warmup: null);
     }
+    game = _withModeOfTeams(game);
     game = _withValidTeamAnswers(game);
     game = _withPictureStages(game);
     game = _withGallery(game);

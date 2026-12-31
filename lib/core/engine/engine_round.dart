@@ -739,6 +739,7 @@ extension _RoundRules on QuizEngineBloc {
               ? null
               : JeopardyState.start(board, teams.keys).copyWith(
                   turnOrder: game.jeopardy?.turnOrder,
+                  answerersOverride: game.jeopardy?.answerersOverride,
                   currentTeamId: game.selectionOrder.firstOrNull,
                 ),
           scores: ScoreState(

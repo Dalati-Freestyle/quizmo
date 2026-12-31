@@ -17,7 +17,7 @@ import '../../common/quizmo_theme.dart';
 import 'question_editor.dart';
 import 'quiz_editor_cubit.dart';
 import '../pool/question_pool_page.dart';
-import 'selection_dropdown.dart';
+import '../board_answerers_field.dart';
 import 'wrong_penalty_field.dart';
 
 const double _kRowLabelWidth = 92;
@@ -97,27 +97,8 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           const SizedBox(height: 8),
-          SelectionDropdown<BoardAnswerers>(
-            key: const ValueKey('board-answerers'),
-            label: context.tr("Wer darf antworten?"),
+          BoardAnswerersField(
             value: board.answerers,
-            items: [
-              for (final answerers in BoardAnswerers.values)
-                DropdownMenuItem(
-                  value: answerers,
-                  child: Text(switch (answerers) {
-                    BoardAnswerers.pickingTeam => context.tr(
-                      "Nur das Team am Zug",
-                    ),
-                    BoardAnswerers.buzzerForAll => context.tr(
-                      "Alle, aber nur bei Buzzer-Fragen",
-                    ),
-                    BoardAnswerers.everybody => context.tr(
-                      "Alle, bei jeder Frage",
-                    ),
-                  }),
-                ),
-            ],
             onChanged: (value) => cubit.updateBoardRules(answerers: value),
           ),
           const SizedBox(height: 4),

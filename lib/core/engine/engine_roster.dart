@@ -970,6 +970,70 @@ extension _RosterRules on QuizEngineBloc {
     );
   }
 
+  /// [game] scored in [mode]; the turn on a board stays with the same people.
+  GameState _withMode(GameState game, GameMode mode) {
+    final updated = game.copyWith(mode: mode);
+    final jeopardy = game.jeopardy;
+    if (jeopardy == null) return updated;
+    final turn = jeopardy.currentTeamId;
+    final ids = updated.participantIds;
+    final next = ids.contains(turn)
+        ? turn
+        : switch (mode) {
+            TeamMode() => game.players[turn]?.teamId,
+            SoloMode() =>
+              game.orderedPlayerIds
+                  .where((id) => game.players[id]!.teamId == turn)
+                  .firstOrNull,
+          };
+    return updated.copyWith(
+      jeopardy: jeopardy.copyWith(
+        turnOrder: const [],
+        currentTeamId: ids.contains(next) ? next : ids.firstOrNull,
+      ),
+    );
+  }
+
+  /// Teams made in the lobby of a quiz without teams count as teams as soon
+  /// as everybody has one, without the host switching the scoring.
+  ///
+  /// Before the first question it also goes back when somebody plays alone;
+  /// later only when no team is left, so nobody who joins late can break up
+  /// the teams. Never while a question or a board pick is open.
+  GameState _withModeOfTeams(GameState game) {
+    if (!_modeFollowsTeams ||
+        game.recoveryPaused ||
+        game.isFinished ||
+        (game.round.status != RoundStatus.idle &&
+            game.round.status != RoundStatus.revealed) ||
+        game.jeopardy?.pendingPickQuestionId != null ||
+        game.jeopardy?.pendingDailyDoubleId != null) {
+      return game;
+    }
+    final untouched =
+        game.round.status == RoundStatus.idle &&
+        game.completedQuestionIds.isEmpty;
+    // Lives already lost belong to people, not to their teams.
+    if (game.knockout != null && !untouched) return game;
+    final people = [
+      for (final player in game.players.values)
+        if (player.isConnected || game.scores.scoreOf(player.id) != 0) player,
+    ];
+    final teamGame =
+        people.isNotEmpty &&
+        people.every((player) => game.teams.containsKey(player.teamId));
+    if (game.mode is SoloMode) {
+      return teamGame ? _withMode(game, const TeamMode()) : game;
+    }
+    if (untouched ? !teamGame : game.teams.isEmpty) {
+      return _withMode(game, const SoloMode());
+    }
+    final turn = game.jeopardy?.currentTeamId;
+    return turn == null || game.participantIds.contains(turn)
+        ? game
+        : _withMode(game, game.mode);
+  }
+
   void _onChangeGameMode(
     ChangeGameModeEvent event,
     Emitter<QuizEngineState> emit,
@@ -980,15 +1044,10 @@ extension _RosterRules on QuizEngineBloc {
         state.game.jeopardy?.pendingDailyDoubleId != null) {
       return;
     }
-    final updated = state.game.copyWith(mode: event.mode);
+    _modeFollowsTeams = false;
     emit(
       _publish(
-        updated.copyWith(
-          jeopardy: updated.jeopardy?.copyWith(
-            turnOrder: const [],
-            currentTeamId: updated.participantIds.firstOrNull,
-          ),
-        ),
+        _withMode(state.game, event.mode),
         notice: 'Mode switched to ${event.mode.label}.',
       ),
     );

@@ -28,7 +28,9 @@ How a question bank is presented and played: Jeopardy, Pokerchips, Knock-out, Bi
 * `JeopardyBoard.answerers` (schema 32): `pickingTeam`, `buzzerForAll` (everybody in buzzer questions) or `everybody` (in
   every question). A question opened that way, never a Daily Double, starts with `RoundState.buzzerOpenForAll`, the same
   flag as when the host reopens the buzzer for everybody (despite its name also for other kinds): nobody is asked first
-  and there is no steal round. The pick still rotates. Ask `GameState.mayAnswerQuestion`, never `JeopardyState.mayAnswer`
+  and there is no steal round. The pick still rotates. The host may change it in the running game
+  (`SetBoardAnswerersEvent`, `JeopardyState.answerersOverride`, from the next question on, kept by a reset); the engine
+  asks `JeopardyState.answerers`, never the board's. Ask `GameState.mayAnswerQuestion`, never `JeopardyState.mayAnswer`
   alone.
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 
