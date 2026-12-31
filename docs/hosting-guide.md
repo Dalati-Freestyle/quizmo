@@ -84,7 +84,7 @@ budget deliberately trades availability during guessing for brute-force
 protection; after it is exhausted, wait one minute and reconnect.
 
 Keep invitation links, codes and resume tokens confidential. They are never
-written to the diagnostic feed. Protected REST snapshots and media also require
+written to the diagnostic feed or the technical log. Protected REST snapshots and media also require
 an admitted connection's read capability; its authority expires on disconnect,
 removal or spectator revocation. Code hashes, access policy and banned
 identities are saved in recovery schema 4 (schemas 1–3 remain readable).

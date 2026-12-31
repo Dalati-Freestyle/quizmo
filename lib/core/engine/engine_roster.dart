@@ -837,6 +837,14 @@ extension _RosterRules on QuizEngineBloc {
     final game = state.game;
     final player = game.players[event.playerId];
     if (player == null) return;
+    // Only shown on the host: presses carry the offset of their device. Tiny
+    // changes would send the whole room a new state for nothing.
+    if (player.isClockSynced &&
+        player.clockUnsure == event.clockUnsure &&
+        (player.clockOffsetMicros - event.clockOffsetMicros).abs() < 1000 &&
+        (player.roundTripMicros - event.roundTripMicros).abs() < 2000) {
+      return;
+    }
 
     emit(
       _publish(
@@ -844,6 +852,7 @@ extension _RosterRules on QuizEngineBloc {
           players: {
             ...game.players,
             player.id: player.copyWith(
+              clockUnsure: event.clockUnsure,
               clockOffsetMicros: event.clockOffsetMicros,
               roundTripMicros: event.roundTripMicros,
             ),

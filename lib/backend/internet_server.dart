@@ -10,10 +10,25 @@ import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/models/room_limits.dart';
+import '../core/net/relay_sign_in.dart';
+import '../core/net/block_protocol.dart' show kBlockUploadPath;
+import 'app_sign_in_page.dart';
+import 'block_files.dart' show blockNotFound;
 import 'handlers/static_handlers.dart';
-import 'meme_store_routes.dart';
+import 'fixed_blocks.dart';
+import 'room_blocks.dart';
+import 'screen_rendezvous.dart';
 import 'self_paced_host.dart';
 import 'web_client_bundle.dart';
+
+/// `apps`: installed apps can host here (#229).
+const _appHosting = '{"service":"quizmo-relay","apps":1}';
+
+/// Largest frame of a guest, as the hub accepts it.
+const _maxGuestFrame = 64 * 1024;
+
+/// The same frame encrypted and as base64 (#228).
+const _maxSealedGuestFrame = 96 * 1024;
 
 final class _Room {
   _Room(this.host);
@@ -22,10 +37,17 @@ final class _Room {
   final subscriptions = <StreamSubscription<dynamic>>[];
   DateTime created = DateTime.now();
   DateTime heartbeat = DateTime.now();
+
+  /// The host encrypts the room (#228); a guest without its key is told so
+  /// before it says anything.
+  bool sealed = false;
   int nextGuest = 0;
   int nextMediaRequest = 0;
   final mediaRequests = <String, Completer<Response>>{};
 }
+
+/// What a connection counts against, per minute and address.
+enum _Quota { host, guest, unlock }
 
 /// Same-origin room relay. The dedicated host socket is the room capability:
 /// guests cannot acquire it or address another guest's identity.
@@ -40,15 +62,19 @@ final class InternetServer {
     this.restartGrace = Duration.zero,
     this.accessKey,
     this.selfPaced,
-    this.memeStore = const MemeStoreRoutes(null),
+    this.fixedBlocks = const FixedBlocks(null),
+    this.blocks,
   });
+
+  /// The encrypted media of the open rooms (#228); `null` switches it off.
+  final RoomBlocks? blocks;
 
   /// Self-paced runs (#113), stored by the relay; `null` disables them.
   final SelfPacedHost? selfPaced;
 
-  /// Server-hosted meme sets (`/memes/...`), read from a store on disk;
-  /// without a directory the catalog is empty.
-  final MemeStoreRoutes memeStore;
+  /// The fixed meme sets of this server, encrypted; the apps that have their
+  /// key load them, and guests get single ones through their room.
+  final FixedBlocks fixedBlocks;
 
   final Uri publicOrigin;
   final WebClientBundle webClient;
@@ -72,6 +98,10 @@ final class InternetServer {
           '(default ${RoomLimits.defaultDevices}).',
         ));
   }
+
+  /// Requests around unlocking a device per minute and address: waiting,
+  /// waiting again after a lost connection, sending the key.
+  static const unlocksPerMinute = 120;
 
   /// Socket upgrades of guests per minute and address. A flood guard that
   /// must let a whole room in at once, retries included: behind a reverse
@@ -98,7 +128,8 @@ final class InternetServer {
   DateTime _startedAt = DateTime.now();
 
   /// Rooms without a host for the moment: since when, and when they opened.
-  final _waiting = <String, ({DateTime since, DateTime created})>{};
+  final _waiting =
+      <String, ({DateTime since, DateTime created, bool sealed})>{};
 
   /// Access key of the reverse proxy in front of this relay (optional).
   ///
@@ -108,14 +139,23 @@ final class InternetServer {
   /// Basic Auth password.
   final String? accessKey;
   final _rooms = <String, _Room>{};
+  final _screens = ScreenRendezvous();
+
+  /// New devices waiting for the key of the fixed sets; they belong to no room.
+  final _devices = ScreenRendezvous(
+    maxPerRoom: 128,
+    maxScreens: 128,
+    waitLimit: const Duration(minutes: 15),
+  );
   HttpServer? _server;
   Timer? _reaper;
   int _pendingHosts = 0;
   int _httpCount = 0;
   DateTime _httpWindow = DateTime.now();
-  final _upgradeWindows = <String, ({DateTime start, int hosts, int guests})>{};
+  final _upgradeWindows =
+      <String, ({DateTime start, int hosts, int guests, int unlocks})>{};
 
-  bool _allowUpgrade(Request request, {required bool host}) {
+  bool _allowUpgrade(Request request, _Quota quota) {
     // Deliberately ignore forwarded IP headers: accepting an untrusted one
     // would let clients bypass quotas. A proxy should enforce per-user limits.
     final peer =
@@ -135,16 +175,19 @@ final class InternetServer {
           return false;
         }
       }
-      window = (start: now, hosts: 0, guests: 0);
+      window = (start: now, hosts: 0, guests: 0, unlocks: 0);
     }
-    if (host && window.hosts >= 20 ||
-        !host && window.guests >= guestUpgradesPerMinute) {
-      return false;
-    }
+    final full = switch (quota) {
+      _Quota.host => window.hosts >= 20,
+      _Quota.guest => window.guests >= guestUpgradesPerMinute,
+      _Quota.unlock => window.unlocks >= unlocksPerMinute,
+    };
+    if (full) return false;
     _upgradeWindows[address] = (
       start: window.start,
-      hosts: window.hosts + (host ? 1 : 0),
-      guests: window.guests + (host ? 0 : 1),
+      hosts: window.hosts + (quota == _Quota.host ? 1 : 0),
+      guests: window.guests + (quota == _Quota.guest ? 1 : 0),
+      unlocks: window.unlocks + (quota == _Quota.unlock ? 1 : 0),
     );
     return true;
   }
@@ -176,6 +219,7 @@ final class InternetServer {
         'Missing web build. Run dart run tool/bundle_web_client.dart first.',
       );
     }
+    await blocks?.open();
     final static = createWebClientHandler(webClient);
     _server = await shelf_io.serve(
       (request) async {
@@ -195,17 +239,36 @@ final class InternetServer {
         final path = request.url.path;
         if (path == 'api/health' && request.method == 'GET') {
           response = Response.ok(
-            '{"service":"quizmo-relay"}',
+            _appHosting,
             headers: {'content-type': 'application/json'},
           );
+        } else if (path == kAppCheckPath && request.method == 'GET') {
+          // The same answer, but behind the sign-in of the proxy (#229).
+          response = Response.ok(
+            _appHosting,
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'no-store',
+            },
+          );
+        } else if (path == kAppSignInPath && request.method == 'GET') {
+          response = await appSignInPage(request, publicOrigin);
         } else if (request.url.pathSegments case ['memes', ...]) {
-          response = await memeStore.handle(request);
+          // Sets lay here readable before 1.11.0; never the web app instead.
+          response = blockNotFound();
+        } else if (request.url.pathSegments case ['blocks', ...final rest]) {
+          if (request.method != 'GET' && request.method != 'HEAD') {
+            return Response(405, headers: {'allow': 'GET, HEAD'});
+          }
+          response =
+              await fixedBlocks.handle(request, rest.join('/')) ??
+              blockNotFound();
         } else if (path == 'relay/host' && request.method == 'GET') {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
           }
           if (_rooms.length + _pendingHosts >= maxRooms) return Response(503);
-          if (!_allowUpgrade(request, host: true)) {
+          if (!_allowUpgrade(request, _Quota.host)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           _pendingHosts++;
@@ -216,13 +279,43 @@ final class InternetServer {
           } finally {
             _pendingHosts--;
           }
+        } else if (path == kBlockUploadPath && request.method == 'GET') {
+          final blocks = this.blocks;
+          if (blocks == null) return Response.notFound('Not found');
+          if (origin != publicOrigin.origin) {
+            return Response.forbidden('Origin required');
+          }
+          if (!_allowUpgrade(request, _Quota.host)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await webSocketHandler(
+            (WebSocketChannel channel, String? _) =>
+                blocks.connected(channel, (key) {
+                  // Only the host of an open room knows its key.
+                  final id = _roomIdOf(key);
+                  return _rooms.containsKey(id) ? id : null;
+                }),
+          )(request);
+        } else if (request.url.pathSegments case [
+          'rooms',
+          final id,
+          'blocks',
+          final block,
+        ]) {
+          if (request.method != 'GET' && request.method != 'HEAD') {
+            return Response(405, headers: {'allow': 'GET, HEAD'});
+          }
+          response =
+              await fixedBlocks.handle(request, block) ??
+              await blocks?.download(request, id, block) ??
+              blockNotFound();
         } else if (path == 'selfpaced/publish' &&
             request.method == 'GET' &&
             selfPaced != null) {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
           }
-          if (!_allowUpgrade(request, host: true)) {
+          if (!_allowUpgrade(request, _Quota.host)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           response = await selfPaced!.publishHandler(request);
@@ -239,6 +332,7 @@ final class InternetServer {
         } else if (request.url.pathSegments case ['rooms', final id, 'status']
             when request.method == 'GET') {
           final open = _rooms.containsKey(id) || _waiting.containsKey(id);
+          final sealed = _rooms[id]?.sealed ?? _waiting[id]?.sealed ?? false;
           final unsure =
               !open && DateTime.now().difference(_startedAt) < restartGrace;
           response = Response(
@@ -247,7 +341,9 @@ final class InternetServer {
                 : unsure
                 ? 503
                 : 410,
-            body: '{"service":"quizmo-room","open":${open || unsure}}',
+            body:
+                '{"service":"quizmo-room","open":${open || unsure}'
+                '${sealed ? ',"sealed":true' : ''}}',
             headers: {'content-type': 'application/json'},
           );
         } else if (request.url.pathSegments case ['rooms', final id, 'ws']
@@ -257,12 +353,41 @@ final class InternetServer {
           // A full room is told to the device over its socket
           // (`_guestConnected`); a refused upgrade would look like a host
           // that cannot be reached.
-          if (!_allowUpgrade(request, host: false)) {
+          if (!_allowUpgrade(request, _Quota.guest)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           response = await webSocketHandler(
             (channel, _) => _guestConnected(id, room, channel),
           )(request);
+        } else if (request.url.pathSegments case [
+          'rooms',
+          final id,
+          'screen',
+          final screen,
+        ]) {
+          // TVs waiting for the key of an encrypted room (#228).
+          if (!_rooms.containsKey(id) && !_waiting.containsKey(id)) {
+            return Response.notFound('Not found');
+          }
+          if (!_allowUpgrade(request, _Quota.guest)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await _screens.handle(request, id, screen);
+        } else if (request.url.pathSegments case [
+          'relay',
+          'unlock',
+          final device,
+        ]) {
+          // A device that has the library key unlocks another one (#228).
+          // Counted on its own: it must not use up the places of guests, who
+          // all have the same address behind a proxy.
+          if (!ScreenRendezvous.isAddress(device)) {
+            return Response.notFound('Not found');
+          }
+          if (!_allowUpgrade(request, _Quota.unlock)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await _devices.handle(request, '', device);
         } else if (request.url.pathSegments case [
           'rooms',
           final id,
@@ -310,11 +435,14 @@ final class InternetServer {
           unawaited(_loseHost(entry.key));
         }
       }
-      _waiting.removeWhere(
-        (_, room) =>
+      _waiting.removeWhere((id, room) {
+        final over =
             now.difference(room.since) > hostGrace ||
-            now.difference(room.created) > roomLifetime,
-      );
+            now.difference(room.created) > roomLifetime;
+        if (over) unawaited(blocks?.closeRoom(id));
+        return over;
+      });
+      unawaited(blocks?.sweep());
     });
     return _server!.port;
   }
@@ -350,6 +478,10 @@ final class InternetServer {
       'maxDevices': maxGuests,
       // The relay joins spliced snapshots (#152).
       'fanout': true,
+      // The relay carries encrypted rooms (#228).
+      'sealed': true,
+      // The relay keeps encrypted media (#228).
+      if (blocks != null) 'blocks': true,
       if (accessKey != null) 'accessKey': accessKey,
     });
     announce(key: key);
@@ -382,6 +514,8 @@ final class InternetServer {
                 final previous = _rooms[resumedId];
                 final created =
                     previous?.created ?? _waiting[resumedId]?.created;
+                room.sealed =
+                    previous?.sealed ?? _waiting[resumedId]?.sealed ?? false;
                 if (!identical(previous, room)) {
                   // The relay may not have noticed yet that the old
                   // connection is dead.
@@ -393,6 +527,8 @@ final class InternetServer {
                 _waiting.remove(id);
                 if (created != null) room.created = created;
                 announce(resumed: true);
+              case {'type': 'sealed'}:
+                room.sealed = true;
               case {'type': 'end'}:
                 unawaited(_closeRoom(id));
               case {
@@ -539,9 +675,10 @@ final class InternetServer {
           frames = 0;
           window = DateTime.now();
         }
+        final limit = room.sealed ? _maxSealedGuestFrame : _maxGuestFrame;
         if (frame is! String ||
-            frame.length > 65536 ||
-            utf8.encode(frame).length > 65536 ||
+            frame.length > limit ||
+            utf8.encode(frame).length > limit ||
             ++frames > 60) {
           channel.sink.close(3008, 'Message limit');
           return;
@@ -566,8 +703,16 @@ final class InternetServer {
   Future<void> _loseHost(String id) async {
     final room = _rooms[id];
     if (room == null) return;
-    if (_waiting.length >= maxRooms) _waiting.remove(_waiting.keys.first);
-    _waiting[id] = (since: DateTime.now(), created: room.created);
+    if (_waiting.length >= maxRooms) {
+      final oldest = _waiting.keys.first;
+      _waiting.remove(oldest);
+      unawaited(blocks?.closeRoom(oldest));
+    }
+    _waiting[id] = (
+      since: DateTime.now(),
+      created: room.created,
+      sealed: room.sealed,
+    );
     await _closeRoom(id, code: 3015);
   }
 
@@ -575,6 +720,10 @@ final class InternetServer {
   Future<void> _closeRoom(String id, {int code = 3001}) async {
     final room = _rooms.remove(id);
     if (room == null) return;
+    if (code == 3001) {
+      _screens.closeRoom(id);
+      unawaited(blocks?.closeRoom(id));
+    }
     for (final pending in room.mediaRequests.values) {
       pending.complete(Response(410, body: 'Room closed'));
     }
@@ -595,7 +744,10 @@ final class InternetServer {
       await _closeRoom(id, code: 3015);
     }
     _waiting.clear();
+    _screens.close();
+    _devices.close();
     await _server?.close(force: true);
+    await blocks?.close();
     _server = null;
     _upgradeWindows.clear();
   }

@@ -9,6 +9,7 @@ import '../../core/models/game_state.dart';
 import '../common/awards_view.dart';
 import '../common/adaptive_layout.dart';
 import '../common/quizmo_theme.dart';
+import '../diagnostics/diagnostics_panel.dart';
 import '../l10n/app_localizations.dart';
 import '../common/elimination_label.dart';
 import '../common/score_progress_chart.dart';
@@ -103,6 +104,11 @@ class _SessionReportPanelState extends State<SessionReportPanel> {
         onPressed: _exporting ? null : () => _export(report),
         icon: const Icon(Icons.download),
         label: Text(context.tr('CSV export')),
+      ),
+      // Also after the game (#227); the preview has no host and shows nothing.
+      const Padding(
+        padding: EdgeInsets.only(top: QuizmoSpace.lg),
+        child: DiagnosticsControls(),
       ),
       // The hardest and the easiest question of the evening (#104).
       if (extremeQuestions(questionStatsOfGame(widget.game))

@@ -92,6 +92,53 @@ void main() {
     }
   });
 
+  test('the stages of the next question are ready before it starts', () async {
+    TrueFalseQuestion next(String id) => TrueFalseQuestion(
+      id: id,
+      prompt: 'Is it?',
+      correctAnswer: true,
+      media: [picture],
+      pictureReveal: reveal,
+    );
+    final engine = QuizEngineBloc(
+      questionBank: [
+        const TrueFalseQuestion(id: 'plain', prompt: '?', correctAnswer: true),
+        next('second'),
+        next('third'),
+      ],
+    );
+    addTearDown(engine.close);
+    Future<void> send(QuizEngineEvent event) async {
+      engine.add(event);
+      await engine.stream.first;
+    }
+
+    Future<void> ready(int pictures) async {
+      final limit = DateTime.now().add(const Duration(seconds: 20));
+      while (engine.preparedPictures < pictures) {
+        if (DateTime.now().isAfter(limit)) fail('Nothing was prepared.');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+
+    await send(const StartGameEvent());
+    expect(engine.preparedPictures, 0);
+    // While one question runs, the one after it is prepared; not all.
+    await send(const StartRoundEvent('plain'));
+    await ready(1);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(engine.preparedPictures, 1);
+    await send(const CloseRoundEvent());
+    await send(const RevealRoundEvent());
+    await send(const StartRoundEvent('second'));
+    // The very same stages the question would have computed itself.
+    expect(
+      engine.state.game.round.revealStages,
+      pictureStages(asset, reveal, seed: 'second'),
+    );
+    await ready(2);
+  });
+
   group('engine', () {
     late QuizEngineBloc engine;
     var now = kEpoch;

@@ -127,6 +127,10 @@ final class SessionAccess extends Cubit<SessionAccessState> {
     _spectators.remove(connectionId);
   }
 
+  /// The digests of all read credentials, so a device in an encrypted room
+  /// can name its own without sending it (#228).
+  Iterable<String> get credentialDigests => _readCredentials.values;
+
   /// The connection of the watching TV that holds [token], or `null`.
   String? spectatorOf(String? token) {
     if (token == null || token.isEmpty || token.length > 128) return null;

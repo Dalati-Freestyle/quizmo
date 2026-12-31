@@ -17,6 +17,10 @@ extension _JeopardyRules on QuizEngineBloc {
       return;
     }
     if (event.playerId != null && !_mayPick(game, event.playerId!)) return;
+    if (game.isFinished) {
+      emit(state.copyWith(notice: 'Das Quiz ist schon beendet.'));
+      return;
+    }
     if (jeopardy.pendingDailyDoubleId != null ||
         jeopardy.pendingPickQuestionId != null) {
       return;
@@ -208,6 +212,11 @@ extension _JeopardyRules on QuizEngineBloc {
             startedAtHostMicros: _now(),
             snowflake: game.snowflake,
             verbal: _verbalFor(game, question),
+            buzzerOpenForAll:
+                !isDailyDouble &&
+                jeopardy.board.answerers.opensForAll(
+                  isBuzzer: question is BuzzerQuestion,
+                ),
           ),
           jeopardy: jeopardy.copyWith(
             pendingDailyDoubleId: null,
@@ -288,6 +297,17 @@ extension _JeopardyRules on QuizEngineBloc {
       wrongPoints: risksPoints ? -points : 0,
     );
   }
+
+  /// What a wrong answer costs in [game], `null` when [_ruleFor] decides: on
+  /// a board only if wrong answers cost points at all, and never on a Daily
+  /// Double, which risks its wager.
+  WrongPenalty? _penaltyFor(GameState game) => switch (game.jeopardy) {
+    final jeopardy? =>
+      jeopardy.board.penalizeWrongAnswers && !jeopardy.activeIsDailyDouble
+          ? jeopardy.board.wrongPenalty
+          : null,
+    null => game.wrongPenalty,
+  };
 
   /// Whether everybody (with shared answers: every team) that may answer did.
   bool _everyoneAnswered(GameState game) {

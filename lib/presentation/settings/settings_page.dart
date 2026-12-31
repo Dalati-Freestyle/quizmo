@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../diagnostics/device_diagnostics_tile.dart';
 import '../l10n/app_localizations.dart';
 import '../common/app_update.dart';
 import '../common/quizmo_theme.dart';
 import 'home_assistant_settings.dart';
+import '../memes/server_library/server_library.dart';
+import 'internet_host/internet_host_dialog.dart';
 import 'app_version_label.dart';
 import 'locale_cubit.dart';
 import 'example_quiz_settings.dart' deferred as advanced;
@@ -16,6 +19,7 @@ import 'look_style_choice.dart';
 import 'reaction_settings.dart';
 import 'media_upload_settings.dart';
 import 'experimental_settings.dart';
+import 'buzzer_timing_settings.dart';
 import 'room_limit_settings.dart';
 import 'sound_settings.dart';
 import 'vibration_settings.dart';
@@ -303,6 +307,32 @@ class _SettingsPageState extends State<SettingsPage> {
                       }),
                     ),
                   ],
+                  // Internet games from the app (#229).
+                  if (!kIsWeb) ...[
+                    const Divider(indent: 56),
+                    _link(
+                      key: const ValueKey('settings-internet-host'),
+                      icon: Icons.public,
+                      title: context.tr('Eigener Quizmo-Server'),
+                      subtitle: context.tr(
+                        'Spiele aus der App über das Internet hosten',
+                      ),
+                      onTap: () => showInternetHostDialog(context),
+                    ),
+                  ],
+                  // The fixed meme sets of that server (#228).
+                  if (serverLibrarySupported) ...[
+                    const Divider(indent: 56),
+                    _link(
+                      key: const ValueKey('settings-server-library'),
+                      icon: Icons.key_outlined,
+                      title: context.tr('Feste Meme-Sets vom Server'),
+                      subtitle: context.tr(
+                        'Schlüssel für die verschlüsselten Sets deines Servers',
+                      ),
+                      onTap: () => showServerLibraryDialog(context),
+                    ),
+                  ],
                   // Smart home events (#111): only the host device in the LAN.
                   if (!kIsWeb) ...[
                     const Divider(indent: 56),
@@ -370,6 +400,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: RoomLimitSettings(),
                   ),
                   const Divider(),
+                  // The waits around a buzzer (#236).
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: QuizmoSpace.md),
+                    child: BuzzerTimingSettings(),
+                  ),
+                  const Divider(),
                 ],
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.md),
@@ -405,12 +441,23 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ],
             ),
+            // The technical log of this device (#227), for everybody.
+            _SettingsSection(
+              title: context.tr('Fehlersuche'),
+              children: [
+                if (widget.hostSettings) const CollectDiagnosticsSwitch(),
+                const DeviceDiagnosticsTile(),
+              ],
+            ),
             // Switches still being tried out (#211).
             _SettingsSection(
               title: context.tr('Experimentell'),
               icon: Icons.science_outlined,
               children: [
-                ExperimentalSettings(host: widget.hostSettings && !kIsWeb),
+                ExperimentalSettings(
+                  host: widget.hostSettings && !kIsWeb,
+                  internetHost: widget.hostSettings,
+                ),
               ],
             ),
             // Patch notes of every version (#151), bundled with the app:

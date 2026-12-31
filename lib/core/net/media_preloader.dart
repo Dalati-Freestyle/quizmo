@@ -202,15 +202,13 @@ final class MediaPreloader {
         if (_disposed || !_active) throw StateError('Preloading stopped.');
         final start = builder.length;
         final end = (start + mediaChunkBytes).clamp(0, item.size) - 1;
-        final uri = sessionMediaUri(
+        final response = await fetchSessionMedia(
+          client,
           _baseUri!,
           MediaAsset(id: item.handle, mimeType: 'application/octet-stream'),
-        );
-        final response = await client
-            .send(
-              http.Request('GET', uri)..headers['range'] = 'bytes=$start-$end',
-            )
-            .timeout(timeout);
+          start: start,
+          end: end,
+        ).timeout(timeout);
         if (response.statusCode != 206 && response.statusCode != 200) {
           throw StateError('Preload: HTTP ${response.statusCode}.');
         }

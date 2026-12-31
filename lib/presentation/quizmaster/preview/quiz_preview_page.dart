@@ -21,6 +21,7 @@ import '../../player/player_session_cubit.dart';
 import '../game_sections.dart';
 import '../layout/dashboard_section_view.dart';
 import '../../spectator/tv_canvas.dart';
+import '../../settings/buzzer_timing_store.dart';
 
 class QuizPreviewPage extends StatefulWidget {
   const QuizPreviewPage({required this.quiz, this.seed, super.key});
@@ -53,7 +54,12 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
     super.initState();
     final seed = widget.seed ?? Random().nextInt(0x7fffffff);
     _seed = TextEditingController(text: '$seed');
-    _session = PreviewSession(widget.quiz, seed: seed, meme: _meme);
+    _session = PreviewSession(
+      widget.quiz,
+      seed: seed,
+      meme: _meme,
+      timing: BuzzerTimingStore.instance.timing.value,
+    );
     _selectedPlayer = _session.addParticipant(name: 'Test');
     _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (_running && !_busy) {
@@ -87,7 +93,12 @@ class _QuizPreviewPageState extends State<QuizPreviewPage> {
       final currentPlayers = previous.engine.state.game.players;
       replacement = roundOnly
           ? previous.replayRound()
-          : PreviewSession(widget.quiz, seed: seed!, meme: _meme);
+          : PreviewSession(
+              widget.quiz,
+              seed: seed!,
+              meme: _meme,
+              timing: BuzzerTimingStore.instance.timing.value,
+            );
       replacement.setBotsEnabled(previous.botsEnabled);
       await _player?.close();
       _player = null;

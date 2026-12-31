@@ -17,7 +17,7 @@ import 'zip_web_client_bundle.dart';
 
 /// Serves the Flutter Web build straight out of a directory such as
 /// `build/web`.
-final class DirectoryWebClientBundle implements WebClientBundle {
+final class DirectoryWebClientBundle implements DescribedWebClientBundle {
   /// Creates a bundle rooted at [root].
   DirectoryWebClientBundle(this.root);
 
@@ -34,7 +34,21 @@ final class DirectoryWebClientBundle implements WebClientBundle {
   }
 
   @override
-  Future<Uint8List?> read(String path) async {
+  Future<WebFileInfo?> describe(String path) async {
+    final file = _file(path);
+    if (file == null) return null;
+    final stat = await file.stat();
+    return WebFileInfo(
+      tag:
+          '${stat.modified.microsecondsSinceEpoch.toRadixString(16)}'
+          '${stat.size.toRadixString(16)}',
+    );
+  }
+
+  @override
+  Future<Uint8List?> read(String path) async => _file(path)?.readAsBytes();
+
+  File? _file(String path) {
     // `path` arrives normalised from the handler, but a defensive check keeps
     // a crafted request from reaching outside the root.
     final absoluteRoot = p.normalize(root.absolute.path);
@@ -44,8 +58,7 @@ final class DirectoryWebClientBundle implements WebClientBundle {
     if (!p.isWithin(absoluteRoot, target)) return null;
 
     final file = File(target);
-    if (!file.existsSync()) return null;
-    return file.readAsBytes();
+    return file.existsSync() ? file : null;
   }
 }
 

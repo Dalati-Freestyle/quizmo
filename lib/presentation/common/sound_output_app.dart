@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../diagnostics/device_diagnostics.dart';
 import 'sound_output_base.dart';
 
 SoundOutput createSoundOutput() => _AppSoundOutput();
@@ -27,7 +28,8 @@ class _AppSoundOutput implements SoundOutput {
       );
       await player.setAsset(asset).timeout(const Duration(seconds: 10));
       return player;
-    } on Object {
+    } on Object catch (error) {
+      logMediaProblem('Sound', error);
       // No asset, no plugin or no audio device: this sound stays silent.
       try {
         await player?.dispose();
@@ -48,8 +50,8 @@ class _AppSoundOutput implements SoundOutput {
       await player.seek(Duration.zero);
       // Completes when the sound ends.
       unawaited(player.play().catchError((Object _) {}));
-    } on Object {
-      /* Sounds are optional. */
+    } on Object catch (error) {
+      logMediaProblem('Sound', error);
     }
   }
 

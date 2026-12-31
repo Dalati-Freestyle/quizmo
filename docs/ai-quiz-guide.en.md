@@ -9,7 +9,7 @@
   schema.
 -->
 
-Quizmo schema version of this guide: **30**
+Quizmo schema version of this guide: **32**
 
 **Instructions for the AI assistant.** You help the person you are talking to
 create a quiz for the quiz app *Quizmo*. At the end of the conversation you
@@ -97,7 +97,7 @@ the host). Show each question briefly for confirmation before the next one.
 
 ```text
 {
-  "schemaVersion": 30,              // always exactly 30
+  "schemaVersion": 32,              // always exactly 32
   "id": "quiz-…",                   // unique ID, only a-z, 0-9 and -
   "name": "Title",
   "description": "Short description (not empty)",
@@ -209,7 +209,10 @@ warns.
   ],
   "rowPoints": [100, 200],          // points per row, all > 0
   "penalizeWrongAnswers": false,    // a wrong answer costs the row points
-  "allowSteal": true                // after a miss other teams may answer
+  "allowSteal": true,               // after a miss other teams may answer
+  "answerers": "pickingTeam"        // since schema 32, optional: "pickingTeam" (only the picking team), "buzzerForAll"
+                                    // (everybody, but only in buzzer questions) or "everybody" (in every question);
+                                    // in a Daily Double only the picking team answers
 }
 ```
 
@@ -217,6 +220,20 @@ warns.
   question appears at most once on the board. A category has at most as many
   cells as `rowPoints` has entries.
 * Jeopardy is played with teams: create at least two teams.
+
+**Penalty for wrong answers** (`wrongPenalty`, optional, since schema 32): counts
+for the whole quiz. With `standard` and `knockout` it sits directly in `format`
+and replaces the penalty of each question's `scoringRule`; with Jeopardy it sits
+in the `board` and only counts with `"penalizeWrongAnswers": true`. Without it
+the penalty of the question counts, on a board the full points of the row. A
+Daily Double always costs the wager.
+
+* `{"type": "fixed", "points": 50}`: always the same points (1–1000000)
+* `{"type": "questionPercent", "percent": 50}`: share of the points the right
+  answer would have earned (1–100)
+* `{"type": "totalPercent", "percent": 10}`: share of the points the team
+  (without teams: the player) has right now (1–100); who has none loses none
+
 * Every question type works in every format; the only exception is Biggest
   Snowflake (see above).
 
@@ -371,7 +388,7 @@ attachments per question (question and solution together).
 
 ## 7. Checklist before the output
 
-- [ ] `"schemaVersion": 30` is at the very top.
+- [ ] `"schemaVersion": 32` is at the very top.
 - [ ] `name`, `description` and `category` are not empty.
 - [ ] All IDs are unique and not empty.
 - [ ] Every question has a text, a time limit ≥ 0 (0 = none; a speed bonus
@@ -400,7 +417,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 30,
+  "schemaVersion": 32,
   "id": "quiz-ai-standard-example",
   "name": "General knowledge in brief",
   "description": "Eight questions with every question type.",
@@ -615,7 +632,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 30,
+  "schemaVersion": 32,
   "id": "quiz-ai-jeopardy-example",
   "name": "Jeopardy: Nature & Technology",
   "description": "Small board with two categories.",
@@ -686,7 +703,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 30,
+  "schemaVersion": 32,
   "id": "quiz-ai-poker-example",
   "name": "Pokerchips: How sure are you?",
   "description": "Teams bet chips on their knowledge.",
@@ -733,7 +750,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 30,
+  "schemaVersion": 32,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: who is left?",
   "description": "Every wrong answer costs a life.",
@@ -777,7 +794,7 @@ The following files are valid and import unchanged.
 
 ```json quizmo-example
 {
-  "schemaVersion": 30,
+  "schemaVersion": 32,
   "id": "quiz-ai-snowflake-example",
   "name": "Biggest Snowflake: who thinks differently?",
   "description": "No correct solution: whoever answers differently from the majority scores.",

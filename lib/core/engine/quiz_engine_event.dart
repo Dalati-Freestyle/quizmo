@@ -89,6 +89,56 @@ final class PlayerLeftEvent extends QuizEngineEvent {
   List<Object?> get props => [playerId];
 }
 
+/// The device of [playerId] shows the question and measured its clock, so the
+/// buzzer may open (#231).
+final class BuzzerReadyEvent extends QuizEngineEvent {
+  const BuzzerReadyEvent({required this.playerId, required this.run});
+
+  final String playerId;
+
+  /// The release the report belongs to (`BuzzerRelease.run`).
+  final int run;
+
+  @override
+  List<Object?> get props => [playerId, run];
+}
+
+/// A press in a duel (#234), for the signal at [signalAtMicros].
+final class DuelPressEvent extends QuizEngineEvent {
+  const DuelPressEvent({
+    required this.playerId,
+    required this.signalAtMicros,
+    required this.hostTimestampMicros,
+  });
+
+  final String playerId;
+  final int signalAtMicros;
+  final int hostTimestampMicros;
+
+  @override
+  List<Object?> get props => [playerId, signalAtMicros, hostTimestampMicros];
+}
+
+/// Evaluates the round of the duel whose signal was at [signalAtMicros].
+final class FinishDuelEvent extends QuizEngineEvent {
+  const FinishDuelEvent(this.signalAtMicros);
+
+  final int signalAtMicros;
+
+  @override
+  List<Object?> get props => [signalAtMicros];
+}
+
+/// Opens the buzzer although devices are missing: they had their time.
+final class ReleaseBuzzerEvent extends QuizEngineEvent {
+  const ReleaseBuzzerEvent(this.run);
+
+  final int run;
+
+  @override
+  List<Object?> get props => [run];
+}
+
 /// A client reported a refreshed clock estimate.
 final class TimeSyncEvent extends QuizEngineEvent {
   /// Records the sync quality of [playerId].
@@ -96,6 +146,7 @@ final class TimeSyncEvent extends QuizEngineEvent {
     required this.playerId,
     required this.clockOffsetMicros,
     required this.roundTripMicros,
+    this.clockUnsure = false,
   });
 
   /// Identifier of the reporting participant.
@@ -107,8 +158,16 @@ final class TimeSyncEvent extends QuizEngineEvent {
   /// Round trip time backing the offset.
   final int roundTripMicros;
 
+  /// Whether the probes of the device disagree.
+  final bool clockUnsure;
+
   @override
-  List<Object?> get props => [playerId, clockOffsetMicros, roundTripMicros];
+  List<Object?> get props => [
+    playerId,
+    clockOffsetMicros,
+    roundTripMicros,
+    clockUnsure,
+  ];
 }
 
 /// Assigns [playerId] to a team, or clears the assignment.

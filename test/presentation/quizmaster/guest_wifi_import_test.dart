@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:quizmo/core/models/models.dart';
 import 'package:quizmo/presentation/quizmaster/wifi/guest_wifi_store.dart';
-import 'package:quizmo/presentation/quizmaster/wifi/wifi_qr_image.dart';
+import 'package:quizmo/presentation/common/qr_picture.dart';
 import 'package:quizmo/presentation/quizmaster/wifi/wlan_profile_xml.dart';
 import 'package:zxing2/qrcode.dart';
 

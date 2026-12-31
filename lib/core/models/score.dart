@@ -108,6 +108,17 @@ final class ScoreState extends Equatable {
   /// Returns the total of [playerId], defaulting to zero.
   int scoreOf(String playerId) => byPlayer[playerId] ?? 0;
 
+  /// What every player gained or lost with [questionId]; players whose
+  /// bookings add up to nothing are left out.
+  Map<String, int> pointsByPlayer(String questionId) {
+    final points = <String, int>{};
+    for (final event in history) {
+      if (event.questionId != questionId) continue;
+      points[event.playerId] = (points[event.playerId] ?? 0) + event.points;
+    }
+    return points..removeWhere((_, total) => total == 0);
+  }
+
   /// The board guests receive while a game runs (#152): the totals and only
   /// the bookings of [questionId] (the question on stage, for its result)
   /// plus those bound to no question. Without this the history, and with it

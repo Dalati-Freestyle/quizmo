@@ -4,6 +4,8 @@ library;
 import 'package:equatable/equatable.dart';
 
 import 'answer.dart';
+import 'buzzer_duel.dart';
+import 'buzzer_release.dart';
 import 'json.dart';
 import 'media_attachment.dart';
 import '../engine/scoring_rules.dart';
@@ -67,6 +69,9 @@ final class RoundState extends Equatable {
     this.revealStages = const [],
     this.gallery = const [],
     this.votes = const {},
+    this.checkingLate = false,
+    this.release,
+    this.duel,
   });
 
   /// Restores a round from [json].
@@ -84,6 +89,15 @@ final class RoundState extends Equatable {
         ? const {}
         : json.readStringList('adoptedPlayerIds').toSet(),
     showsQuestionMedia: json.readBool('showsQuestionMedia', orElse: false),
+    checkingLate: json.readBool('checkingLate', orElse: false),
+    release: switch (json.readObjectOrNull('release')) {
+      final JsonMap value => BuzzerRelease.fromJson(value),
+      null => null,
+    },
+    duel: switch (json.readObjectOrNull('duel')) {
+      final JsonMap value => BuzzerDuel.fromJson(value),
+      null => null,
+    },
     gallery: json['gallery'] == null
         ? const []
         : json.readList('gallery', GalleryEntry.fromJson),
@@ -165,6 +179,10 @@ final class RoundState extends Equatable {
   /// failed attempts is automatically worth less than the first press.
   final int resolvedAttempts;
   final bool buzzerAnswerCorrect;
+
+  /// Whether everybody may answer, whoever's turn it is: the host reopened
+  /// the buzzer for all, or the board opens the question for everybody (also
+  /// questions without a buzzer; the name stays for saved games).
   final bool buzzerOpenForAll;
   final Map<String, int> buzzerVerdicts;
 
@@ -259,6 +277,24 @@ final class RoundState extends Equatable {
   /// answered; until then teams may still replace their answer.
   final int? answerDeadlineMicros;
 
+  /// Time is up, and the host waits a moment for presses and answers given
+  /// before the end that are still under way (#235). Public: every screen
+  /// says so, nothing can be entered any more and nothing is revealed.
+  final bool checkingLate;
+
+  /// When the buzzer opens (#231), `null` for other questions and for hosts
+  /// of older versions, whose buzzers open with the question.
+  final BuzzerRelease? release;
+
+  /// The duel between presses of the same moment (#234): it runs while the
+  /// round is locked and nobody has the floor, and stays with its winner until
+  /// the buzzer opens again.
+  final BuzzerDuel? duel;
+
+  /// Whether the buzzer is visible but nobody may press yet at [hostMicros].
+  bool buzzerHeldAt(int hostMicros) =>
+      status.acceptsInput && (release?.holdsAt(hostMicros) ?? false);
+
   /// Players whose entry in [answers] was never sent: their input was taken
   /// over when the answers closed.
   final Set<String> adoptedPlayerIds;
@@ -349,8 +385,11 @@ final class RoundState extends Equatable {
     });
   }
 
-  int? get timerStartedAtHostMicros =>
-      timerRestartedAtHostMicros ?? startedAtHostMicros;
+  /// When the time of the question started; `null` while the buzzer is held
+  /// for devices that are getting ready.
+  int? get timerStartedAtHostMicros => (release?.isWaiting ?? false)
+      ? null
+      : timerRestartedAtHostMicros ?? startedAtHostMicros;
   bool get hasSoftTimer => recoverySoftTimer || question?.softTimeLimit == true;
 
   /// Number of submitted answers still awaiting a host decision.
@@ -404,9 +443,12 @@ final class RoundState extends Equatable {
   bool hasSubmitted(String playerId) =>
       lastSubmissionOf(playerId) != null || rankOf(playerId) >= 0;
 
-  /// Time between the round start and [hostMicros].
-  Duration elapsedAt(int hostMicros) =>
-      _elapsedSince(startedAtHostMicros, hostMicros);
+  /// Time between the round start (the moment the buzzer opened) and
+  /// [hostMicros].
+  Duration elapsedAt(int hostMicros) => _elapsedSince(
+    release == null ? startedAtHostMicros : timerStartedAtHostMicros,
+    hostMicros,
+  );
 
   Duration timerElapsedAt(int hostMicros) =>
       _elapsedSince(timerStartedAtHostMicros, hostMicros);
@@ -421,9 +463,9 @@ final class RoundState extends Equatable {
   Duration gapToFastest(BuzzerPress press) {
     final fastest = fastestPress;
     if (fastest == null) return Duration.zero;
-    return Duration(
-      microseconds: press.hostTimestampMicros - fastest.hostTimestampMicros,
-    );
+    // The winner of a duel may have pressed a hair later.
+    final gap = press.hostTimestampMicros - fastest.hostTimestampMicros;
+    return Duration(microseconds: gap < 0 ? 0 : gap);
   }
 
   /// Returns a copy with the given fields replaced.
@@ -453,7 +495,15 @@ final class RoundState extends Equatable {
     List<MediaAsset>? revealStages,
     List<GalleryEntry>? gallery,
     Map<String, String>? votes,
+    bool? checkingLate,
+    Object? release = _unset,
+    Object? duel = _unset,
   }) => RoundState(
+    duel: identical(duel, _unset) ? this.duel : duel as BuzzerDuel?,
+    release: identical(release, _unset)
+        ? this.release
+        : release as BuzzerRelease?,
+    checkingLate: checkingLate ?? this.checkingLate,
     adoptedPlayerIds: adoptedPlayerIds ?? this.adoptedPlayerIds,
     showsQuestionMedia: showsQuestionMedia ?? this.showsQuestionMedia,
     revealStages: revealStages ?? this.revealStages,
@@ -525,6 +575,9 @@ final class RoundState extends Equatable {
     if (answerDeadlineMicros != null)
       'answerDeadlineMicros': answerDeadlineMicros,
     if (showsQuestionMedia) 'showsQuestionMedia': true,
+    if (checkingLate) 'checkingLate': true,
+    if (release case final release?) 'release': release.toJson(),
+    if (duel case final duel?) 'duel': duel.toJson(),
     if (gallery.isNotEmpty)
       'gallery': [for (final entry in gallery) entry.toJson()],
     if (votes.isNotEmpty) 'votes': votes,
@@ -563,6 +616,9 @@ final class RoundState extends Equatable {
     revealStages,
     gallery,
     votes,
+    checkingLate,
+    release,
+    duel,
   ];
 }
 

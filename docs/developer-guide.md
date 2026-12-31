@@ -2,7 +2,7 @@
 
 Architecture, building, releases, the network contract and how to extend
 Quizmo. The binding rules for contributors and agents are in
-[AGENTS.md](../AGENTS.md). Back to the [overview](../README.md).
+[AGENTS.md](../AGENTS.md) (details per topic in [docs/agents](agents/)). Back to the [overview](../README.md).
 
 ## 1. Architecture at a glance
 
@@ -270,6 +270,10 @@ Beta releases are GitHub prereleases named/tagged `vMAJOR.MINOR.PATCH-beta`;
 download filenames and versioned container tags also end the version in `-beta`.
 Native app/installer versions remain numeric with the `pubspec.yaml` build
 number. Manual runs of **Release** on `develop` also use the beta channel.
+
+A newer push stops the older beta runs, so the newest state of `develop` starts
+right away. A run that is already publishing finishes first. Production runs are
+never stopped.
 
 Production and beta runs share one concurrency group. Once a replacement beta's
 checks and builds succeed, the workflow deletes all previous Quizmo `-beta`
@@ -546,7 +550,7 @@ a `flutter run -d chrome` dev server).
 | Direction | Message | Purpose |
 | --- | --- | --- |
 | C → S | `join` | register a name / team, report the measured offset |
-| C → S | `syncPing` | re-probe the clock on the open socket (every 10 s) |
+| C → S | `syncPing` | re-probe the clock on the open socket (series of 5 every 10 s) |
 | C → S | `clockReport` | publish the refreshed offset to the host |
 | C → S | `submission` | polymorphic envelope: `multipleChoice` **or** `buzzer` |
 | C → S | `leave` | graceful disconnect |

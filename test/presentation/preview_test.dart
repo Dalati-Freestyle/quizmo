@@ -106,6 +106,10 @@ void main() {
         expect(player.state.question!.hasSolution, isFalse);
         switch (question) {
           case BuzzerQuestion():
+            // Too early: the device keeps the press to itself.
+            player.buzz();
+            expect(player.state.hasBuzzed, isFalse);
+            await session.advance(QuizEngineBloc.defaultBuzzerLead);
             player.buzz();
             await session.advance(const Duration(milliseconds: 350));
             session.send(const JudgeBuzzerEvent(wasCorrect: true));

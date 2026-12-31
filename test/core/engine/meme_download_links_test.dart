@@ -58,8 +58,10 @@ void main() {
     await send('javascript:alert(1)', setId: _set.id);
     expect(meme().downloadLinks[_set.id], 'https://example.org/classic.zip');
     expect(engine.state.notice, contains('http://'));
-    // Nobody lacks a server set, and unknown sets have no link.
-    await send('https://example.org/x.zip', setId: _server.id);
+    // Players may lack a set of the host's server too; unknown sets have none.
+    await send('https://example.org/s.zip', setId: _server.id);
+    expect(meme().downloadLinks[_server.id], 'https://example.org/s.zip');
+    await send('', setId: _server.id);
     await send('https://example.org/x.zip', setId: 'other');
     expect(meme().downloadLinks, hasLength(2));
     await send('  ', setId: _set.id);

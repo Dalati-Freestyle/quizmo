@@ -15,16 +15,16 @@ extension _ScoringRules on QuizEngineBloc {
     game = _withPictureStages(game);
     game = _withGallery(game);
     game = _withMemeQueues(game);
+    game = _withDuel(_withBuzzerRelease(game));
     if (game.round.answerDeadlineMicros != null &&
         (!game.round.status.acceptsInput || !_everyoneAnswered(game))) {
       game = game.copyWith(
         round: game.round.copyWith(answerDeadlineMicros: null),
       );
     }
-    game = _recordReportRound(game);
     _roundTimer?.cancel();
     _countdownTimer?.cancel();
-    final round = game.round;
+    var round = game.round;
     if (_draftWait case final wait?
         when wait.questionId != round.question?.id ||
             wait.startedAt != round.startedAtHostMicros ||
@@ -32,9 +32,15 @@ extension _ScoringRules on QuizEngineBloc {
       _draftTimer?.cancel();
       _draftWait = null;
     }
+    final checkingLate = _draftWait?.late ?? false;
+    if (round.checkingLate != checkingLate) {
+      round = round.copyWith(checkingLate: checkingLate);
+      game = game.copyWith(round: round);
+    }
     _drafts.removeWhere(
       (_, draft) => !QuizEngineBloc._belongsToRound(draft, round),
     );
+    game = _recordReportRound(game);
     if (round.answerDeadlineMicros case final deadline?
         when !game.recoveryPaused) {
       final remaining = deadline - _now();
@@ -52,6 +58,7 @@ extension _ScoringRules on QuizEngineBloc {
     if (question != null &&
         question.hasTimeLimit &&
         start != null &&
+        round.timerStartedAtHostMicros != null &&
         !game.recoveryPaused &&
         !round.hasSoftTimer &&
         round.status.acceptsInput &&
@@ -257,20 +264,21 @@ extension _ScoringRules on QuizEngineBloc {
     RoundState round,
     String playerId,
     String questionId,
+    int atMicros,
   ) {
-    if (!round.status.acceptsInput) return 'Round is not accepting input.';
+    final wait = _draftWait;
+    if (!round.status.acceptsInput &&
+        (wait == null || atMicros >= wait.endMicros)) {
+      return 'Round is not accepting input.';
+    }
     final question = round.question;
     if (question == null) return 'No question on stage.';
     if (question.id != questionId) return 'Submission targets a stale round.';
-    if (question.hasTimeLimit &&
-        !round.hasSoftTimer &&
-        !(state.game.poker?.betting ?? false) &&
-        round.timerElapsedAt(_now()) >=
-            question.timeLimit +
-                (state.game.jokers?.extraTimeFor(
-                      state.game.players[playerId]?.teamId,
-                    ) ??
-                    Duration.zero)) {
+    // The moment of the press decides; how late it may arrive is limited,
+    // because only the device itself knows that moment.
+    final end = _ownEnd(round, playerId);
+    if (end != null &&
+        (atMicros >= end || _now() >= end + expiryGrace.inMicroseconds)) {
       return 'Zeit abgelaufen. Antworten sind geschlossen.';
     }
     if (state.game.players[playerId]?.isConnected != true) {
@@ -279,10 +287,34 @@ extension _ScoringRules on QuizEngineBloc {
     return _rejectParticipant(round, playerId);
   }
 
+  /// When the time of [playerId] is up on the host clock, with the extra time
+  /// of the own team; `null` without a hard limit.
+  int? _ownEnd(RoundState round, String playerId) {
+    final game = state.game;
+    final question = round.question;
+    final start = round.timerStartedAtHostMicros;
+    if (question == null ||
+        start == null ||
+        !question.hasTimeLimit ||
+        round.hasSoftTimer ||
+        (game.poker?.betting ?? false)) {
+      return null;
+    }
+    final extra = game.jokers?.extraTimeFor(game.players[playerId]?.teamId);
+    return start +
+        question.timeLimit.inMicroseconds +
+        (extra ?? Duration.zero).inMicroseconds;
+  }
+
   /// Why [playerId] may not answer the question on stage in this format.
-  String? _rejectParticipant(RoundState round, String playerId) {
-    if (state.game.poker case final poker?) {
-      final teamId = state.game.players[playerId]?.teamId;
+  String? _rejectParticipant(
+    RoundState round,
+    String playerId, {
+    GameState? of,
+  }) {
+    final game = of ?? state.game;
+    if (game.poker case final poker?) {
+      final teamId = game.players[playerId]?.teamId;
       if (poker.betting) return 'Die Einsatzphase läuft noch.';
       if (teamId == null ||
           ((poker.wagers[teamId] ?? 0) < 1 && (poker.chips[teamId] ?? 0) > 0)) {
@@ -292,10 +324,8 @@ extension _ScoringRules on QuizEngineBloc {
         return 'Dein Team wurde bereits gewertet.';
       }
     }
-    if (state.game.jeopardy case final jeopardy?) {
-      final participant = state.game.participantId(
-        state.game.players[playerId],
-      );
+    if (game.jeopardy case final jeopardy?) {
+      final participant = game.participantId(game.players[playerId]);
       if (!round.buzzerOpenForAll && !jeopardy.mayAnswer(participant)) {
         return jeopardy.isStealRound
             ? 'Only the other teams may steal this question.'
@@ -341,8 +371,8 @@ extension _ScoringRules on QuizEngineBloc {
     var scores = game.scores;
     var correctRank = 0;
     final rule = _ruleFor(game, question);
-    for (var index = 0; index < submissions.length; index++) {
-      final answer = submissions[index];
+    final penalty = _penaltyFor(game);
+    for (final answer in submissions) {
       final accuracy =
           round.accuracyFor(answer) ??
           (throw StateError('Cannot score an ungraded answer.'));
@@ -359,9 +389,12 @@ extension _ScoringRules on QuizEngineBloc {
                     round.elapsedAt(answer.hostTimestampMicros).inMicroseconds,
               ),
               timeLimit: question.timeLimit,
-              rank: isCorrect ? correctRank : index,
+              // A wrong answer would have been the next right one.
+              rank: correctRank,
             ),
             accuracy,
+            penalty: penalty,
+            total: game.competingScoreOf(answer.playerId),
           ),
           // Only the hints visible when the answer was given count.
           round.hintDeductionAt(answer.hostTimestampMicros),

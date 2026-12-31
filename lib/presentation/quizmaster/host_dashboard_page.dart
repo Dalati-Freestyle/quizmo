@@ -14,10 +14,13 @@ import '../memes/meme_host.dart';
 import '../memes/meme_library_access.dart';
 import '../memes/meme_library_ui.dart';
 
+import '../diagnostics/device_diagnostics_tile.dart';
+import '../diagnostics/host_log_store.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/experimental_settings.dart';
 import '../settings/room_limit_settings.dart';
 import '../settings/settings_page.dart';
+import '../settings/internet_host/internet_host_store.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -26,6 +29,7 @@ import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/data/session_checkpoint.dart';
 import '../../core/data/session_recovery.dart';
 import '../../core/models/models.dart';
+import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
 import '../common/bundled_web_client.dart';
 import '../common/game_sounds.dart';
@@ -35,12 +39,14 @@ import '../common/session_notifications.dart';
 import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
 import '../spectator/tv_page.dart';
+import '../memes/meme_server_access.dart';
 import 'dashboard_panels.dart';
 import 'game_sections.dart';
 import 'host_server_cubit.dart';
 import 'recovery/recovery_store.dart';
 import 'recovery/rebind_recovery_panel.dart';
 import '../../core/engine/session_access.dart';
+import '../settings/buzzer_timing_store.dart';
 import 'session_access_panel.dart';
 import 'tech_check_page.dart' deferred as tech_check;
 import 'editor/quiz_library_page.dart' deferred as quiz_library;
@@ -61,86 +67,98 @@ QuizEngineBloc hostEngineFor(
   LobbyCarry? lobby,
   String? recoverySessionId,
   SessionAccessState? accessState,
-}) => QuizEngineBloc(
-  restoredGame: checkpoint?.pausedGame(),
-  recoverySessionId:
-      checkpoint?.sessionId ?? recoverySessionId ?? newRecoveryId(),
-  resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
-  accessState:
-      checkpoint?.accessState ?? accessState ?? const SessionAccessState(),
-  lobby: checkpoint == null ? lobby : null,
-  questionBank: quiz.questions,
-  design: quiz.design,
-  // The templates of a Meme-Party come from this device's library
-  // (prepared before hosting, #116).
-  meme: memeStateFor(
-    quiz,
-    MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
-  ),
-  autoContinueBuzzer: false,
-  answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
-  draftGrace: QuizEngineBloc.defaultDraftGrace,
-  teams: quiz.teamsById,
-  mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
-  revealMode: switch (quiz.format) {
-    StandardFormat(:final revealMode) => revealMode,
-    JeopardyFormat() ||
-    PokerFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => SolutionRevealMode.afterEachQuestion,
-  },
-  pokerStartingChips: switch (quiz.format) {
-    PokerFormat(:final startingChips) => startingChips,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  pokerMinStake: switch (quiz.format) {
-    PokerFormat(:final minStake) => minStake,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => 0,
-  },
-  jokers: quiz.jokers,
-  slides: quiz.slides,
-  pokerMaxStake: switch (quiz.format) {
-    PokerFormat(:final maxStake) => maxStake,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  jeopardyBoard: switch (quiz.format) {
-    JeopardyFormat(:final board) => board,
-    StandardFormat() ||
-    PokerFormat() ||
-    SnowflakeFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  snowflakeScoring: switch (quiz.format) {
-    SnowflakeFormat(:final scoring) => scoring,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    PokerFormat() ||
-    KnockoutFormat() ||
-    MemeFormat() => null,
-  },
-  knockoutLives: switch (quiz.format) {
-    KnockoutFormat(:final lives) => lives,
-    StandardFormat() ||
-    JeopardyFormat() ||
-    PokerFormat() ||
-    SnowflakeFormat() ||
-    MemeFormat() => null,
-  },
-);
+}) {
+  // Goes on after the last saved moment, whatever the clock says now.
+  if (checkpoint != null) steadyAtLeast(checkpoint.game.hostTimeMicros);
+  // The waits of this device (#236), for every way to host.
+  final timing = BuzzerTimingStore.instance.timing.value;
+  return QuizEngineBloc(
+    restoredGame: checkpoint?.pausedGame(),
+    recoverySessionId:
+        checkpoint?.sessionId ?? recoverySessionId ?? newRecoveryId(),
+    resumeTokenHashes: checkpoint?.resumeTokenHashes ?? const {},
+    accessState:
+        checkpoint?.accessState ?? accessState ?? const SessionAccessState(),
+    lobby: checkpoint == null ? lobby : null,
+    questionBank: quiz.questions,
+    design: quiz.design,
+    // The templates of a Meme-Party come from this device's library
+    // (prepared before hosting, #116).
+    meme: memeStateFor(
+      quiz,
+      MemeLibraryAccess.instance.library.value ?? const MemeLibrary(),
+    ),
+    autoContinueBuzzer: false,
+    answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
+    draftGrace: QuizEngineBloc.defaultDraftGrace,
+    buzzerGraceWindow: timing[BuzzerWait.grace],
+    expiryGrace: timing[BuzzerWait.expiry],
+    buzzerLead: timing[BuzzerWait.lead],
+    buzzerReadyTimeout: timing[BuzzerWait.ready],
+    duelWithin: QuizEngineBloc.defaultDuelWithin,
+    teams: quiz.teamsById,
+    mode: quiz.teams.isEmpty ? const SoloMode() : const TeamMode(),
+    revealMode: switch (quiz.format) {
+      StandardFormat(:final revealMode) => revealMode,
+      JeopardyFormat() ||
+      PokerFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => SolutionRevealMode.afterEachQuestion,
+    },
+    pokerStartingChips: switch (quiz.format) {
+      PokerFormat(:final startingChips) => startingChips,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    pokerMinStake: switch (quiz.format) {
+      PokerFormat(:final minStake) => minStake,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => 0,
+    },
+    wrongPenalty: quiz.format.wrongPenalty,
+    jokers: quiz.jokers,
+    slides: quiz.slides,
+    pokerMaxStake: switch (quiz.format) {
+      PokerFormat(:final maxStake) => maxStake,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    jeopardyBoard: switch (quiz.format) {
+      JeopardyFormat(:final board) => board,
+      StandardFormat() ||
+      PokerFormat() ||
+      SnowflakeFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    snowflakeScoring: switch (quiz.format) {
+      SnowflakeFormat(:final scoring) => scoring,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      PokerFormat() ||
+      KnockoutFormat() ||
+      MemeFormat() => null,
+    },
+    knockoutLives: switch (quiz.format) {
+      KnockoutFormat(:final lives) => lives,
+      StandardFormat() ||
+      JeopardyFormat() ||
+      PokerFormat() ||
+      SnowflakeFormat() ||
+      MemeFormat() => null,
+    },
+  );
+}
 
 class HostDashboardPage extends StatefulWidget {
   /// Creates the dashboard for [quiz].
@@ -170,6 +188,31 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     widget.quiz,
     checkpoint: widget.checkpoint,
   );
+  @override
+  void initState() {
+    super.initState();
+    _journal = HostLogJournal(
+      _server.diagnostics,
+      continued: widget.checkpoint != null,
+    );
+    // A recovered party goes on with the sets of its server (#228).
+    if (_engine.state.game.meme case final meme? when meme.usesServerSets) {
+      MemeServerAccess.instance.remember(meme.templates.keys);
+    }
+    _collectLogs.value.addListener(_applyCollectLogs);
+    unawaited(_collectLogs.load().then((_) => _applyCollectLogs()));
+  }
+
+  /// The stored switch; also changed in the settings while the lobby is open.
+  final _collectLogs = CollectDiagnosticsSettings.instance;
+
+  void _applyCollectLogs() {
+    if (mounted) _server.diagnostics.enabled = _collectLogs.value.value;
+  }
+
+  /// Saves the technical log of this host next to the game (#227).
+  late final HostLogJournal _journal;
+
   late final GuestWifiCubit _guestWifi = GuestWifiCubit();
   late final HostServerCubit _server = HostServerCubit(
     engine: _engine,
@@ -184,8 +227,14 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     roomLimits: () => RoomLimitSettingsStore.instance.load(),
     // Players in the LAN who lack sets download them from here (#209).
     memeLibrary: () => MemeLibraryAccess.instance.load(),
+    // The fixed sets of the own server, with their key on this device (#228).
+    fixedMemeSets: () => MemeServerAccess.instance.ready(),
     // Experimental (#211): devices without the sets load single pictures.
     memeStreaming: () => MemeStreamingSettings.instance.load(),
+    // Experimental (#228): rooms on a server are encrypted end to end.
+    encryptRoom: () => EncryptedRoomSettings.instance.load(),
+    // An app may open the room on an own server instead (#229).
+    relayAccess: kIsWeb ? null : InternetHostStore.instance.relayAccess,
   );
 
   /// Whether the quiz on stage continues the lobby of an earlier one.
@@ -270,8 +319,10 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   void dispose() {
     _saveMemeFeedback();
     _saveQuestionRatings();
+    _collectLogs.value.removeListener(_applyCollectLogs);
     // Like nested providers: the server first, the engine last, all at once.
     unawaited(_server.close());
+    unawaited(_journal.close());
     unawaited(_guestWifi.close());
     unawaited(_engine.close());
     super.dispose();
@@ -353,7 +404,10 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
     with WidgetsBindingObserver {
   SessionRecovery? _recovery;
   StreamSubscription<RecoveryException>? _errors;
-  Timer? _ticker;
+  StreamSubscription<void>? _saves;
+
+  /// Whether the page shows a failed save.
+  bool _failing = false;
   String? _startupError;
   bool _ready = false;
   bool _leaving = false;
@@ -383,16 +437,17 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
       );
       _recovery = recovery;
       _errors = recovery.errors.listen((_) {
-        if (mounted) setState(() {});
+        if (mounted) setState(() => _failing = true);
+      });
+      _saves = recovery.saves.listen((_) {
+        // Saved again; the time of the save updates itself (#216).
+        if (mounted && _failing) setState(() => _failing = false);
       });
       await recovery.start();
       if (!mounted) {
         await recovery.close();
         return;
       }
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
-      });
       setState(() {
         _ready = true;
       });
@@ -468,7 +523,6 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
       // The error is shown; the next quiz replaces the save anyway.
     }
     await _recovery?.close();
-    _ticker?.cancel();
     if (!mounted) return;
     await widget.onNextQuiz(quiz);
   }
@@ -476,8 +530,8 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker?.cancel();
     unawaited(_errors?.cancel());
+    unawaited(_saves?.cancel());
     final closing = _recovery?.close() ?? Future<void>.value();
     widget.onRecoveryClosing?.call(closing);
     unawaited(closing);
@@ -511,6 +565,7 @@ class _RecoveryOwnerState extends State<_RecoveryOwner>
                       OutlinedButton(
                         onPressed: () async {
                           await _errors?.cancel();
+                          await _saves?.cancel();
                           await _recovery?.close();
                           if (!mounted) return;
                           setState(() {
@@ -766,7 +821,7 @@ class _HostDashboardView extends StatelessWidget {
                       ),
                       // Guest Wi-Fi only exists for the embedded LAN host;
                       // the browser host plays through the internet relay.
-                      if (!kIsWeb)
+                      if (!kIsWeb && serverState.endpoint?.publicUri == null)
                         DashboardSection.guestWifi: GuestWifiToggle(
                           guestWifi: context.read<GuestWifiCubit>(),
                         ),
@@ -945,7 +1000,8 @@ class _RecoveryPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = QuizmoColors.of(context);
-    final failed = recovery.lastError != null;
+    final failure = recovery.lastError;
+    final failed = failure != null;
     Widget note(String text) => Padding(
       padding: const EdgeInsets.only(top: QuizmoSpace.xs),
       child: Text(
@@ -972,20 +1028,24 @@ class _RecoveryPanel extends StatelessWidget {
               ),
               const SizedBox(width: QuizmoSpace.sm),
               Expanded(
-                child: Text(
-                  !failed
-                      ? context.tr('Automatic recovery save: {0}', [
-                          recovery.lastSavedAtMicros == null
-                              ? '-'
-                              : savedAtText(
-                                  context,
-                                  recovery.lastSavedAtMicros!,
-                                ),
-                        ])
-                      : context.tr(recovery.lastError!.message),
-                  style: TextStyle(
-                    color: failed ? scheme.error : null,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                // A running round saves every second: only this line follows.
+                child: StreamBuilder<void>(
+                  stream: recovery.saves,
+                  builder: (context, _) => Text(
+                    !failed
+                        ? context.tr('Automatic recovery save: {0}', [
+                            recovery.lastSavedAtMicros == null
+                                ? '-'
+                                : savedAtText(
+                                    context,
+                                    recovery.lastSavedAtMicros!,
+                                  ),
+                          ])
+                        : context.tr(failure.message),
+                    style: TextStyle(
+                      color: failed ? scheme.error : null,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),

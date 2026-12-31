@@ -9,7 +9,9 @@ extension _BuzzerRules on QuizEngineBloc {
         round.status == RoundStatus.revealed ||
         round.status == RoundStatus.idle ||
         (game.poker?.betting ?? false) ||
-        (round.status == RoundStatus.locked && round.activePlayerId != null)) {
+        (round.status == RoundStatus.locked &&
+            (round.activePlayerId != null ||
+                (round.duel?.isRunning ?? false)))) {
       return;
     }
     if (round.buzzerAnswerCorrect) {
@@ -24,6 +26,7 @@ extension _BuzzerRules on QuizEngineBloc {
             status: RoundStatus.acceptingAnswers,
             startedAtHostMicros: _now(),
             timerRestartedAtHostMicros: null,
+            duel: null,
             activePlayerId: null,
             buzzerQueue: const [],
             lockedOutPlayerIds: event.forAll
@@ -56,6 +59,7 @@ extension _BuzzerRules on QuizEngineBloc {
       round,
       press.playerId,
       press.questionId,
+      press.hostTimestampMicros,
     );
     if (rejection != null) {
       emit(state.copyWith(notice: rejection));
@@ -63,6 +67,11 @@ extension _BuzzerRules on QuizEngineBloc {
     }
     if (round.question is! BuzzerQuestion) {
       emit(state.copyWith(notice: 'This round has no buzzer.'));
+      return;
+    }
+    if (round.release?.holdsAt(press.hostTimestampMicros) ?? false) {
+      // Too early, but without any consequence: the device may press again.
+      emit(state.copyWith(notice: 'Der Buzzer ist noch nicht freigegeben.'));
       return;
     }
     if (round.lockedOutPlayerIds.contains(press.playerId)) {
@@ -75,7 +84,7 @@ extension _BuzzerRules on QuizEngineBloc {
 
     final wasEmpty = round.buzzerQueue.isEmpty;
     final queue = [...round.buzzerQueue, press]
-      ..sort((a, b) => a.hostTimestampMicros.compareTo(b.hostTimestampMicros));
+      ..sort((a, b) => _comparePresses(round.duel, a, b));
 
     emit(
       _publish(
@@ -96,18 +105,33 @@ extension _BuzzerRules on QuizEngineBloc {
       ),
     );
 
-    if (wasEmpty) _startGraceWindow();
+    if (!wasEmpty) return;
+    // Time was up already: now only this press's own wait counts.
+    _draftTimer?.cancel();
+    _startGraceWindow();
   }
 
   void _onLockBuzzer(LockBuzzerEvent event, Emitter<QuizEngineState> emit) {
     _graceTimer?.cancel();
     final game = state.game;
     final round = game.round;
-    if (round.status != RoundStatus.acceptingAnswers) return;
+    if (round.status != RoundStatus.acceptingAnswers && _draftWait == null) {
+      return;
+    }
 
+    if (round.nextCandidate == null) return;
+    _draftTimer?.cancel();
+    _draftWait = null;
+    final tied = _tiedPresses(game);
+    if (tied.isNotEmpty) return _startDuel(tied, emit);
+    _giveFloor(game, emit);
+  }
+
+  /// Hands the floor to the first in the queue of [game].
+  void _giveFloor(GameState game, Emitter<QuizEngineState> emit) {
+    final round = game.round;
     final winner = round.nextCandidate;
-    if (winner == null) return;
-
+    if (winner == null) return emit(_publish(game));
     emit(
       _publish(
         game.copyWith(
@@ -219,7 +243,8 @@ extension _BuzzerRules on QuizEngineBloc {
 
     final delta = applyJoker(
       applyHintDeduction(
-        _ruleFor(game, question).evaluate(
+        evaluateSubmission(
+          _ruleFor(game, question),
           ScoringContext(
             isCorrect: event.wasCorrect,
             elapsed: Duration(
@@ -231,6 +256,8 @@ extension _BuzzerRules on QuizEngineBloc {
             rank: round.resolvedAttempts,
             attempt: round.resolvedAttempts + 1,
           ),
+          penalty: _penaltyFor(game),
+          total: game.competingScoreOf(activeId),
         ),
         round.hintDeductionAt(atHostMicros),
       ).revealed(round.revealPointShareAt(atHostMicros)),
@@ -243,6 +270,8 @@ extension _BuzzerRules on QuizEngineBloc {
       atHostMicros: atHostMicros,
     );
     final playerName = game.players[activeId]?.name ?? activeId;
+    // Only the points: the reason is English and repeats what the notice says.
+    final points = delta.signedPoints;
 
     if (event.wasCorrect) {
       emit(
@@ -258,7 +287,7 @@ extension _BuzzerRules on QuizEngineBloc {
                   ),
                 )
               : _reveal(game.copyWith(scores: scores)),
-          notice: '$playerName was right ($delta).',
+          notice: '$playerName was right ($points).',
         ),
       );
       return;
@@ -288,7 +317,8 @@ extension _BuzzerRules on QuizEngineBloc {
                   : steal.copyWith(
                       round: steal.round.copyWith(status: RoundStatus.locked),
                     ),
-              notice: '$playerName missed ($delta). The other teams may steal.',
+              notice:
+                  '$playerName missed ($points). The other teams may steal.',
             ),
           );
         } else {
@@ -297,7 +327,7 @@ extension _BuzzerRules on QuizEngineBloc {
               continueAutomatically && !round.hasSoftTimer
                   ? _reveal(missed)
                   : missed,
-              notice: '$playerName missed ($delta).',
+              notice: '$playerName missed ($points).',
             ),
           );
         }
@@ -331,8 +361,8 @@ extension _BuzzerRules on QuizEngineBloc {
       publishJudgment(
         game.copyWith(scores: scores, round: next),
         notice: continueAutomatically
-            ? '$playerName missed ($delta). Buzzer is open again.'
-            : '$playerName hat falsch geantwortet ($delta). Buzzer freigeben oder Runde beenden.',
+            ? '$playerName missed ($points). Buzzer is open again.'
+            : '$playerName hat falsch geantwortet ($points). Buzzer freigeben oder Runde beenden.',
       ),
     );
 

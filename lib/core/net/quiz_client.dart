@@ -18,13 +18,19 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../diagnostics/diagnostic_log.dart';
 import '../models/models.dart';
 import '../protocol/messages.dart';
 import '../engine/co_host.dart';
 import '../engine/social_feed.dart';
 import '../sync/clock.dart';
 import '../sync/clock_sync.dart';
+import 'block_grants.dart';
 import 'close_socket.dart';
+import 'origin_socket.dart';
+import 'room_keys.dart';
+import 'sealed_channel.dart';
+import 'relay_access.dart';
 import 'retry_backoff.dart';
 import 'session_uri.dart';
 
@@ -73,27 +79,80 @@ class QuizClient {
   QuizClient({
     required this.baseUri,
     http.Client? httpClient,
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
+    NowMicros? wallClock,
     this.resyncInterval = const Duration(seconds: 10),
     RetryBackoff? backoff,
+    DiagnosticLog? log,
   }) : _backoff = backoff ?? RetryBackoff(),
+       log = log ?? DiagnosticLog.device,
        _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
        _now = now,
+       _wallClock =
+           wallClock ??
+           (identical(now, steadyNowMicros) ? systemNowMicros : null),
        clock = ClockSyncEstimator(now: now);
 
   /// Base address of the host, for example `http://192.168.1.42:8080`.
   final Uri baseUri;
 
-  /// How often the clock probe is repeated over the open socket.
+  /// How often a series of clock probes is sent over the open socket.
   final Duration resyncInterval;
 
   /// Live clock offset estimate against the host.
   final ClockSyncEstimator clock;
 
+  /// The technical log of this device (#227).
+  final DiagnosticLog log;
+
   final http.Client _http;
   final bool _ownsHttpClient;
   final NowMicros _now;
+
+  /// The clock of the device, only to notice that [_now] stood still.
+  final NowMicros? _wallClock;
+  int? _wallLead;
+
+  /// Since when the clock estimate is out of date, `null` while it is good.
+  int? _staleSince;
+
+  /// What waits for a fresh clock estimate.
+  final List<void Function()> _held = [];
+  Timer? _staleTimer;
+
+  /// Probes that follow the one under way, and the pause before the next.
+  int _probesLeft = 0;
+  Timer? _probeTimer;
+
+  /// Probes of one series: the first wakes the radio of a phone that saves
+  /// power, the others then travel without that delay (#232).
+  static const probesPerSeries = 5;
+  static const _probeGap = Duration(milliseconds: 40);
+
+  /// The held buzzer this device reports ready for, and after the next series.
+  int? _releaseRun;
+  bool _readyPending = false;
+
+  /// A held buzzer (#231): measures the clock right before it opens and tells
+  /// the host that this device is ready.
+  void _prepareBuzzer(GameState game) {
+    final release = game.round.release;
+    if (_playerId == null ||
+        release == null ||
+        !release.isWaiting ||
+        release.run == _releaseRun) {
+      return;
+    }
+    _releaseRun = release.run;
+    _readyPending = true;
+    _startSeries();
+  }
+
+  final _clockChanges = StreamController<void>.broadcast(sync: true);
+
+  /// Fires after every completed probe of the clock.
+  Stream<void> get clockChanges => _clockChanges.stream;
 
   final StreamController<GameState> _games =
       StreamController<GameState>.broadcast();
@@ -127,7 +186,85 @@ class QuizClient {
   /// confirm the device by a tap, `null` ends the request.
   Stream<String?> get deviceChecks => _deviceChecks.stream;
 
+  final _collected = StreamController<bool>.broadcast();
+  bool _collectsLog = false;
+
+  /// Whether the host collects the technical log of this device (#227).
+  Stream<bool> get logCollected => _collected.stream;
+
+  void _onDiagnostics(DiagnosticsMessage message) {
+    _collectsLog = message.collect;
+    if (!_collected.isClosed) _collected.add(message.collect);
+    final after = message.after;
+    if (!_collectsLog || after == null) return;
+    final piece = log.sessionEntries(
+      after: after,
+      maxChars: DiagnosticsChunkMessage.maxChars,
+    );
+    try {
+      _send(
+        DiagnosticsChunkMessage(
+          logId: log.id,
+          entries: piece.entries,
+          more: piece.more,
+          app: log.app,
+          platform: log.platform,
+          dropped: log.dropped,
+        ),
+      );
+    } on StateError {
+      // The socket closed meanwhile; the host asks again after a reconnect.
+    }
+  }
+
+  String? _loggedPhase;
+
+  void _logPhase(GameState game) {
+    final phase = describePhase(game);
+    if (phase == _loggedPhase) return;
+    _loggedPhase = phase;
+    log.add(DiagnosticKind.phase, phase);
+  }
+
+  int _loggedOffset = 0;
+  int _loggedTrip = 0;
+  int? _clockLoggedAt;
+
+  /// Writes a measured clock: the first one, every notable change and one
+  /// every five minutes.
+  void _logClock() {
+    log.clockOffsetMicros = clock.clockOffsetMicros;
+    final last = _clockLoggedAt;
+    final offset = clock.clockOffsetMicros;
+    final trip = clock.roundTripMicros;
+    final now = _now();
+    if (last != null &&
+        (offset - _loggedOffset).abs() < 5000 &&
+        (trip < 50000 || trip < _loggedTrip * 2) &&
+        now - last < const Duration(minutes: 5).inMicroseconds) {
+      return;
+    }
+    _clockLoggedAt = now;
+    _loggedOffset = offset;
+    _loggedTrip = trip;
+    final unsure = clock.jitterMicros > ClockSyncEstimator.unsureAboveMicros;
+    log.add(
+      DiagnosticKind.clock,
+      'Offset ${formatSignedMicrosAsMillis(offset)}, round trip '
+      '${formatMicrosAsMillis(trip)}, jitter '
+      '${formatMicrosAsMillis(clock.jitterMicros)}',
+      level: unsure ? DiagnosticLevel.warning : DiagnosticLevel.info,
+    );
+  }
+
+  /// Takes the grants for encrypted media on the server (#228); whoever
+  /// reconnects with a new client passes its own on.
+  BlockGrants grants = BlockGrants();
+
   WebSocketChannel? _channel;
+
+  /// Encrypts the connection to an internet room with a key (#228).
+  SealedGuestEnd? _sealed;
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _resyncTimer;
   Completer<void>? _joinCompleter;
@@ -206,7 +343,7 @@ class QuizClient {
       await _openSocket();
       final accepted = Completer<void>();
       _joinCompleter = accepted;
-      _send(CoHostRequest(token));
+      _send(CoHostRequest(token, diagnosticLog: log.id));
       await accepted.future.timeout(joinTimeout);
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
     } on Object catch (error) {
@@ -282,13 +419,33 @@ class QuizClient {
     _send(VoteMessage(entryId));
   }
 
-  /// A press in the reaction game of the lobby (#174), timed right here.
-  void pressWarmup() {
+  /// A press in the reaction game of the lobby (#174), timed right here;
+  /// [ageMicros] as in [pressBuzzer].
+  void pressWarmup({int ageMicros = 0}) {
     if (_playerId == null) return;
-    _send(
-      WarmupPressMessage(
-        clientTimestampMicros: _now(),
-        clockOffsetMicros: clock.clockOffsetMicros,
+    final at = _now() - ageMicros;
+    _whenSynced(
+      () => _send(
+        WarmupPressMessage(
+          clientTimestampMicros: at,
+          clockOffsetMicros: clock.clockOffsetMicros,
+        ),
+      ),
+    );
+  }
+
+  /// Presses in a duel (#234) for the signal at [signalAtMicros];
+  /// [ageMicros] as in [pressBuzzer].
+  void pressDuel(int signalAtMicros, {int ageMicros = 0}) {
+    if (_playerId == null) return;
+    final at = _now() - ageMicros;
+    _whenSynced(
+      () => _send(
+        DuelPressMessage(
+          signalAtMicros: signalAtMicros,
+          clientTimestampMicros: at,
+          clockOffsetMicros: clock.clockOffsetMicros,
+        ),
       ),
     );
   }
@@ -478,6 +635,9 @@ class QuizClient {
           clockOffsetMicros: clock.clockOffsetMicros,
           roundTripMicros: clock.roundTripMicros,
           snapshotDeltas: true,
+          partDeltas: true,
+          reportsReady: true,
+          diagnosticLog: log.id,
         ),
       );
 
@@ -494,6 +654,11 @@ class QuizClient {
       _lastError = error;
       if (!finalAttempt && !_inLobby && _isTransient(error)) {
         // Stays "connecting": the device is still on its way in.
+        log.add(
+          DiagnosticKind.connection,
+          'Attempt $_joinAttempts failed: ${describeError(error)}',
+          level: DiagnosticLevel.warning,
+        );
         await _drop(announce: false);
         throw _RetryJoin(error, stackTrace);
       }
@@ -572,8 +737,15 @@ class QuizClient {
       final accepted = Completer<void>();
       _joinCompleter = accepted;
 
-      _send(WatchRequest(joinCode: joinCode, snapshotDeltas: true));
+      _send(
+        WatchRequest(
+          joinCode: joinCode,
+          snapshotDeltas: true,
+          diagnosticLog: log.id,
+        ),
+      );
       await accepted.future.timeout(joinTimeout);
+      _startSeries();
       _resyncTimer = Timer.periodic(resyncInterval, (_) => _probeOverSocket());
     } on Object catch (error) {
       _lastError = error;
@@ -591,16 +763,20 @@ class QuizClient {
   ///
   /// The press is stamped with the *local* clock; the host timeline value is
   /// derived from `clientTimestamp - clockOffset` (architecture Rule 3).
-  void pressBuzzer(String questionId) {
+  /// [ageMicros] is how long ago the touch happened, when it came late.
+  void pressBuzzer(String questionId, {int ageMicros = 0}) {
     final id = _playerId;
     if (id == null) return;
-    _send(
-      SubmissionMessage(
-        BuzzerPress(
-          playerId: id,
-          questionId: questionId,
-          clientTimestampMicros: _now(),
-          clockOffsetMicros: clock.clockOffsetMicros,
+    final at = _now() - ageMicros;
+    _whenSynced(
+      () => _send(
+        SubmissionMessage(
+          BuzzerPress(
+            playerId: id,
+            questionId: questionId,
+            clientTimestampMicros: at,
+            clockOffsetMicros: clock.clockOffsetMicros,
+          ),
         ),
       ),
     );
@@ -608,17 +784,13 @@ class QuizClient {
 
   /// Sends the choice [optionId] for [questionId].
   void submitChoice({required String questionId, required String optionId}) {
-    final id = _playerId;
-    if (id == null) return;
-    _send(
-      SubmissionMessage(
-        MultipleChoiceAnswer(
-          playerId: id,
-          questionId: questionId,
-          clientTimestampMicros: _now(),
-          clockOffsetMicros: clock.clockOffsetMicros,
-          optionId: optionId,
-        ),
+    submitAnswer(
+      (id, timestamp, offset) => MultipleChoiceAnswer(
+        playerId: id,
+        questionId: questionId,
+        clientTimestampMicros: timestamp,
+        clockOffsetMicros: offset,
+        optionId: optionId,
       ),
     );
   }
@@ -663,7 +835,10 @@ class QuizClient {
   ) {
     final id = _playerId;
     if (id == null) return;
-    _send(SubmissionMessage(build(id, _now(), clock.clockOffsetMicros)));
+    final at = _now();
+    _whenSynced(
+      () => _send(SubmissionMessage(build(id, at, clock.clockOffsetMicros))),
+    );
   }
 
   /// Tells the host how far this device got with preloading.
@@ -693,15 +868,17 @@ class QuizClient {
   }) {
     final id = _playerId;
     if (id == null) return;
-    _send(
-      DraftMessage(
-        AnswerDraft(
-          playerId: id,
-          questionId: questionId,
-          roundStartedAt: roundStartedAt,
-          clientTimestampMicros: changedAtMicros,
-          clockOffsetMicros: clock.clockOffsetMicros,
-          content: content,
+    _whenSynced(
+      () => _send(
+        DraftMessage(
+          AnswerDraft(
+            playerId: id,
+            questionId: questionId,
+            roundStartedAt: roundStartedAt,
+            clientTimestampMicros: changedAtMicros,
+            clockOffsetMicros: clock.clockOffsetMicros,
+            content: content,
+          ),
         ),
       ),
     );
@@ -717,6 +894,9 @@ class QuizClient {
     _connectionGeneration++;
     _resyncTimer?.cancel();
     _resyncTimer = null;
+    _clockIsFresh();
+    _stopSeries();
+    _held.clear();
     _failJoin(StateError('The connection was closed while joining.'));
 
     final channel = _channel;
@@ -726,10 +906,13 @@ class QuizClient {
       } on Object {
         // The socket is already gone; nothing left to clean up remotely.
       }
+      await _sealed?.flush();
       await closeSocket(channel);
     }
     await _socketSubscription?.cancel();
     _socketSubscription = null;
+    await _sealed?.cancel();
+    _sealed = null;
     _channel = null;
     _playerId = null;
     _accessToken = null;
@@ -769,6 +952,8 @@ class QuizClient {
     await _preloads.close();
     await _admissions.close();
     await _joinQueue.close();
+    await _clockChanges.close();
+    await _collected.close();
   }
 
   // --------------------------------------------------------------- internals ---
@@ -779,10 +964,16 @@ class QuizClient {
     if (_disposed) throw StateError('This client has been disposed.');
     final generation = _connectionGeneration;
     if (isInternetSession(baseUri)) {
+      await RoomKeys.load();
+      _checkAttempt(generation);
+    }
+    final roomKey = RoomKeys.of(baseUri);
+    if (isInternetSession(baseUri)) {
       final response = await _http
           .get(
             sessionUri(baseUri)
                 .replace(path: '${sessionUri(baseUri).path}/status'),
+            headers: RelaySignIns.headersFor(baseUri),
           )
           .timeout(const Duration(seconds: 5));
       _checkAttempt(generation);
@@ -797,8 +988,23 @@ class QuizClient {
           );
         }
       }
+      // Asked before anything is said: name and code of a guest without the
+      // key must not reach the server.
+      if (roomKey == null &&
+          (saysSealed(baseUri) ||
+              response.statusCode == 200 &&
+                  response.body.contains('"sealed":true'))) {
+        throw JoinRejectedException(
+          kRoomCodeNeeded,
+          roomCodeMessages[kRoomCodeNeeded]!,
+        );
+      }
     }
-    final channel = WebSocketChannel.connect(_socketUri);
+    // The host's own views reach a room behind the sign-in of an app (#229).
+    final signIn = RelaySignIns.headersFor(baseUri);
+    final channel = signIn.isEmpty
+        ? WebSocketChannel.connect(_socketUri)
+        : connectWithOrigin(_socketUri, baseUri, headers: signIn);
     _channel = channel;
     // A new socket starts without a roster; the host sends it whole.
     _gameJson = const {};
@@ -807,6 +1013,11 @@ class QuizClient {
     _rosterRevision = null;
     _hostTakesAvatars = false;
     _sentAvatar = null;
+    _clockIsFresh();
+    _stopSeries();
+    _releaseRun = null;
+    _readyPending = false;
+    _held.clear();
     try {
       await channel.ready.timeout(const Duration(seconds: 5));
     } on Object {
@@ -816,7 +1027,17 @@ class QuizClient {
       rethrow;
     }
     _checkAttempt(generation);
-    _socketSubscription = channel.stream.listen(
+    final sealed = roomKey == null
+        ? null
+        : SealedGuestEnd(
+            frames: channel.stream,
+            send: channel.sink.add,
+            roomKey: roomKey,
+            prologue: roomPrologue(baseUri, baseUri.pathSegments[1]),
+            onDamaged: () => unawaited(closeSocket(channel)),
+          );
+    _sealed = sealed;
+    _socketSubscription = (sealed?.frames ?? channel.stream).listen(
       (frame) {
         if (_channel == channel) _onFrame(frame);
       },
@@ -827,7 +1048,7 @@ class QuizClient {
         if (_channel != channel) return;
         _failJoin(error);
         _lastError = error;
-        _emitStatus(QuizClientStatus.failed);
+        _emitStatus(QuizClientStatus.failed, reason: 'transport error');
       },
     );
   }
@@ -870,25 +1091,99 @@ class QuizClient {
     unawaited(checkConnection());
   }
 
+  /// Notices that the device slept (its steady clock may have stood still)
+  /// or that its clock was set, and asks for a fresh estimate then (#233).
+  void _noticeSleep() {
+    final wall = _wallClock;
+    if (wall == null) return;
+    final lead = wall() - _now();
+    final before = _wallLead;
+    _wallLead = lead;
+    if (before == null || (lead - before).abs() < 250000) return;
+    if (_status != QuizClientStatus.connected || _channel == null) return;
+    _staleSince = _now();
+    log.add(
+      DiagnosticKind.clock,
+      'The device slept or its clock was set: '
+      '${formatSignedMicrosAsMillis(lead - before)}',
+      level: DiagnosticLevel.warning,
+    );
+    final channel = _channel;
+    _staleTimer?.cancel();
+    // A connection that died in the sleep answers nothing.
+    _staleTimer = Timer(const Duration(seconds: 5), () {
+      if (_channel != channel || channel == null) return;
+      _onSocketClosed(reason: 'no answer after the device woke up');
+      unawaited(closeSocket(channel));
+    });
+    _startSeries();
+  }
+
+  /// Measures the clock with a series of probes; the host hears the result.
+  void _startSeries() {
+    _probeTimer?.cancel();
+    _probesLeft = probesPerSeries - 1;
+    _send(SyncPing(clientSentAtMicros: _now()));
+  }
+
+  void _stopSeries() {
+    _probeTimer?.cancel();
+    _probesLeft = 0;
+  }
+
+  /// Goes on after an answered probe; returns whether the series is over.
+  bool _continueSeries() {
+    if (_probesLeft <= 0) return true;
+    _probesLeft--;
+    _probeTimer?.cancel();
+    _probeTimer = Timer(_probeGap, () {
+      if (_channel != null) _send(SyncPing(clientSentAtMicros: _now()));
+    });
+    return false;
+  }
+
+  void _clockIsFresh() {
+    _staleSince = null;
+    _staleTimer?.cancel();
+    _staleTimer = null;
+  }
+
+  /// Runs [send] now, or once the clock is measured again: what the player
+  /// does right after the device woke up must not be stamped wrongly.
+  void _whenSynced(void Function() send) {
+    if (_channel == null) throw StateError('No connection to the host.');
+    _noticeSleep();
+    _staleSince == null && _held.isEmpty ? send() : _held.add(send);
+  }
+
   Future<void> checkConnection() async {
     if (_status != QuizClientStatus.connected) return;
+    var reason = 'nothing heard from the host for 30 s';
+    _noticeSleep();
     final channel = _channel;
     if (_now() - _lastFrameAt <= const Duration(seconds: 30).inMicroseconds) {
       try {
-        _send(SyncPing(clientSentAtMicros: _now()));
+        if (_probeTimer?.isActive ?? false) return;
+        _startSeries();
         return;
       } on StateError catch (error) {
         _lastError = error;
+        reason = 'the connection is gone';
       }
     }
-    _onSocketClosed();
+    _onSocketClosed(reason: reason);
     await closeSocket(channel);
   }
 
   void _send(ClientMessage message) {
     final channel = _channel;
     if (channel == null) throw StateError('No connection to the host.');
-    channel.sink.add(message.encode());
+    // With a key nothing ever leaves the device in the clear.
+    if (_sealed case final sealed?) {
+      sealed.add(message.encode());
+    } else {
+      channel.sink.add(message.encode());
+    }
   }
 
   /// What this socket holds when the host sends deltas (#152): the guest
@@ -950,6 +1245,7 @@ class QuizClient {
 
   void _onFrame(dynamic frame) {
     if (frame is! String) return;
+    _noticeSleep();
     _lastFrameAt = _now();
     final ServerMessage message;
     try {
@@ -1015,6 +1311,12 @@ class QuizClient {
           _emitStatus(QuizClientStatus.connected);
         }
       case SyncPong(:final clientSentAtMicros, :final hostTimeMicros):
+        if (_staleSince case final since?) {
+          // Asked before the device slept: the time in between is unknown.
+          if (clientSentAtMicros < since) break;
+          _clockIsFresh();
+          clock.reset();
+        }
         clock.add(
           ClockSample(
             clientSentAtMicros: clientSentAtMicros,
@@ -1025,22 +1327,44 @@ class QuizClient {
         final probe = _syncProbe;
         _syncProbe = null;
         if (probe != null && !probe.isCompleted) probe.complete();
-        _send(
-          ClockReport(
-            clockOffsetMicros: clock.clockOffsetMicros,
-            roundTripMicros: clock.roundTripMicros,
-          ),
-        );
+        final seriesOver = _continueSeries();
+        if (seriesOver) {
+          _logClock();
+          _send(
+            ClockReport(
+              clockOffsetMicros: clock.clockOffsetMicros,
+              roundTripMicros: clock.roundTripMicros,
+              jitterMicros: clock.jitterMicros,
+            ),
+          );
+          if (_readyPending) {
+            _readyPending = false;
+            _send(BuzzerReadyMessage(_releaseRun!));
+          }
+        }
+        if (!_clockChanges.isClosed) _clockChanges.add(null);
+        // The first answer after waking up may be a slow one.
+        if (!seriesOver && clock.roundTripMicros > 20000) break;
+        final held = [..._held];
+        _held.clear();
+        for (final send in held) {
+          send();
+        }
       case GuestWifiMessage(:final wifi):
         if (!_guestWifi.isClosed) _guestWifi.add(wifi);
       case DeviceCheckMessage(:final checkId):
         if (!_deviceChecks.isClosed) _deviceChecks.add(checkId);
+      case MediaGrantsMessage(grants: final received):
+        // Only an encrypted connection may hand over keys.
+        if (_sealed != null) grants.add(received);
       case MediaPreloadMessage(:final manifest):
         if (!_preloads.isClosed) _preloads.add(manifest);
       case GameSnapshotMessage():
         final snapshot = _withDeltas(message);
         if (snapshot == null) break;
+        _logPhase(snapshot.game);
         if (!_games.isClosed) _games.add(snapshot.game);
+        _prepareBuzzer(snapshot.game);
         if (!_snapshots.isClosed) _snapshots.add(snapshot);
         // Switched off by the host: everything is forgotten there, so the
         // picture goes again when it is allowed again.
@@ -1060,8 +1384,16 @@ class QuizClient {
       // A refused reaction or chat message is no join or session error.
       case ProtocolErrorMessage(:final code)
           when SocialRefusal.values.any((refusal) => refusal.name == code):
+        log.add(DiagnosticKind.refused, 'The host refused: $code');
         if (!_socialRefusals.isClosed) _socialRefusals.add(code);
+      case DiagnosticsMessage():
+        _onDiagnostics(message);
       case ProtocolErrorMessage():
+        log.add(
+          DiagnosticKind.refused,
+          'The host refused: ${message.code}',
+          level: DiagnosticLevel.warning,
+        );
         _awaitingApproval = false;
         _admissions.add(false);
         _leaveQueue();
@@ -1086,16 +1418,24 @@ class QuizClient {
     }
   }
 
-  void _onSocketClosed() {
-    final roomClosed =
-        _channel?.closeCode == 3001 || _status == QuizClientStatus.closed;
+  void _onSocketClosed({String? reason}) {
+    final code = _channel?.closeCode;
+    final roomClosed = code == 3001 || _status == QuizClientStatus.closed;
     _resyncTimer?.cancel();
     _resyncTimer = null;
+    _clockIsFresh();
+    _stopSeries();
+    _held.clear();
     _channel = null;
     _failJoin(StateError('The host closed the connection.'));
     if (_status != QuizClientStatus.disconnected) {
       _emitStatus(
         roomClosed ? QuizClientStatus.closed : QuizClientStatus.disconnected,
+        reason:
+            reason ??
+            (roomClosed
+                ? 'the room is closed'
+                : 'the connection closed, code ${code ?? 'none'}'),
       );
     }
   }
@@ -1109,8 +1449,34 @@ class QuizClient {
     }
   }
 
-  void _emitStatus(QuizClientStatus status) {
+  void _emitStatus(QuizClientStatus status, {String? reason}) {
+    if (status == QuizClientStatus.connecting) log.beginSession(baseUri);
+    _logStatus(status, reason);
     _status = status;
     if (!_statuses.isClosed) _statuses.add(status);
+  }
+
+  void _logStatus(QuizClientStatus status, String? reason) {
+    if (status == _status && reason == null) return;
+    final failed = status == QuizClientStatus.failed;
+    final why = [
+      ?reason,
+      if (failed)
+        switch (_lastError) {
+              final JoinRejectedException refusal => 'refused: ${refusal.code}',
+              final error? => describeError(error),
+              null => null,
+            } ??
+            'unknown',
+      if (reason == null && status == QuizClientStatus.disconnected)
+        'left on purpose',
+    ];
+    log.add(
+      DiagnosticKind.connection,
+      '${status.name}${why.isEmpty ? '' : ' (${why.join(', ')})'}',
+      level: failed || (reason != null && status != QuizClientStatus.closed)
+          ? DiagnosticLevel.warning
+          : DiagnosticLevel.info,
+    );
   }
 }

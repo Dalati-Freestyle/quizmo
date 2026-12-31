@@ -19,13 +19,16 @@ bool mayReadSession(Request request, QuizEngineBloc engine) {
 /// With [maxBodyBytes] (internet relay) no response carries more than that:
 /// ranges are shortened and a plain GET of a larger asset is answered like
 /// `Range: bytes=0-`, so the client continues with further ranges.
+/// [admitted] replaces the check of the read credential (encrypted rooms
+/// send none, #228).
 Response serveMedia(
   Request request,
   String id,
   QuizEngineBloc engine, {
   int? maxBodyBytes,
+  bool? admitted,
 }) {
-  if (!mayReadSession(request, engine)) {
+  if (!(admitted ?? mayReadSession(request, engine))) {
     return Response.forbidden('Admission required');
   }
   if (request.method != 'GET' && request.method != 'HEAD') return Response(405);

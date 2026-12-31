@@ -6,6 +6,9 @@ library;
 
 export 'answer.dart';
 export 'answer_draft.dart';
+export 'buzzer_duel.dart';
+export 'buzzer_release.dart';
+export 'buzzer_timing.dart';
 export 'award.dart';
 export 'chat_links.dart';
 export 'display_name.dart';
@@ -54,6 +57,7 @@ export 'team_color.dart';
 export 'team_stake.dart';
 export 'tv_sounds.dart';
 export 'vibration_strength.dart';
+export 'wrong_penalty.dart';
 
 export 'media_attachment.dart';
 export 'media_preload.dart';

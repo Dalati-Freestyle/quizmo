@@ -30,6 +30,7 @@ import 'snowflake.dart';
 import 'color_vision.dart';
 import 'team.dart';
 import 'warmup.dart';
+import 'wrong_penalty.dart';
 
 const Object _unset = Object();
 
@@ -123,6 +124,7 @@ final class GameState extends Equatable {
     this.activeSlide,
     this.shownSlideIds = const {},
     this.snowflake,
+    this.wrongPenalty,
     this.verbalAnswers = false,
     this.categorySlides = false,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
@@ -233,6 +235,9 @@ final class GameState extends Equatable {
       final name? => SnowflakeScoring.fromName(name),
       null => null,
     },
+    wrongPenalty: WrongPenalty.fromJsonOrNull(
+      json.readObjectOrNull('wrongPenalty'),
+    ),
     verbalAnswers: json.readBool('verbalAnswers', orElse: false),
     categorySlides: json.readBool('categorySlides', orElse: false),
     reactionPolicy: ReactionPolicy.fromName(
@@ -322,6 +327,7 @@ final class GameState extends Equatable {
     final player = players[playerId];
     return !recoveryPaused &&
         isStarted &&
+        !isFinished &&
         player != null &&
         player.isConnected &&
         jeopardy?.currentTeamId != null &&
@@ -409,6 +415,10 @@ final class GameState extends Equatable {
   /// Scoring of a "Biggest Snowflake" session, else `null`. A static rule of
   /// the quiz, so it is the same for the host and the guests.
   final SnowflakeScoring? snowflake;
+
+  /// What a wrong answer costs in this quiz (`QuizFormat.wrongPenalty`); a
+  /// Jeopardy board has its own. Static and public.
+  final WrongPenalty? wrongPenalty;
 
   /// Host setting: new rounds take their answers aloud (`RoundState.verbal`).
   /// Not part of the quiz, the host toggles it while playing.
@@ -604,7 +614,8 @@ final class GameState extends Equatable {
     }
     return {
       for (final player in players.values)
-        if (jeopardy?.mayAnswer(participantId(player)) ?? true)
+        if (round.buzzerOpenForAll ||
+            (jeopardy?.mayAnswer(participantId(player)) ?? true))
           if (sharedAnswerTeamOf(player.id) case final teamId?)
             (id: teamId, team: true)
           else
@@ -856,6 +867,12 @@ final class GameState extends Equatable {
     null => scores.teamTotals(players.values),
   };
 
+  /// Points [playerId] competes with: those of the team, else the own ones.
+  int competingScoreOf(String playerId) {
+    final teamId = mode is TeamMode ? players[playerId]?.teamId : null;
+    return teamId == null ? scores.scoreOf(playerId) : teamScores[teamId] ?? 0;
+  }
+
   /// Returns the question with [id], or `null` when it is not in the bank.
   Question? questionById(String id) {
     for (final question in questionBank) {
@@ -870,6 +887,32 @@ final class GameState extends Equatable {
       if (!completedQuestionIds.contains(question.id)) return question;
     }
     return null;
+  }
+
+  /// Whether [other] differs in nothing but the measured clocks of the
+  /// players: those show on the host only and are not kept for a resume, so
+  /// they are no reason to save or to tell the room (#216). `false` for the
+  /// very same players, whatever else changed.
+  bool sameButClocks(GameState other) {
+    if (identical(players, other.players) ||
+        players.length != other.players.length) {
+      return false;
+    }
+    final theirs = other.players.entries.iterator;
+    for (final MapEntry(:key, :value) in players.entries) {
+      theirs.moveNext();
+      if (key != theirs.current.key) return false;
+      final player = theirs.current.value;
+      if (!identical(value, player) &&
+          value.withoutClock() != player.withoutClock()) {
+        return false;
+      }
+    }
+    return copyWith(
+          players: other.players,
+          hostTimeMicros: other.hostTimeMicros,
+        ) ==
+        other;
   }
 
   /// Returns a copy that is safe to hand to a player client.
@@ -890,6 +933,10 @@ final class GameState extends Equatable {
         ? const <String, AnswerSubmission>{}
         : {for (final answer in onTurnAnswers) answer.playerId: answer};
     return copyWith(
+      players: {
+        for (final MapEntry(:key, :value) in players.entries)
+          key: value.withoutClock(),
+      },
       corrections: const [],
       rosterLog: const [],
       mutedPlayerIds: const {},
@@ -942,6 +989,7 @@ final class GameState extends Equatable {
         replacedAnswers: const [],
         adoptedPlayerIds: hideAnswers ? const {} : round.adoptedPlayerIds,
         hiddenAnswerCount: round.answers.length - publicAnswers.length,
+        release: round.release?.forGuests(),
         acceptedElapsedMicros: hideAnswers
             ? const {}
             : round.acceptedElapsedMicros,
@@ -998,6 +1046,14 @@ final class GameState extends Equatable {
       jokers: jokers == null ? guest.jokers : jokers!.forGuests(teamId),
     );
   }
+
+  /// The fields of [toJson] that [personalizedFor] may change; all others are
+  /// the same for every guest, so the hub encodes them once.
+  JsonMap personalFieldsToJson() => {
+    'poker': poker?.toJson(),
+    if (meme != null) 'meme': meme!.toJson(),
+    if (jokers != null) 'jokers': jokers!.toJson(),
+  };
 
   /// The game as a co-host sees it (#98): everything the host sees, but
   /// without media bytes (the co-host loads media like a player, if at all).
@@ -1127,6 +1183,7 @@ final class GameState extends Equatable {
     List<RosterChange>? rosterLog,
   }) => GameState(
     snowflake: snowflake,
+    wrongPenalty: wrongPenalty,
     verbalAnswers: verbalAnswers ?? this.verbalAnswers,
     categorySlides: categorySlides ?? this.categorySlides,
     reactionPolicy: reactionPolicy ?? this.reactionPolicy,
@@ -1218,6 +1275,7 @@ final class GameState extends Equatable {
     if (shownSlideIds.isNotEmpty) 'shownSlideIds': shownSlideIds.toList(),
     // Only written when set: saved games of older versions stay complete.
     if (snowflake != null) 'snowflake': snowflake!.name,
+    if (wrongPenalty != null) 'wrongPenalty': wrongPenalty!.toJson(),
     if (verbalAnswers) 'verbalAnswers': true,
     if (categorySlides) 'categorySlides': true,
     if (reactionPolicy != ReactionPolicy.betweenQuestions)
@@ -1276,6 +1334,7 @@ final class GameState extends Equatable {
     activeSlide,
     shownSlideIds,
     snowflake,
+    wrongPenalty,
     verbalAnswers,
     categorySlides,
     reactionPolicy,

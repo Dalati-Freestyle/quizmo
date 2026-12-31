@@ -89,28 +89,49 @@ final class ClockSample extends Equatable {
 ///
 /// Like NTP, the sample with the **lowest round trip time** wins: a fast probe
 /// had the least opportunity to be distorted by queueing delay, so its
-/// symmetric path assumption is the most trustworthy one.
+/// symmetric path assumption is the most trustworthy one. Between probes that
+/// are about as fast the newer one wins, because clocks drift apart.
 final class ClockSyncEstimator {
-  /// Creates an estimator that keeps the last [windowSize] probes.
-  ClockSyncEstimator({this.windowSize = 8, NowMicros now = systemNowMicros})
-    : _now = now;
+  /// Creates an estimator that keeps the probes of the last [window].
+  ClockSyncEstimator({
+    this.window = const Duration(seconds: 80),
+    NowMicros now = steadyNowMicros,
+  }) : _now = now;
 
-  /// Number of probes retained before the oldest one is dropped.
-  final int windowSize;
+  /// How long a probe counts, measured back from the newest one.
+  final Duration window;
+
+  /// A spread of the fastest probes beyond this makes the estimate unsure.
+  static const unsureAboveMicros = 10000;
 
   final NowMicros _now;
   final List<ClockSample> _samples = <ClockSample>[];
   ClockSample? _best;
 
-  /// Adds [sample] and recomputes the current best estimate.
+  /// How far two clocks may drift apart within the window, plus the
+  /// resolution of a browser's clock.
+  static const _driftAllowanceMicros = 10000;
+
+  /// Whether [a] and [b] cannot both be true: the real offset lies within half
+  /// a round trip of a probe, so one of the clocks stood still or was set in
+  /// between.
+  static bool _contradict(ClockSample a, ClockSample b) =>
+      (a.clockOffsetMicros - b.clockOffsetMicros).abs() >
+      (a.roundTripMicros + b.roundTripMicros) ~/ 2 + _driftAllowanceMicros;
+
+  /// Adds [sample] and recomputes the current best estimate. Probes from
+  /// before a jump of one of the clocks are forgotten.
   void add(ClockSample sample) {
+    if (_best case final best? when _contradict(best, sample)) reset();
     _samples.add(sample);
-    while (_samples.length > windowSize) {
-      _samples.removeAt(0);
-    }
-    _best = _samples.reduce(
-      (a, b) => b.roundTripMicros < a.roundTripMicros ? b : a,
+    final now = sample.clientReceivedAtMicros;
+    _samples.removeWhere(
+      (old) => now - old.clientReceivedAtMicros > window.inMicroseconds,
     );
+    // Clocks drift by up to 50 millionths, which counts like a longer way.
+    int cost(ClockSample sample) =>
+        sample.roundTripMicros + (now - sample.clientReceivedAtMicros) ~/ 10000;
+    _best = _samples.reduce((a, b) => cost(b) <= cost(a) ? b : a);
   }
 
   /// Whether at least one probe completed.
@@ -137,16 +158,16 @@ final class ClockSyncEstimator {
   /// Estimated one way latency of the best probe.
   Duration get latency => Duration(microseconds: roundTripMicros ~/ 2);
 
-  /// Spread between the best and the worst retained offset.
-  ///
-  /// A large jitter is a good hint for the UI that the estimate is shaky.
+  /// Spread between the offsets of the three fastest probes. Slow ones say
+  /// nothing: a phone that saves power delays many answers, and the estimate
+  /// is good all the same. A large value means that it is shaky.
   int get jitterMicros {
     if (_samples.length < 2) return 0;
-    final offsets =
-        _samples
-            .map((sample) => sample.clockOffsetMicros)
-            .toList(growable: false)
-          ..sort();
+    final fastest = [..._samples]
+      ..sort((a, b) => a.roundTripMicros.compareTo(b.roundTripMicros));
+    final offsets = [
+      for (final sample in fastest.take(3)) sample.clockOffsetMicros,
+    ]..sort();
     return offsets.last - offsets.first;
   }
 

@@ -775,6 +775,77 @@ void main() {
     expect(store.locked, isFalse);
   });
 
+  test(
+    'saves only what is not in the store yet, and answers with the own save',
+    () async {
+      final store = MemoryRecoveryStore();
+      final quiz = quizFor(const StandardFormat());
+      final engine = engineFor(quiz);
+      addTearDown(engine.close);
+      final recovery = SessionRecovery(
+        engine: engine,
+        quiz: quiz,
+        store: store,
+      );
+      await recovery.start();
+      addTearDown(recovery.close);
+      await joinPlayers(engine);
+
+      // The listener and the message to the room both ask for every state.
+      Future<int> writesAfter(QuizEngineEvent event) async {
+        final before = store.writes;
+        engine.add(event);
+        await engine.stream.first;
+        await engine.persistRecovery!();
+        await pumpEventQueue();
+        return store.writes - before;
+      }
+
+      expect(await writesAfter(const StartGameEvent()), 1);
+      final saved = store.record!.decode().game;
+      expect(saved.isStarted, isTrue);
+      // A measured clock is not kept for a resume, so it is no reason to save.
+      expect(
+        await writesAfter(
+          const TimeSyncEvent(
+            playerId: 'one',
+            clockOffsetMicros: 70000,
+            roundTripMicros: 9000,
+          ),
+        ),
+        0,
+      );
+      // Neither is a mere notice; a new answer is.
+      expect(await writesAfter(const StartRoundEvent('q')), 1);
+      expect(await writesAfter(SubmitAnswerEvent(answer('one'))), 1);
+      expect(await writesAfter(SubmitAnswerEvent(answer('one'))), 0);
+      expect(store.record!.decode().game.round.answers.keys, ['one']);
+      // Asked for by hand it is written in any case, with the current time.
+      final before = store.writes;
+      await recovery.checkpoint();
+      expect(store.writes, before + 1);
+
+      // While one save runs, others share the next; each waits for its own.
+      final barriers = [Completer<void>(), Completer<void>()];
+      store.writeBarrier = barriers[0];
+      await send(engine, const SetTvSoundsEvent(false));
+      var first = false;
+      final own = engine.persistRecovery!().then((_) => first = true);
+      await send(engine, const SetTvSoundsEvent(true));
+      var second = false;
+      final next = engine.persistRecovery!().then((_) => second = true);
+      store.writeBarrier = barriers[1];
+      barriers[0].complete();
+      await own;
+      await pumpEventQueue();
+      expect([first, second], [true, false]);
+      expect(store.record!.decode().game.tvSounds, isFalse);
+      barriers[1].complete();
+      await next;
+      expect(store.record!.decode().game.tvSounds, isTrue);
+    },
+  );
+
   test('interrupted buzzer grace retains ordering and judged locked state is not scored twice', () async {
     var now = epoch;
     final quiz = quizFor(const StandardFormat());

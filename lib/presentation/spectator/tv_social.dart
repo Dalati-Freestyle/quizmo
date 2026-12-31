@@ -12,6 +12,7 @@ import '../common/quizmo_theme.dart';
 import '../common/host_clock.dart';
 
 import '../../core/models/models.dart';
+import '../../core/sync/clock.dart';
 
 /// Reactions float up and fade away; with "reduce motion" they only fade.
 /// Anonymous: nothing tells who reacted.
@@ -147,9 +148,7 @@ class TvChatCorner extends StatefulWidget {
 class _TvChatCornerState extends State<TvChatCorner> {
   Timer? _hide;
 
-  int _now() =>
-      HostClock.maybeOf(context)?.call() ??
-      DateTime.now().microsecondsSinceEpoch;
+  int _now() => HostClock.maybeOf(context)?.call() ?? steadyNowMicros();
 
   @override
   void dispose() {

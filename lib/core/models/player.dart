@@ -20,6 +20,7 @@ final class Player extends Equatable {
     this.isConnected = true,
     this.clockOffsetMicros = 0,
     this.roundTripMicros = 0,
+    this.clockUnsure = false,
     this.avatarId,
   });
 
@@ -31,6 +32,7 @@ final class Player extends Equatable {
     isConnected: json.readBool('isConnected', orElse: true),
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
+    clockUnsure: json.readBool('clockUnsure'),
     avatarId: json.readStringOrNull('avatarId'),
   );
 
@@ -52,9 +54,19 @@ final class Player extends Equatable {
   /// Round trip time of the best sync probe.
   final int roundTripMicros;
 
+  /// Whether the probes of this device disagree, so that its presses may be
+  /// a few milliseconds off (#232).
+  final bool clockUnsure;
+
   /// SHA-256 id of the own picture (#167); the bytes stay with the host and
   /// travel over the media route only.
   final String? avatarId;
+
+  /// What other devices get to see: the measured clock is for the host only.
+  Player withoutClock() =>
+      clockOffsetMicros == 0 && roundTripMicros == 0 && !clockUnsure
+      ? this
+      : copyWith(clockOffsetMicros: 0, roundTripMicros: 0, clockUnsure: false);
 
   /// Estimated one way latency between this client and the host.
   Duration get latency => Duration(microseconds: roundTripMicros ~/ 2);
@@ -69,6 +81,7 @@ final class Player extends Equatable {
     bool? isConnected,
     int? clockOffsetMicros,
     int? roundTripMicros,
+    bool? clockUnsure,
     Object? avatarId = _unset,
   }) => Player(
     id: id,
@@ -77,6 +90,7 @@ final class Player extends Equatable {
     isConnected: isConnected ?? this.isConnected,
     clockOffsetMicros: clockOffsetMicros ?? this.clockOffsetMicros,
     roundTripMicros: roundTripMicros ?? this.roundTripMicros,
+    clockUnsure: clockUnsure ?? this.clockUnsure,
     avatarId: identical(avatarId, _unset) ? this.avatarId : avatarId as String?,
   );
 
@@ -88,6 +102,7 @@ final class Player extends Equatable {
     'isConnected': isConnected,
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
+    if (clockUnsure) 'clockUnsure': true,
     'avatarId': ?avatarId,
   };
 
@@ -99,6 +114,7 @@ final class Player extends Equatable {
     isConnected,
     clockOffsetMicros,
     roundTripMicros,
+    clockUnsure,
     avatarId,
   ];
 }

@@ -96,7 +96,7 @@ class _MemeCreatorPageState extends State<MemeCreatorPage> {
       return;
     }
     final server = MemeServerAccess.instance;
-    if (server.store == null || !mounted) return;
+    if (await server.ready() == null || !mounted) return;
     setState(() {
       loadingServer = true;
       serverFailed = false;

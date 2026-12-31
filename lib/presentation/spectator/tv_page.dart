@@ -21,6 +21,8 @@
 /// * `Esc` closes the preview when it was opened from the host dashboard.
 library;
 
+import '../common/duel_panel.dart';
+import '../common/buzzer_hold.dart';
 import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/app_look.dart';
@@ -70,6 +72,7 @@ import '../../core/sync/clock.dart';
 import '../../core/net/session_uri.dart';
 import '../common/jeopardy_board_view.dart';
 import 'spectator_session_cubit.dart';
+import 'tv_code_panel.dart';
 import 'tv_launch.dart';
 import 'tv_final_stage.dart';
 import 'tv_standings.dart';
@@ -335,9 +338,14 @@ class _TvViewState extends State<_TvView> {
                                       game: state.game,
                                       connected: state.isConnected,
                                       hostNowMicros: () =>
-                                          state.hostNowMicros(DateTime.now()),
+                                          state.hostNowMicros(steadyNow()),
                                       output: _sound,
                                       child: TvMemePictures(
+                                        streamed:
+                                            state.game?.meme?.streamed ?? false,
+                                        grants: context
+                                            .read<SpectatorSessionCubit>()
+                                            .blockGrants,
                                         host: state.mediaBaseUri,
                                         credential: () => context
                                             .read<SpectatorSessionCubit>()
@@ -382,6 +390,32 @@ class _TvViewState extends State<_TvView> {
                               : const SizedBox.shrink(),
                         ),
                   ),
+                ),
+                // An encrypted room (#228): the TV shows its own code.
+                BlocSelector<
+                  SpectatorSessionCubit,
+                  SpectatorSessionState,
+                  bool
+                >(
+                  selector: (state) =>
+                      state.needsRoomCode && !state.isConnected,
+                  builder: (context, needed) => needed
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(QuizmoSpace.xl),
+                            child: TvCodePanel(
+                              room: context
+                                  .read<SpectatorSessionCubit>()
+                                  .baseUri,
+                              onKey: () => unawaited(
+                                context
+                                    .read<SpectatorSessionCubit>()
+                                    .reconnect(),
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
                 BlocBuilder<SpectatorSessionCubit, SpectatorSessionState>(
                   // Only when the host asked for a code, not for every short
@@ -481,7 +515,7 @@ class TvScreen extends StatelessWidget {
     ),
   );
 
-  int _hostNow() => state.hostNowMicros(DateTime.now());
+  int _hostNow() => state.hostNowMicros(steadyNow());
 
   Widget _stack(BuildContext context, ColorScheme scheme) {
     return Stack(
@@ -2007,7 +2041,10 @@ class _QuestionStage extends StatelessWidget {
         SizedBox(height: hasMedia ? 8 : 16),
         TvInstructionLine(
           game: game,
-          color: jeopardy?.hasActiveQuestion == true && picker != null
+          color:
+              jeopardy?.hasActiveQuestion == true &&
+                  !round.buzzerOpenForAll &&
+                  picker != null
               ? paintedTeamColor(context, picker.colorValue)
               : null,
         ),
@@ -2058,14 +2095,17 @@ class _QuestionStage extends StatelessWidget {
               round.status == RoundStatus.acceptingAnswers &&
                   question.hasTimeLimit &&
                   !(game.poker?.betting ?? false)
-              ? _CountdownBar(state: state, limit: question.timeLimit)
+              // Five times a second only this strip is painted (#216).
+              ? RepaintBoundary(
+                  child: _CountdownBar(state: state, limit: question.timeLimit),
+                )
               : null,
         ),
         SizedBox(height: hasMedia ? 8 : 28),
         if (round.answerDeadlineMicros case final deadline?)
           AnswerCountdownBanner(
             deadlineMicros: deadline,
-            hostNowMicros: () => state.hostNowMicros(DateTime.now()),
+            hostNowMicros: () => state.hostNowMicros(steadyNow()),
             fontSize: 26,
           ),
         if (!isRevealed && game.onTurnAnswers.isNotEmpty) ...[
@@ -2450,7 +2490,7 @@ class _CountdownBarState extends State<_CountdownBar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final remaining = widget.state.remainingTime(DateTime.now());
+    final remaining = widget.state.remainingTime(steadyNow());
     if (remaining == null) return const SizedBox.shrink();
 
     final fraction = widget.limit.inMicroseconds == 0
@@ -2918,15 +2958,38 @@ class _BuzzerBoard extends StatelessWidget {
     final isRevealed = round.status == RoundStatus.revealed;
     final activeName = game.activePlayer?.name;
 
+    if (round.duel?.isRunning ?? false) {
+      return Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: 1034,
+            child: DuelPanel(game: game, large: true),
+          ),
+        ),
+      );
+    }
     if (round.buzzerQueue.isEmpty && !isRevealed) {
-      return _PulsingBuzzerHint(
-        ready: round.status.acceptsInput && !(game.poker?.betting ?? false),
+      return BuzzerHoldBuilder(
+        round: round,
+        builder: (context, held) => _PulsingBuzzerHint(
+          ready:
+              round.status.acceptsInput &&
+              !held &&
+              !(game.poker?.betting ?? false),
+          held: held,
+        ),
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (round.status == RoundStatus.locked && round.duel != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+            child: DuelPanel(game: game, large: true),
+          ),
         if (round.status == RoundStatus.locked && activeName != null)
           Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
@@ -3131,8 +3194,11 @@ class _BuzzRow extends StatelessWidget {
 }
 
 class _PulsingBuzzerHint extends StatefulWidget {
-  const _PulsingBuzzerHint({required this.ready});
+  const _PulsingBuzzerHint({required this.ready, this.held = false});
   final bool ready;
+
+  /// The buzzer opens in a moment (#231).
+  final bool held;
 
   @override
   State<_PulsingBuzzerHint> createState() => _PulsingBuzzerHintState();
@@ -3213,6 +3279,8 @@ class _PulsingBuzzerHintState extends State<_PulsingBuzzerHint>
                 context.tr(
                   widget.ready
                       ? "Buzzers are armed!"
+                      : widget.held
+                      ? "Gleich geht's los"
                       : "Mach dich bereit zu buzzern!",
                 ),
                 style: theme.textTheme.headlineLarge?.copyWith(fontSize: 64),
@@ -3239,12 +3307,7 @@ class _AwardsRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = QuizmoColors.of(context);
 
-    final byPlayer = <String, int>{};
-    for (final event in game.scores.history) {
-      if (event.questionId != questionId) continue;
-      byPlayer[event.playerId] = (byPlayer[event.playerId] ?? 0) + event.points;
-    }
-    final awards = byPlayer.entries.where((entry) => entry.value != 0).toList()
+    final awards = game.scores.pointsByPlayer(questionId).entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     if (awards.isEmpty) return const SizedBox.shrink();
 

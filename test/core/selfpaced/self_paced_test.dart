@@ -43,6 +43,12 @@ void main() {
     ).$1;
   });
 
+  test('a Chris takes part as Christoph (#129)', () {
+    final joined = run.join('chris', 'device-1', start);
+    expect(run.participants[joined.id]!.name, 'Christoph');
+    expect(run.join('Christoph', 'device-2', start).error, 'taken');
+  });
+
   test('only questions without a host are played', () {
     expect(run.questions.map((q) => q.id), ['q1', 'q2']);
   });

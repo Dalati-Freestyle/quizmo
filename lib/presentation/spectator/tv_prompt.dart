@@ -9,7 +9,7 @@ import '../common/quiz_markdown.dart';
 /// Shows [prompt] in the space of [lines] lines of [style]. A longer text
 /// (e.g. a list of items) gets a smaller type size instead of being cut off;
 /// the canvas cannot scroll.
-class TvPrompt extends StatelessWidget {
+class TvPrompt extends StatefulWidget {
   const TvPrompt({
     required this.prompt,
     required this.lines,
@@ -25,7 +25,36 @@ class TvPrompt extends StatelessWidget {
   static const double minFontSize = 22;
 
   @override
+  State<TvPrompt> createState() => _TvPromptState();
+}
+
+class _TvPromptState extends State<TvPrompt> {
+  /// The size found last and what it was measured for: every snapshot of a
+  /// round builds the same question again (#216).
+  Object? _measuredFor;
+  double _measuredSize = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_measureAgain);
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_measureAgain);
+    super.dispose();
+  }
+
+  /// A font arrived (the browser loads some later): lines may break anew.
+  void _measureAgain() {
+    if (mounted) setState(() => _measuredFor = null);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final TvPrompt(:prompt, :lines, :style) = widget;
+    const minFontSize = TvPrompt.minFontSize;
     final base = DefaultTextStyle.of(context).style.merge(style);
     final maxSize = base.fontSize ?? 48;
     final lineHeight = base.height ?? 1.15;
@@ -37,7 +66,10 @@ class TvPrompt extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         var size = maxSize;
-        if (width.isFinite) {
+        final measuring = (plain, base, lines, width, direction, scaler);
+        if (width.isFinite && measuring == _measuredFor) {
+          size = _measuredSize;
+        } else if (width.isFinite) {
           // The largest size whose wrapped text fits into the reserved space.
           while (size > minFontSize) {
             final painter = TextPainter(
@@ -53,6 +85,8 @@ class TvPrompt extends StatelessWidget {
             if (fits) break;
             size = (size - 2).clamp(minFontSize, maxSize);
           }
+          _measuredFor = measuring;
+          _measuredSize = size;
         }
         final text = QuizMarkdown(
           prompt,

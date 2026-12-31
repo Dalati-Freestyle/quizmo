@@ -1,5 +1,5 @@
 name: quizmo
-description: "A new Flutter project."
+description: "Turns your living room into a quiz show: one device hosts, everybody plays along in the browser on their phone, and a TV shows the stage."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.10.1+208
+version: 1.11.0+235
 
 environment:
   sdk: ^3.13.4
@@ -90,6 +90,7 @@ dependencies:
   # loaded through a deferred import, so guests still join instantly.
   pdf: ^3.13.1
   markdown: 7.3.0
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:
@@ -161,6 +162,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/ui/Figtree-Bold.ttf
           weight: 700
+    # Flutter's default font in browsers: without it here every start waits
+    # for a download from fonts.gstatic.com (#216). Same file as for the PDF.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/protocol/Roboto-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

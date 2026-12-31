@@ -15,12 +15,21 @@ final class PreviewParticipant {
 
 final class PreviewSession {
   /// [meme] is the lobby state of a Meme-Party with the templates of the
-  /// host's library (#116).
-  PreviewSession(Quiz draft, {int seed = 1, MemeState? meme})
-    : this._(draft, seed, null, meme);
+  /// host's library (#116), [timing] the waits of the host device (#236).
+  PreviewSession(
+    Quiz draft, {
+    int seed = 1,
+    MemeState? meme,
+    BuzzerTiming? timing,
+  }) : this._(draft, seed, null, meme, timing ?? BuzzerTiming());
 
-  PreviewSession._(Quiz draft, this.seed, GameState? restored, this._meme)
-    : quiz = Quiz.fromJson(draft.toJson()),
+  PreviewSession._(
+    Quiz draft,
+    this.seed,
+    GameState? restored,
+    this._meme,
+    this._timing,
+  ) : quiz = Quiz.fromJson(draft.toJson()),
       _random = Random(seed) {
     engine = QuizEngineBloc(
       questionBank: quiz.questions,
@@ -29,6 +38,11 @@ final class PreviewSession {
       autoContinueBuzzer: false,
       answerCountdown: QuizEngineBloc.defaultAnswerCountdown,
       draftGrace: QuizEngineBloc.defaultDraftGrace,
+      buzzerGraceWindow: _timing[BuzzerWait.grace],
+      expiryGrace: _timing[BuzzerWait.expiry],
+      buzzerLead: _timing[BuzzerWait.lead],
+      buzzerReadyTimeout: _timing[BuzzerWait.ready],
+      duelWithin: QuizEngineBloc.defaultDuelWithin,
       revealMode: switch (quiz.format) {
         StandardFormat(:final revealMode) => revealMode,
         JeopardyFormat() ||
@@ -61,6 +75,7 @@ final class PreviewSession {
         KnockoutFormat() ||
         MemeFormat() => 0,
       },
+      wrongPenalty: quiz.format.wrongPenalty,
       jokers: quiz.jokers,
       slides: quiz.slides,
       design: quiz.design,
@@ -106,6 +121,7 @@ final class PreviewSession {
   final int seed;
 
   final MemeState? _meme;
+  final BuzzerTiming _timing;
   final SimulationClock clock = SimulationClock();
   late final QuizEngineBloc engine;
   late final StreamSubscription<QuizEngineState> _subscription;
@@ -139,6 +155,7 @@ final class PreviewSession {
       seed,
       baseline.copyWith(recoveryPaused: true),
       _meme,
+      _timing,
     );
     replay._participants.addAll(_roundParticipants);
     replay._nextId = _nextId;
@@ -384,7 +401,12 @@ final class PreviewSession {
         }
         continue;
       }
-      if (_maySubmit(game, id)) {
+      // Bots press once the buzzer is open, like everybody else.
+      final opensAt = round.release?.opensAtMicros;
+      final held = opensAt == null
+          ? Duration.zero
+          : Duration(microseconds: max(0, opensAt - clock.nowMicros));
+      if (_maySubmit(game, id) && !(round.release?.isWaiting ?? false)) {
         _schedule('answer:$id:${round.resolvedAttempts}', settings, () {
           final current = engine.state.game;
           if (!_maySubmit(current, id)) return;
@@ -401,7 +423,26 @@ final class PreviewSession {
                 ? BuzzerPressEvent(answer)
                 : SubmitAnswerEvent(answer),
           );
-        });
+        }, after: held);
+      }
+      if (round.duel case final duel?
+          when duel.isPlaying(id) && !duel.signal.hasPressed(id)) {
+        final signalAt = duel.signal.signalAtMicros;
+        _schedule(
+          'duel:$id:$signalAt',
+          settings,
+          () => send(
+            DuelPressEvent(
+              playerId: id,
+              signalAtMicros: signalAt,
+              hostTimestampMicros: clock.nowMicros,
+            ),
+          ),
+          // Nobody reacts at once: anything faster is a false start.
+          after:
+              Duration(microseconds: max(0, signalAt - clock.nowMicros)) +
+              const Duration(milliseconds: 200),
+        );
       }
       if (question is BuzzerQuestion &&
           round.status == RoundStatus.locked &&
@@ -437,10 +478,15 @@ final class PreviewSession {
     }
   }
 
-  void _schedule(String action, BotSettings settings, void Function() run) {
+  void _schedule(
+    String action,
+    BotSettings settings,
+    void Function() run, {
+    Duration after = Duration.zero,
+  }) {
     if (_pending.containsKey(action) || _performed.contains(action)) return;
     final roundKey = _roundKey;
-    _pending[action] = clock.schedule(settings.delay(_random), () {
+    _pending[action] = clock.schedule(after + settings.delay(_random), () {
       _pending.remove(action);
       if (_closed || !_botsEnabled || roundKey != _roundKey) return;
       _performed.add(action);

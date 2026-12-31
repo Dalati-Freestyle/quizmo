@@ -347,7 +347,10 @@ final class SessionCheckpoint {
       );
       require(
         (round.timerRestartedAtHostMicros == null ||
-                round.timerRestartedAtHostMicros! <= game.hostTimeMicros) &&
+                // A buzzer opens a moment after its time was set (#231).
+                round.timerRestartedAtHostMicros! <=
+                    game.hostTimeMicros +
+                        const Duration(minutes: 1).inMicroseconds) &&
             round.acceptedElapsedMicros.values.every((v) => v >= 0),
         'timer or accepted answer elapsed time.',
       );
@@ -583,6 +586,10 @@ final class SessionCheckpoint {
       );
       corrections[entry.id] = entry;
     }
+    require(
+      game.wrongPenalty == quiz.format.wrongPenalty,
+      'penalty for wrong answers.',
+    );
     switch (quiz.format) {
       case StandardFormat(:final revealMode):
         require(

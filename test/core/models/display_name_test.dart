@@ -20,6 +20,18 @@ void main() {
     expect(cleanDisplayName(zalgo).runes.length, 3);
   });
 
+  test('a Chris plays as Christoph (#129)', () {
+    for (final typed in ['Chris', 'chris', 'CHRIS', '  Chris\u200B ']) {
+      expect(cleanPlayerName(typed), 'Christoph', reason: typed);
+    }
+    for (final other in ['Christoph', 'Christina', 'Chris M.', 'AntiChris']) {
+      expect(cleanPlayerName(other), other);
+    }
+    expect(cleanPlayerName(' Die\u202E Anna '), 'Die Anna');
+    // Teams keep the name they were given.
+    expect(cleanDisplayName('Chris'), 'Chris');
+  });
+
   test('counts what people see, not UTF-16 units', () {
     expect(displayNameProblem('🎉' * 40), isNull);
     expect(displayNameProblem('🎉' * 41), DisplayNameProblem.tooLong);

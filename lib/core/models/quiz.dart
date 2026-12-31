@@ -52,7 +52,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 30;
+  static const int currentSchemaVersion = 32;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -99,6 +99,8 @@ final class Quiz extends Equatable {
       28 => Quiz._fromJsonV28(json),
       29 => Quiz._fromJsonV29(json),
       30 => Quiz._fromJsonV30(json),
+      31 => Quiz._fromJsonV31(json),
+      32 => Quiz._fromJsonV32(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -412,6 +414,47 @@ final class Quiz extends Equatable {
   /// Schema 30: audio and video may start at a chosen second (#172); older
   /// media start at the beginning.
   factory Quiz._fromJsonV30(JsonMap json) {
+    final board = json.readObjectOrNull('format')?['board'];
+    if (board is Map && board['buzzerForAll'] == true) {
+      throw const JsonContractException(
+        'Buzzers for everybody on a Jeopardy board need schemaVersion 31.',
+      );
+    }
+    return Quiz._fromJsonV31(json);
+  }
+
+  /// Schema 31: a Jeopardy board may let everybody buzz in buzzer questions;
+  /// on older boards the picking team answers first.
+  factory Quiz._fromJsonV31(JsonMap json) {
+    final format = json.readObjectOrNull('format');
+    final board = format?['board'];
+    if (format?['wrongPenalty'] != null ||
+        (board is Map &&
+            (board['wrongPenalty'] != null || board['answerers'] != null))) {
+      throw const JsonContractException(
+        'Adjustable penalties and "answerers" need schemaVersion 32.',
+      );
+    }
+    if (board is! Map) return Quiz._fromJsonV32(json);
+    return Quiz._fromJsonV32({
+      ...json,
+      'format': {
+        ...format!,
+        'board': <String, Object?>{
+          for (final entry in board.entries)
+            if (entry.key != 'buzzerForAll') '${entry.key}': entry.value,
+          'answerers': board['buzzerForAll'] == true
+              ? BoardAnswerers.buzzerForAll.name
+              : BoardAnswerers.pickingTeam.name,
+        },
+      },
+    });
+  }
+
+  /// Schema 32: a Jeopardy board may open every question for everybody
+  /// (`answerers` replaces `buzzerForAll`), and a quiz may set what a wrong
+  /// answer costs; before, the question or the row decided.
+  factory Quiz._fromJsonV32(JsonMap json) {
     final quiz = Quiz.draftFromJson(json);
     quiz.validate();
     return quiz;
@@ -644,9 +687,10 @@ final class Quiz extends Equatable {
             'und den Startchips liegen.',
           );
         }
-      case StandardFormat():
-        break;
-      case KnockoutFormat(:final lives):
+      case StandardFormat(:final wrongPenalty):
+        addAll(formatPart, wrongPenalty?.validationErrors ?? const []);
+      case KnockoutFormat(:final lives, :final wrongPenalty):
+        addAll(formatPart, wrongPenalty?.validationErrors ?? const []);
         if (lives < 1 || lives > 99) {
           add(formatPart, 'Ein Team braucht 1 bis 99 Leben.');
         }

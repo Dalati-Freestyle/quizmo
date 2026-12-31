@@ -451,12 +451,18 @@ thermische Grenzen. Die Bildwiederholrate des Messrechners (170 Hz) beeinflusst 
 (`--no-wasm` baut nur JavaScript).
 Begründung: Wasm ist auf schwachen Handys deutlich flüssiger. Im LAN startet es sogar schneller, obwohl es 13 % mehr Programm lädt und keine deferred Teile kennt. Der
 einzige gemessene Nachteil ist ein um 5 % längerer Start über eine sehr langsame Internetleitung. Browser ohne WasmGC
-(Safari vor 18.2, viele Smart-TVs, Chrome vor 119) bekommen automatisch den JavaScript-Build. Für sie ändert sich nichts.
+(viele Smart-TVs, Chrome vor 119) bekommen automatisch den JavaScript-Build. Für sie ändert sich nichts.
+**Berichtigt (#216):** Auch alle Browser auf iPhone und iPad bekommen JavaScript, unabhängig von der Version. Der Lader von
+Flutter schließt Apples WebKit fest aus, und Chrome läuft dort ebenfalls auf WebKit.
 
 ### Nebenbefund: Ressourcen vom CDN
 Der Web-Build lädt **CanvasKit von `www.gstatic.com`** und eine **Roboto-Schrift von `fonts.gstatic.com`**, obwohl
 CanvasKit im Paket liegt (Flutter-Standard ohne `--no-web-resources-cdn`). In einem Gäste-WLAN ohne Internet laden
-Spieler und TVs den Renderer dann nicht vom Host. Das widerspricht „local-first“ und ist als eigene Aufgabe vorgeschlagen.
+Spieler und TVs den Renderer dann nicht vom Host.
+
+**Geändert (#216):** `tool/bundle_web_client.dart` baut mit `--no-web-resources-cdn`, der Renderer kommt vom Host. Roboto steht
+als Schriftfamilie in `pubspec.yaml` (die Datei lag für das PDF schon im Paket); dann lädt Flutter sie nicht mehr von Google.
+Nur Ersatzschriften für Zeichen, die in keiner mitgelieferten Schrift stehen (etwa Emojis), kommen weiter von dort.
 
 ## 4. Meme-Bilder im WLAN streamen (#211, experimentell)
 
@@ -498,8 +504,59 @@ Party.
 
 ### Offen
 * Echte Geräte: Pixel als Host, Pad und ein echtes iPhone als Spieler über echtes WLAN (beim Test gesperrt).
-* Sehr große GIFs (Dänemark, bis 48 MB) werden wie alle anderen vorgeladen; auf einem iPhone mit wenig Speicher kann
-  das knapp werden.
+* Sehr große GIFs (Dänemark, bis 48 MB) werden wie alle anderen vorgeladen. Seit #216 liegt jedes nur noch einmal statt
+  zusätzlich als Base64-Text im Speicher; auf einem iPhone hält der Decoder trotzdem eine eigene Kopie.
+
+## 5. Uhrenabgleich in Serien (#232)
+
+Statt einer Messung alle 10 Sekunden schickt jedes Gerät fünf kurz nacheinander und meldet dem Host nur das Ergebnis.
+Winzige Änderungen lösen keinen neuen Spielstand mehr aus. Lasttest auf dem Messrechner
+(`dart run tool/bench/load_test.dart --questions=12 100 200`, Rohdaten `sync-before.json` und `sync-after.json`,
+je ein Lauf):
+
+| Spieler | Snapshot P50 | Snapshot max. | Spielstände des Hosts | Buzzer-Verspätung P50 / max. |
+| --- | --- | --- | --- | --- |
+| 100 | 50 → 51 ms | 104 → 79 ms | 1617 → 1331 | 6 / 14 → 6 / 13 ms |
+| 200 | 163 → 82 ms | 2931 → 221 ms | 6457 → 2511 | nicht messbar → 5 / 12 ms |
+
+Beim Lauf mit 200 Spielern vorher kam die Buzzer-Frage nicht bei den Geräten an.
+
+**Offen:** Messung auf einem echten Android-Handy und einem iPhone. Dass die erste Antwort das WLAN des Handys weckt, ist
+bis dahin eine Annahme; `test/core/sync/probe_series_test.dart` rechnet mit ihr.
+
+### Gemeinsame Freigabe des Buzzers (#231)
+
+Derselbe Lasttest, ein Lauf (`buzzer-release.json`): Vom Start der Frage bis alle Geräte ihre Uhr gemessen und „bereit“
+gemeldet haben, dauert es mit 100 Spielern 327 ms und mit 200 Spielern 674 ms; keines fehlte. Danach kommen 1,5 s Vorlauf.
+Snapshot höchstens 73 bzw. 207 ms, Buzzer-Verspätung P50 / max. 6 / 14 ms.
+
+## 6. Technische Protokolle der Geräte (#227)
+
+`dart run tool/bench/load_test.dart 100 200`, mit und ohne `--no-logs`, je zwei Läufe, Host und Spieler auf demselben
+Rechner, 30.12.2026. Jeder simulierte Spieler führt ein eigenes Protokoll; eingesammelt wird nach der letzten Frage.
+
+| Spieler | Snapshot Median (mit / ohne) | langsamstes Gerät (mit / ohne) | Buzzer nach Zeitstempel | alle Protokolle beim Host |
+| --- | --- | --- | --- | --- |
+| 100 | 26, 29 / 25, 24 ms | 62, 53 / 66, 62 ms | ja / ja | 77 ms (2.300 Einträge) |
+| 200 | 46, 49 / 49, 45 ms | 63, 66 / 64, 65 ms | ja / ja | 124 ms (4.600 Einträge) |
+
+Kein messbarer Unterschied im Spiel. Die Protokolle sind hier kurz (23 Einträge je Gerät); ein langes Spiel im echten
+WLAN ist nicht gemessen.
+
+## 7. Persönliche Spielstände der Meme-Party (#216)
+
+Bis 1.10 bekam jeder Spieler einer Meme-Party mit jeder Bewertung den ganzen Spielstand. Jetzt merkt sich der Host je
+Verbindung, was das Gerät hat, und schickt nur den Unterschied, auch innerhalb des Feldes `meme`. Einmaliger Lauf am
+30.12.2026 im Test (`SocketHub` ohne Netz, 8 Spieler, 300 Vorlagen, jeder bewertet jedes Meme), Summe je Gerät:
+
+| Gespielte Runden | nur Änderungen | Feld `meme` immer ganz | Median je Nachricht |
+| --- | --- | --- | --- |
+| 1 | 40 KB | 155 KB | 354 / 2.188 B |
+| 2 | 85 KB | 530 KB | 356 / 2.640 B |
+| 3 | 133 KB | 1.130 KB | 356 / 5.451 B |
+
+Die Vergleichsspalte ist ein Gerät, das nur ganze Felder versteht; der frühere Stand lag darüber. Eine Nachricht wächst
+nicht mehr mit der Länge des Abends. **Offen:** Wirkung auf einem echten iPhone, vor allem beim Speicher mit großen GIFs.
 
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
@@ -531,4 +588,5 @@ Party.
 | Upload eines Relay-Hosts je Übertragung, 300 Gäste | 159 MB → 141 KB |
 | 200 Geräte treten im selben Augenblick bei | kein Abbruch, Host fertig nach 0,3–0,4 s |
 | Web-Player als Wasm (umgestellt), langsames Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |
+| Spielstände einer Meme-Party je Gerät, 8 Spieler, 3 Runden | 1.130 KB → 133 KB |
 | Meme-Party ohne Sets (Streaming, 855 MB-Paket, 3 Runden) | < 10 MB je Gerät statt 855 MB, ~96 % der Bilder beim Anzeigen schon da |

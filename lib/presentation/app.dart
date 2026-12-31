@@ -13,6 +13,7 @@ import '../core/data/session_recovery.dart';
 import '../backend/collab/collab_server_contract.dart';
 import '../core/handover/handover_session.dart';
 import 'handover/app_links.dart';
+import 'settings/internet_host/app_sign_in_links.dart';
 import 'handover/handover_receive_page.dart' deferred as handover;
 import 'cohost/cohost_launch.dart';
 import 'collab/collab_editor_page.dart' deferred as collab;
@@ -25,6 +26,7 @@ import 'common/quizmo_theme.dart';
 import 'common/role_selection_page.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_look_settings.dart';
+import 'settings/buzzer_timing_store.dart';
 import 'settings/locale_cubit.dart';
 import 'spectator/tv_page.dart';
 import 'player/player_page.dart';
@@ -74,6 +76,8 @@ class _QuizmoAppState extends State<QuizmoApp> {
     super.initState();
     unawaited(_localeCubit.load());
     unawaited(_look.load());
+    // Games and previews read it when they start (#236).
+    unawaited(BuzzerTimingStore.instance.load());
     listenForAppLinks(_openAppLink);
   }
 
@@ -81,6 +85,8 @@ class _QuizmoAppState extends State<QuizmoApp> {
 
   /// A handover link opened the installed app (#176).
   Future<void> _openAppLink(String text) async {
+    // Back from the sign-in at an own server (#229).
+    if (AppSignInLinks.take(text)) return;
     final link = parseHandoverLink(text);
     if (link == null) return;
     await handover.loadLibrary();
@@ -222,9 +228,19 @@ class _SessionHomeState extends State<_SessionHome> {
       ? sessionUri(widget.launchUri ?? Uri.base)
       : null;
   late final Future<SavedPlayerSession?> _saved = _load();
+
+  /// The game this device was playing, when it still runs. A game that is over
+  /// or was left must not open the join form at every start.
   Future<SavedPlayerSession?> _load() async {
+    if (_invitedRoom != null) return null;
     try {
-      return await PlayerSessionStore().read();
+      final store = PlayerSessionStore();
+      final saved = await store.read();
+      if (saved == null || saved.use != SavedSessionUse.playing) return null;
+      final game = await askForGame(saved.host);
+      if (game.open) return saved;
+      if (game.closed) await store.save(saved.usedAs(SavedSessionUse.closed));
+      return null;
     } on Object {
       return null;
     }
@@ -237,7 +253,11 @@ class _SessionHomeState extends State<_SessionHome> {
         ? PlayerPage(initialHostUri: _invitedRoom, onHome: _openMenu)
         : RecoveryGate(
             store: widget.recoveryStore,
-            child: snapshot.data != null && !_menu
+            child: snapshot.connectionState != ConnectionState.done
+                ? const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  )
+                : snapshot.data != null && !_menu
                 ? PlayerPage(
                     initialHostUri: snapshot.data!.host,
                     restoresSession: true,

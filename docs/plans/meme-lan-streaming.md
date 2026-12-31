@@ -18,7 +18,7 @@ What a guest without the sets sees:
 * Their template and the next reroll candidates are already on the device when the round starts; a reroll is
   instant. During voting, the next memes are loaded ahead, so every meme is ready when it comes up.
 * If a picture is still missing (slow Wi-Fi), the existing placeholder with automatic and manual retry shows, as for
-  the server sets of the website.
+  the server sets of the website (since 1.11.0 encrypted, `encrypted-media-relay.md`).
 
 Out of scope:
 

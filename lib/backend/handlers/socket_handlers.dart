@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:shelf/shelf.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../../core/diagnostics/diagnostics_collector.dart';
 import '../../core/engine/guest_wifi_cubit.dart';
 import '../../core/engine/meme_action_events.dart';
 import '../../core/engine/player_avatars.dart';
@@ -24,7 +25,10 @@ import '../../core/models/models.dart';
 import '../../core/models/room_limits.dart';
 import '../../core/protocol/messages.dart';
 import '../../core/sync/clock.dart';
+import '../../core/sync/clock_sync.dart';
+import '../meme_blocks.dart';
 import '../server_contract.dart';
+import 'diagnostics_pull.dart';
 import 'socket_upgrade.dart';
 
 /// One open web socket, possibly not joined yet.
@@ -74,6 +78,10 @@ final class _Connection {
   /// Pictures of creative tasks arriving in pieces (#101).
   final Map<String, List<String?>> uploads = {};
 
+  /// The party as this device sees it, and the media it can open (#228).
+  MemeState? memeView;
+  final Set<String> sentGrants = {};
+
   /// Whether this socket only watches (TV screen); it never owns a player.
   bool isSpectator = false;
 
@@ -82,6 +90,13 @@ final class _Connection {
   bool snapshotDeltas = false;
   int? rosterRevision;
   int? gameRevision;
+
+  /// Whether the client applies changes inside of a field, too (#216).
+  bool partDeltas = false;
+
+  /// The game this socket holds while it gets one of its own (its memes, the
+  /// stake of its team); `null` while it holds the same as everybody.
+  _OwnGame? ownGame;
   bool isLobby = false;
   JoinRequest? pendingJoin;
 
@@ -129,6 +144,59 @@ final class _SharedSnapshot {
   final Map<int?, ({String encoded, GameDelta delta})> deltas = {};
 }
 
+/// A game only one connection gets, field by field as it was sent: the next
+/// snapshot carries what differs from it. Built from nothing but the view of
+/// that player, so a delta can never tell more than the whole view would.
+final class _OwnGame {
+  _OwnGame({required this.revision, required this.fields, required this.meme});
+
+  /// Counts the snapshots of this connection only.
+  final int revision;
+  final Map<String, String> fields;
+
+  /// The fields inside of `meme`; `null` without a party or when the client
+  /// takes the field as a whole.
+  final Map<String, String>? meme;
+
+  /// What a client that holds [before] lacks, encoded.
+  ({String encoded, GameDelta delta}) since(_OwnGame? before) {
+    if (before == null) {
+      return (
+        encoded: _joinFields(fields, fields.keys),
+        delta: GameDelta(revision: revision),
+      );
+    }
+    final changed = {
+      for (final MapEntry(:key, :value) in fields.entries)
+        if (before.fields[key] != value) key: value,
+    };
+    final parts = <String, List<String>>{};
+    if ((before.meme, meme) case (final held?, final now?)
+        when changed.containsKey('meme')) {
+      changed['meme'] = _joinFields(now, [
+        for (final MapEntry(:key, :value) in now.entries)
+          if (held[key] != value) key,
+      ]);
+      parts['meme'] = [
+        for (final key in held.keys)
+          if (!now.containsKey(key)) key,
+      ];
+    }
+    return (
+      encoded: _joinFields(changed, changed.keys),
+      delta: GameDelta(
+        revision: revision,
+        base: before.revision,
+        removed: [
+          for (final key in before.fields.keys)
+            if (!fields.containsKey(key)) key,
+        ],
+        parts: parts,
+      ),
+    );
+  }
+}
+
 /// The top-level fields of [game] as JSON, each encoded once.
 Map<String, String> _encodedFields(GameState game) => {
   for (final MapEntry(:key, :value) in game.toJson().entries)
@@ -159,18 +227,30 @@ class SocketHub {
   SocketHub({
     required QuizEngineBloc engine,
     required this.serverName,
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
     void Function(ServerLogEntry entry)? onLog,
     GuestWifiCubit? guestWifi,
     this.memePictures = false,
+    this.mediaGrants,
     this.limits = const RoomLimits(),
     this.joinLine = true,
+    DiagnosticsCollector? diagnostics,
   }) : _engine = engine,
        _now = now,
        _onLog = onLog,
        _guestWifi = guestWifi {
+    if (diagnostics != null) {
+      _diagnostics = DiagnosticsPull(
+        collector: diagnostics,
+        game: () => _engine.state.game,
+        now: now,
+      );
+    }
     _listenToEngine();
     _guestWifiSubscription = guestWifi?.stream.listen(_guestWifiChanged);
+    _grantsSubscription = mediaGrants?.changes.listen((_) {
+      _connections.values.toList().forEach(_sendGrants);
+    });
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       for (final connection in _connections.values.toList()) {
         if ((connection.playerId != null ||
@@ -191,7 +271,11 @@ class SocketHub {
 
   QuizEngineBloc _engine;
 
+  /// The technical logs of the devices (#227); `null` when nobody collects.
+  DiagnosticsPull? _diagnostics;
+
   void _listenToEngine() {
+    _diagnostics?.gameChanged(_engine.state.game);
     _knownPlayerIds = _engine.state.game.players.keys.toSet();
     _chatOnTv = _engine.state.game.chatOnTv;
     _engineSubscription = _engine.stream.listen(_broadcastState);
@@ -266,7 +350,7 @@ class SocketHub {
       connection.send(_welcome(connection));
       if (connection.isCoHost) continue;
       if (id == null && !connection.isSpectator) continue;
-      connection.send(_snapshotFor(connection));
+      _sendSnapshot(connection);
       // Players always get the chat, TVs only when the host shows it there.
       if (id != null || _chatOnTv) {
         connection.send(ChatMessage(next.social.chat));
@@ -291,6 +375,45 @@ class SocketHub {
   /// Whether this host serves TVs the meme pictures they show (LAN only,
   /// #192).
   final bool memePictures;
+
+  /// The encrypted media of an internet room (#228); only a relay host with
+  /// a room key passes them.
+  final GuestMediaGrants? mediaGrants;
+  StreamSubscription<void>? _grantsSubscription;
+
+  /// Sends [connection] its snapshot and what it may open of it.
+  void _sendSnapshot(
+    _Connection connection, {
+    GameState? redacted,
+    _SharedSnapshot? shared,
+  }) {
+    final snapshot = _snapshotFor(
+      connection,
+      redacted: redacted,
+      shared: shared,
+    );
+    connection
+      ..send(snapshot)
+      ..memeView = snapshot.game.meme;
+    _sendGrants(connection);
+  }
+
+  /// Grants follow the snapshot: a device never gets the key of a picture
+  /// that is not in its own view.
+  void _sendGrants(_Connection connection) {
+    final view = connection.memeView;
+    if (mediaGrants == null || view == null) return;
+    final fresh = [
+      for (final grant in mediaGrants!.grantsFor(view))
+        if (connection.sentGrants.add(grant.blockId)) grant,
+    ];
+    if (fresh.isNotEmpty) connection.send(MediaGrantsMessage(fresh));
+  }
+
+  void _syncGrants() => mediaGrants?.sync(
+    _engine,
+    screens: _connections.values.any((connection) => connection.isSpectator),
+  );
 
   final GuestWifiCubit? _guestWifi;
   StreamSubscription<GuestWifi?>? _guestWifiSubscription;
@@ -678,8 +801,10 @@ class SocketHub {
   /// Closes every socket and stops listening to the engine.
   Future<void> close() async {
     _heartbeatTimer?.cancel();
+    _diagnostics?.dispose();
     _broadcastTimer?.cancel();
     await _guestWifiSubscription?.cancel();
+    await _grantsSubscription?.cancel();
     await _stopListeningToEngine();
     _draftTimer?.cancel();
     _reactionTimer?.cancel();
@@ -854,6 +979,7 @@ class SocketHub {
           return;
         }
         connection.snapshotDeltas = message.snapshotDeltas;
+        connection.partDeltas = message.partDeltas;
         // One after the other (#152): a join that is not its turn yet waits
         // in the line and is replayed by `_admitJoins`.
         if (!admitted && joinLine) {
@@ -904,7 +1030,7 @@ class SocketHub {
           );
           return;
         }
-        final playerName = cleanDisplayName(name);
+        final playerName = cleanPlayerName(name);
         final teamName = newTeamName == null
             ? null
             : cleanDisplayName(newTeamName);
@@ -1026,6 +1152,11 @@ class SocketHub {
           _engine.access.revokeReadCredential(old.id);
           old.handshakeTimeout?.cancel();
           _connections.remove(old.id);
+          _diagnostics?.left(old.id);
+          _log(
+            ServerLogLevel.info,
+            'Socket ${old.id} was replaced by ${connection.id}.',
+          );
           old.subscription?.cancel();
           old.closeSocket();
         }
@@ -1038,6 +1169,9 @@ class SocketHub {
         _activeTokens[playerId] = token;
         connection.playerId = playerId;
         connection.isLobby = false;
+        message.reportsReady
+            ? _engine.readyReporters.add(playerId)
+            : _engine.readyReporters.remove(playerId);
         if (returning == null) _pendingPlayerIds.add(playerId);
         final joined = returning?.isConnected == true
             ? null
@@ -1070,7 +1204,7 @@ class SocketHub {
               message: 'Joining could not be saved. Ask the host to retry recovery storage.',
             ),
           );
-          _onDisconnected(connection, reason: 'replaced');
+          _onDisconnected(connection, reason: 'the join was not saved');
           await connection.closeSocket();
           return;
         }
@@ -1087,7 +1221,7 @@ class SocketHub {
             avatars: true,
           ),
         );
-        connection.send(_snapshotFor(connection));
+        _sendSnapshot(connection);
         _sendPreload(connection);
         _sendDeviceCheck(connection);
         if (_engine.social.chat.isNotEmpty) {
@@ -1095,7 +1229,19 @@ class SocketHub {
         }
         connection.chatTeam = null;
         _syncTeamChat(connection);
-        _log(ServerLogLevel.info, 'Participant $playerId joined.');
+        _log(
+          ServerLogLevel.info,
+          'Participant $playerId ${returning == null ? 'joined' : 'is back'} '
+          'on socket ${connection.id}.',
+        );
+        _diagnostics?.entered(
+          connection.id,
+          playerId,
+          DiagnosticRole.player,
+          logId: message.diagnosticLog,
+          name: _engine.state.game.players[playerId]?.name,
+          send: connection.send,
+        );
 
       case LobbyRequest():
         if (connection.playerId != null || connection.isSpectator) return;
@@ -1185,6 +1331,20 @@ class SocketHub {
                 _engine.state.game.players[playerId]?.isClockSynced ?? false,
           ),
         );
+      case DuelPressMessage(:final signalAtMicros, :final hostTimestampMicros):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(
+          DuelPressEvent(
+            playerId: playerId,
+            signalAtMicros: signalAtMicros,
+            hostTimestampMicros: hostTimestampMicros,
+          ),
+        );
+      case BuzzerReadyMessage(:final run):
+        final playerId = connection.playerId;
+        if (playerId == null || connection.isSpectator) return;
+        _engine.add(BuzzerReadyEvent(playerId: playerId, run: run));
       case RateQuestionMessage(:final questionId, :final up):
         final playerId = connection.playerId;
         if (playerId == null || connection.isSpectator) return;
@@ -1233,6 +1393,8 @@ class SocketHub {
         connection.send(
           UploadDoneMessage(uploadId: uploadId, assetId: asset?.id),
         );
+      case DiagnosticsChunkMessage():
+        _diagnostics?.receive(connection.id, message);
       case CoHostRequest(:final token):
         if (connection.playerId != null ||
             connection.isSpectator ||
@@ -1259,6 +1421,13 @@ class SocketHub {
           CoHostSnapshotMessage(game: _engine.state.game.coHostView()),
         );
         _log(ServerLogLevel.info, 'Co-host ${connection.id} connected.');
+        _diagnostics?.entered(
+          connection.id,
+          connection.id,
+          DiagnosticRole.coHost,
+          logId: message.diagnosticLog,
+          send: connection.send,
+        );
       case CoHostCommandMessage(:final command):
         if (!connection.isCoHost) return;
         if (!command.allowedWith(_engine.coHosts.rights)) {
@@ -1304,7 +1473,8 @@ class SocketHub {
             memePictures: memePictures,
           ),
         );
-        connection.send(_snapshotFor(connection));
+        _sendSnapshot(connection);
+        _syncGrants();
         _sendPreload(connection);
         _sendDeviceCheck(connection);
         if (_engine.publishedGame.chatOnTv && _engine.social.chat.isNotEmpty) {
@@ -1315,6 +1485,13 @@ class SocketHub {
           connection.send(GuestWifiMessage(guestWifi.state));
         }
         _log(ServerLogLevel.info, 'Spectator ${connection.id} is watching.');
+        _diagnostics?.entered(
+          connection.id,
+          connection.id,
+          DiagnosticRole.tv,
+          logId: message.diagnosticLog,
+          send: connection.send,
+        );
 
       case SyncPing(:final clientSentAtMicros):
         // Stamped last so that parsing cost is not attributed to the network.
@@ -1325,7 +1502,11 @@ class SocketHub {
           ),
         );
 
-      case ClockReport(:final clockOffsetMicros, :final roundTripMicros):
+      case ClockReport(
+        :final clockOffsetMicros,
+        :final roundTripMicros,
+        :final jitterMicros,
+      ):
         if (roundTripMicros < 0 || roundTripMicros > 30000000) return;
         final playerId = connection.playerId;
         if (playerId == null) return;
@@ -1334,6 +1515,7 @@ class SocketHub {
             playerId: playerId,
             clockOffsetMicros: clockOffsetMicros,
             roundTripMicros: roundTripMicros,
+            clockUnsure: jitterMicros > ClockSyncEstimator.unsureAboveMicros,
           ),
         );
 
@@ -1354,7 +1536,12 @@ class SocketHub {
         final startedAt = _engine.state.game.round.startedAtHostMicros;
         if (trusted.hostTimestampMicros > now + 250000 ||
             trusted.hostTimestampMicros < now - 30000000 ||
-            (startedAt != null && trusted.hostTimestampMicros < startedAt)) {
+            (startedAt != null && trusted.hostTimestampMicros < startedAt) ||
+            // Before the buzzer opened (#231): the device may press again.
+            trusted is BuzzerPress &&
+                _engine.state.game.round.buzzerHeldAt(
+                  trusted.hostTimestampMicros,
+                )) {
           connection.send(
             const ProtocolErrorMessage(
               code: 'invalidTimestamp',
@@ -1496,25 +1683,27 @@ class SocketHub {
         );
 
       case LeaveNotice():
-        _onDisconnected(connection, reason: 'kicked');
+        _onDisconnected(connection, reason: 'left on purpose');
         connection.closeSocket();
 
       case SnapshotResyncRequest():
         if (!connection.snapshotDeltas) return;
         connection.rosterRevision = null;
         connection.gameRevision = null;
+        connection.ownGame = null;
         _log(
           ServerLogLevel.warning,
           'Socket ${connection.id} asked for the whole game again.',
         );
         if (connection.playerId != null || connection.isSpectator) {
-          connection.send(_snapshotFor(connection));
+          _sendSnapshot(connection);
         }
     }
   }
 
   void _onDisconnected(_Connection connection, {String? reason}) {
     if (_connections.remove(connection.id) == null) return;
+    _diagnostics?.left(connection.id);
     _engine.access.revokeReadCredential(connection.id);
     _engine.mediaScreens.report(connection.id, blocked: false);
     _engine.mediaPreloadStatuses.remove(connection.id);
@@ -1599,8 +1788,16 @@ class SocketHub {
     }
   }
 
+  /// The game of the last state the engine published.
+  GameState? _seenGame;
+
   void _broadcastState(QuizEngineState state) {
+    _diagnostics?.gameChanged(state.game);
     _sendCoHostState(state);
+    final seen = _seenGame;
+    _seenGame = state.game;
+    // A device measured its clock: nobody but the host sees that (#216).
+    if (seen != null && seen.sameButClocks(state.game)) return;
     if (state.game.chatOnTv != _chatOnTv) {
       _chatOnTv = state.game.chatOnTv;
       final entries = _chatOnTv ? _engine.social.chat : const <ChatEntry>[];
@@ -1674,7 +1871,7 @@ class SocketHub {
       if (revision == _broadcastRevision) {
         for (final connection in _connections.values.toList()) {
           if (connection.playerId != null || connection.isSpectator) {
-            connection.send(_snapshotFor(connection));
+            _sendSnapshot(connection);
           }
           connection.send(
             const ProtocolErrorMessage(
@@ -1704,6 +1901,9 @@ class SocketHub {
     for (final connection in _connections.values.toList(growable: false)) {
       if (connection.playerId != null &&
           !game.players.containsKey(connection.playerId)) {
+        // Joining right now: the engine has not taken the player in yet.
+        // Nobody was removed; the snapshot follows with the acceptance.
+        if (_pendingPlayerIds.contains(connection.playerId)) continue;
         connection.send(
           const ProtocolErrorMessage(
             code: 'kicked',
@@ -1718,11 +1918,10 @@ class SocketHub {
       if (connection.isLobby) {
         connection.send(_lobbySnapshot());
       } else if (connection.playerId != null || connection.isSpectator) {
-        connection.send(
-          _snapshotFor(connection, redacted: redacted, shared: shared),
-        );
+        _sendSnapshot(connection, redacted: redacted, shared: shared);
       }
     }
+    _syncGrants();
   }
 
   Future<void> _completeRebind(
@@ -1743,7 +1942,7 @@ class SocketHub {
           avatars: true,
         ),
       );
-      connection.send(_snapshotFor(connection));
+      _sendSnapshot(connection);
       _sendPreload(connection);
       _sendDeviceCheck(connection);
     } on Object {
@@ -1782,16 +1981,24 @@ class SocketHub {
       if (identical(personal, guest)) {
         final base = connection.gameRevision;
         fields = common.deltas[base] ??= _gameDeltaFrom(base, common.fields);
-        connection.gameRevision = _gameRevision;
+        connection
+          ..gameRevision = _gameRevision
+          ..ownGame = null;
       } else {
-        // A game of its own (a poker team's stake): whole, and the next one
-        // is whole again.
-        final own = _encodedFields(personal.copyWith(players: const {}));
-        fields = (
-          encoded: _joinFields(own, own.keys),
-          delta: GameDelta(revision: _gameRevision),
+        // A game of its own (memes, a poker team's stake): compared with what
+        // this very device holds (#216). Back in the common game it gets
+        // everything once.
+        final held = connection.ownGame;
+        final own = _ownGame(
+          personal,
+          common.fields,
+          revision: (held?.revision ?? 0) + 1,
+          parts: connection.partDeltas,
         );
-        connection.gameRevision = null;
+        fields = own.since(held);
+        connection
+          ..gameRevision = null
+          ..ownGame = own;
       }
       return GameSnapshotMessage(
         personal.copyWith(players: const {}),
@@ -1811,6 +2018,35 @@ class SocketHub {
       mediaKeys: shared?.mediaKeys ?? _engine.mediaPreload.keysFor(game),
       // Most players see the very same game: encoded once per broadcast.
       encodedGame: identical(personal, guest) ? shared?.encodedGame : null,
+    );
+  }
+
+  /// [personal] field by field; what is the same for all guests comes from
+  /// [common].
+  static _OwnGame _ownGame(
+    GameState personal,
+    Map<String, String> common, {
+    required int revision,
+    required bool parts,
+  }) {
+    final own = personal.personalFieldsToJson();
+    final meme = switch (own['meme']) {
+      final JsonMap value when parts => {
+        for (final MapEntry(:key, value: field) in value.entries)
+          key: jsonEncode(field),
+      },
+      _ => null,
+    };
+    return _OwnGame(
+      revision: revision,
+      meme: meme,
+      fields: {
+        ...common,
+        for (final MapEntry(:key, :value) in own.entries)
+          key: key == 'meme' && meme != null
+              ? _joinFields(meme, meme.keys)
+              : jsonEncode(value),
+      },
     );
   }
 
@@ -2048,7 +2284,7 @@ class SocketHub {
   }) {
     connection.send(ProtocolErrorMessage(code: code, message: message));
     if (close) {
-      _onDisconnected(connection, reason: 'refused');
+      _onDisconnected(connection, reason: 'refused: $code');
       unawaited(connection.closeSocket());
     }
   }

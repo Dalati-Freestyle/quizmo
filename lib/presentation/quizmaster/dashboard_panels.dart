@@ -1,6 +1,8 @@
 /// Panels of the quizmaster dashboard.
 library;
 
+import '../common/duel_panel.dart';
+import '../common/buzzer_hold.dart';
 import '../common/player_avatar.dart';
 import '../common/category_slides_warning.dart';
 import '../common/answer_countdown.dart';
@@ -10,18 +12,25 @@ import '../common/question_media_view.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../diagnostics/diagnostics_panel.dart';
 import '../l10n/app_localizations.dart';
+import '../room_code/room_code_actions.dart';
+import '../room_code/room_code_card.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../backend/relay_host.dart' show MemeUploadState;
 import '../../backend/server_contract.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
+import '../../core/net/block_protocol.dart' show BlockRefusal;
 import '../../core/sync/clock.dart';
 import '../common/adaptive_layout.dart';
 import '../common/jeopardy_board_view.dart';
 import 'host_server_cubit.dart';
+import '../settings/internet_host/host_place_picker.dart';
+import '../settings/internet_host/internet_host_dialog.dart';
 import 'round_info_cards.dart';
 import 'grading_dialog.dart';
 import 'team_admin.dart';
@@ -70,7 +79,7 @@ class ServerControlPanel extends StatelessWidget {
     final endpoint = state.endpoint;
 
     return PanelCard(
-      title: kIsWeb
+      title: kIsWeb || endpoint?.publicUri != null
           ? context.tr("Internet hosting")
           : context.tr("Embedded server"),
       icon: Icons.dns_outlined,
@@ -89,6 +98,11 @@ class ServerControlPanel extends StatelessWidget {
               icon: Icons.block,
             )
           else ...[
+            // The place holds for the whole lobby (#229).
+            if (!kIsWeb && state.status != HostServerStatus.running)
+              HostPlacePicker(
+                enabled: state.status != HostServerStatus.starting,
+              ),
             // Starting is the call to action; stopping a running show is
             // deliberately quiet.
             if (state.status == HostServerStatus.running)
@@ -125,6 +139,21 @@ class ServerControlPanel extends StatelessWidget {
                 ),
               ),
             ],
+            if (state.signInNeeded) ...[
+              const SizedBox(height: QuizmoSpace.md),
+              if (state.reconnecting)
+                Text(
+                  context.tr(
+                    'Deine Anmeldung am Server ist abgelaufen. Melde dich neu an, dann geht das Spiel im selben Raum weiter.',
+                  ),
+                ),
+              FilledButton.icon(
+                key: const ValueKey('server-sign-in'),
+                onPressed: () => unawaited(showInternetHostDialog(context)),
+                icon: const Icon(Icons.login),
+                label: Text(context.tr('Am Server anmelden')),
+              ),
+            ],
             const SizedBox(height: QuizmoSpace.md),
             if (endpoint != null) ...[
               // The address that admits the room is the ticket of the panel.
@@ -144,6 +173,20 @@ class ServerControlPanel extends StatelessWidget {
                 label: context.tr("TV screen"),
                 uri: endpoint.lanTvUri,
               ),
+              if (roomCodeOf(endpoint.publicUri) case final code?) ...[
+                const SizedBox(height: QuizmoSpace.md),
+                RoomCodeCard(code),
+                const SizedBox(height: QuizmoSpace.sm),
+                OutlinedButton.icon(
+                  key: const ValueKey('host-connect-tv'),
+                  onPressed: () =>
+                      unawaited(connectScreen(context, endpoint.publicUri!)),
+                  icon: const Icon(Icons.tv),
+                  label: Text(context.tr('TV verbinden')),
+                ),
+                const SizedBox(height: QuizmoSpace.md),
+              ],
+              if (state.memeUpload case final upload?) _MemeUploadHint(upload),
               InfoRow(label: context.tr("Port"), value: '${endpoint.port}'),
               InfoRow(
                 label: context.tr("Joined players"),
@@ -162,7 +205,9 @@ class ServerControlPanel extends StatelessWidget {
               if (endpoint.publicUri != null)
                 Text(
                   context.tr(
-                    "Share the invitation or TV link. Keep this tab open and this device awake while hosting.",
+                    kIsWeb
+                        ? "Share the invitation or TV link. Keep this tab open and this device awake while hosting."
+                        : 'Teile den Einladungs- oder TV-Link. Lass Quizmo offen und dieses Gerät an, solange ihr spielt.',
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -201,6 +246,78 @@ class ServerControlPanel extends StatelessWidget {
               ),
             ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// How far the meme pictures of an encrypted room are, and what the host
+/// should know when the server does not take them (#228).
+class _MemeUploadHint extends StatelessWidget {
+  const _MemeUploadHint(this.upload);
+
+  final MemeUploadState upload;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget line(IconData icon, Color color, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: QuizmoSpace.sm),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
+    final warning = QuizmoColors.of(context).warning;
+    return Semantics(
+      liveRegion: upload.stopped != null,
+      child: Column(
+        key: const ValueKey('host-meme-upload'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (upload.stopped case final reason?)
+            line(Icons.warning_amber, warning, switch (reason) {
+              BlockRefusal.serverFull => context.tr(
+                'Der Server hat keinen Platz mehr für Meme-Bilder. Geräte ohne die Sets müssen sie jetzt importieren.',
+              ),
+              BlockRefusal.roomFull => context.tr(
+                'Der Platz dieses Raums für Meme-Bilder ist voll. Geräte ohne die Sets müssen sie jetzt importieren.',
+              ),
+              BlockRefusal.tooLarge || BlockRefusal.unavailable => context.tr(
+                'Der Server nimmt keine Meme-Bilder an. Geräte ohne die Sets müssen sie importieren.',
+              ),
+            })
+          else if (upload.waiting > 0)
+            line(
+              Icons.cloud_upload_outlined,
+              theme.colorScheme.onSurfaceVariant,
+              context.tr(
+                'Verschlüsselte Meme-Bilder werden hochgeladen, noch {0}.',
+                ['${upload.waiting}'],
+              ),
+            )
+          else
+            line(
+              Icons.cloud_done_outlined,
+              theme.colorScheme.onSurfaceVariant,
+              context.tr(
+                'Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.',
+              ),
+            ),
+          if (upload.skipped.isNotEmpty)
+            line(
+              Icons.warning_amber,
+              warning,
+              context.tr(
+                'Zu groß für den Server oder nicht lesbar, nur auf Geräten mit den Sets zu sehen: {0}',
+                [upload.skipped.join(', ')],
+              ),
+            ),
         ],
       ),
     );
@@ -739,6 +856,8 @@ class PlayersPanel extends StatelessWidget {
                                     ),
                                   ],
                                 ),
+                              if (player.clockUnsure && player.isConnected)
+                                const _ClockUnsureNote(),
                               Text(
                                 player.isClockSynced
                                     ? context.tr("rtt {0} · offset {1}", [
@@ -835,6 +954,66 @@ class PlayersPanel extends StatelessWidget {
                   ),
               ],
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// That the buzzer opens in a moment, and whose device was not ready (#231).
+class _ReleaseNote extends StatelessWidget {
+  const _ReleaseNote({required this.game, required this.style});
+
+  final GameState game;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => BuzzerHoldBuilder(
+    round: game.round,
+    builder: (context, held) {
+      final missing = [
+        for (final id in game.round.release?.missingPlayerIds ?? const {})
+          ?game.players[id]?.name,
+      ];
+      if (!held && missing.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        key: const ValueKey('buzzer-release'),
+        padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+        child: Text(
+          [
+            if (held) context.tr("Gleich geht's los"),
+            if (missing.isNotEmpty)
+              context.tr('Nicht bereit gemeldet: {0}', [missing.join(', ')]),
+          ].join('\n'),
+          style: style,
+        ),
+      );
+    },
+  );
+}
+
+/// Tells the host that presses of a device may be slightly off (#232).
+class _ClockUnsureNote extends StatelessWidget {
+  const _ClockUnsureNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = QuizmoColors.of(context).warning;
+    return Tooltip(
+      message: context.tr(
+        'Die Verbindung dieses Geräts schwankt stark. Sein Buzzern kann um einige Millisekunden falsch gemessen werden. Näher am Router wird es besser.',
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.timer_off_outlined, size: 12, color: color),
+          const SizedBox(width: QuizmoSpace.xs),
+          Flexible(
+            child: Text(
+              context.tr('Uhrenabgleich unsicher'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ),
         ],
       ),
     );
@@ -1068,9 +1247,11 @@ class SlideControlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final active = game.activeSlide?.id == slide.id;
+    // After the end guests see the final standings, never a slide.
     final running =
+        game.isFinished ||
         game.round.question != null &&
-        game.round.status != RoundStatus.revealed;
+            game.round.status != RoundStatus.revealed;
     final scheme = theme.colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
@@ -1254,7 +1435,9 @@ class JeopardyBoardPanel extends StatelessWidget {
           if (game.isStarted) ...[
             const SizedBox(height: 8),
             Text(
-              canPick
+              game.isFinished
+                  ? context.tr("Das Quiz ist schon beendet.")
+                  : canPick
                   ? context.tr(
                       "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.",
                     )
@@ -1732,7 +1915,9 @@ class LiveRoundPanel extends StatelessWidget {
                   )
                 else if (jeopardy != null)
                   EmptyHint(
-                    jeopardy.pendingDailyDoubleId != null
+                    game.isFinished
+                        ? context.tr("Das Quiz ist schon beendet.")
+                        : jeopardy.pendingDailyDoubleId != null
                         ? context.tr(
                             "Daily Double! Place the wager on the board panel.",
                           )
@@ -1743,7 +1928,11 @@ class LiveRoundPanel extends StatelessWidget {
                   )
                 else ...[
                   EmptyHint(
-                    context.tr("No question on stage. Pick one from the bank."),
+                    game.isFinished
+                        ? context.tr("Das Quiz ist schon beendet.")
+                        : context.tr(
+                            "No question on stage. Pick one from the bank.",
+                          ),
                     icon: Icons.play_circle_outline,
                   ),
                   const SizedBox(height: QuizmoSpace.xs),
@@ -1754,7 +1943,7 @@ class LiveRoundPanel extends StatelessWidget {
                       icon: Icons.emoji_events_outlined,
                       label: context.tr('Quiz abschließen'),
                     )
-                  else
+                  else if (!game.isFinished)
                     _primaryAction(
                       onPressed: game.isStarted ? onNext : null,
                       icon: Icons.skip_next,
@@ -2159,7 +2348,11 @@ class _JeopardyRoundBanner extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             label: Text(
               game.round.buzzerOpenForAll
-                  ? context.tr("Buzzer für alle freigegeben")
+                  ? context.tr(
+                      game.round.question is BuzzerQuestion
+                          ? "Alle dürfen buzzern"
+                          : "Alle dürfen antworten",
+                    )
                   : jeopardy.isStealRound
                   ? context.tr("Steal round · other teams than {0}", [picker])
                   : jeopardy.canSteal
@@ -2272,6 +2465,7 @@ class _RoundActionsState extends State<_RoundActions> {
         jeopardy != null &&
         jeopardy.hasActiveQuestion &&
         !jeopardy.isStealRound &&
+        !round.buzzerOpenForAll &&
         jeopardy.canSteal &&
         game.teams.length > 1;
 
@@ -2323,7 +2517,7 @@ class _RoundActionsState extends State<_RoundActions> {
               icon: Icons.emoji_events_outlined,
               label: context.tr('Quiz abschließen'),
             )
-          else if (jeopardy == null)
+          else if (jeopardy == null && !game.isFinished)
             _RoundStep(
               onPressed: game.isStarted ? onNext : null,
               icon: Icons.skip_next,
@@ -2375,6 +2569,14 @@ class _RoundActionsState extends State<_RoundActions> {
             icon: Icons.how_to_vote_outlined,
             label: context.tr('Abstimmung beenden & auflösen'),
           ),
+        ],
+        RoundStatus.locked when round.duel?.isRunning ?? false => [
+          if (onEndRound != null)
+            _RoundStep(
+              onPressed: onEndRound,
+              icon: Icons.stop,
+              label: context.tr("Runde beenden"),
+            ),
         ],
         RoundStatus.locked => [
           // After the clock ran out the picking team missed: the others
@@ -2432,13 +2634,13 @@ class _RoundActionsState extends State<_RoundActions> {
               icon: Icons.emoji_events_outlined,
               label: context.tr('Quiz abschließen'),
             )
-          else if (jeopardy == null)
+          else if (jeopardy == null && !game.isFinished)
             _RoundStep(
               onPressed: game.isStarted ? onNext : null,
               icon: Icons.skip_next,
               label: context.tr("Next question"),
             )
-          else
+          else if (jeopardy != null)
             _RoundStep(
               onPressed: onCloseRound,
               icon: Icons.grid_view,
@@ -2456,11 +2658,23 @@ class _RoundActionsState extends State<_RoundActions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (round.status == RoundStatus.locked && round.activePlayerId == null)
+        if (round.release != null && round.status.acceptsInput)
+          _ReleaseNote(game: game, style: muted),
+        if (round.status == RoundStatus.locked && round.duel != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
+            child: DuelPanel(game: game),
+          )
+        else if (round.status == RoundStatus.locked &&
+            round.activePlayerId == null)
           Padding(
             padding: const EdgeInsets.only(bottom: QuizmoSpace.sm),
             child: Text(
-              question is! BuzzerQuestion
+              round.checkingLate
+                  ? context.tr(
+                      'Zeit abgelaufen, letzte Antworten werden geprüft',
+                    )
+                  : question is! BuzzerQuestion
                   ? context.tr("Zeit abgelaufen. Antworten sind geschlossen.")
                   : answeredCorrectly
                   ? context.tr(
@@ -2643,31 +2857,29 @@ class ServerLogPanel extends StatelessWidget {
     return PanelCard(
       title: context.tr("Server log"),
       icon: Icons.terminal,
-      child: recent.isEmpty
-          ? EmptyHint(context.tr("Nothing logged yet."))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final entry in recent)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      entry.message,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: switch (entry.level) {
-                          ServerLogLevel.error => theme.colorScheme.error,
-                          ServerLogLevel.warning => QuizmoColors.of(
-                            context,
-                          ).warning,
-                          ServerLogLevel.info =>
-                            theme.colorScheme.onSurfaceVariant,
-                        },
-                      ),
-                    ),
-                  ),
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (recent.isEmpty) EmptyHint(context.tr("Nothing logged yet.")),
+          for (final entry in recent)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                entry.message,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: switch (entry.level) {
+                    ServerLogLevel.error => theme.colorScheme.error,
+                    ServerLogLevel.warning => QuizmoColors.of(context).warning,
+                    ServerLogLevel.info => theme.colorScheme.onSurfaceVariant,
+                  },
+                ),
+              ),
             ),
+          const Divider(height: QuizmoSpace.xl),
+          const DiagnosticsControls(),
+        ],
+      ),
     );
   }
 }

@@ -140,7 +140,14 @@ final class CollabHub {
         } on Object catch (error) {
           refusal = 'Ungültige Änderung: $error';
         }
-        connection.send({'type': 'ack', 'opId': opId, 'refusal': refusal});
+        connection.send({
+          'type': 'ack',
+          'opId': opId,
+          'refusal': refusal,
+          // The state with this change follows a moment later: until then the
+          // collaborator must not go back to an older one (#244).
+          'revision': session.revision,
+        });
       case {
         'type': 'upload',
         'uploadId': final String uploadId,

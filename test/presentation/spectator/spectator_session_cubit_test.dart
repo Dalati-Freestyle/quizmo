@@ -47,6 +47,20 @@ void main() {
       );
     });
 
+    test('shows the full time until a held buzzer opens', () {
+      // The release lies 2 s after the snapshot.
+      final state = stateWith(
+        RoundStatus.acceptingAnswers,
+        hostTime: 3 * Duration.microsecondsPerSecond,
+      );
+
+      expect(state.remainingTime(receivedAt), const Duration(seconds: 30));
+      expect(
+        state.remainingTime(receivedAt.add(const Duration(seconds: 3))),
+        const Duration(seconds: 29),
+      );
+    });
+
     test('is null unless the round accepts answers', () {
       expect(stateWith(RoundStatus.revealed).remainingTime(receivedAt), isNull);
       expect(const SpectatorSessionState().remainingTime(receivedAt), isNull);

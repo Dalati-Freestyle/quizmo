@@ -97,6 +97,33 @@ the host checks admission and visibility for each request. One file remains limi
 to 20 MiB (about 27 MiB Base64 per relay envelope), below the unchanged 64 MiB
 relay message limit. LAN mode remains independent of the relay.
 
+### Hosting from the installed apps
+
+Since 1.11.0 the apps can open a room on your server, too (Settings → **Your
+own Quizmo server**, then **Own server** in the server panel of the dashboard).
+The server needs 1.11.0 as well. Only HTTPS addresses are accepted, plain HTTP
+only for `localhost`. The choice holds for the lobby; a running game does not
+move between the local network and the server. Fixed meme sets of the server are
+encrypted; hosts play them on every app or browser that was unlocked for them
+(`deploy/README.md`).
+
+* `/api/health` answers `"apps":1` when apps can host. `/relay/app` gives the
+  same answer behind the sign-in of the proxy, so the app learns whether it may
+  host.
+* **Google sign-in (oauth2-proxy):** the app opens `/relay/app-login` in the
+  system browser. The proxy signs the person in, the page shows the same
+  six-digit number as the app, and one click leads back into the app
+  (`quizmo://signin` on Android, a port on `127.0.0.1` elsewhere). The link
+  carries the session cookie, encrypted for a key that only this app has
+  (X25519, HKDF-SHA256, AES-256-GCM). Only `_oauth2_proxy*` and `quizmo_access`
+  cookies are handed over. Caddy and oauth2-proxy need no change.
+* The app's session is a copy of the browser's and ends at the same time
+  (`QUIZMO_GOOGLE_SESSION`). Removing an address from the list locks the app
+  out, too.
+* **Basic Auth:** the app asks for user name and password.
+* The sign-in stays in the secure storage of the device and is sent to this
+  server only. It never appears in links, snapshots or the server log.
+
 ### Security and infrastructure recommendations
 
 The relay isolates rooms with cryptographically random 192-bit invitations.

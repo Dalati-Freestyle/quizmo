@@ -17,6 +17,8 @@ import '../../common/quizmo_theme.dart';
 import 'question_editor.dart';
 import 'quiz_editor_cubit.dart';
 import '../pool/question_pool_page.dart';
+import 'selection_dropdown.dart';
+import 'wrong_penalty_field.dart';
 
 const double _kRowLabelWidth = 92;
 const double _kCellWidth = 172;
@@ -81,21 +83,64 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
             title: Text(context.tr("Wrong answers cost points")),
             subtitle: Text(
               context.tr(
-                "A wrong answer loses the points of the row. A Daily Double always risks the wager.",
+                "Wie viel, stellst du darunter ein. Ein Daily Double kostet immer den Einsatz.",
               ),
             ),
           ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            value: board.allowSteal,
-            onChanged: (value) => cubit.updateBoardRules(allowSteal: value),
-            title: Text(context.tr("Other teams may steal")),
-            subtitle: Text(
-              context.tr(
-                "The picking team answers first; after a miss the other teams may answer. Off: the question ends after the first miss.",
-              ),
+          if (board.penalizeWrongAnswers) ...[
+            const SizedBox(height: 8),
+            WrongPenaltyField(
+              penalty: board.wrongPenalty,
+              onBoard: true,
+              onChanged: cubit.setWrongPenalty,
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 8),
+          SelectionDropdown<BoardAnswerers>(
+            key: const ValueKey('board-answerers'),
+            label: context.tr("Wer darf antworten?"),
+            value: board.answerers,
+            items: [
+              for (final answerers in BoardAnswerers.values)
+                DropdownMenuItem(
+                  value: answerers,
+                  child: Text(switch (answerers) {
+                    BoardAnswerers.pickingTeam => context.tr(
+                      "Nur das Team am Zug",
+                    ),
+                    BoardAnswerers.buzzerForAll => context.tr(
+                      "Alle, aber nur bei Buzzer-Fragen",
+                    ),
+                    BoardAnswerers.everybody => context.tr(
+                      "Alle, bei jeder Frage",
+                    ),
+                  }),
+                ),
+            ],
+            onChanged: (value) => cubit.updateBoardRules(answerers: value),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr(
+              "Das Team am Zug wählt immer die Frage aus. Beim Daily Double antwortet nur dieses Team.",
+            ),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
+          if (board.answerers != BoardAnswerers.everybody)
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              value: board.allowSteal,
+              onChanged: (value) => cubit.updateBoardRules(allowSteal: value),
+              title: Text(context.tr("Other teams may steal")),
+              subtitle: Text(
+                context.tr(
+                  "The picking team answers first; after a miss the other teams may answer. Off: the question ends after the first miss.",
+                ),
+              ),
+            ),
           const SizedBox(height: 8),
           Text(
             context.tr(

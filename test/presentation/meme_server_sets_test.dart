@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
+import 'package:quizmo/core/crypto/media_vault.dart';
 import 'package:quizmo/core/data/meme_library_repository.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/models/models.dart';
@@ -89,6 +90,9 @@ class _FakeStore implements MemeServerStore {
   }
 
   @override
+  Future<BlockGrant?> grantOf(MediaAsset asset, Uri server) async => null;
+
+  @override
   Uint8List? cachedAsset(String assetId) => _memory[assetId];
 
   @override
@@ -120,7 +124,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     MemeLibraryAccess.use(MemeLibraryAccess(MemeLibraryRepository.memory()));
-    final picture = _picture(90);
+    final picture = _picture(120);
     final game = GameState(
       meme: MemeState(
         sets: const [MemeSetRef(id: 's', versionId: 'v', name: 'Set')],
@@ -192,11 +196,18 @@ void main() {
     store = _FakeStore([big], remote);
     libraryAccess = MemeLibraryAccess(MemeLibraryRepository.memory());
     MemeLibraryAccess.use(libraryAccess);
-    MemeServerAccess.use(MemeServerAccess(store));
+    MemeServerAccess.use(
+      MemeServerAccess(store)
+        ..loadedSets['big'] = big
+        ..remember([for (final image in remote) image.id]),
+    );
     addTearDown(() => MemeServerAccess.use(MemeServerAccess(null)));
   });
 
   group('the host', () {
+    // Nothing of the server is loaded before the dialog.
+    setUp(() => MemeServerAccess.use(MemeServerAccess(store)));
+
     Future<Quiz? Function()> openDialog(WidgetTester tester, Quiz quiz) async {
       Quiz? result;
       await tester.pumpWidget(
@@ -336,6 +347,66 @@ void main() {
         find.byKey(const ValueKey('meme-prepare-server-error')),
         findsNothing,
       );
+    });
+
+    testWidgets('sees why its server offers no sets', (tester) async {
+      store.offline = true;
+      await openDialog(tester, quizOf(const []));
+      expect(
+        find.byKey(const ValueKey('meme-pick-server-problem')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('meme-prepare-unlock-hint')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('in a browser is led to unlocking it', (tester) async {
+      MemeServerAccess.inBrowser = true;
+      addTearDown(() => MemeServerAccess.inBrowser = false);
+      MemeServerAccess.use(MemeServerAccess(null));
+      await openDialog(tester, quizOf(const []));
+      expect(
+        find.byKey(const ValueKey('meme-prepare-unlock-hint')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('meme-pick-server-problem')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('is warned when devices cannot get the pictures', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final engine = QuizEngineBloc(meme: party(quizOf([big.ref])));
+      addTearDown(engine.close);
+      engine
+        ..add(PlayerJoinedEvent(Player(id: 'p1', name: 'Anna')))
+        ..add(const ReportMemeSetsEvent(playerId: 'p1', available: []));
+      await tester.runAsync(pumpEventQueue);
+      Future<void> show() => tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: MemeHostSettings(game: engine.state.game, engine: engine),
+            ),
+          ),
+        ),
+      );
+      final hint = find.byKey(const ValueKey('meme-server-sets-hint'));
+      await show();
+      await tester.pumpAndSettle();
+      expect(hint, findsOneWidget);
+      engine.add(const SetMemeStreamingEvent(true));
+      await tester.runAsync(pumpEventQueue);
+      await show();
+      await tester.pumpAndSettle();
+      expect(hint, findsNothing);
     });
 
     testWidgets('finds server sets in the editor picker too', (tester) async {

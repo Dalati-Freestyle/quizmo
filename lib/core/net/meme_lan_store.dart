@@ -13,7 +13,11 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../crypto/media_vault.dart';
+import '../models/media_attachment.dart';
+import 'block_grants.dart';
 import 'meme_server_store.dart';
+import 'picture_memory.dart';
 
 /// A device's disk cache for pictures of one party.
 abstract interface class MemePictureDisk {
@@ -91,28 +95,33 @@ final class LanMemeStore implements MemeServerStore {
     Uri host, {
     required this.credential,
     this.credentialHeader = 'x-quizmo-player',
+    this.grants,
     this.disk,
     http.Client? client,
-    this.maxCacheBytes = 48 * 1024 * 1024,
+    int maxCacheBytes = 48 * 1024 * 1024,
     this.parallel = 3,
     this.timeout = const Duration(seconds: 60),
-  }) : _base = Uri(scheme: host.scheme, host: host.host, port: host.port),
-       _client = client ?? http.Client();
+  }) : _room = host,
+       _base = Uri(scheme: host.scheme, host: host.host, port: host.port),
+       _client = client ?? http.Client(),
+       _memory = PictureMemory(maxCacheBytes);
 
+  final Uri _room;
   final Uri _base;
   final http.Client _client;
 
   /// `<playerId>:<resume token>`, asked for every request.
   final String? Function() credential;
 
+  /// In an encrypted room (#228) the pictures come from the server's block
+  /// store instead: the host's grants say which block and open it.
+  final BlockGrants? grants;
+
   /// The header the [credential] goes into.
   final String credentialHeader;
 
   /// The disk cache, if this device keeps pictures.
   final MemePictureDisk? disk;
-
-  /// Bytes kept in memory (least recently used go first).
-  final int maxCacheBytes;
 
   /// Requests to the host at the same time (the host allows 3 per player).
   final int parallel;
@@ -123,8 +132,7 @@ final class LanMemeStore implements MemeServerStore {
   /// What this store did.
   final MemeLanStats stats = MemeLanStats();
 
-  final _memory = <String, Uint8List>{};
-  int _memoryBytes = 0;
+  final PictureMemory _memory;
   final _loading = <String, Future<Uint8List>>{};
   int _running = 0;
   final _waiting = Queue<Completer<void>>();
@@ -140,12 +148,10 @@ final class LanMemeStore implements MemeServerStore {
       Future.error(const MemeServerException('Kein Server mit Meme-Sets.'));
 
   @override
-  Uint8List? cachedAsset(String assetId) {
-    final bytes = _memory.remove(assetId);
-    if (bytes == null) return null;
-    _memory[assetId] = bytes;
-    return bytes;
-  }
+  Future<BlockGrant?> grantOf(MediaAsset asset, Uri server) async => null;
+
+  @override
+  Uint8List? cachedAsset(String assetId) => _memory[assetId];
 
   @override
   Future<Uint8List> asset(String assetId) {
@@ -183,15 +189,22 @@ final class LanMemeStore implements MemeServerStore {
         final stored = await disk.read(id);
         if (stored != null && sha256.convert(stored).toString() == id) {
           stats.fromDisk++;
-          _remember(id, stored);
+          _memory[id] = stored;
           return stored;
         }
       } on Object {
         // A broken cache only costs the download.
       }
     }
+    if (grants case final grants?) {
+      // Without a place in the queue: the host may still be uploading.
+      if (await grants.of(id, timeout: timeout) == null) {
+        stats.failures++;
+        throw const MemeServerException('Das Bild ist noch nicht da.');
+      }
+    }
     final bytes = await _fromHost(id);
-    _remember(id, bytes);
+    _memory[id] = bytes;
     if (disk != null) {
       unawaited(disk.write(id, bytes).catchError((Object _) {}));
     }
@@ -206,12 +219,7 @@ final class LanMemeStore implements MemeServerStore {
         if (_closed) throw const MemeServerException('Beendet.');
         final http.Response response;
         try {
-          response = await _client
-              .get(
-                _base.replace(path: '/api/memes/picture/$id'),
-                headers: {credentialHeader: ?credential()},
-              )
-              .timeout(timeout);
+          response = await _request(id).timeout(timeout);
         } on Object catch (error) {
           if (attempt < 2) {
             await Future<void>.delayed(Duration(milliseconds: 400 << attempt));
@@ -246,6 +254,19 @@ final class LanMemeStore implements MemeServerStore {
     }
   }
 
+  Future<http.Response> _request(String id) async {
+    final grants = this.grants;
+    if (grants == null) {
+      return _client.get(
+        _base.replace(path: '/api/memes/picture/$id'),
+        headers: {credentialHeader: ?credential()},
+      );
+    }
+    final grant = await grants.of(id, timeout: timeout);
+    if (grant == null) throw const MemeServerException('Keine Freigabe.');
+    return http.Response.bytes(await loadBlock(_client, _room, grant), 200);
+  }
+
   Future<void> _slot() async {
     if (_running < parallel) {
       _running++;
@@ -264,18 +285,6 @@ final class LanMemeStore implements MemeServerStore {
     }
   }
 
-  void _remember(String id, Uint8List bytes) {
-    final old = _memory.remove(id);
-    if (old != null) _memoryBytes -= old.length;
-    _memory[id] = bytes;
-    _memoryBytes += bytes.length;
-    // The newest stays even when it alone is larger than the limit.
-    while (_memoryBytes > maxCacheBytes && _memory.length > 1) {
-      final oldest = _memory.keys.first;
-      _memoryBytes -= _memory.remove(oldest)!.length;
-    }
-  }
-
   /// Ends the store; with [clearDisk] the disk cache is emptied (the party
   /// is over).
   Future<void> close({bool clearDisk = false}) async {
@@ -283,7 +292,6 @@ final class LanMemeStore implements MemeServerStore {
     _closed = true;
     _client.close();
     _memory.clear();
-    _memoryBytes = 0;
     if (clearDisk) {
       try {
         await disk?.clear();

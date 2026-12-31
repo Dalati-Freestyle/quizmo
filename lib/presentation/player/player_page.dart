@@ -6,11 +6,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/buzzer_hold.dart';
+import '../common/duel_panel.dart';
 import '../common/game_sounds.dart';
 import '../common/player_avatar.dart';
 import '../common/warmup_view.dart';
 import '../settings/avatar_settings.dart';
+import '../diagnostics/diagnostics_notice.dart';
 import '../l10n/app_localizations.dart';
+import '../room_code/room_code_actions.dart';
+import '../room_code/room_code_card.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
 import '../settings/vibration_settings.dart';
@@ -19,6 +24,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
+import '../../core/net/room_keys.dart';
 import '../../core/net/session_uri.dart';
 import '../../core/sync/clock.dart';
 import '../common/quiz_design_theme.dart';
@@ -50,6 +56,7 @@ import '../common/connection_status_view.dart';
 import 'submission_status_view.dart';
 import '../spectator/tv_page.dart';
 import 'join_queue_notice.dart';
+import 'round_overview.dart';
 import 'player_final_page.dart';
 import 'player_session_cubit.dart';
 import 'team_join_view.dart';
@@ -123,6 +130,21 @@ class _PlayerView extends StatefulWidget {
   State<_PlayerView> createState() => _PlayerViewState();
 }
 
+/// The measured clock of this device: rebuilds alone with every measurement.
+class _MeasuredClock extends StatelessWidget {
+  const _MeasuredClock({required this.builder});
+
+  final Widget Function(BuildContext context, int offset, int roundTrip)
+  builder;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<PlayerSessionCubit, PlayerSessionState, (int, int)>(
+        selector: (state) => (state.clockOffsetMicros, state.roundTripMicros),
+        builder: (context, clock) => builder(context, clock.$1, clock.$2),
+      );
+}
+
 class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
   @override
   void initState() {
@@ -153,6 +175,7 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
       listener: (context, state) =>
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.tr(state.error!)))),
+      buildWhen: (previous, current) => !previous.onlyClockMoved(current),
       // The quiz design (#97) colours the whole page, app bar included.
       builder: (context, state) => QuizDesignTheme.of(
         state.game,
@@ -194,10 +217,18 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
     if (mounted) widget.onHome?.call();
   }
 
-  Widget _page(BuildContext context, PlayerSessionState state) {
+  Widget _page(BuildContext context, PlayerSessionState state) => HostClock(
+    nowMicros: context.read<PlayerSessionCubit>().hostNowMicros,
+    child: BuzzerHoldBuilder(
+      round: state.game?.round ?? const RoundState(),
+      builder: (context, held) => _heldPage(context, state, held),
+    ),
+  );
+
+  Widget _heldPage(BuildContext context, PlayerSessionState state, bool held) {
     final scheme = Theme.of(context).colorScheme;
     // Gold while the host waits for this device.
-    final yourTurn = pendingTurn(state) != null;
+    final yourTurn = pendingTurn(state, held: held) != null;
     final marquee = QuizmoColors.of(context);
     // The stage light stands behind joining and waiting, never behind
     // a question.
@@ -288,6 +319,15 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+            ),
+          // Passes the room code on and lets a TV in (#228).
+          if (context.read<PlayerSessionCubit>().hostUri case final room?
+              when state.playerId != null && roomCodeOf(room) != null)
+            IconButton(
+              key: const ValueKey('player-room-code'),
+              tooltip: context.tr('Raum-Code und TV'),
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => unawaited(showRoomCode(context, room)),
             ),
           // Who plays along (#142), at the top and away from the answers.
           if (state.playerId != null && state.game != null)
@@ -613,9 +653,41 @@ class _JoinFormState extends State<_JoinForm> {
         .push(MaterialPageRoute<void>(builder: (_) => TvPage(hostUri: uri)));
   }
 
+  /// A room code can be entered wherever the device might join an encrypted
+  /// room: in the apps always, in a browser when its page is an internet
+  /// room.
+  static final bool _takesRoomCode = !kIsWeb || isInternetSession(Uri.base);
+
+  /// Reads the room code; in the apps it also names the room.
+  Future<Uri?> _enterRoomCode() async {
+    final typed = parseHostAddress(_hostController.text);
+    final entered = await enterRoomCode(
+      context,
+      room: typed != null && (kIsWeb || lacksRoomCode(typed)) ? typed : null,
+    );
+    if (entered == null || !mounted) return null;
+    _autoFilled = false;
+    if (typed == null ||
+        !isInternetSession(typed) ||
+        typed.origin != entered.origin ||
+        typed.pathSegments[1] != entered.pathSegments[1]) {
+      _hostController.text = entered.toString();
+    }
+    setState(() => _codeEntered = true);
+    _hostKey.currentState?.validate();
+    return entered;
+  }
+
+  bool _codeEntered = false;
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final uri = parseHostAddress(_hostController.text)!;
+    await RoomKeys.load();
+    if (!mounted) return;
+    // Asked before the server hears the name.
+    if (lacksRoomCode(uri) && await _enterRoomCode() == null) return;
+    if (!mounted) return;
     await context.read<PlayerSessionCubit>().connect(
       baseUri: uri,
       name: cleanDisplayName(_nameController.text),
@@ -768,6 +840,46 @@ class _JoinFormState extends State<_JoinForm> {
                               return null;
                             },
                           ),
+                          if (_takesRoomCode) ...[
+                            const SizedBox(height: QuizmoSpace.sm),
+                            if (_codeEntered && !widget.state.needsRoomCode)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: QuizmoSpace.xs,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.lock_outline,
+                                      size: 18,
+                                      color: QuizmoColors.of(context).success,
+                                    ),
+                                    const SizedBox(width: QuizmoSpace.sm),
+                                    Expanded(
+                                      child: Text(
+                                        context.tr(
+                                          'Raum-Code übernommen. Gib deinen Namen ein und tritt bei.',
+                                        ),
+                                        key: const ValueKey(
+                                          'room-code-entered',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            OutlinedButton.icon(
+                              key: const ValueKey('enter-room-code'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              onPressed: isBusy
+                                  ? null
+                                  : () => unawaited(_enterRoomCode()),
+                              icon: const Icon(Icons.qr_code_2),
+                              label: Text(context.tr('Raum-Code einfügen')),
+                            ),
+                          ],
                           if (widget.state.error case final error?) ...[
                             const SizedBox(height: QuizmoSpace.lg),
                             _ErrorNotice(context.tr(error)),
@@ -943,16 +1055,18 @@ class _GameBoard extends StatelessWidget {
                   icon: Icons.wifi_tethering,
                   child: Column(
                     children: [
-                      InfoRow(
-                        label: context.tr("Latency"),
-                        value: state.roundTripMicros == 0
-                            ? '—'
-                            : formatMicrosAsMillis(state.roundTripMicros ~/ 2),
+                      _MeasuredClock(
+                        builder: (context, offset, roundTrip) => InfoRow(
+                          label: context.tr("Latency"),
+                          value: roundTrip == 0
+                              ? '—'
+                              : formatMicrosAsMillis(roundTrip ~/ 2),
+                        ),
                       ),
-                      InfoRow(
-                        label: context.tr("Clock offset"),
-                        value: formatSignedMicrosAsMillis(
-                          state.clockOffsetMicros,
+                      _MeasuredClock(
+                        builder: (context, offset, roundTrip) => InfoRow(
+                          label: context.tr("Clock offset"),
+                          value: formatSignedMicrosAsMillis(offset),
                         ),
                       ),
                       InfoRow(
@@ -1103,8 +1217,14 @@ class PlayerGameColumn extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context) => YourTurnSignal(
+  Widget _content(BuildContext context) => BuzzerHoldBuilder(
+    round: state.game?.round ?? const RoundState(),
+    builder: _signalled,
+  );
+
+  Widget _signalled(BuildContext context, bool held) => YourTurnSignal(
     state: state,
+    held: held,
     child: PlayerReactionLayer(
       reactions: context.read<PlayerSessionCubit>().reactions,
       child: Column(
@@ -1121,6 +1241,11 @@ class PlayerGameColumn extends StatelessWidget {
           SubmissionStatusView(state: state),
           if (state.deviceCheckId != null && state.isConnected)
             const DeviceCheckBanner(),
+          if (state.logCollected &&
+              state.playerId != null &&
+              state.game != null &&
+              (!state.game!.isStarted || state.game!.isOver))
+            const DiagnosticsNotice(),
           Expanded(
             child:
                 state.playerId != null &&
@@ -1326,16 +1451,18 @@ class _QuestionStage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: QuizmoSpace.lg),
-          Text(
-            state.roundTripMicros == 0
-                ? context.tr("Clock sync pending")
-                : context.tr("Clock synced · latency {0}", [
-                    formatMicrosAsMillis(state.roundTripMicros ~/ 2),
-                  ]),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          _MeasuredClock(
+            builder: (context, offset, roundTrip) => Text(
+              roundTrip == 0
+                  ? context.tr("Clock sync pending")
+                  : context.tr("Clock synced · latency {0}", [
+                      formatMicrosAsMillis(roundTrip ~/ 2),
+                    ]),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(height: QuizmoSpace.lg),
@@ -1621,8 +1748,12 @@ class _QuestionStage extends StatelessWidget {
         playerId: state.playerId,
         hasBuzzed: state.hasBuzzed,
         onBuzz: cubit.buzz,
-        clockOffsetMicros: state.clockOffsetMicros,
-        roundTripMicros: state.roundTripMicros,
+        latency: _MeasuredClock(
+          builder: (context, offset, roundTrip) => LatencyBadge(
+            clockOffsetMicros: offset,
+            roundTripMicros: roundTrip,
+          ),
+        ),
       ),
     };
 
@@ -1655,25 +1786,39 @@ class _QuestionStage extends StatelessWidget {
             ),
             const SizedBox(height: QuizmoSpace.lg),
           ],
+          if (state.game case final game?
+              when game.round.duel != null &&
+                  state.roundStatus == RoundStatus.locked)
+            Padding(
+              padding: const EdgeInsets.only(bottom: QuizmoSpace.lg),
+              child: DuelPanel(game: game, playerId: state.playerId),
+            ),
           // A locked round disables every input; without this line the player
           // only sees dead controls (for example after the timer ran out while
           // reconnecting).
           if (state.roundStatus == RoundStatus.locked &&
-              question is! BuzzerQuestion &&
-              state.lastSubmittedOptionId == null)
+              ((state.game?.round.checkingLate ?? false) ||
+                  question is! BuzzerQuestion &&
+                      state.lastSubmittedOptionId == null))
             Padding(
               padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
               child: Row(
                 children: [
                   Icon(
-                    Icons.lock_clock,
+                    (state.game?.round.checkingLate ?? false)
+                        ? Icons.hourglass_bottom
+                        : Icons.lock_clock,
                     size: 20,
                     color: theme.colorScheme.error,
                   ),
                   const SizedBox(width: QuizmoSpace.sm),
                   Expanded(
                     child: Text(
-                      context.tr('Antworten sind geschlossen.'),
+                      (state.game?.round.checkingLate ?? false)
+                          ? context.tr(
+                              'Zeit abgelaufen, letzte Antworten werden geprüft',
+                            )
+                          : context.tr('Antworten sind geschlossen.'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -1785,6 +1930,8 @@ class _QuestionStage extends StatelessWidget {
         ],
       ),
     );
+    // Last on the page: what the TV tells the room (#144).
+    final overview = _overview(context);
     if (state.game?.poker case final poker?) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1814,6 +1961,7 @@ class _QuestionStage extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           view,
+          overview,
         ],
       );
     }
@@ -1864,10 +2012,16 @@ class _QuestionStage extends StatelessWidget {
             ],
           );
     if (jeopardy == null || !jeopardy.hasActiveQuestion) {
-      if (jokerControls == null) return view;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [view, const SizedBox(height: 16), jokerControls],
+        children: [
+          view,
+          if (jokerControls != null) ...[
+            const SizedBox(height: 16),
+            jokerControls,
+          ],
+          overview,
+        ],
       );
     }
     return Column(
@@ -1884,7 +2038,27 @@ class _QuestionStage extends StatelessWidget {
           const SizedBox(height: 24),
           _PlayerBoard(state: state, jeopardy: jeopardy),
         ],
+        overview,
       ],
+    );
+  }
+
+  /// The overview keeps the secret of the drumroll like the solution does.
+  Widget _overview(BuildContext context) {
+    final game = state.game;
+    if (game == null) return const SizedBox.shrink();
+    final overview = PlayerRoundOverview(
+      game: game,
+      playerId: state.playerId,
+      // Wide windows have the standings beside the question.
+      showStandings: !formFactorOf(context).isWide,
+    );
+    if (!PlayerRoundOverview.isRevealed(game)) return overview;
+    return _AfterDrumroll(
+      key: ValueKey(
+        'overview-${game.round.question?.id}-${game.round.startedAtHostMicros}',
+      ),
+      child: overview,
     );
   }
 }
@@ -2347,7 +2521,11 @@ class _PlayerJeopardyBanner extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             game.round.buzzerOpenForAll
-                ? context.tr("Buzzer für alle freigegeben.")
+                ? context.tr(
+                    game.round.question is BuzzerQuestion
+                        ? "Alle dürfen buzzern"
+                        : "Alle dürfen antworten",
+                  )
                 : mayAnswer
                 ? (jeopardy.isStealRound
                       ? context.tr("Steal! Your team may answer now.")

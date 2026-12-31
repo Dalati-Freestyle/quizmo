@@ -1,8 +1,8 @@
 /// Live bookkeeping of a Meme-Party (#116): assignments, captions, ratings
 /// and results. Pictures never travel through the game: only template ids,
 /// text boxes and texts. Every device renders from its own meme library,
-/// or, for sets that live on the server ([MemeState.serverSetIds]), loads
-/// the one picture it shows by id from the server's meme store.
+/// or loads the one picture it shows from the host or, in an encrypted room,
+/// from the server ([MemeState.streamed]).
 library;
 
 import 'package:equatable/equatable.dart';
@@ -670,15 +670,14 @@ final class MemeState extends Equatable {
   /// The sets played (id and version).
   final List<MemeSetRef> sets;
 
-  /// Ids of the [sets] that live on the server the party is hosted on
-  /// (`/memes/…` of the web client's origin) instead of on every device.
+  /// Ids of the [sets] the host plays from its server instead of from its
+  /// own library (#228).
   ///
   /// A runtime fact, not part of the quiz: a quiz stores plain
   /// [MemeSetRef]s (no schema change), and the host decides when hosting
-  /// by looking the references up in the server's catalog. It travels with
-  /// the state (also to guests, see [forGuests]) so that every device knows
-  /// that nobody has to hold these sets and that their pictures are loaded
-  /// one by one, by id, when the state shows them.
+  /// by looking the references up in the server's catalog. Host-only: for a
+  /// guest it is a set like any other, whose pictures come from the host
+  /// while it sends them ([streamed]).
   final Set<String> serverSetIds;
 
   static Map<String, int> _readCounts(JsonMap json, String key) =>
@@ -792,10 +791,10 @@ final class MemeState extends Equatable {
   /// The key of the link for all sets in [downloadLinks].
   static const allSetsLink = '';
 
-  /// Whether any set of the party lives on the server.
+  /// Whether the host plays any set from its server.
   bool get usesServerSets => serverSetIds.isNotEmpty;
 
-  /// The sets every device must hold itself (all but the server sets).
+  /// The sets the host has in its own library and could hand on.
   List<MemeSetRef> get localSets => [
     for (final ref in sets)
       if (!serverSetIds.contains(ref.id)) ref,
@@ -1184,9 +1183,6 @@ final class MemeState extends Equatable {
     );
     return MemeState(
       sets: sets,
-      // Guests must know which sets they need not hold and that the
-      // pictures of the templates below are fetched by id.
-      serverSetIds: serverSetIds,
       streamed: streamed,
       downloadLinks: downloadLinks,
       templates: {

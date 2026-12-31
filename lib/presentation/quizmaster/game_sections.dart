@@ -436,7 +436,7 @@ Map<DashboardSection, Widget> _gameSections(
           jeopardy: jeopardy,
           canPick:
               game.isStarted &&
-              engineState.canStartRound &&
+              engineState.canStartQuestion &&
               jeopardy.pendingPickQuestionId == null,
           maxWager: engine.maxDailyDoubleWager(game),
           onSelect: (questionId) =>
@@ -450,7 +450,7 @@ Map<DashboardSection, Widget> _gameSections(
     else
       DashboardSection.questions: QuestionBankPanel(
         game: game,
-        canStart: game.isStarted && engineState.canStartRound,
+        canStart: game.isStarted && engineState.canStartQuestion,
         onStart: (questionId) => engine.add(StartRoundEvent(questionId)),
         onShowSlide: (slideId) => engine.add(ShowSlideEvent(slideId)),
         onHideSlide: () => engine.add(const HideSlideEvent()),

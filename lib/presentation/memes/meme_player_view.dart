@@ -14,6 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/data/quiz_awards.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_lan_store.dart';
+import '../../core/net/room_keys.dart';
 import '../../core/protocol/messages.dart';
 import '../common/awards_view.dart';
 import '../common/quizmo_theme.dart';
@@ -60,7 +61,7 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   @override
   void initState() {
     super.initState();
-    MemeLibraryAccess.instance.load().ignore();
+    MemeLibraryAccess.instance.loadForParty().ignore();
     _syncLan();
   }
 
@@ -92,6 +93,8 @@ class _MemePlayerViewState extends State<MemePlayerView> {
       final store = LanMemeStore(
         host,
         credential: () => cubit.playerCredential,
+        // An encrypted room (#228): from the server, opened on this device.
+        grants: RoomKeys.of(host) == null ? null : cubit.blockGrants,
         disk: MemePictureCacheSettings.instance.value.value
             ? _OpeningDisk(createMemePictureDisk(), host.toString())
             : null,
@@ -111,10 +114,9 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   void _prefetch() {
     final lan = _lan;
     if (lan == null) return;
-    final library = MemeLibraryAccess.instance.library.value;
     final ids = [
       for (final id in meme.prefetch)
-        if (!(library?.images[id]?.asset.hasData ?? false)) id,
+        if (!MemeLibraryAccess.instance.has(id)) id,
     ];
     final key = ids.join(',');
     if (key == _prefetched) return;
@@ -151,7 +153,11 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   void _report(MemeLibrary library) {
     final available = [
       for (final ref in meme.sets)
-        if (library.sets[ref.id] case final set?) set.ref,
+        if (library.sets[ref.id] case final set?)
+          set.ref
+        // The host's own device in the preview.
+        else if (MemeServerAccess.instance.holds(ref))
+          ref,
     ];
     final key = [
       widget.state.playerId,
@@ -168,7 +174,7 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   Widget build(BuildContext context) => MemeLook(
     style: meme.style,
     design: widget.state.game!.design,
-    // Pictures of server sets are loaded by id when the state shows them.
+    // Without the sets, pictures are loaded by id when the state shows them.
     child: MemeServerPictures.forParty(
       meme,
       lan: _lan,
@@ -177,14 +183,15 @@ class _MemePlayerViewState extends State<MemePlayerView> {
   );
 
   Widget _view() => ValueListenableBuilder<MemeLibrary?>(
-    valueListenable: MemeLibraryAccess.instance.library,
+    valueListenable: MemeLibraryAccess.instance.party,
     builder: (context, library, _) {
       if (library != null) _report(library);
-      // Sets on the server are never missing: nobody imports them. While
-      // the LAN host streams (#211), nothing is missing either.
-      final missing = meme.streamed
-          ? const <MemeSetRef>[]
-          : library?.missing(meme.localSets) ?? const <MemeSetRef>[];
+      // While the host sends the pictures (#211, #228) nothing is missing.
+      final missing = [
+        if (!meme.streamed)
+          for (final ref in library?.missing(meme.sets) ?? <MemeSetRef>[])
+            if (!MemeServerAccess.instance.holds(ref)) ref,
+      ];
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final finished = meme.phase == MemePhase.finished;
@@ -389,7 +396,10 @@ class _MissingSets extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
               ),
-              onPressed: () => importMemeFiles(context, quizzes: const []),
+              onPressed: () async {
+                await importMemeFiles(context, quizzes: const []);
+                await MemeLibraryAccess.instance.release();
+              },
               icon: const Icon(Icons.file_open_outlined),
               label: Text(context.tr('Meme-Sets importieren (ZIP)')),
             ),

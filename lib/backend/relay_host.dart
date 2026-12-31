@@ -1,21 +1,53 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:shelf/shelf.dart';
 
+import '../core/diagnostics/diagnostics_collector.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/media_attachment.dart';
+import '../core/models/meme.dart' show MemeLibrary;
 import '../core/models/room_limits.dart';
+import '../core/net/block_protocol.dart';
+import '../core/net/block_uploader.dart';
 import '../core/net/close_socket.dart';
+import '../core/net/meme_server_store.dart' show MemeServerStore;
 import '../core/net/retry_backoff.dart';
+import '../core/net/room_keys.dart';
+import '../core/net/sealed_channel.dart';
+import '../core/net/sealed_media.dart';
 import '../core/net/session_uri.dart';
-import '../core/protocol/messages.dart' show SplicedFrame;
+import '../core/protocol/messages.dart' show ProtocolErrorMessage, SplicedFrame;
 import 'handlers/socket_handlers.dart';
 import 'handlers/media_handlers.dart';
+import 'meme_blocks.dart';
 import 'server_contract.dart';
 
-/// Publishes a browser-owned engine through a same-origin internet relay.
+/// How far the pictures of a Meme-Party are on their way to the server
+/// (#228), and what the host should know about it.
+final class MemeUploadState {
+  /// Creates the state.
+  const MemeUploadState({
+    this.waiting = 0,
+    this.stopped,
+    this.skipped = const [],
+  });
+
+  /// Pictures that are still on their way.
+  final int waiting;
+
+  /// Why the server takes no more pictures; from then on only devices with
+  /// the sets play.
+  final BlockRefusal? stopped;
+
+  /// Templates that were too large for the server.
+  final List<String> skipped;
+}
+
+/// Publishes the engine of a browser or an installed app (#229) through an
+/// internet relay.
 /// Only SocketHub's redacted player messages leave the host.
 final class RelayHost implements EmbeddedQuizServer {
   RelayHost({
@@ -23,14 +55,99 @@ final class RelayHost implements EmbeddedQuizServer {
     required this.origin,
     this.serverName = 'Quizmo Host',
     WebSocketChannel Function(Uri)? connect,
+    this.onReconnectFailed,
+    this.roomKey,
+    Future<MemeLibrary> Function()? memeLibrary,
+    Future<MemeServerStore?> Function()? fixedMemeSets,
     RoomLimits limits = const RoomLimits(),
     RetryBackoff? backoff,
     this.heartbeatInterval = const Duration(seconds: 15),
     this.playersReturnTime = const Duration(seconds: 20),
+    this.diagnostics,
   }) : _engine = engine,
        _backoff = backoff ?? RetryBackoff(),
        _connect = connect ?? WebSocketChannel.connect,
+       _memeLibrary = memeLibrary,
+       _fixedMemeSets = fixedMemeSets,
        _limits = limits;
+
+  /// Collects the technical logs of the devices (#227).
+  final DiagnosticsCollector? diagnostics;
+
+  /// The host's meme library: the pictures of an encrypted room come from
+  /// it (#228).
+  final Future<MemeLibrary> Function()? _memeLibrary;
+
+  /// The host's access to the fixed sets of its server (#228).
+  final Future<MemeServerStore?> Function()? _fixedMemeSets;
+  MemeBlocks? _memes;
+  bool _relayHasBlocks = false;
+  MemeUploadState _memeUpload = const MemeUploadState();
+  final _memeUploads = StreamController<MemeUploadState>.broadcast();
+  late final SealedMediaAnswers? _mediaAnswers = switch (roomKey) {
+    final key? => SealedMediaAnswers(key),
+    null => null,
+  };
+
+  /// Whether devices without the sets can play: the room is encrypted and
+  /// the server keeps its pictures.
+  bool get carriesMemePictures =>
+      _memes != null && _relayHasBlocks && _memeUpload.stopped == null;
+
+  /// See [MemeUploadState].
+  Stream<MemeUploadState> get memeUploads => _memeUploads.stream;
+
+  void _memeUploadChanged(MemeUploadState state) {
+    _memeUpload = state;
+    if (!_memeUploads.isClosed) _memeUploads.add(state);
+  }
+
+  MemeBlocks? _createMemeBlocks() {
+    final library = _memeLibrary;
+    if (roomKey == null || library == null) return null;
+    return MemeBlocks(
+      library: library,
+      fixedSets: _fixedMemeSets,
+      server: origin,
+      uploader: BlockUploader(
+        connect: () => _connect(
+          sessionUri(origin).replace(
+            scheme: origin.scheme == 'https' ? 'wss' : 'ws',
+            path: '/$kBlockUploadPath',
+          ),
+        ),
+        // Only while the host is in its room.
+        roomKey: () => _reconnecting ? null : _roomKey,
+        onProgress: (progress) => _memeUploadChanged(
+          MemeUploadState(
+            waiting: progress.waiting,
+            stopped: _memeUpload.stopped,
+            skipped: _memeUpload.skipped,
+          ),
+        ),
+      ),
+      onSkipped: (name) => _memeUploadChanged(
+        MemeUploadState(
+          waiting: _memeUpload.waiting,
+          stopped: _memeUpload.stopped,
+          skipped: [..._memeUpload.skipped, name],
+        ),
+      ),
+      onUnavailable: (reason) {
+        _memeUploadChanged(
+          MemeUploadState(stopped: reason, skipped: _memeUpload.skipped),
+        );
+        _log(
+          ServerLogLevel.warning,
+          'The server takes no more meme pictures (${reason.name}). '
+          'Devices without the sets need them from now on.',
+        );
+        if (!_engine.isClosed && _engine.state.game.meme != null) {
+          _engine.add(const SetMemeStreamingEvent(false));
+        }
+      },
+    );
+  }
 
   /// What the host asked for; the relay may allow less ([relayDevices]).
   RoomLimits _limits;
@@ -54,6 +171,15 @@ final class RelayHost implements EmbeddedQuizServer {
 
   final WebSocketChannel Function(Uri) _connect;
 
+  /// Runs after every failed attempt to come back, before the next one: an
+  /// app finds out here that its sign-in is over (#229).
+  final Future<void> Function()? onReconnectFailed;
+
+  /// The key of the room (#228): with it every connection of a guest is
+  /// encrypted, without one the relay carries plain text as before. Never
+  /// logged and never sent to the relay.
+  final Uint8List? roomKey;
+
   final Uri origin;
   String serverName;
   QuizEngineBloc _engine;
@@ -69,6 +195,9 @@ final class RelayHost implements EmbeddedQuizServer {
   /// Secret of the room: whoever holds it hosts the room behind the
   /// invitation. Never shown, logged or sent to a guest.
   String? _roomKey;
+
+  /// Id of the room.
+  String? _room;
 
   bool _reconnecting = false;
   Timer? _reconnectTimer;
@@ -119,6 +248,101 @@ final class RelayHost implements EmbeddedQuizServer {
   void _send(Map<String, Object?> message) {
     _flushSpliced();
     _socket?.sink.add(jsonEncode(message));
+  }
+
+  /// Encrypts what a broadcast sends to every guest, once.
+  final _sharedSeal = SharedSeal();
+
+  /// Attaches the guest [id] of an encrypted room. The hub hears of it only
+  /// after the handshake, so without the key nobody reaches the game.
+  void _attachSealed(
+    String id,
+    Stream<String> frames,
+    List<int> key,
+    bool Function() isCurrent,
+  ) {
+    final clear = StreamController<String>();
+    SealedHostEnd? end;
+    var refused = false;
+    void send(String data) {
+      if (isCurrent()) _send({'type': 'frame', 'id': id, 'data': data});
+    }
+
+    void close() {
+      if (isCurrent()) _send({'type': 'close', 'id': id});
+    }
+
+    void refuse(String code, String message) {
+      if (refused) return;
+      refused = true;
+      // In the clear: this guest cannot read anything else.
+      send(ProtocolErrorMessage(code: code, message: message).encode());
+      close();
+    }
+
+    final timeout = Timer(const Duration(seconds: 15), () {
+      if (end == null) close();
+    });
+    Future<void> handshake(String frame) async {
+      if (!SealedHostEnd.isHandshake(frame)) {
+        refuse(
+          kRoomCodeNeeded,
+          'Dieser Raum ist verschlüsselt. Aktualisiere Quizmo und füge den Raum-Code ein.',
+        );
+        return;
+      }
+      try {
+        final (accepted, answer) = await SealedHostEnd.accept(
+          frame,
+          roomKey: key,
+          prologue: roomPrologue(origin, _room!),
+          shared: _sharedSeal,
+        );
+        if (!isCurrent()) return;
+        end = accepted;
+        send(answer);
+        _hub!.attach(
+          stream: clear.stream,
+          send: (data) => accepted.send(data, send),
+          sendSpliced: (frame) => accepted.sendSpliced(frame, (sealed) {
+            if (isCurrent()) _sendSpliced(id, sealed);
+          }),
+          close: () => accepted.afterSending(close),
+        );
+      } on Exception {
+        refuse(kRoomCodeWrong, roomCodeMessages[kRoomCodeWrong]!);
+      }
+    }
+
+    Future<void>? starting;
+    frames.listen(
+      (frame) async {
+        if (refused) return;
+        if (starting == null) {
+          await (starting = handshake(frame));
+          return;
+        }
+        // A guest speaks only after the answer; anything earlier is not
+        // from a real one and waits like everything else.
+        await starting;
+        end?.receive(frame, clear.add, () {
+          _log(
+            ServerLogLevel.warning,
+            'A guest was disconnected: its encrypted message was damaged.',
+          );
+          close();
+        });
+      },
+      onDone: () {
+        timeout.cancel();
+        // Frames still being opened come first.
+        if (end case final end?) {
+          end.afterReceiving(clear.close);
+        } else {
+          clear.close();
+        }
+      },
+    );
   }
 
   /// Whether the relay joins spliced frames itself (#152); relays before
@@ -177,10 +401,14 @@ final class RelayHost implements EmbeddedQuizServer {
       );
     }
     try {
+      _memeUpload = const MemeUploadState();
+      _memes = _createMemeBlocks();
       _hub = SocketHub(
         engine: _engine,
+        mediaGrants: _memes,
         serverName: serverName,
         limits: _effectiveLimits,
+        diagnostics: diagnostics,
         onLog: (entry) {
           if (!_logs.isClosed) _logs.add(entry);
         },
@@ -193,9 +421,12 @@ final class RelayHost implements EmbeddedQuizServer {
         // so guests skip the Basic Auth prompt.
         publicUri: sessionUri(origin).replace(
           path: '/rooms/$room',
-          queryParameters: _accessKey == null
+          queryParameters: _accessKey == null && roomKey == null
               ? null
-              : {kAccessKeyParameter: _accessKey!},
+              : {
+                  kAccessKeyParameter: ?_accessKey,
+                  if (roomKey != null) kSealedParameter: '1',
+                },
         ),
         recoverySessionId: _engine.recoverySessionId,
       );
@@ -234,6 +465,7 @@ final class RelayHost implements EmbeddedQuizServer {
             case {'type': 'room', 'room': final String room}:
               if (json['accessKey'] case final String key) _accessKey = key;
               _relayFansOut = json['fanout'] == true;
+              _relayHasBlocks = json['blocks'] == true;
               // The relay's own limit (#152): never promise more places
               // than it serves, so a device beyond hears "room full" from
               // the hub instead of a refused connection.
@@ -249,6 +481,19 @@ final class RelayHost implements EmbeddedQuizServer {
                 return;
               }
               if (json['key'] case final String key) _roomKey = key;
+              _room = room;
+              if (roomKey != null) {
+                if (json['sealed'] != true) {
+                  // Never fall back to a room the server can read.
+                  if (!ready.isCompleted) {
+                    ready.completeError(
+                      StateError('This server cannot carry encrypted rooms.'),
+                    );
+                  }
+                  return;
+                }
+                _send({'type': 'sealed'});
+              }
               if (!ready.isCompleted) ready.complete(room);
             case {'type': 'pong'}:
               _pongMissing = false;
@@ -259,6 +504,10 @@ final class RelayHost implements EmbeddedQuizServer {
               // a late frame for a guest of the old connection must never
               // reach the new one with the same number.
               bool isCurrent() => identical(_guests[id], guest);
+              if (roomKey case final key?) {
+                _attachSealed(id, guest.stream, key, isCurrent);
+                return;
+              }
               _hub!.attach(
                 stream: guest.stream,
                 send: (data) {
@@ -368,10 +617,16 @@ final class RelayHost implements EmbeddedQuizServer {
         // Still offline, or the relay restarts: the room waits.
         if (!_reconnecting) return;
         _dropConnection();
-        _scheduleReconnect(attempt + 1);
+        try {
+          await onReconnectFailed?.call();
+        } on Object {
+          // Only a hint for the host; the next attempt comes anyway.
+        }
+        if (_reconnecting) _scheduleReconnect(attempt + 1);
         return;
       }
       _reconnecting = false;
+      _memes?.uploader.resume();
       _log(
         ServerLogLevel.info,
         'Internet connection restored. The invitation stays the same.',
@@ -450,6 +705,10 @@ final class RelayHost implements EmbeddedQuizServer {
     }
 
     try {
+      if (roomKey case final key?) {
+        answer(await _sealedMediaAnswer(key, request, asset, method, access));
+        return;
+      }
       final response = serveMedia(
         Request(
           method,
@@ -465,13 +724,14 @@ final class RelayHost implements EmbeddedQuizServer {
         _engine,
         maxBodyBytes: mediaChunkBytes,
       );
-      final bytes = await response.read().expand((chunk) => chunk).toList();
+      final body = BytesBuilder(copy: false);
+      await response.read().forEach(body.add);
       answer({
         'type': 'mediaResponse',
         'request': request,
         'status': response.statusCode,
         'headers': response.headers,
-        'body': base64Encode(bytes),
+        'body': base64Encode(body.takeBytes()),
       });
     } on Object {
       answer({
@@ -486,6 +746,67 @@ final class RelayHost implements EmbeddedQuizServer {
         'Media transfer failed. The guest can retry the download.',
       );
     }
+  }
+
+  /// The answer to an encrypted request: [nonce] stands where the medium
+  /// would, [sealed] is the request itself. Whoever has no key learns nothing.
+  Future<Map<String, Object?>> _sealedMediaAnswer(
+    Uint8List key,
+    String request,
+    String nonce,
+    String method,
+    String? sealed,
+  ) async {
+    final query = method == 'GET'
+        ? await openMediaRequest(key, nonce, sealed)
+        : null;
+    if (query == null) {
+      return {
+        'type': 'mediaResponse',
+        'request': request,
+        'status': 404,
+        'headers': <String, String>{},
+        'body': '',
+      };
+    }
+    final access = _engine.access;
+    final credential = query.who == null
+        ? null
+        : access.credentialDigests
+              .where((digest) => mediaCredentialName(digest) == query.who)
+              .firstOrNull;
+    final response = serveMedia(
+      Request(
+        'GET',
+        Uri.parse('https://relay.invalid/api/media/${query.asset}'),
+        headers: {'range': 'bytes=${query.start}-${query.end}'},
+      ),
+      query.asset,
+      _engine,
+      maxBodyBytes: sealedMediaChunkBytes,
+      admitted: credential != null || !access.requiresCredential,
+    );
+    final body = BytesBuilder(copy: false);
+    await response.read().forEach(body.add);
+    final answer = await _mediaAnswers!.seal(
+      nonce: nonce,
+      credential: credential,
+      asset: query.asset,
+      status: response.statusCode,
+      contentRange: response.headers['content-range'],
+      bytes: response.statusCode == 206 ? body.takeBytes() : null,
+    );
+    return {
+      'type': 'mediaResponse',
+      'request': request,
+      'status': 200,
+      'headers': {
+        'content-type': 'application/octet-stream',
+        'content-length': '${answer.length}',
+        'cache-control': 'no-store',
+      },
+      'body': base64Encode(answer),
+    };
   }
 
   @override
@@ -509,6 +830,8 @@ final class RelayHost implements EmbeddedQuizServer {
     // this host.
     if (_endpoint != null) _send({'type': 'end'});
     _roomKey = null;
+    _memes?.close();
+    _memes = null;
     _heartbeat?.cancel();
     _heartbeat = null;
     await _subscription?.cancel();
@@ -528,5 +851,6 @@ final class RelayHost implements EmbeddedQuizServer {
   Future<void> dispose() async {
     await stop();
     await _logs.close();
+    await _memeUploads.close();
   }
 }

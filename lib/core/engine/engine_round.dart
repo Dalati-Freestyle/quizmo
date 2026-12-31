@@ -30,6 +30,10 @@ extension _RoundRules on QuizEngineBloc {
   // ---------------------------------------------------------------- round ---
 
   void _onStartRound(StartRoundEvent event, Emitter<QuizEngineState> emit) {
+    if (state.game.isFinished) {
+      emit(state.copyWith(notice: 'Das Quiz ist schon beendet.'));
+      return;
+    }
     if (state.game.round.manualGrading && !state.canStartRound) {
       emit(state.copyWith(notice: 'Finish the current question first.'));
       return;
@@ -153,6 +157,7 @@ extension _RoundRules on QuizEngineBloc {
       round,
       answer.playerId,
       answer.questionId,
+      answer.hostTimestampMicros,
     );
     if (rejection != null) {
       emit(state.copyWith(notice: rejection));
@@ -204,6 +209,14 @@ extension _RoundRules on QuizEngineBloc {
       ),
     );
 
+    if (_draftWait case final wait?) {
+      // Given in time, arrived after the end.
+      emit(_publish(updated));
+      if (wait.late && !_lateMayArrive(updated)) {
+        add(AdoptDraftsEvent(wait.questionId, wait.startedAt));
+      }
+      return;
+    }
     if (!_everyoneAnswered(updated)) {
       emit(_publish(updated));
       return;
@@ -699,6 +712,7 @@ extension _RoundRules on QuizEngineBloc {
           mode: game.mode,
           revealMode: game.revealMode,
           snowflake: game.snowflake,
+          wrongPenalty: game.wrongPenalty,
           knockout: game.knockout?.reset(),
           poker: game.poker == null
               ? null

@@ -101,7 +101,7 @@ final class LanDiscoveryCubit extends Cubit<LanDiscoveryState> {
   LanDiscoveryCubit({
     required LanDiscoveryBackend backend,
     LanReachability probe = probeLanHost,
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
     this.refreshInterval = const Duration(seconds: 20),
   }) : _backend = backend,
        _probe = probe,

@@ -8,7 +8,9 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
+import '../crypto/media_vault.dart';
 import '../engine/co_host.dart';
+import '../diagnostics/diagnostic_log.dart';
 import '../models/models.dart';
 
 /// A message sent from a client to the embedded host.
@@ -36,6 +38,7 @@ sealed class ClientMessage extends Equatable {
     WatchRequest._type => WatchRequest(
       joinCode: json.readStringOrNull('joinCode'),
       snapshotDeltas: json.readBool('snapshotDeltas', orElse: false),
+      diagnosticLog: _logId(json),
     ),
     SnapshotResyncRequest.type => const SnapshotResyncRequest(),
     'jeopardyPick' => JeopardyPickMessage(json.readString('questionId')),
@@ -65,9 +68,19 @@ sealed class ClientMessage extends Equatable {
     ),
     ChatPostMessage.type => ChatPostMessage(json.readString('text')),
     TeamChatPostMessage.type => TeamChatPostMessage(json.readString('text')),
-    CoHostRequest.type => CoHostRequest(json.readString('token')),
+    CoHostRequest.type => CoHostRequest(
+      json.readString('token'),
+      diagnosticLog: _logId(json),
+    ),
+    DiagnosticsChunkMessage.type => DiagnosticsChunkMessage.fromJson(json),
     VoteMessage.type => VoteMessage(json.readString('entryId')),
     AvatarMessage.type => AvatarMessage(json.readStringOrNull('data')),
+    DuelPressMessage.type => DuelPressMessage(
+      signalAtMicros: json.readInt('signalAtMicros'),
+      clientTimestampMicros: json.readInt('clientTimestampMicros'),
+      clockOffsetMicros: json.readInt('clockOffsetMicros'),
+    ),
+    BuzzerReadyMessage.type => BuzzerReadyMessage(json.readInt('run')),
     WarmupPressMessage.type => WarmupPressMessage(
       clientTimestampMicros: json.readInt('clientTimestampMicros'),
       clockOffsetMicros: json.readInt('clockOffsetMicros'),
@@ -112,6 +125,9 @@ final class JoinRequest extends ClientMessage {
     this.clockOffsetMicros = 0,
     this.roundTripMicros = 0,
     this.snapshotDeltas = false,
+    this.partDeltas = false,
+    this.reportsReady = false,
+    this.diagnosticLog,
   });
 
   /// Restores the request from [json].
@@ -125,6 +141,9 @@ final class JoinRequest extends ClientMessage {
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
     snapshotDeltas: json.readBool('snapshotDeltas', orElse: false),
+    partDeltas: json.readBool('partDeltas', orElse: false),
+    reportsReady: json.readBool('reportsReady', orElse: false),
+    diagnosticLog: _logId(json),
   );
 
   static const String _type = 'join';
@@ -148,9 +167,21 @@ final class JoinRequest extends ClientMessage {
   /// Round trip time of the best handshake probe.
   final int roundTripMicros;
 
+  /// Whether the client answers a held buzzer with [BuzzerReadyMessage];
+  /// without it the host does not wait for this device (#231).
+  final bool reportsReady;
+
+  /// Name of the technical log this device keeps and can send (#227); `null`
+  /// for apps without one.
+  final String? diagnosticLog;
+
   /// Whether the client applies [RosterDelta]s (#152). Hosts that do not know
   /// the key send the whole roster in every snapshot, as before.
   final bool snapshotDeltas;
+
+  /// Whether the client applies [GameDelta.parts] (#216). Without it a
+  /// Meme-Party travels whole with every rating.
+  final bool partDeltas;
 
   @override
   JsonMap toJson() => {
@@ -164,11 +195,17 @@ final class JoinRequest extends ClientMessage {
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
     if (snapshotDeltas) 'snapshotDeltas': true,
+    if (partDeltas) 'partDeltas': true,
+    if (reportsReady) 'reportsReady': true,
+    'log': ?diagnosticLog,
   };
 
   @override
   List<Object?> get props => [
     snapshotDeltas,
+    partDeltas,
+    reportsReady,
+    diagnosticLog,
     name,
     teamId,
     newTeamName,
@@ -207,12 +244,14 @@ final class ClockReport extends ClientMessage {
   const ClockReport({
     required this.clockOffsetMicros,
     required this.roundTripMicros,
+    this.jitterMicros = 0,
   });
 
   /// Restores the report from [json].
   factory ClockReport.fromJson(JsonMap json) => ClockReport(
     clockOffsetMicros: json.readInt('clockOffsetMicros'),
     roundTripMicros: json.readInt('roundTripMicros'),
+    jitterMicros: json.readInt('jitterMicros'),
   );
 
   static const String _type = 'clockReport';
@@ -223,15 +262,19 @@ final class ClockReport extends ClientMessage {
   /// Round trip time backing the offset.
   final int roundTripMicros;
 
+  /// How far the best probes disagree, 0 from older clients.
+  final int jitterMicros;
+
   @override
   JsonMap toJson() => {
     'type': _type,
     'clockOffsetMicros': clockOffsetMicros,
     'roundTripMicros': roundTripMicros,
+    'jitterMicros': jitterMicros,
   };
 
   @override
-  List<Object?> get props => [clockOffsetMicros, roundTripMicros];
+  List<Object?> get props => [clockOffsetMicros, roundTripMicros, jitterMicros];
 }
 
 /// Carries any [AnswerSubmission] — a choice or a buzzer press.
@@ -283,11 +326,18 @@ final class DraftMessage extends ClientMessage {
 /// handshake, cannot submit answers and only receives the redacted snapshots.
 final class WatchRequest extends ClientMessage {
   /// Creates a watch request.
-  const WatchRequest({this.joinCode, this.snapshotDeltas = false});
+  const WatchRequest({
+    this.joinCode,
+    this.snapshotDeltas = false,
+    this.diagnosticLog,
+  });
   final String? joinCode;
 
   /// See [JoinRequest.snapshotDeltas].
   final bool snapshotDeltas;
+
+  /// See [JoinRequest.diagnosticLog].
+  final String? diagnosticLog;
 
   static const String _type = 'watch';
 
@@ -296,10 +346,11 @@ final class WatchRequest extends ClientMessage {
     'type': _type,
     if (joinCode != null) 'joinCode': joinCode,
     if (snapshotDeltas) 'snapshotDeltas': true,
+    'log': ?diagnosticLog,
   };
 
   @override
-  List<Object?> get props => [joinCode, snapshotDeltas];
+  List<Object?> get props => [joinCode, snapshotDeltas, diagnosticLog];
 }
 
 /// A client whose game or roster no longer fits a delta asks for the whole
@@ -404,8 +455,15 @@ sealed class ServerMessage extends Equatable {
     DeviceCheckMessage._type => DeviceCheckMessage(
       json.readStringOrNull('checkId'),
     ),
+    DiagnosticsMessage.type => DiagnosticsMessage(
+      collect: json.readBool('collect'),
+      after: json.readIntOrNull('after'),
+    ),
     SyncPong._type => SyncPong.fromJson(json),
     GameSnapshotMessage._type => GameSnapshotMessage.fromJson(json),
+    MediaGrantsMessage._type => MediaGrantsMessage(
+      json.readList('grants', BlockGrant.fromJson),
+    ),
     MediaPreloadMessage._type => MediaPreloadMessage(
       MediaPreloadManifest.fromJson(json.readObject('manifest')),
     ),
@@ -608,6 +666,27 @@ final class SyncPong extends ServerMessage {
   List<Object?> get props => [clientSentAtMicros, hostTimeMicros];
 }
 
+/// Lets a device open encrypted media on the server (#228). Sent only over
+/// the encrypted connection of an internet room.
+final class MediaGrantsMessage extends ServerMessage {
+  /// Hands over [grants].
+  const MediaGrantsMessage(this.grants);
+
+  static const String _type = 'mediaGrants';
+
+  /// Only for media the receiver may show now.
+  final List<BlockGrant> grants;
+
+  @override
+  JsonMap toJson() => {
+    'type': _type,
+    'grants': [for (final grant in grants) grant.toJson()],
+  };
+
+  @override
+  List<Object?> get props => [grants];
+}
+
 /// The encrypted media a guest may preload; sent once after joining.
 final class MediaPreloadMessage extends ServerMessage {
   const MediaPreloadMessage(this.manifest);
@@ -756,7 +835,12 @@ final class GameSnapshotMessage extends ServerMessage {
 /// others are as the client has them, [removed] ones are gone), without it
 /// the whole game.
 final class GameDelta extends Equatable {
-  const GameDelta({required this.revision, this.base, this.removed = const []});
+  const GameDelta({
+    required this.revision,
+    this.base,
+    this.removed = const [],
+    this.parts = const {},
+  });
 
   factory GameDelta.fromJson(JsonMap json) => GameDelta(
     revision: json.readInt('revision'),
@@ -764,25 +848,47 @@ final class GameDelta extends Equatable {
     removed: json['removed'] == null
         ? const []
         : json.readStringList('removed'),
+    parts: switch (json.readObjectOrNull('parts')) {
+      final value? => {
+        for (final field in value.keys) field: value.readStringList(field),
+      },
+      null => const {},
+    },
   );
 
   final int revision;
   final int? base;
   final List<String> removed;
 
+  /// Fields that carry only what changed inside of them (#216), with the
+  /// keys that are gone there: the state of a Meme-Party holds every meme of
+  /// the evening, and a rating changes a few bytes of it. Only for clients
+  /// that asked for it ([JoinRequest.partDeltas]).
+  final Map<String, List<String>> parts;
+
   /// [held] (the game JSON at [base]) with [fields] of this delta applied.
-  JsonMap applyTo(JsonMap held, JsonMap fields) => base == null
-      ? {...fields}
-      : ({...held, ...fields}..removeWhere((key, _) => removed.contains(key)));
+  JsonMap applyTo(JsonMap held, JsonMap fields) {
+    if (base == null) return {...fields};
+    final next = {...held, ...fields}
+      ..removeWhere((key, _) => removed.contains(key));
+    for (final MapEntry(key: field, value: gone) in parts.entries) {
+      next[field] = {
+        if (held[field] case final JsonMap before) ...before,
+        if (fields[field] case final JsonMap changed) ...changed,
+      }..removeWhere((key, _) => gone.contains(key));
+    }
+    return next;
+  }
 
   JsonMap toJson() => {
     'revision': revision,
     if (base != null) 'base': base,
     if (removed.isNotEmpty) 'removed': removed,
+    if (parts.isNotEmpty) 'parts': parts,
   };
 
   @override
-  List<Object?> get props => [revision, base, removed];
+  List<Object?> get props => [revision, base, removed, parts];
 }
 
 /// A web socket frame as `head + shared + tail`: many connections get the
@@ -1244,17 +1350,20 @@ final class TeamChatMessage extends ServerMessage {
 
 /// A device asks to remote-control the game with the host's token (#98).
 final class CoHostRequest extends ClientMessage {
-  const CoHostRequest(this.token);
+  const CoHostRequest(this.token, {this.diagnosticLog});
 
   static const String type = 'coHost';
 
   final String token;
 
-  @override
-  JsonMap toJson() => {'type': type, 'token': token};
+  /// See [JoinRequest.diagnosticLog].
+  final String? diagnosticLog;
 
   @override
-  List<Object?> get props => [token];
+  JsonMap toJson() => {'type': type, 'token': token, 'log': ?diagnosticLog};
+
+  @override
+  List<Object?> get props => [token, diagnosticLog];
 }
 
 /// A remote control command of a co-host.
@@ -1428,6 +1537,55 @@ final class WarmupPressMessage extends ClientMessage {
   List<Object?> get props => [clientTimestampMicros, clockOffsetMicros];
 }
 
+/// A press in a duel (#234), for the signal the device showed.
+final class DuelPressMessage extends ClientMessage {
+  const DuelPressMessage({
+    required this.signalAtMicros,
+    required this.clientTimestampMicros,
+    required this.clockOffsetMicros,
+  });
+
+  static const String type = 'duelPress';
+
+  final int signalAtMicros;
+  final int clientTimestampMicros;
+  final int clockOffsetMicros;
+
+  /// The press on the host clock.
+  int get hostTimestampMicros => clientTimestampMicros - clockOffsetMicros;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'signalAtMicros': signalAtMicros,
+    'clientTimestampMicros': clientTimestampMicros,
+    'clockOffsetMicros': clockOffsetMicros,
+  };
+
+  @override
+  List<Object?> get props => [
+    signalAtMicros,
+    clientTimestampMicros,
+    clockOffsetMicros,
+  ];
+}
+
+/// This device shows the question and measured its clock, so the buzzer of
+/// release [run] may open (#231).
+final class BuzzerReadyMessage extends ClientMessage {
+  const BuzzerReadyMessage(this.run);
+
+  static const String type = 'buzzerReady';
+
+  final int run;
+
+  @override
+  JsonMap toJson() => {'type': type, 'run': run};
+
+  @override
+  List<Object?> get props => [run];
+}
+
 /// A thumb for a played question after the quiz (#173), `null` to take it
 /// back.
 final class RateQuestionMessage extends ClientMessage {
@@ -1574,4 +1732,90 @@ final class MemeSetsAction extends MemeAction {
   };
   @override
   List<Object?> get props => [available];
+}
+
+/// The log name of a join request; anything but a plain id counts as none.
+String? _logId(JsonMap json) {
+  final id = json['log'];
+  return id is String && RegExp(r'^[A-Za-z0-9-]{1,40}$').hasMatch(id)
+      ? id
+      : null;
+}
+
+/// The host tells a device whether it collects technical logs (#227) and,
+/// with [after], asks for the entries that follow that one. Only sent to
+/// devices that named their log.
+final class DiagnosticsMessage extends ServerMessage {
+  const DiagnosticsMessage({required this.collect, this.after});
+
+  static const String type = 'diagnostics';
+
+  /// Whether the log of this device may leave it.
+  final bool collect;
+
+  /// The last entry the host has, `null` when it asks for nothing.
+  final int? after;
+
+  @override
+  JsonMap toJson() => {'type': type, 'collect': collect, 'after': ?after};
+
+  @override
+  List<Object?> get props => [collect, after];
+}
+
+/// A piece of the technical log, the answer to one [DiagnosticsMessage].
+/// The host takes one per request, so no device can flood it.
+final class DiagnosticsChunkMessage extends ClientMessage {
+  const DiagnosticsChunkMessage({
+    required this.logId,
+    required this.entries,
+    required this.more,
+    this.app = '',
+    this.platform = '',
+    this.dropped = 0,
+  });
+
+  factory DiagnosticsChunkMessage.fromJson(JsonMap json) =>
+      DiagnosticsChunkMessage(
+        logId: json.readString('log'),
+        entries: json.readList('entries', DiagnosticEntry.fromJson),
+        more: json.readBool('more'),
+        app: json.readString('app'),
+        platform: json.readString('platform'),
+        dropped: json.readInt('dropped'),
+      );
+
+  static const String type = 'diagnosticsChunk';
+
+  /// Most characters of entries in one piece; a frame carries at most 64 KB.
+  static const maxChars = 16000;
+
+  final String logId;
+
+  /// The entries on the clock of the host.
+  final List<DiagnosticEntry> entries;
+
+  /// Whether the device has more.
+  final bool more;
+
+  /// Version of the app and what it runs on.
+  final String app;
+  final String platform;
+
+  /// Entries the device had to drop.
+  final int dropped;
+
+  @override
+  JsonMap toJson() => {
+    'type': type,
+    'log': logId,
+    'entries': [for (final entry in entries) entry.toJson()],
+    'more': more,
+    'app': app,
+    'platform': platform,
+    'dropped': dropped,
+  };
+
+  @override
+  List<Object?> get props => [logId, entries, more, app, platform, dropped];
 }

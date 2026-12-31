@@ -13,9 +13,13 @@ import '../../core/engine/co_host.dart';
 import '../../core/engine/quiz_engine_event.dart' show TvMediaAction;
 import '../../core/models/models.dart';
 import '../../core/net/quiz_client.dart';
+import '../../core/net/room_keys.dart';
+import '../../core/net/sealed_channel.dart'
+    show kRoomCodeNeeded, kRoomCodeWrong;
 import '../../core/net/session_uri.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../room_code/room_code_actions.dart';
 
 class CoHostPage extends StatefulWidget {
   const CoHostPage({
@@ -40,6 +44,9 @@ class _CoHostPageState extends State<CoHostPage> {
   String? _notice;
   String? _error;
   bool _connecting = true;
+
+  /// The room is encrypted and this device has no room code (#228).
+  bool _needsRoomCode = false;
   final Map<String, bool> _grades = {};
   var _requests = 0;
 
@@ -69,6 +76,7 @@ class _CoHostPageState extends State<CoHostPage> {
     setState(() {
       _connecting = true;
       _error = null;
+      _needsRoomCode = false;
     });
     _subscriptions
       ..add(
@@ -93,10 +101,13 @@ class _CoHostPageState extends State<CoHostPage> {
       await client.coHost(token: widget.token);
       if (mounted) setState(() => _connecting = false);
     } on Object catch (error) {
+      final code = error is JoinRejectedException ? error.code : null;
+      if (code == kRoomCodeWrong) await RoomKeys.forget(_host);
       if (mounted) {
         setState(() {
           _connecting = false;
-          _error = '$error';
+          _needsRoomCode = code == kRoomCodeNeeded || code == kRoomCodeWrong;
+          _error = error is JoinRejectedException ? error.message : '$error';
         });
       }
     }
@@ -158,12 +169,32 @@ class _CoHostPageState extends State<CoHostPage> {
                         Semantics(
                           liveRegion: true,
                           child: Text(
-                            error,
+                            context.tr(error),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
                         const SizedBox(height: QuizmoSpace.xl),
+                        if (_needsRoomCode) ...[
+                          SizedBox(
+                            height: 56,
+                            child: FilledButton.icon(
+                              key: const ValueKey('enter-room-code'),
+                              onPressed: () async {
+                                final entered = await enterRoomCode(
+                                  context,
+                                  room: _host,
+                                );
+                                if (entered != null && mounted) {
+                                  unawaited(_connect());
+                                }
+                              },
+                              icon: const Icon(Icons.qr_code_2),
+                              label: Text(context.tr('Raum-Code einfügen')),
+                            ),
+                          ),
+                          const SizedBox(height: QuizmoSpace.md),
+                        ],
                         SizedBox(
                           height: 56,
                           child: FilledButton.icon(

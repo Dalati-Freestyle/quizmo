@@ -25,6 +25,7 @@ import 'meme_set_picker.dart';
 import 'meme_set_shares.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
+import 'server_library/server_library.dart';
 
 /// The lobby state of [quiz] with the templates of [library] and of the
 /// server sets loaded for it ([serverSets] by set id, by default the ones
@@ -168,7 +169,34 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                   const SizedBox(height: QuizmoSpace.sm),
                   Text(
                     context.tr(
-                      'Sets auf dem Server muss niemand importieren: Jedes Gerät lädt nur die Bilder, die es gerade zeigt.',
+                      'Sets auf dem Server muss niemand importieren: Im WLAN und in verschlüsselten Internet-Räumen lädt jedes Gerät nur die Bilder, die es gerade zeigt.',
+                    ),
+                  ),
+                ],
+                // A browser always plays on the server of its page, so that
+                // one may hold sets this browser has no key for yet.
+                if (MemeServerAccess.inBrowser &&
+                    serverLibrarySupported &&
+                    MemeServerAccess.instance.catalog.value.isEmpty) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  Text(
+                    context.tr(
+                      'Liegen auf diesem Server feste Meme-Sets? Dann lass diesen Browser dafür freischalten. Eigene Sets gehen auch so.',
+                    ),
+                    key: const ValueKey('meme-prepare-unlock-hint'),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const ValueKey('meme-prepare-unlock'),
+                      onPressed: _loading
+                          ? null
+                          : () async {
+                              await showServerLibraryDialog(context);
+                              if (mounted) setState(() {});
+                            },
+                      icon: const Icon(Icons.key_outlined),
+                      label: Text(context.tr('Feste Meme-Sets vom Server')),
                     ),
                   ),
                 ],
@@ -822,7 +850,7 @@ class MemeHostSettings extends StatelessWidget {
             const Divider(height: QuizmoSpace.xl),
             MemeSessionShares(meme: meme, engine: engine),
           ],
-          if (meme.localSets.isNotEmpty) ...[
+          if (meme.sets.isNotEmpty) ...[
             const Divider(height: QuizmoSpace.xl),
             Text(
               context.tr('Download-Links für Spieler'),
@@ -843,6 +871,34 @@ class MemeHostSettings extends StatelessWidget {
           ],
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Geräte'), style: theme.textTheme.titleSmall),
+          if (!meme.streamed &&
+              players.any(
+                (player) => (meme.missingSets[player] ?? const []).any(
+                  meme.serverSetIds.contains,
+                ),
+              ))
+            Padding(
+              padding: const EdgeInsets.only(top: QuizmoSpace.xs),
+              child: Row(
+                key: const ValueKey('meme-server-sets-hint'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 20,
+                    color: colors.warning,
+                  ),
+                  const SizedBox(width: QuizmoSpace.sm),
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                        'Die Sets vom Server erreichen andere Geräte nur in einem verschlüsselten Raum. Schalte ihn unter Einstellungen → Experimentell ein und öffne den Raum neu.',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (players.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: QuizmoSpace.xs),

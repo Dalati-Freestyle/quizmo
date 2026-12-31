@@ -64,7 +64,25 @@ ThemeData memeLookTheme(
   QuizDesign design = QuizDesign.none,
   bool app = false,
   ColorVision vision = ColorVision.off,
-}) {
+}) => _themes.of((
+  brightness,
+  style,
+  design.backgroundColor,
+  design.accentColor,
+  design.font,
+  app,
+  vision,
+), () => _memeLookTheme(brightness, style, design, app, vision));
+
+final _themes = ThemeMemory();
+
+ThemeData _memeLookTheme(
+  Brightness brightness,
+  LookStyle style,
+  QuizDesign design,
+  bool app,
+  ColorVision vision,
+) {
   final skin = memeSkinFor(style);
   final background = design.backgroundColor;
   final effective = background != null

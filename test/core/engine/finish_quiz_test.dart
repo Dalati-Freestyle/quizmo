@@ -95,6 +95,24 @@ void main() {
       expect(guestSnapshotOf(game, title: 'Quiz').protocol!.questions, isEmpty);
     });
 
+    test('no question starts after the end', () async {
+      await send(const PlayerJoinedEvent(Player(id: 'p', name: 'P')));
+      await send(const StartRoundEvent('q1'));
+      await send(const FinishQuizEvent(early: true));
+      expect(engine.state.canStartQuestion, isFalse);
+      // Teams and order may still change.
+      expect(engine.state.canStartRound, isTrue);
+      for (final event in const [StartRoundEvent('q2'), NextQuestionEvent()]) {
+        await send(event);
+        expect(
+          engine.state.game.round.status,
+          isNot(RoundStatus.acceptingAnswers),
+        );
+        expect(engine.state.notice, 'Das Quiz ist schon beendet.');
+      }
+      expect(engine.state.game.isFinished, isTrue);
+    });
+
     test('an early end returns reserved poker stakes', () async {
       engine = QuizEngineBloc(
         questionBank: _bank,
@@ -161,6 +179,41 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('confirm-finish-early')));
     await tester.pumpAndSettle();
     expect(finished, isTrue);
+  });
+
+  testWidgets('after the end no next question is offered', (tester) async {
+    for (final round in const [
+      RoundState.idle,
+      RoundState(
+        question: TrueFalseQuestion(id: 'q', prompt: 'Q?'),
+        status: RoundStatus.revealed,
+      ),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: LiveRoundPanel(
+                state: QuizEngineState(
+                  game: GameState(
+                    questionBank: _bank,
+                    isStarted: true,
+                    isFinished: true,
+                    round: round,
+                  ),
+                ),
+                onJudge: (_) {},
+                onReveal: () {},
+                onLock: () {},
+                onNext: () {},
+                onCloseRound: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.skip_next), findsNothing);
+    }
   });
 
   testWidgets('the round panel offers to finish the quiz', (tester) async {

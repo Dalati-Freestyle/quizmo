@@ -26,10 +26,12 @@ import 'dart:io';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
+import '../core/diagnostics/diagnostics_collector.dart';
 import '../core/engine/guest_wifi_cubit.dart';
 import '../core/engine/quiz_engine_bloc.dart';
 import '../core/models/room_limits.dart';
 import '../core/sync/clock.dart';
+import '../core/net/meme_server_store.dart' show MemeServerStore;
 import 'handlers/api_handlers.dart';
 import 'handlers/cors_middleware.dart';
 import 'handlers/meme_archive_handler.dart';
@@ -54,12 +56,14 @@ class EmbeddedServer implements EmbeddedQuizServer {
   EmbeddedServer({
     required QuizEngineBloc engine,
     this.serverName = 'Quizmo Host',
-    NowMicros now = systemNowMicros,
+    NowMicros now = steadyNowMicros,
     WebClientBundle? webClient,
     GuestWifiCubit? guestWifi,
     RoomLimits limits = const RoomLimits(),
     this.joinLine = true,
     MemeLibraryLoader? memeLibrary,
+    Future<MemeServerStore?> Function()? fixedMemeSets,
+    this.diagnostics,
   }) : _engine = engine,
        _now = now,
        _webClient = webClient,
@@ -73,6 +77,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
       _memePictures = MemePictureRoute(
         engine: () => _engine,
         library: memeLibrary,
+        fixedSets: fixedMemeSets,
       );
     }
   }
@@ -85,6 +90,9 @@ class EmbeddedServer implements EmbeddedQuizServer {
 
   /// See `SocketHub.joinLine`: off only in the load test.
   final bool joinLine;
+
+  /// Collects the technical logs of the devices (#227).
+  final DiagnosticsCollector? diagnostics;
 
   RoomLimits _limits;
 
@@ -163,6 +171,7 @@ class EmbeddedServer implements EmbeddedQuizServer {
       memePictures: _memePictures != null,
       limits: _limits,
       joinLine: joinLine,
+      diagnostics: diagnostics,
     );
     _hub = hub;
 

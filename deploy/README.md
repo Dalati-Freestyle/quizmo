@@ -63,6 +63,18 @@ from `Caddyfile`. Bind the backend's published port only on loopback or the
 private interface used by that proxy. Never expose an unprotected HTTP port
 directly to the internet. The backend health endpoint is `/api/health`.
 
+### Key exchange
+
+Caddy chooses the hybrid key exchange X25519MLKEM768 by itself when the other
+side offers it. It protects recorded traffic from later quantum computers.
+Measured on 30 December 2026 with Caddy 2.10.2: Chrome 159 gets TLS 1.3 with
+X25519MLKEM768; a client without it (OpenSSL 3.2) gets TLS 1.3 with X25519, one
+without TLS 1.3 gets TLS 1.2, and TLS 1.1 is refused. Encrypted rooms and fixed
+meme sets do not depend on it: their keys never travel readable, whatever TLS
+does. To see what your own server does, open it in Chrome, then the developer
+tools → Security. To allow TLS 1.3 only, add `tls { protocols tls1.3 }` to the
+site in the `Caddyfile`; very old TVs and phones then no longer connect.
+
 ## Room size
 
 A room serves 128 devices (players, TVs and co-hosts together) unless
@@ -86,42 +98,71 @@ Quizzes published for self-paced play live on the server until 30 days after
 their deadline. They are stored in `QUIZMO_DATA_DIR` (`/data` in the image);
 keep the `quizmo_data` volume of `compose.yaml` so runs survive updates.
 
-## Server-hosted meme sets (optional)
+## Encrypted rooms
 
-Meme-Party templates can stay on the server instead of being imported on
-every device. The relay serves them from `QUIZMO_DATA_DIR/memes` (`/data/memes`
-in the image) and only ever reads that directory:
+Hosts can encrypt a room end to end (Settings → Experimental). The relay then
+only passes on what it cannot read. Pictures of such a room are kept as
+encrypted blocks in `QUIZMO_DATA_DIR/rooms` until the room ends, five minutes
+after the host is gone, or until the relay starts again. `QUIZMO_ROOM_MEDIA_MB`
+limits the space for all rooms together (empty = 4096, 0 = off). No change of
+the reverse proxy is needed.
 
-```text
-memes/catalog.json        list of the sets          -> GET /memes/catalog
-memes/sets/<setId>.json   one set (pictures, boxes) -> GET /memes/sets/<setId>
-memes/i/<sha256>          one picture, video, poster -> GET /memes/i/<sha256>
-```
+## Fixed meme sets (optional)
 
-Fill it with the import tool from a checkout of the repository, from a
-`*.quizmo-memes.zip` archive or a folder of pictures:
+Meme-Party templates can stay on the server instead of being imported by every
+host. They lie there **encrypted**: the server has no key, and neither names
+nor file sizes say what is in there. A host whose app or browser has the key
+plays them; guests get single pictures, in the local network from the host and
+in encrypted internet rooms from the server.
+
+Run the import tool on your own computer, never on the server, from a checkout
+of the repository, with a `*.quizmo-memes.zip` archive or a folder of pictures:
 
 ```sh
-dart run tool/import_meme_store.dart <archive-or-folder> <data-dir>/memes
+dart run tool/import_meme_store.dart <archive-or-folder> out/memes --key memes.quizmo-key
 ```
 
-With `compose.yaml` the simplest way is to run the tool into `./memes` next to
-this file and enable the commented read-only mount `./memes:/data/memes:ro`
-of the `quizmo` service (the files must be readable by uid 10001). Without the
-mount, copy the directory into the volume:
-`docker compose cp ./memes quizmo:/data/`. No restart is needed after an
-import; a missing directory simply is an empty catalog.
+* The first run creates `memes.quizmo-key` and `memes.quizmo-key.png` (the same
+  key as a QR code). **Never copy them to the server** and never commit them.
+  Whoever has the key can read all sets. If it is lost, only an import of the
+  originals with a new key helps.
+* Copy the content of `out/memes` to `QUIZMO_DATA_DIR/memes` (`/data/memes` in
+  the image): enable the commented read-only mount `./memes:/data/memes:ro` of
+  `compose.yaml` (readable by uid 10001), or
+  `docker compose cp ./memes quizmo:/data/`. No restart is needed. When you
+  update, copy the new files first and the catalog with them, then delete the
+  old ones.
+* On your own device: Settings → **Fixed meme sets on the server**, then choose
+  the key file or the picture, or paste it. An app asks the server set up under
+  **Your own Quizmo server**, a browser the server of its page.
+* **Everybody else gets no key file.** On their device they tap **Ask to unlock
+  this device** in the same place and send you the QR code it shows. You tap
+  **Unlock another device**, read the picture and type in the number their
+  device shows. Have it read out to you, by phone or in person, not in the chat
+  that carried the code: this is what reveals a swapped code. The key travels
+  over the server, sealed for this one device; neither the server nor somebody
+  who saw the code can open it. The code lasts 10 minutes. A device unlocked
+  this way cannot unlock others.
+* **Browsers:** neither Quizmo nor the developer tools hand the key out again,
+  but their Quizmo comes from the server every time. Somebody who takes over
+  the server unnoticed could deliver a changed one that reads the sets as soon
+  as an unlocked browser opens it. Unlock installed apps where you can. A stolen copy
+  of the server alone stays unreadable either way.
+* More imports with the same key add sets; a known set is replaced.
+  `--replace-all` keeps only the sets of this import, `--prune` deletes blocks
+  no set needs, `--dry-run` only checks.
+* **Changing the key:** import everything again into a new folder with a new key
+  file, replace the folder on the server, unlock the devices again. That is the
+  only way to lock a device out: one that has the key keeps it.
 
-Pictures are streamed from disk one by one (with byte ranges for videos) and
-cached by the browser, so a set of several gigabytes fits the container's
-memory limit. Plan the disk space of the volume or folder accordingly.
+**Coming from a version before 1.11.0:** the sets in `memes/catalog.json`,
+`memes/sets` and `memes/i` were readable and are no longer served (`/memes/...`
+answers 404; the relay warns at the start). Delete that folder on the server,
+import the originals again as above and unlock the hosts' devices.
 
-**Access:** the relay does not authenticate these routes. With the plain
-`Caddyfile` everybody who knows the address can list and download the sets;
-use `Caddyfile.basic-auth` or Google sign-in (both below) for anything that is
-not meant to be public. There every `/memes/...` request needs the Basic Auth login or the
-access cookie of an invitation link, like the rest of the site, so guests of
-a game load the pictures without typing a password.
+The relay serves single blocks at `/blocks/<id>` and, in a room, below the
+address of the room, streamed from disk. It does not authenticate them; the
+proxy's sign-in protects them like the rest of the site.
 
 ## Basic Auth with QR access links (optional)
 
@@ -155,7 +196,7 @@ instead of Basic Auth. Everybody (host, players, TV) signs in with a Google
 account, and only the addresses in `google-auth-emails.txt` pass. The relay
 itself stays unchanged: [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)
 does the sign-in and Caddy asks it before every request, including the
-WebSocket of a game and `/memes/...`.
+WebSocket of a game and the encrypted blocks.
 
 1. In the Google Cloud console create an OAuth client of type "Web
    application" (an existing project is fine; a client of its own keeps the

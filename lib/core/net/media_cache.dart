@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 
 import '../models/media_attachment.dart';
 import 'media_preloader.dart';
+import 'relay_access.dart';
+import 'room_keys.dart';
+import 'sealed_media.dart';
 import 'session_uri.dart';
 
 Uri sessionMediaUri(Uri base, MediaAsset asset) => base.replace(
@@ -15,6 +18,51 @@ Uri sessionMediaUri(Uri base, MediaAsset asset) => base.replace(
   queryParameters: {'access': ?base.queryParameters['access']},
   fragment: '',
 );
+
+/// Fetches the bytes [start] to [end] of [asset] from the session at [base]:
+/// in an encrypted room (#228) with a request and an answer the server
+/// cannot read, everywhere else as an ordinary range request.
+Future<http.StreamedResponse> fetchSessionMedia(
+  http.Client client,
+  Uri base,
+  MediaAsset asset, {
+  required int start,
+  required int end,
+}) async {
+  final key = RoomKeys.of(base);
+  if (key == null) {
+    return client.send(
+      http.Request('GET', sessionMediaUri(base, asset))
+        ..headers.addAll(RelaySignIns.headersFor(base))
+        ..headers['range'] = 'bytes=$start-$end',
+    );
+  }
+  final request = await SealedMediaRequest.create(
+    key,
+    asset: asset.id,
+    token: base.queryParameters['access'],
+    start: start,
+    end: end,
+  );
+  final response = await client.get(
+    base.replace(
+      path: '${sessionUri(base).path}/api/media/${request.nonce}',
+      queryParameters: {'access': request.sealed},
+      fragment: '',
+    ),
+    headers: RelaySignIns.headersFor(base),
+  );
+  if (response.statusCode != 200) {
+    return http.StreamedResponse(const Stream.empty(), response.statusCode);
+  }
+  final answer = await request.open(response.bodyBytes);
+  return http.StreamedResponse(
+    Stream.value(answer.bytes),
+    answer.status,
+    contentLength: answer.bytes.length,
+    headers: {'content-range': ?answer.contentRange},
+  );
+}
 
 final class MediaDownloadProgress {
   const MediaDownloadProgress(this.received, this.total);
@@ -116,11 +164,12 @@ final class SessionMediaCache {
         // longer as a whole while a stalled transfer still fails.
         Future<bool> fetchRange() async {
           final start = builder.length;
-          final response = await client.send(
-            http.Request(
-              'GET',
-              sessionMediaUri(baseUri, asset),
-            )..headers['range'] = 'bytes=$start-${start + mediaChunkBytes - 1}',
+          final response = await fetchSessionMedia(
+            client,
+            baseUri,
+            asset,
+            start: start,
+            end: start + mediaChunkBytes - 1,
           );
           final bool partial;
           if (response.statusCode == 206) {

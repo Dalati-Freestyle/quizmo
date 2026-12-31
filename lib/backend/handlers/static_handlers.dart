@@ -9,6 +9,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 
@@ -57,6 +58,26 @@ const Set<String> _noCacheFiles = {
   'version.json',
 };
 
+/// The engine files lie in a folder named after their Flutter version: what is
+/// in there never changes.
+final _pinned = RegExp(r'^flutter-canvaskit/[0-9a-f]{40}/');
+
+/// A browser behind a compressing proxy sends the tag back as weak or with the
+/// name of the compression (Caddy).
+final _tagInRequest = RegExp(r'"([0-9a-f]+)(?:-[a-z]+)?"');
+
+/// Tags of the files; a bundle hands out the same bytes again.
+final Expando<String> _tags = Expando();
+
+String _tagOf(Uint8List bytes) => _tags[bytes] ??= '${sha1.convert(bytes)}';
+
+/// What the handler needs to know before it touches the file itself.
+Future<WebFileInfo?> _describe(WebClientBundle bundle, String path) async {
+  if (bundle is DescribedWebClientBundle) return bundle.describe(path);
+  final bytes = await bundle.read(path);
+  return bytes == null ? null : WebFileInfo(tag: _tagOf(bytes));
+}
+
 /// Returns the MIME type announced for [path].
 String mimeTypeFor(String path) {
   final extension = p.url.extension(path);
@@ -69,6 +90,9 @@ String mimeTypeFor(String path) {
 ///
 /// The handler answers `GET` and `HEAD`; every other method yields `405` so
 /// that a mistyped API call is not mistaken for a missing page.
+///
+/// Files travel compressed where the bundle has them that way (#216): thirty
+/// phones that join at once share one Wi-Fi.
 Handler createWebClientHandler(WebClientBundle bundle) {
   return (Request request) async {
     if (request.method != 'GET' && request.method != 'HEAD') {
@@ -82,22 +106,22 @@ Handler createWebClientHandler(WebClientBundle bundle) {
     }
 
     var path = requested;
-    var bytes = await bundle.read(path);
+    var file = await _describe(bundle, path);
 
     // Directory style requests (`/`, `/rules/`) map onto their index document.
-    if (bytes == null && (path.isEmpty || path.endsWith('/'))) {
+    if (file == null && (path.isEmpty || path.endsWith('/'))) {
       path = p.url.join(path, kWebClientIndex);
-      bytes = await bundle.read(path);
+      file = await _describe(bundle, path);
     }
 
     // Single page application fallback: extension-less deep links are routes,
     // not files, so hand the shell to the client side router.
-    if (bytes == null && p.url.extension(path).isEmpty) {
+    if (file == null && p.url.extension(path).isEmpty) {
       path = kWebClientIndex;
-      bytes = await bundle.read(path);
+      file = await _describe(bundle, path);
     }
 
-    if (bytes == null) {
+    if (file == null) {
       return Response.notFound(
         'Not found: /${requested.isEmpty ? '' : requested}',
       );
@@ -105,8 +129,11 @@ Handler createWebClientHandler(WebClientBundle bundle) {
 
     return _fileResponse(
       path: path,
-      bytes: bytes,
+      file: file,
+      read: () => bundle.read(path),
       isHead: request.method == 'HEAD',
+      knownTags: request.headers['if-none-match'],
+      gzip: (request.headers['accept-encoding'] ?? '').contains('gzip'),
     );
   };
 }
@@ -141,19 +168,42 @@ String? normaliseWebClientPath(String urlPath) {
   return hadTrailingSlash ? '$joined/' : joined;
 }
 
-Response _fileResponse({
+Future<Response> _fileResponse({
   required String path,
-  required Uint8List bytes,
+  required WebFileInfo file,
+  required Future<Uint8List?> Function() read,
   required bool isHead,
-}) {
+  required String? knownTags,
+  required bool gzip,
+}) async {
+  final stored = !_noCacheFiles.contains(path);
+  final tag = stored ? file.tag : null;
+  final packed = gzip ? file.gzip : null;
+  // Flutter names its files the same in every version. The browser keeps them,
+  // but asks every time whether they are still the same: after an update it
+  // otherwise ran the old program, or mixed parts of both, for an hour.
+  final caching = {
+    'cache-control': !stored
+        ? 'no-cache, no-store, must-revalidate'
+        : _pinned.hasMatch(path)
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache',
+    // Named like a compressing proxy does it: the two are different bytes.
+    if (tag != null) 'etag': packed == null ? '"$tag"' : '"$tag-gzip"',
+    if (file.gzip != null) 'vary': 'accept-encoding',
+  };
+  if (tag != null &&
+      knownTags != null &&
+      _tagInRequest.allMatches(knownTags).any((match) => match[1] == tag)) {
+    return Response.notModified(headers: caching);
+  }
+  final bytes = packed ?? await read();
+  if (bytes == null) return Response.notFound('Not found: /$path');
   final headers = <String, String>{
     'content-type': mimeTypeFor(path),
     'content-length': '${bytes.length}',
-    // Hashed Flutter assets are safe to cache; the shell and the bootstrap
-    // scripts are not, because they pin the version of everything else.
-    'cache-control': _noCacheFiles.contains(path)
-        ? 'no-cache, no-store, must-revalidate'
-        : 'public, max-age=3600',
+    if (packed != null) 'content-encoding': 'gzip',
+    ...caching,
   };
   return Response.ok(isHead ? null : bytes, headers: headers);
 }

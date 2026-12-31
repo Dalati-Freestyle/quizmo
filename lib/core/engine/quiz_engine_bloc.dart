@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'package:bloc/bloc.dart';
 
+import '../data/background.dart';
 import '../models/models.dart';
 import '../sync/clock.dart';
 import 'media_preload_registry.dart';
@@ -41,6 +42,8 @@ part 'engine_roster.dart';
 part 'engine_round.dart';
 part 'engine_corrections.dart';
 part 'engine_buzzer.dart';
+part 'engine_release.dart';
+part 'engine_duel.dart';
 part 'engine_jeopardy.dart';
 part 'engine_scoring.dart';
 part 'engine_poker_jokers.dart';
@@ -145,12 +148,17 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     math.Random? random,
     SnowflakeScoring? snowflakeScoring,
     int? knockoutLives,
+    WrongPenalty? wrongPenalty,
     SolutionRevealMode revealMode = SolutionRevealMode.afterEachQuestion,
     this.buzzerGraceWindow = const Duration(milliseconds: 350),
     this.autoContinueBuzzer = true,
     this.answerCountdown = Duration.zero,
     this.draftGrace = Duration.zero,
-    NowMicros now = systemNowMicros,
+    this.expiryGrace = Duration.zero,
+    this.duelWithin = Duration.zero,
+    this.buzzerLead = Duration.zero,
+    this.buzzerReadyTimeout = defaultBuzzerReadyTimeout,
+    NowMicros now = steadyNowMicros,
     Timer Function(Duration, void Function()) createTimer = Timer.new,
     GameState? restoredGame,
     this.recoverySessionId,
@@ -202,6 +210,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
                            maxStake: pokerMaxStake,
                          ),
                    snowflake: snowflakeScoring,
+                   wrongPenalty: wrongPenalty,
                    knockout: knockoutLives == null
                        ? null
                        : KnockoutState(startingLives: knockoutLives),
@@ -300,6 +309,8 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<ReportMemeSetsEvent>(_onReportMemeSets);
     _registerSocial();
     _registerWarmup();
+    _registerRelease();
+    _registerDuel();
     _registerCreative();
     if (revealMode != SolutionRevealMode.afterEachQuestion &&
         (jeopardyBoard != null ||
@@ -542,7 +553,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       final running =
           game.round.question != null &&
           game.round.status != RoundStatus.revealed;
-      if (slide == null || running || game.recoveryPaused) {
+      if (slide == null || running || game.isFinished || game.recoveryPaused) {
         emit(
           state.copyWith(
             notice: 'Zwischenfolien gehen nur zwischen den Fragen.',
@@ -604,21 +615,23 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       if (round.question?.id != event.questionId ||
           round.startedAtHostMicros != event.startedAt ||
           round.question?.hasTimeLimit != true ||
+          round.timerStartedAtHostMicros == null ||
           round.hasSoftTimer ||
           !round.status.acceptsInput ||
           (game.poker?.betting ?? false)) {
         return;
       }
+      if (_draftWait != null) return;
+      final end =
+          round.timerStartedAtHostMicros! +
+          round.question!.timeLimit.inMicroseconds +
+          game.roundExtraTime.inMicroseconds;
+      if (_waitsForLate(game, end, event, emit)) return;
       _graceTimer?.cancel();
       if (round.nextCandidate != null) {
         _onLockBuzzer(const LockBuzzerEvent(), emit);
         return;
       }
-      final end =
-          round.timerStartedAtHostMicros! +
-          round.question!.timeLimit.inMicroseconds +
-          game.roundExtraTime.inMicroseconds;
-      if (_waitsForDrafts(game, end, event, emit)) return;
       _expire(_settleDrafts(game, end), emit);
     });
   }
@@ -649,12 +662,55 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   /// closed; only drafts from before that instant count. Zero: no wait.
   final Duration draftGrace;
 
+  /// Wait after a time limit in a hosted or previewed game, see [expiryGrace].
+  static const defaultExpiryGrace = Duration(seconds: 1);
+
+  /// How long the host waits after a time limit for presses and answers that
+  /// were given before it and are still under way (#235). It includes the
+  /// wait for drafts. Zero: what arrives after the limit does not count.
+  final Duration expiryGrace;
+
+  /// Browsers only count whole milliseconds, see [duelWithin].
+  static const defaultDuelWithin = Duration(milliseconds: 1);
+
+  /// Presses less than this apart count as simultaneous, and a duel decides
+  /// (#234). Zero: no duels.
+  final Duration duelWithin;
+  Timer? _duelTimer;
+
+  /// Lead before a buzzer opens in a hosted or previewed game, see
+  /// [buzzerLead].
+  static const defaultBuzzerLead = Duration(milliseconds: 1500);
+
+  /// How long before it opens the moment of a buzzer is sent to all devices
+  /// (#231). Zero: the buzzer opens with the question.
+  final Duration buzzerLead;
+
+  /// See [buzzerReadyTimeout].
+  static const defaultBuzzerReadyTimeout = Duration(seconds: 3);
+
+  /// How long a device that does not report ready may hold up the buzzer.
+  final Duration buzzerReadyTimeout;
+
+  /// Players whose device reports when it is ready for a buzzer; kept by the
+  /// hub. All others (older versions, bots) count as ready.
+  final Set<String> readyReporters = {};
+  final Set<String> _readyIds = {};
+  Timer? _readyTimer;
+
+  /// Time of the question a saved game had used up before its buzzer opens.
+  int _usedMicros = 0;
+
   /// The last draft of every player in the running round.
   final Map<String, AnswerDraft> _drafts = {};
 
   /// Hidden stages of revealed pictures (#100) per picture and settings, so
   /// that they are computed once.
   final Map<String, List<MediaAsset>> _stagesByPicture = {};
+  bool _preparingStages = false;
+
+  /// How many pictures have their hidden stages (#100), for tests.
+  int get preparedPictures => _stagesByPicture.length;
 
   /// Set while the host waits for drafts of a closed round.
   _DraftWait? _draftWait;
@@ -830,6 +886,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     final game = state.game;
     if (!game.recoveryPaused) return;
     final round = game.round;
+    // Saved while late answers were checked: that wait starts over.
     final start = round.startedAtHostMicros;
     final delta = _now() - game.hostTimeMicros;
     AnswerSubmission shift(AnswerSubmission answer) =>
@@ -849,6 +906,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
             restart: event.timerPolicy == RecoveryTimerPolicy.restart,
           ),
           round: round.copyWith(
+            status: round.checkingLate ? RoundStatus.acceptingAnswers : null,
             startedAtHostMicros: start == null ? null : start + delta,
             timerRestartedAtHostMicros:
                 event.timerPolicy == RecoveryTimerPolicy.restart
@@ -903,6 +961,8 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     _roundTimer?.cancel();
     _countdownTimer?.cancel();
     _draftTimer?.cancel();
+    _readyTimer?.cancel();
+    _duelTimer?.cancel();
     _memeTimer?.cancel();
     unawaited(_draftChanges.close());
     unawaited(social.close());
@@ -1035,13 +1095,15 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
   }
 }
 
-/// The answers are closed, drafts under way may still arrive.
+/// The answers are closed; drafts and, after a time limit, answers and presses
+/// from before the end may still arrive.
 final class _DraftWait {
   const _DraftWait({
     required this.questionId,
     required this.startedAt,
     required this.endMicros,
     required this.resume,
+    this.late = false,
   });
 
   final String questionId;
@@ -1052,4 +1114,16 @@ final class _DraftWait {
 
   /// What closed the answers and goes on after the wait.
   final QuizEngineEvent resume;
+
+  /// Whether the time limit closed them, so that every screen says that late
+  /// answers are being checked.
+  final bool late;
+
+  _DraftWait then(QuizEngineEvent next) => _DraftWait(
+    questionId: questionId,
+    startedAt: startedAt,
+    endMicros: endMicros,
+    resume: next,
+    late: late,
+  );
 }

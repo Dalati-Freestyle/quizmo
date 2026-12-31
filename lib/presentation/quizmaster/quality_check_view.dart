@@ -373,8 +373,8 @@ Future<QualityGateChoice> confirmQuizStart(
   Quiz quiz,
 ) async {
   if (quiz.format is MemeFormat) {
-    // The sets a party plays live in the meme library (and on the server
-    // of a hosted website); without them the check simply knows less.
+    // The sets a party plays live in the meme library (or on the own
+    // server); without them the check simply knows less.
     try {
       await MemeLibraryAccess.instance.load();
       await MemeServerAccess.instance.loadCatalog();

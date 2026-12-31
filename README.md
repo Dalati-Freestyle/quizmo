@@ -20,9 +20,9 @@ accounts, or over the internet under your own domain.
 
 | | |
 | --- | --- |
-| <img src="docs/images/tv-lobby.png" alt="TV lobby with the QR code and address to join"> | <img src="docs/images/host-dashboard.png" alt="Host dashboard: session access, the current round with incoming answers, the question list"> |
+| <img src="docs/images/tv-lobby.png" alt="TV lobby with the QR code and address to join"> | <img src="docs/images/host-dashboard.png" alt="Host dashboard: the current round with incoming answers, the question list, the leaderboard and the players"> |
 | **TV lobby.** Players scan the code or type the address. | **Host dashboard.** Start questions, watch the answers come in, reveal the solution. |
-| <img src="docs/images/editor.png" alt="Quiz editor with quiz details, teams, questions, slides and look"> | <img src="docs/images/meme-party-tv.png" alt="Meme-Party on the TV: a captioned meme is being rated"> |
+| <img src="docs/images/editor.png" alt="Quiz editor with quiz details, teams, questions, table import, slides and look"> | <img src="docs/images/meme-party-tv.png" alt="Meme-Party on the TV: a captioned meme is being rated"> |
 | **Editor.** Build your own quiz: questions, teams, slides, look. | **Meme-Party.** Everybody captions a picture, the room rates the results. |
 
 <p align="center">
@@ -53,26 +53,32 @@ pictures, audio, video files, YouTube videos, code and maps.
 
 **For the evening**
 
-* Play solo or in teams; team mates see each other's input and give one answer together.
+* A warm-up in the lobby: who presses first after the signal?
+* Play solo or in teams; team mates see each other's input, talk in their own team chat and give one answer together. Teams can be drawn at random.
+* Your own picture next to your name, on the phones and on the TV.
 * Jokers (for example double points, fewer answers, extra time, asking the other teams), hints that cost points, and pictures that are uncovered step by step.
 * Slides between the questions for breaks, categories or announcements.
 * Chat and emoji reactions, which the host can switch off.
-* Ten looks, from the circus stage to arcade or comic, plus your own logo, colours and font per quiz.
+* Ten looks, from the circus stage to arcade or comic, dark or light, plus your own logo, colours and font per quiz. Team colours for colour blindness.
 * A second phone can serve as a remote control for the host, and an autopilot can run a quiz by itself.
-* At the end: standings, a score chart, and the game protocol as a PDF.
+* At the end: awards for the best moments, standings, a score chart, and the game protocol as a PDF.
 
 **Around the quiz**
 
-* An editor for every format and question kind, with undo, version history and a preview that plays the quiz with simulated players.
+* An editor for every format and question kind, with undo, version history, a quality check and a preview that plays the quiz with simulated players.
 * A question pool that collects every question you have written, with tags and difficulty; draw a random quiz from it.
 * Statistics per question after real games (how often it was answered right, how long it took).
 * Edit a quiz together with others in the browser.
+* A meme creator for in between: caption a template or your own picture, crop it, save or share it.
 * Self-paced mode: publish a quiz with a deadline on your own server; everybody plays when they have time.
 * Let an AI assistant write a quiz: Quizmo ships a guide that teaches it the file format ([English](docs/ai-quiz-guide.en.md), [German](docs/ai-quiz-guide.md)).
-* Quizzes are single `*.quizmo.json` files with their media inside, easy to share and back up.
+* Quizzes are single `*.quizmo.json` files with their media inside, easy to share and back up. The apps also send a quiz, or your whole library, straight to another device in the Wi-Fi.
 
-**Fair buzzers.** Quizmo measures the network delay of every device, so the
-fastest finger wins and not whoever sits closest to the router.
+**Fair buzzers.** The buzzer opens on all devices at the same moment, and what
+counts is when you press, not when it reaches the host. Quizmo keeps measuring
+the clock and the network delay of every device for that, so the fastest finger
+wins and not whoever sits closest to the router. If two press at the same
+moment, a short duel decides.
 
 The app speaks English and German.
 
@@ -97,7 +103,7 @@ Linux desktops; those devices join in the browser
 
 1. Open Quizmo and choose **Host a quiz**.
 2. Pick a quiz from the library (three example quizzes are included) and start hosting.
-3. Start the server in the **Server** section. It shows the address and QR codes for players and the TV.
+3. In the **Server** section choose **Local network** and start the server. It shows the address and QR codes for players and the TV.
 4. When everybody is in, press **Start quiz** and start the first question. After the last one, **Finish quiz** shows the final page.
 
 Before the first question the optional
@@ -131,7 +137,9 @@ or have an AI assistant write one (settings → "Create a quiz with AI").
 
 For games with people who are not in your Wi-Fi, run the Quizmo server under
 your own domain. The host then plays in the browser at `https://your-domain`
-and shares an invitation link; players and TVs join through it.
+or in the installed app (choose **Own server** instead of **Local network**)
+and shares an invitation link; players and TVs join through it in the browser.
+If you like, the game is encrypted end to end (experimental).
 
 * [Internet hosting](docs/internet-hosting.md): domain, Docker setup, session lifetime, security.
 * [Deployment of a release](deploy/README.md): the files of the deployment ZIP, private servers, server-side meme sets.

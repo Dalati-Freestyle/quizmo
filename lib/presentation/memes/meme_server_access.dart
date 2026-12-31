@@ -1,11 +1,10 @@
-/// The meme sets of the server this app was loaded from (#116, server-hosted
-/// sets): the catalog for the set pickers, the templates of the sets a host
-/// plays, and single pictures for the views.
+/// The fixed meme sets of the host's own server (#116, #228): the catalog for
+/// the set pickers, the templates of the sets a host plays, and single
+/// pictures for the views.
 ///
-/// Only the hosted website has such a server: there the store answers below
-/// the page's own origin. Everywhere else (apps, a LAN host's web player,
-/// a server without meme sets) the feature is simply absent: no server sets
-/// are offered and nothing is reported.
+/// Only a device that knows the server and has the key of its sets can read
+/// them (`server_library/`). Everywhere else the feature is simply absent: no
+/// server sets are offered.
 library;
 
 import 'dart:async';
@@ -14,16 +13,25 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/models/models.dart';
+import '../../core/net/block_grants.dart';
 import '../../core/net/meme_lan_store.dart';
+import '../../core/net/room_keys.dart';
 import '../../core/net/meme_server_store.dart';
+import 'server_library/server_library.dart';
 
 /// Access to the server's meme store for the whole app.
 class MemeServerAccess {
   /// Creates access on [store]; `null` means "no server sets here".
-  MemeServerAccess(this.store);
+  MemeServerAccess(MemeServerStore? store) : _store = store, _open = null;
+
+  /// Access with the server and the key this device has at the moment.
+  MemeServerAccess._ofDevice() : _open = openServerLibrary;
 
   /// The access of this app.
-  static MemeServerAccess instance = MemeServerAccess(_originStore());
+  static MemeServerAccess instance = MemeServerAccess._ofDevice();
+
+  /// Whether this is the web app. Only tests change it.
+  static bool inBrowser = kIsWeb;
 
   /// The LAN host's pictures of the party this device plays while the host
   /// streams them (experimental, #211); `null` otherwise.
@@ -33,20 +41,22 @@ class MemeServerAccess {
   @visibleForTesting
   static void use(MemeServerAccess access) => instance = access;
 
-  /// The store of the page's own origin in a browser, `null` elsewhere.
-  ///
-  /// Same origin on purpose: the browser then sends the proxy's Basic Auth
-  /// or access cookie by itself, and host, players and TV of a hosted party
-  /// all reach the same store without being told an address.
-  static MemeServerStore? _originStore() {
-    if (!kIsWeb) return null;
-    final page = Uri.base;
-    if (page.scheme != 'http' && page.scheme != 'https') return null;
-    return HttpMemeServerStore(Uri.parse(page.origin));
+  final Future<MemeServerStore?> Function()? _open;
+  MemeServerStore? _store;
+
+  /// The store, or `null` where there is none or nobody asked for it yet
+  /// ([ready]).
+  MemeServerStore? get store => _store;
+
+  /// The store with the server and the key as they are set up now.
+  Future<MemeServerStore?> ready() async {
+    if (_open case final open?) _store = await open();
+    return _store;
   }
 
-  /// The store, or `null` where there is none.
-  final MemeServerStore? store;
+  /// Why the sets of the server cannot be offered (a German key), although
+  /// this device has their key; `null` when all is well.
+  final ValueNotifier<String?> problem = ValueNotifier(null);
 
   /// The sets the server offers; empty until loaded, without a store and
   /// when the server cannot be reached.
@@ -57,26 +67,48 @@ class MemeServerAccess {
   /// The server sets loaded for hosting or a preview, by set id.
   final Map<String, MemeServerSet> loadedSets = {};
 
+  final _playable = <String>{};
+
+  /// Notes that this device gets the templates [ids] from the server: those
+  /// of a recovered party, whose sets were loaded before.
+  void remember(Iterable<String> ids) => _playable.addAll(ids);
+
+  /// Whether this device gets a template of [meme] from the server.
+  bool plays(MemeState? meme) =>
+      meme != null && meme.templates.keys.any(_playable.contains);
+
+  /// Whether this device plays the set [ref] from the server.
+  bool holds(MemeSetRef ref) => loadedSets[ref.id]?.versionId == ref.versionId;
+
   Future<List<MemeServerSetInfo>>? _catalogLoad;
 
   /// The catalog entry of the set [id], if the server has it.
   MemeServerSetInfo? info(String id) =>
       catalog.value.where((set) => set.id == id).firstOrNull;
 
-  /// Loads the catalog once ([refresh] asks again). Never fails: a server
-  /// without meme store, or none at all, has no sets.
+  /// Loads the catalog once ([refresh] asks again). Never fails: without a
+  /// server there are no sets, and [problem] says why a known one has none.
   Future<List<MemeServerSetInfo>> loadCatalog({bool refresh = false}) {
-    final store = this.store;
-    if (store == null) return Future.value(const []);
     if (refresh) _catalogLoad = null;
     return _catalogLoad ??= () async {
       try {
+        final store = await ready();
+        if (store == null) {
+          // Set up later without a restart of the app.
+          _catalogLoad = null;
+          problem.value = null;
+          return catalog.value = const [];
+        }
         final sets = await store.catalog();
+        problem.value = null;
         catalog.value = sets;
         return sets;
-      } on Object {
+      } on Object catch (error) {
         // Asked again the next time somebody needs it.
         _catalogLoad = null;
+        problem.value = error is MemeServerException
+            ? error.message
+            : 'Der Server ist nicht erreichbar.';
         return catalog.value;
       }
     }();
@@ -98,12 +130,13 @@ class MemeServerAccess {
   /// [refs] into [loadedSets]. Throws [MemeServerSetFailure] naming the
   /// first set the server did not deliver.
   Future<void> loadSets(Iterable<MemeSetRef> refs, MemeLibrary library) async {
-    final store = this.store;
+    final store = await ready();
     if (store == null) return;
     for (final set in serverSetsOf(refs, library)) {
       if (loadedSets[set.id]?.versionId == set.versionId) continue;
       try {
-        loadedSets[set.id] = await store.loadSet(set.id);
+        final loaded = loadedSets[set.id] = await store.loadSet(set.id);
+        remember([for (final image in loaded.images) image.id]);
       } on Object catch (error) {
         throw MemeServerSetFailure(set.name, error);
       }
@@ -114,7 +147,6 @@ class MemeServerAccess {
   /// preview plays server sets like a hosted game. Without a reachable
   /// server nothing changes.
   Future<void> prepare(Quiz quiz, MemeLibrary library) async {
-    if (store == null) return;
     if (quiz.format case final MemeFormat format) {
       await loadCatalog();
       try {
@@ -181,7 +213,7 @@ class MemeServerAccess {
   /// poster of a video; a poster that fails is left out). Throws when there
   /// is no store or the picture cannot be loaded.
   Future<MemeImage> loadPicture(String id, {MemeImage? template}) async {
-    final store = this.store;
+    final store = this.store ?? await ready();
     if (store == null) {
       throw const MemeServerException('Kein Server mit Meme-Sets.');
     }
@@ -223,10 +255,17 @@ class TvMemePictures extends StatefulWidget {
     required this.host,
     required this.credential,
     required this.child,
+    this.grants,
+    this.streamed = false,
     super.key,
   });
 
   final Uri? host;
+
+  /// Opens the pictures of an encrypted room (#228) while its host sends
+  /// them ([streamed]).
+  final BlockGrants? grants;
+  final bool streamed;
 
   /// Asked for every request: a reconnected TV gets a new one.
   final String? Function() credential;
@@ -244,8 +283,14 @@ class _TvMemePicturesState extends State<TvMemePictures> {
   MemeServerAccess? _access;
 
   void _sync() {
-    final host = widget.credential() == null ? null : widget.host;
-    if (host == null) {
+    final host = widget.host;
+    final sealed =
+        host != null && widget.grants != null && RoomKeys.of(host) != null;
+    if (sealed && !widget.streamed) {
+      _close();
+      return;
+    }
+    if (host == null || !sealed && widget.credential() == null) {
       // A TV that is reconnecting keeps what it has.
       if (widget.host != null) return;
       _close();
@@ -256,6 +301,7 @@ class _TvMemePicturesState extends State<TvMemePictures> {
       host,
       credential: () => widget.credential(),
       credentialHeader: 'x-quizmo-tv',
+      grants: sealed ? widget.grants : null,
     );
     _store = store;
     _access = MemeServerAccess(store);
@@ -302,9 +348,10 @@ class _TvMemeScope extends InheritedWidget {
   bool updateShouldNotify(_TvMemeScope old) => !identical(old.access, access);
 }
 
-/// Tells the meme views below whether the party plays sets from the server:
-/// only then a picture this device does not hold is loaded by id (a party
-/// of local sets keeps showing "missing on this device").
+/// Tells the meme views below whether pictures this device does not hold are
+/// loaded by id: from the host while it sends them, or from the server whose
+/// fixed sets this device plays. Any other party keeps showing "missing on
+/// this device".
 class MemeServerPictures extends InheritedWidget {
   /// Enables loading by id for [child] when [enabled].
   const MemeServerPictures({
@@ -323,19 +370,20 @@ class MemeServerPictures extends InheritedWidget {
     super.key,
   }) : enabled =
            (meme?.usesServerSets ?? false) ||
+           MemeServerAccess.instance.plays(meme) ||
            ((meme?.streamed ?? false) && lan != null),
        access = (meme?.streamed ?? false) ? lan : null;
 
-  /// The scope of the TV stage for [meme]: pictures of server sets come from
-  /// the web client's server, all others from the LAN host when it serves
-  /// them ([TvMemePictures], #192).
+  /// The scope of the TV stage for [meme]: pictures come from the host when it
+  /// serves them ([TvMemePictures], #192); the host's own TV preview loads
+  /// those of a fixed set from the server.
   static Widget forTv(
     BuildContext context,
     MemeState? meme, {
     required Widget child,
   }) {
     final lan = TvMemePictures._accessOf(context);
-    final fromServer = meme?.usesServerSets ?? false;
+    final fromServer = lan == null && MemeServerAccess.instance.plays(meme);
     return MemeServerPictures(
       enabled: fromServer || lan != null,
       access: fromServer ? null : lan,
@@ -345,7 +393,7 @@ class MemeServerPictures extends InheritedWidget {
 
   final bool enabled;
 
-  /// Where pictures come from; `null`: the server of the web client.
+  /// Where pictures come from; `null`: the server of this device's host app.
   final MemeServerAccess? access;
 
   /// The picture source for the views below.

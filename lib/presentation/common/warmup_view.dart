@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
+import '../../core/sync/clock.dart';
 import '../l10n/app_localizations.dart';
 import 'buzzer_button.dart';
 import 'host_clock.dart';
@@ -44,9 +45,7 @@ class _WarmupPhaseBuilderState extends State<WarmupPhaseBuilder> {
 
   @override
   Widget build(BuildContext context) {
-    final now =
-        HostClock.maybeOf(context)?.call() ??
-        DateTime.now().microsecondsSinceEpoch;
+    final now = HostClock.maybeOf(context)?.call() ?? steadyNowMicros();
     final warmup = widget.warmup;
     final phase = warmup.phaseAt(now);
     _timer?.cancel();

@@ -266,6 +266,7 @@ AutopilotStep? nextAutopilotStep(
         : const RevealRoundEvent();
     // A question the host started by hand stays with the host.
     if (!autopilotPlays(game, question)) return null;
+    if (round.release?.isWaiting ?? false) return null;
     if (question.hasTimeLimit) {
       // The engine closes a hard limit itself.
       if (!question.softTimeLimit) return null;
@@ -288,6 +289,7 @@ AutopilotStep? nextAutopilotStep(
     );
   }
   if (question != null && round.status == RoundStatus.locked) {
+    if (round.checkingLate || (round.duel?.isRunning ?? false)) return null;
     if (round.manualGrading) return null;
     if (round.voting) {
       return done

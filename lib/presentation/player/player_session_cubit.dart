@@ -1,7 +1,10 @@
 /// Player side controller wrapping the pure Dart [QuizClient].
 library;
 
+import '../../core/net/block_grants.dart';
 import '../../core/net/media_preloader.dart';
+import '../common/round_countdown.dart' show remainingAnswerTime;
+import '../common/touch_age.dart';
 import '../settings/avatar_settings.dart';
 import '../settings/media_preload_settings.dart';
 
@@ -18,6 +21,9 @@ import '../../core/engine/quiz_engine_event.dart';
 import '../../core/sync/clock.dart';
 import '../../core/net/quiz_client.dart';
 import '../../core/net/retry_backoff.dart';
+import '../../core/net/room_keys.dart';
+import '../../core/net/sealed_channel.dart'
+    show kRoomCodeNeeded, kRoomCodeWrong;
 import '../../core/net/session_uri.dart';
 import '../../core/protocol/messages.dart';
 import 'player_session_store.dart';
@@ -42,11 +48,17 @@ final class PlayerSessionState extends Equatable {
     this.submissionStatus = SubmissionStatus.idle,
     this.answers,
     this.deviceCheckId,
+    this.logCollected = false,
     this.chat = const [],
     this.teamChat = const [],
     this.socialRefusal,
     this.joinQueue,
+    this.needsRoomCode = false,
   });
+
+  /// Whether the room is encrypted and this device has no (or the wrong)
+  /// room code (#228).
+  final bool needsRoomCode;
 
   /// The place in the host's line while many devices join at once (#152);
   /// `null` otherwise.
@@ -72,6 +84,22 @@ final class PlayerSessionState extends Equatable {
 
   /// Round trip time backing the offset.
   final int roundTripMicros;
+
+  /// Whether [next] only carries another measurement of the clock, which
+  /// comes several times every ten seconds: the numbers on screen follow on
+  /// their own, the page stays as it is (#216). A buzzer that is about to
+  /// open and the reaction game time themselves by that clock while they are
+  /// built, so there every measurement counts.
+  bool onlyClockMoved(PlayerSessionState next) =>
+      identical(game, next.game) &&
+      game?.round.release == null &&
+      game?.warmup == null &&
+      (roundTripMicros == 0) == (next.roundTripMicros == 0) &&
+      copyWith(
+            clockOffsetMicros: next.clockOffsetMicros,
+            roundTripMicros: next.roundTripMicros,
+          ) ==
+          next;
 
   /// Option this client already sent for the running round.
   final String? lastSubmittedOptionId;
@@ -101,6 +129,9 @@ final class PlayerSessionState extends Equatable {
   /// Running device check of the host's technical check that this device
   /// has not confirmed yet; `null` otherwise.
   final String? deviceCheckId;
+
+  /// Whether the host gets the technical log of this device (#227).
+  final bool logCollected;
 
   /// The chat of the session (#112), oldest first.
   final List<ChatEntry> chat;
@@ -182,12 +213,15 @@ final class PlayerSessionState extends Equatable {
     SubmissionStatus? submissionStatus,
     Object? answers = _unset,
     String? deviceCheckId,
+    bool? logCollected,
     bool clearDeviceCheck = false,
     List<ChatEntry>? chat,
     List<ChatEntry>? teamChat,
     Object? socialRefusal = _unset,
     Object? joinQueue = _unset,
+    bool? needsRoomCode,
   }) => PlayerSessionState(
+    needsRoomCode: needsRoomCode ?? this.needsRoomCode,
     joinQueue: identical(joinQueue, _unset)
         ? this.joinQueue
         : joinQueue as JoinQueuedMessage?,
@@ -218,6 +252,7 @@ final class PlayerSessionState extends Equatable {
     deviceCheckId: clearDeviceCheck
         ? null
         : deviceCheckId ?? this.deviceCheckId,
+    logCollected: logCollected ?? this.logCollected,
   );
 
   @override
@@ -236,10 +271,12 @@ final class PlayerSessionState extends Equatable {
     submissionStatus,
     answers,
     deviceCheckId,
+    logCollected,
     chat,
     teamChat,
     socialRefusal,
     joinQueue,
+    needsRoomCode,
   ];
 }
 
@@ -257,7 +294,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     PlayerSessionStore? store,
     QuizClient Function(Uri)? createClient,
     RetryBackoff? reconnectBackoff,
-  }) : _store = store ?? PlayerSessionStore(),
+    int Function() touchAgeMicros = takeTouchAgeMicros,
+  }) : _touchAgeMicros = touchAgeMicros,
+       _store = store ?? PlayerSessionStore(),
        _reconnectBackoff = reconnectBackoff ?? _defaultReconnectBackoff(),
        _createClient = createClient ?? ((host) => QuizClient(baseUri: host)),
        _localSend = null,
@@ -280,6 +319,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// Media of the quiz, preloaded encrypted in the lobby. Kept across
   /// reconnects; a new session replaces them.
   final MediaPreloader preloader = MediaPreloader();
+
+  /// What the host lets this device open of an encrypted room (#228), across
+  /// reconnects.
+  final BlockGrants blockGrants = BlockGrants();
   late final _preloadLink = MediaPreloadLink(preloader);
 
   void _preloadSettingChanged() {
@@ -302,7 +345,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     List<ChatEntry> Function()? teamChat,
     Stream<void>? teamChatChanges,
     Stream<List<Reaction>>? reactions,
-  }) : _store = PlayerSessionStore(),
+    int Function() touchAgeMicros = takeTouchAgeMicros,
+  }) : _touchAgeMicros = touchAgeMicros,
+       _store = PlayerSessionStore(),
        _reconnectBackoff = _defaultReconnectBackoff(),
        _createClient = ((host) => QuizClient(baseUri: host)),
        _localSend = send,
@@ -342,6 +387,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   final void Function(QuizEngineEvent)? _localSend;
   final NowMicros? _localNow;
+
+  /// How long ago the touch behind the current press happened.
+  final int Function() _touchAgeMicros;
   final PlayerAnswers Function()? _localAnswers;
   StreamSubscription<void>? _localDraftSubscription;
   StreamSubscription<TeamDraftsMessage>? _teamDraftsSubscription;
@@ -387,6 +435,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           // Somebody joined a host meanwhile.
           call != _connectCall ||
           saved == null ||
+          (host == null && saved.use == SavedSessionUse.closed) ||
           (host != null && !samePlayerSession(saved.host, host))) {
         return;
       }
@@ -425,6 +474,18 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           ),
         );
       }
+    }
+  }
+
+  /// Tells the next start of the app what to do with this game.
+  Future<void> _useSavedAs(SavedSessionUse use) async {
+    final saved = _saved;
+    if (saved == null || _localSend != null || saved.use == use) return;
+    _saved = saved.usedAs(use);
+    try {
+      await _store.save(_saved!);
+    } on Object {
+      /* The next start asks the host anyway. */
     }
   }
 
@@ -473,6 +534,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       if (call != _connectCall) return;
       if (error is JoinRejectedException && error.code == 'hostClosed') {
         _stopForClosedRoom(error.message);
+        return;
+      }
+      if (_isAboutRoomCode(error)) {
+        _stopForRoomCode(error as JoinRejectedException);
         return;
       }
       if (!isClosed && !_intentionalDisconnect) {
@@ -535,15 +600,31 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   /// Current host time estimated through the clock synchronisation.
   int hostNowMicros() =>
-      _localNow?.call() ?? systemNowMicros() - state.clockOffsetMicros;
+      _localNow?.call() ?? steadyNowMicros() - state.clockOffsetMicros;
+
+  /// Whether the time limit is over on the host clock, before the host's own
+  /// word for it arrives: what comes now does not count any more (#235).
+  bool get timeIsUp => _timeIsUpAt(hostNowMicros());
+
+  bool _timeIsUpAt(int hostMicros) {
+    final game = state.game;
+    return game != null &&
+        !game.recoveryPaused &&
+        !game.round.hasSoftTimer &&
+        remainingAnswerTime(game, hostMicros, teamId: state.me?.teamId) ==
+            Duration.zero;
+  }
+
   StreamSubscription<GameState>? _gameSubscription;
   StreamSubscription<GameSnapshotMessage>? _snapshotSubscription;
+  StreamSubscription<void>? _clockSubscription;
   StreamSubscription<QuizClientStatus>? _statusSubscription;
   StreamSubscription<ProtocolErrorMessage>? _errorSubscription;
   StreamSubscription<LobbySnapshotMessage>? _lobbySubscription;
   StreamSubscription<bool>? _admissionSubscription;
   StreamSubscription<JoinQueuedMessage?>? _queueSubscription;
   StreamSubscription<String?>? _deviceCheckSubscription;
+  StreamSubscription<bool>? _logSubscription;
   String _joiningName = '';
   String? _lastQuestionId;
   int? _lastRoundStart;
@@ -594,6 +675,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     final client = _createClient(baseUri);
     _client = client;
     client.avatar = () => _avatarSettings.current;
+    client.grants = blockGrants;
     if (_localSend == null) _preloadLink.attach(client);
     _joiningName = name;
     _lobbySubscription = client.lobbies.listen((lobby) {
@@ -607,6 +689,9 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         emit(state.copyWith(joinQueue: queue));
       }
     });
+    _logSubscription = client.logCollected.listen((collected) {
+      if (!isClosed) emit(state.copyWith(logCollected: collected));
+    });
     _deviceCheckSubscription = client.deviceChecks.listen((checkId) {
       if (isClosed) return;
       emit(
@@ -616,6 +701,15 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       );
     });
 
+    _clockSubscription = client.clockChanges.listen((_) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          clockOffsetMicros: client.clock.clockOffsetMicros,
+          roundTripMicros: client.clock.roundTripMicros,
+        ),
+      );
+    });
     _chatSubscription = client.chat.listen((entries) {
       if (!isClosed) emit(state.copyWith(chat: entries));
     });
@@ -751,6 +845,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         _stopForClosedRoom(error.message);
         return;
       }
+      if (_isAboutRoomCode(error)) {
+        _stopForRoomCode(error as JoinRejectedException);
+        return;
+      }
       if (isClosed || _intentionalDisconnect) return;
       emit(
         state.copyWith(
@@ -802,8 +900,36 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     );
   }
 
+  /// The room is encrypted and the key of this device is missing or wrong:
+  /// trying again changes nothing until somebody entered the code. The saved
+  /// session stays, so the player comes back with it.
+  void _stopForRoomCode(JoinRejectedException refusal) {
+    final room = _baseUri;
+    if (room != null && refusal.code == kRoomCodeWrong) {
+      unawaited(RoomKeys.forget(room));
+    }
+    if (isClosed) return;
+    _intentionalDisconnect = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _attemptLimit?.cancel();
+    emit(
+      PlayerSessionState(
+        status: QuizClientStatus.failed,
+        error: refusal.message,
+        needsRoomCode: true,
+      ),
+    );
+  }
+
+  static bool _isAboutRoomCode(Object error) =>
+      error is JoinRejectedException &&
+      (error.code == kRoomCodeNeeded || error.code == kRoomCodeWrong);
+
   void _stopForClosedRoom(String message) {
     if (isClosed) return;
+    if (_baseUri case final room?) unawaited(RoomKeys.forget(room));
+    unawaited(_useSavedAs(SavedSessionUse.closed));
     _intentionalDisconnect = true;
     _retryTimer?.cancel();
     _retryTimer = null;
@@ -900,14 +1026,37 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   /// Sends a buzzer press for the question on stage.
   ///
   /// Called from `Listener.onPointerDown`, so the timestamp is taken as close
-  /// to the physical touch as the framework allows.
+  /// to the physical touch as the framework allows; what a browser held back
+  /// is taken off again (`touch_age_web.dart`).
+  ///
+  /// In a duel (#234) the same buzzer answers its signal.
   void buzz() {
+    final age = _touchAgeMicros();
+    if (state.game?.round.duel case final duel?
+        when state.isConnected && duel.isPlaying(state.playerId)) {
+      final signal = duel.signal;
+      if (signal.hasPressed(state.playerId)) return;
+      if (_localSend case final send?) {
+        send(
+          DuelPressEvent(
+            playerId: state.playerId!,
+            signalAtMicros: signal.signalAtMicros,
+            hostTimestampMicros: _localNow!() - age,
+          ),
+        );
+      } else {
+        _client!.pressDuel(signal.signalAtMicros, ageMicros: age);
+      }
+      return;
+    }
     final question = state.question;
     if (!state.isConnected ||
         !state.roundStatus.acceptsInput ||
         state.game!.round.lockedOutPlayerIds.contains(state.playerId) ||
         question is! BuzzerQuestion ||
         state.hasBuzzed ||
+        _timeIsUpAt(hostNowMicros() - age) ||
+        state.game!.round.buzzerHeldAt(hostNowMicros() - age) ||
         !state.mayAnswerQuestion ||
         !state.mayAnswerPoker) {
       return;
@@ -919,13 +1068,15 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
           BuzzerPress(
             playerId: state.playerId!,
             questionId: question.id,
-            clientTimestampMicros: _localNow!(),
+            clientTimestampMicros: _localNow!() - age,
             clockOffsetMicros: 0,
           ),
         ),
       );
     } else {
-      _deliverSubmission(() => _client!.pressBuzzer(question.id));
+      _deliverSubmission(
+        () => _client!.pressBuzzer(question.id, ageMicros: age),
+      );
     }
   }
 
@@ -972,10 +1123,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
         startedAt == null ||
         id == null ||
         !question.supportsDrafts ||
-        !state.roundStatus.acceptsInput) {
+        !state.roundStatus.acceptsInput ||
+        timeIsUp) {
       return;
     }
-    final now = _localNow?.call() ?? systemNowMicros();
+    final now = _localNow?.call() ?? steadyNowMicros();
     final offset = _localNow == null ? state.clockOffsetMicros : 0;
     _draft = AnswerDraft(
       playerId: id,
@@ -1033,7 +1185,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     build, {
     String? optionId,
   }) {
-    if (!state.mayAnswerPoker || !state.mayEditAnswer) return;
+    if (!state.mayAnswerPoker || !state.mayEditAnswer || timeIsUp) return;
     AnswerSubmission stamped(String id, int timestamp, int offset) {
       _pendingTimestamp = timestamp;
       return build(id, timestamp, offset);
@@ -1109,6 +1261,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
 
   /// Presses in the reaction game of the lobby (#174).
   void pressWarmup() {
+    final age = _touchAgeMicros();
     final id = state.playerId;
     final warmup = state.game?.warmup;
     if (!state.isConnected ||
@@ -1118,9 +1271,11 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
       return;
     }
     if (_localSend case final send?) {
-      send(WarmupPressEvent(playerId: id, hostTimestampMicros: _localNow!()));
+      send(
+        WarmupPressEvent(playerId: id, hostTimestampMicros: _localNow!() - age),
+      );
     } else {
-      _client?.pressWarmup();
+      _client?.pressWarmup(ageMicros: age);
     }
   }
 
@@ -1310,6 +1465,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _intentionalDisconnect = true;
     _saved = null;
     if (_localSend == null) await _store.clear();
+    if (_baseUri case final room?) await RoomKeys.forget(room);
     await _teardown();
     if (isClosed) return;
     emit(const PlayerSessionState());
@@ -1318,6 +1474,10 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
   @override
   Future<void> close() async {
     _intentionalDisconnect = true;
+    // The player went to the main menu: the app starts there, too.
+    if (_saved?.use == SavedSessionUse.playing) {
+      unawaited(_useSavedAs(SavedSessionUse.menu));
+    }
     _attemptLimit?.cancel();
     _avatarSettings.changes.removeListener(_avatarChanged);
     await _teardown();
@@ -1417,6 +1577,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _retryTimer = null;
     await _gameSubscription?.cancel();
     await _snapshotSubscription?.cancel();
+    await _clockSubscription?.cancel();
     await _statusSubscription?.cancel();
     await _errorSubscription?.cancel();
     await _lobbySubscription?.cancel();
@@ -1424,6 +1585,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     await _queueSubscription?.cancel();
     _queueSubscription = null;
     await _deviceCheckSubscription?.cancel();
+    await _logSubscription?.cancel();
     await _teamDraftsSubscription?.cancel();
     await _chatSubscription?.cancel();
     await _teamChatSubscription?.cancel();
@@ -1437,6 +1599,7 @@ class PlayerSessionCubit extends Cubit<PlayerSessionState> {
     _lobbySubscription = null;
     _admissionSubscription = null;
     _deviceCheckSubscription = null;
+    _logSubscription = null;
     _teamDraftsSubscription = null;
     _chatSubscription = null;
     _teamChatSubscription = null;

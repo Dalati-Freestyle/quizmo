@@ -8,8 +8,10 @@ import '../../l10n/app_localizations.dart';
 import '../../../core/models/models.dart';
 import '../../../core/sync/clock.dart';
 import '../../common/buzzer_button.dart';
+import '../../common/buzzer_hold.dart';
 import '../../common/quiz_markdown.dart';
 import '../../common/quizmo_theme.dart';
+import '../../common/warmup_view.dart';
 import 'new_question_views.dart';
 
 /// Shows the prompt and the latency compensated buzzer.
@@ -21,8 +23,7 @@ class BuzzerQuestionView extends StatelessWidget {
     required this.playerId,
     required this.hasBuzzed,
     required this.onBuzz,
-    required this.clockOffsetMicros,
-    required this.roundTripMicros,
+    required this.latency,
     this.enabled = true,
     this.showButton = true,
     super.key,
@@ -47,11 +48,8 @@ class BuzzerQuestionView extends StatelessWidget {
   /// Invoked synchronously on pointer down.
   final VoidCallback onBuzz;
 
-  /// Measured `client - host` offset, rendered for transparency.
-  final int clockOffsetMicros;
-
-  /// Round trip time backing the offset.
-  final int roundTripMicros;
+  /// The measured clock, shown for transparency ([LatencyBadge]).
+  final Widget latency;
   final bool enabled;
 
   @override
@@ -84,10 +82,7 @@ class BuzzerQuestionView extends StatelessWidget {
           style: promptStyle(context, question),
         ),
         const SizedBox(height: QuizmoSpace.lg),
-        _LatencyBadge(
-          clockOffsetMicros: clockOffsetMicros,
-          roundTripMicros: roundTripMicros,
-        ),
+        latency,
         if (round.status == RoundStatus.revealed &&
             question.expectedAnswer != null) ...[
           const SizedBox(height: QuizmoSpace.lg),
@@ -141,7 +136,24 @@ class BuzzerPad extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => switch (round.duel) {
+    final duel? when enabled && duel.isPlaying(playerId) => WarmupPhaseBuilder(
+      warmup: duel.signal,
+      builder: (context, phase) => BuzzerButton(
+        mode: duel.signal.hasPressed(playerId)
+            ? BuzzerMode.submitted
+            : phase == WarmupPhase.over
+            ? BuzzerMode.locked
+            : BuzzerMode.ready,
+        quiet: phase == WarmupPhase.waiting,
+        label: phase == WarmupPhase.waiting ? 'Warte …' : 'Jetzt!',
+        onPressed: onBuzz,
+      ),
+    ),
+    _ => BuzzerHoldBuilder(round: round, builder: _build),
+  };
+
+  Widget _build(BuildContext context, bool held) {
     final id = playerId;
     final isLockedOut = id != null && round.lockedOutPlayerIds.contains(id);
     final hasFloor = id != null && round.activePlayerId == id;
@@ -152,6 +164,7 @@ class BuzzerPad extends StatelessWidget {
       _ when hasFloor => BuzzerMode.won,
       RoundStatus.acceptingAnswers when isLockedOut => BuzzerMode.locked,
       RoundStatus.acceptingAnswers when hasBuzzed => BuzzerMode.submitted,
+      RoundStatus.acceptingAnswers when held => BuzzerMode.locked,
       RoundStatus.acceptingAnswers => BuzzerMode.ready,
       _ => BuzzerMode.locked,
     };
@@ -162,7 +175,9 @@ class BuzzerPad extends StatelessWidget {
         rank >= 0
             ? context.tr("Queued at position {0}", [rank + 1])
             : context.tr("Sent…"),
+      BuzzerMode.locked when round.checkingLate => context.tr("Time's up"),
       BuzzerMode.locked when isLockedOut => context.tr("Locked out this round"),
+      BuzzerMode.locked when held && enabled => context.tr("Gleich geht's los"),
       BuzzerMode.locked => context.tr("Buzzer closed"),
       BuzzerMode.ready => null,
     };
@@ -231,13 +246,19 @@ class BuzzerDock extends StatelessWidget {
   );
 }
 
-class _LatencyBadge extends StatelessWidget {
-  const _LatencyBadge({
+/// How well the clock of this device matches the host's.
+class LatencyBadge extends StatelessWidget {
+  /// Shows one measurement.
+  const LatencyBadge({
     required this.clockOffsetMicros,
     required this.roundTripMicros,
+    super.key,
   });
 
+  /// Measured `client - host` offset.
   final int clockOffsetMicros;
+
+  /// Round trip time backing the offset; 0 before the first measurement.
   final int roundTripMicros;
 
   @override
