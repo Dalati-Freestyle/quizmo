@@ -47,6 +47,10 @@ import 'quizmo_theme.dart';
           buddies,
         ]),
       ),
+      MemeFinaleAward(:final votes) => (
+        title: tr('Meme des Abends'),
+        detail: tr('Stimmen im Finale: {0}', [votes]),
+      ),
     };
 
 /// The picture of [award].
@@ -58,6 +62,7 @@ IconData awardIcon(Award award) => switch (award) {
   SnowflakeAward() => Icons.ac_unit,
   BoldStakeAward() => Icons.casino,
   TopMemeAward() => Icons.mood,
+  MemeFinaleAward() => Icons.emoji_events_outlined,
 };
 
 /// The winners of [award], e.g. "Ada, Ben".

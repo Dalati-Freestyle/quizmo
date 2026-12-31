@@ -18,6 +18,7 @@ import '../../../core/models/models.dart';
 import '../../common/adaptive_layout.dart';
 import '../../common/quizmo_theme.dart';
 import '../../memes/meme_library_access.dart';
+import '../../memes/meme_party_options.dart';
 import '../../memes/meme_server_access.dart';
 import 'collab_owner.dart';
 import 'editor_link.dart';
@@ -375,6 +376,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
         }
         unawaited(() async {
           await server.prepare(draft, await MemeLibraryAccess.instance.load());
+          await MemePartyStore.instance.load();
           if (context.mounted) open();
         }());
       }

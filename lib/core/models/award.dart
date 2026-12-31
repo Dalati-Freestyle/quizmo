@@ -66,6 +66,10 @@ sealed class Award extends Equatable {
         likes: json.readInt('likes'),
         buddies: json.readInt('buddies'),
       ),
+      'memeFinale' => MemeFinaleAward(
+        winners: winners,
+        votes: json.readInt('votes'),
+      ),
       _ => null,
     };
   }
@@ -182,4 +186,16 @@ final class TopMemeAward extends Award {
       _json('topMeme', {'round': round, 'likes': likes, 'buddies': buddies});
   @override
   List<Object?> get props => [winners, round, likes, buddies];
+}
+
+/// The "Meme des Abends": the winner of the finale of a party (#245).
+final class MemeFinaleAward extends Award {
+  const MemeFinaleAward({required super.winners, required this.votes});
+
+  /// Votes the meme got.
+  final int votes;
+  @override
+  JsonMap toJson() => _json('memeFinale', {'votes': votes});
+  @override
+  List<Object?> get props => [winners, votes];
 }

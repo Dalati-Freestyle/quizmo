@@ -13,6 +13,7 @@ library;
 import 'dart:async';
 
 import '../models/models.dart';
+import 'meme_party_rules.dart';
 import 'quiz_engine_event.dart';
 
 /// Pauses of the autopilot, for phases that have no end of their own.
@@ -111,13 +112,14 @@ int? autopilotWaitsFor(GameState game) {
       case MemePhase.writing:
         return players.where((id) => !meme.entries.containsKey(id)).length;
       case MemePhase.voting:
-        if (meme.votesComplete) return 0;
-        final author = meme.currentAuthorId;
-        final votes = meme.votes[author] ?? const {};
-        return players
-            .where((id) => id != author && !votes.containsKey(id))
-            .length;
-      case MemePhase.lobby || MemePhase.roundResult || MemePhase.finished:
+        return meme.votesComplete ? 0 : memeVoteWaitsFor(game, meme).length;
+      case MemePhase.finaleVote:
+        return meme.votesComplete ? 0 : memeFinaleWaitsFor(game, meme).length;
+      case MemePhase.lobby ||
+          MemePhase.roundResult ||
+          MemePhase.finaleShow ||
+          MemePhase.finaleResult ||
+          MemePhase.finished:
         return null;
     }
   }
@@ -211,9 +213,37 @@ AutopilotStep? nextAutopilotStep(
         settings.pauseAfterReveal,
         meme.round < meme.rounds
             ? 'Nächste Meme-Runde startet'
+            : memeFinaleAhead(game).isNotEmpty
+            ? 'Finale startet'
             : 'Meme-Party wird beendet',
       ),
-      MemePhase.writing || MemePhase.voting || MemePhase.finished => null,
+      // Without a clock ("Bewerten ohne Zeitlimit") the memes of the finale
+      // wait for somebody to move on.
+      MemePhase.finaleShow when meme.deadlineMicros == null => AutopilotStep(
+        NextMemeFinaleEvent(step: meme.finale?.step),
+        left(
+          Duration(
+            seconds: MemeFinale.showSeconds(meme.finale?.memes.length ?? 0),
+          ),
+          meme.phaseStartedAtMicros,
+        ),
+        'Nächstes Meme',
+      ),
+      MemePhase.finaleVote when done => AutopilotStep(
+        NextMemeFinaleEvent(step: meme.finale?.step),
+        left(memeVotePause, meme.votesCompleteAtMicros),
+        'Meme des Abends wird gezeigt',
+      ),
+      MemePhase.finaleResult => AutopilotStep(
+        const StartMemeRoundEvent(),
+        settings.pauseAfterReveal,
+        'Meme-Party wird beendet',
+      ),
+      MemePhase.writing ||
+      MemePhase.voting ||
+      MemePhase.finaleShow ||
+      MemePhase.finaleVote ||
+      MemePhase.finished => null,
     };
   }
   final poker = game.poker;

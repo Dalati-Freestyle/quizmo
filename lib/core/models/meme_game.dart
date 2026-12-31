@@ -5,20 +5,32 @@
 /// from the server ([MemeState.streamed]).
 library;
 
+import 'dart:math' as math;
+
 import 'package:equatable/equatable.dart';
 
 import 'json.dart';
 import 'look_style.dart';
 import 'meme.dart';
+import 'meme_finale.dart';
+import 'meme_guess.dart';
 import 'quiz_format.dart';
 
 /// The id the points of Meme-Party round [round] are booked under (there is
 /// no question to name).
 String memeRoundScoreId(int round) => 'meme-round-$round';
 
-/// The round of a [memeRoundScoreId], `null` for any other id.
+/// The id the points for the right guesses of round [round] ("Wer war's?")
+/// are booked under.
+String memeGuessScoreId(int round) => 'meme-guess-$round';
+
+/// The id the points of the finale (#245) are booked under.
+const memeFinaleScoreId = 'meme-finale';
+
+/// The round of a [memeRoundScoreId] or [memeGuessScoreId], `null` for any
+/// other id.
 int? memeRoundOfScoreId(String id) =>
-    switch (RegExp(r'^meme-round-([1-9][0-9]*)$').firstMatch(id)) {
+    switch (RegExp(r'^meme-(?:round|guess)-([1-9][0-9]*)$').firstMatch(id)) {
       final match? => int.parse(match.group(1)!),
       null => null,
     };
@@ -36,6 +48,15 @@ enum MemePhase {
 
   /// Authors, ratings and points of the round.
   roundResult,
+
+  /// The finale (#245): the best meme of every player, one after the other.
+  finaleShow,
+
+  /// Everybody picks one favourite of the finale.
+  finaleVote,
+
+  /// The "Meme des Abends" and the votes.
+  finaleResult,
 
   /// All rounds played.
   finished;
@@ -413,6 +434,7 @@ final class MemeResult extends Equatable {
     this.ratedShare = 1,
     this.gaveBuddy = true,
     this.boxes = const [],
+    this.guess,
   });
 
   /// Restores a result from [json].
@@ -429,6 +451,10 @@ final class MemeResult extends Equatable {
     boxes: json['boxes'] == null
         ? const []
         : json.readList('boxes', MemeTextBox.fromJson),
+    guess: switch (json.readObjectOrNull('guess')) {
+      final JsonMap guess => MemeGuessResult.fromJson(guess),
+      null => null,
+    },
   );
 
   final String authorId;
@@ -454,10 +480,31 @@ final class MemeResult extends Equatable {
   /// template's current boxes are used then).
   final List<MemeTextBox> boxes;
 
-  /// The same result of the player [id].
-  MemeResult withAuthor(String id) => MemeResult(
-    authorId: id,
-    entry: entry.withAuthor(id),
+  /// Who knew the author ("Wer war's?"); `null` in a round without guesses.
+  final MemeGuessResult? guess;
+
+  /// The same result after the host merged player [source] into [target].
+  MemeResult withPlayerMerged(String source, String target) {
+    final author = authorId == source ? target : authorId;
+    return MemeResult(
+      authorId: author,
+      entry: author == authorId ? entry : entry.withAuthor(author),
+      likes: likes,
+      neutrals: neutrals,
+      dislikes: dislikes,
+      buddies: buddies,
+      points: points,
+      ratedShare: ratedShare,
+      gaveBuddy: gaveBuddy,
+      boxes: boxes,
+      guess: guess?.withPlayerMerged(source, target, author: author),
+    );
+  }
+
+  /// The same meme with [points] instead: the votes of the finale.
+  MemeResult withPoints(int points) => MemeResult(
+    authorId: authorId,
+    entry: entry,
     likes: likes,
     neutrals: neutrals,
     dislikes: dislikes,
@@ -466,6 +513,7 @@ final class MemeResult extends Equatable {
     ratedShare: ratedShare,
     gaveBuddy: gaveBuddy,
     boxes: boxes,
+    guess: guess,
   );
 
   /// Serializes the result.
@@ -480,6 +528,7 @@ final class MemeResult extends Equatable {
     'ratedShare': ratedShare,
     'gaveBuddy': gaveBuddy,
     if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
+    'guess': ?guess?.toJson(),
   };
 
   @override
@@ -494,6 +543,7 @@ final class MemeResult extends Equatable {
     ratedShare,
     gaveBuddy,
     boxes,
+    guess,
   ];
 }
 
@@ -554,6 +604,12 @@ final class MemeState extends Equatable {
     this.upcoming = const {},
     this.rerollQueue = const {},
     this.prefetch = const [],
+    this.playsFinale = false,
+    this.finalePoints = 0,
+    this.finale,
+    this.playsGuess = false,
+    this.guessPoints = MemeGuessResult.defaultPoints,
+    this.guesses = const {},
   });
 
   /// Restores the state from [json].
@@ -665,6 +721,23 @@ final class MemeState extends Equatable {
     prefetch: json['prefetch'] == null
         ? const []
         : json.readStringList('prefetch'),
+    playsFinale: json.readBool('playsFinale', orElse: false),
+    finalePoints: json.readIntOrNull('finalePoints') ?? 0,
+    finale: switch (json.readObjectOrNull('finale')) {
+      final JsonMap finale => MemeFinale.fromJson(finale),
+      null => null,
+    },
+    playsGuess: json.readBool('playsGuess', orElse: false),
+    guessPoints:
+        json.readIntOrNull('guessPoints') ?? MemeGuessResult.defaultPoints,
+    guesses: _readMap(
+      json,
+      'guesses',
+      (value) => {
+        for (final guess in (value as JsonMap).entries)
+          guess.key: guess.value as String,
+      },
+    ),
   );
 
   /// The sets played (id and version).
@@ -740,6 +813,12 @@ final class MemeState extends Equatable {
       ) {
         add(entries[votingOrder[i]]?.imageId);
       }
+    }
+    if (phase == MemePhase.finaleShow) {
+      finaleMemes
+          .skip(finale!.step)
+          .take(prefetchAhead + 1)
+          .forEach((result) => add(result.entry.imageId));
     }
     if (phase != MemePhase.writing && phase != MemePhase.finished) {
       (upcoming[playerId] ?? const []).take(prefetchAhead + 1).forEach(add);
@@ -894,6 +973,96 @@ final class MemeState extends Equatable {
   /// Results of all finished rounds (protocol).
   final List<List<MemeResult>> history;
 
+  /// Host setting (#245): after the last round the best meme of every player
+  /// meets in a finale.
+  final bool playsFinale;
+
+  /// Host setting: points for the "Meme des Abends"; 0 for the title alone.
+  final int finalePoints;
+
+  /// The finale on stage or played, `null` before it.
+  final MemeFinale? finale;
+
+  /// Whether the finale is on stage: its show, its vote or its result.
+  bool get inFinale => switch (phase) {
+    MemePhase.finaleShow ||
+    MemePhase.finaleVote ||
+    MemePhase.finaleResult => true,
+    _ => false,
+  };
+
+  /// The memes of the [finale] in the order they are shown.
+  List<MemeResult> get finaleMemes => [
+    for (final meme in finale?.memes ?? const <MemeFinalist>[])
+      ?_finalist(meme),
+  ];
+
+  MemeResult? _finalist(MemeFinalist meme) {
+    if (meme.round < 1 || meme.round > history.length) return null;
+    for (final result in history[meme.round - 1]) {
+      if (result.authorId == meme.authorId) return result;
+    }
+    return null;
+  }
+
+  /// The meme of the finale on stage before the vote.
+  MemeResult? get finaleMemeOnStage => phase == MemePhase.finaleShow
+      ? finaleMemes.elementAtOrNull(finale?.step ?? 0)
+      : null;
+
+  /// How the finale ended: its memes with their votes as points, best first;
+  /// empty before.
+  List<MemeResult> get finaleResults {
+    final tally = finale?.tally;
+    if (tally == null) return const [];
+    return [
+      for (final result in finaleMemes)
+        result.withPoints(tally[result.authorId] ?? 0),
+    ]..sort((a, b) => b.points.compareTo(a.points));
+  }
+
+  /// Seconds to pick a favourite of the finale; 0 = none. There are several
+  /// memes to look at again, so it is longer than rating one.
+  int get finaleVoteSeconds =>
+      voteSeconds == 0 ? 0 : math.max(30, 2 * voteSeconds);
+
+  /// Host setting "Wer war's?": while a meme is rated, everybody guesses who
+  /// made it.
+  final bool playsGuess;
+
+  /// Host setting: points for every right guess; 0 to guess just for fun.
+  final int guessPoints;
+
+  /// Who takes whom for the author of a meme: author → voter → guess, empty
+  /// for "no idea". Guests see that somebody guessed and only the own guess.
+  final Map<String, Map<String, String>> guesses;
+
+  /// Whether the authors of the vote on stage are guessed: with fewer memes
+  /// there is nothing to guess.
+  bool get guessesAuthors =>
+      playsGuess && votingOrder.length >= MemeGuessResult.minMemes;
+
+  /// Whether the host may change the guessing now: not in the middle of a
+  /// vote, and not when no round follows.
+  bool get mayChangeGuess => switch (phase) {
+    MemePhase.lobby || MemePhase.writing || MemePhase.roundResult => true,
+    MemePhase.voting ||
+    MemePhase.finaleShow ||
+    MemePhase.finaleVote ||
+    MemePhase.finaleResult ||
+    MemePhase.finished => false,
+  };
+
+  /// Whether [playerId] is done with the meme on stage: rated, and guessed
+  /// where the authors are guessed.
+  bool doneWithStage(String playerId) {
+    final author = currentAuthorId;
+    return playerId == author ||
+        ((votes[author]?.containsKey(playerId) ?? false) &&
+            (!guessesAuthors ||
+                (guesses[author]?.containsKey(playerId) ?? false)));
+  }
+
   /// Players whose device lacks sets: player → missing set ids.
   final Map<String, List<String>> missingSets;
 
@@ -935,15 +1104,22 @@ final class MemeState extends Equatable {
 
   /// Time limit of the current phase in seconds; 0 = none. While a rated
   /// meme waits for its pause, the length of the pause.
-  int get phaseSeconds => phase == MemePhase.voting && votesComplete
-      ? (manualVoting ? 0 : memeVotePause.inSeconds)
-      : noTimeLimits
-      ? 0
-      : switch (phase) {
-          MemePhase.writing => writeSeconds,
-          MemePhase.voting => manualVoting ? 0 : voteSeconds,
-          _ => 0,
-        };
+  int get phaseSeconds => switch (phase) {
+    MemePhase.voting || MemePhase.finaleVote when votesComplete =>
+      manualVoting ? 0 : memeVotePause.inSeconds,
+    // Nobody has to do anything while the memes of the finale pass by, so
+    // they pass without time limits too.
+    MemePhase.finaleShow =>
+      manualVoting ? 0 : MemeFinale.showSeconds(finale?.memes.length ?? 0),
+    _ when noTimeLimits => 0,
+    MemePhase.writing => writeSeconds,
+    MemePhase.voting => manualVoting ? 0 : voteSeconds,
+    MemePhase.finaleVote => manualVoting ? 0 : finaleVoteSeconds,
+    MemePhase.lobby ||
+    MemePhase.roundResult ||
+    MemePhase.finaleResult ||
+    MemePhase.finished => 0,
+  };
 
   /// The author whose meme is rated right now.
   String? get currentAuthorId =>
@@ -1008,7 +1184,19 @@ final class MemeState extends Equatable {
     Map<String, List<String>>? upcoming,
     Map<String, List<String>>? rerollQueue,
     List<String>? prefetch,
+    bool? playsFinale,
+    int? finalePoints,
+    Object? finale = _unset,
+    bool? playsGuess,
+    int? guessPoints,
+    Map<String, Map<String, String>>? guesses,
   }) => MemeState(
+    playsGuess: playsGuess ?? this.playsGuess,
+    guessPoints: guessPoints ?? this.guessPoints,
+    guesses: guesses ?? this.guesses,
+    playsFinale: playsFinale ?? this.playsFinale,
+    finalePoints: finalePoints ?? this.finalePoints,
+    finale: identical(finale, _unset) ? this.finale : finale as MemeFinale?,
     streamed: streamed ?? this.streamed,
     upcoming: upcoming ?? this.upcoming,
     rerollQueue: rerollQueue ?? this.rerollQueue,
@@ -1078,6 +1266,8 @@ final class MemeState extends Equatable {
           results: history.lastOrNull ?? const [],
           deadlineMicros: null,
           votesCompleteAtMicros: null,
+          // A finale without its result has no winner.
+          finale: finale?.tally == null ? null : finale,
         );
 
   /// This party after the host merged player [source] into [target]: the
@@ -1086,8 +1276,7 @@ final class MemeState extends Equatable {
   MemeState withPlayerMerged(String source, String target) {
     String moved(String id) => id == source ? target : id;
     List<MemeResult> settled(List<MemeResult> results) => [
-      for (final result in results)
-        result.authorId == source ? result.withAuthor(target) : result,
+      for (final result in results) result.withPlayerMerged(source, target),
     ];
     Map<String, V> keyed<V>(Map<String, V> map) => {
       for (final MapEntry(:key, :value) in map.entries)
@@ -1098,6 +1287,7 @@ final class MemeState extends Equatable {
     final merged = copyWith(
       results: settled(results),
       history: [for (final round in history) settled(round)],
+      finale: finale?.withPlayerMerged(source, target),
     );
     if (!takesOver) return merged;
     return merged.copyWith(
@@ -1113,6 +1303,15 @@ final class MemeState extends Equatable {
         for (final MapEntry(:key, :value) in keyed(buddies).entries)
           key: moved(value),
       },
+      guesses: keyed({
+        for (final MapEntry(:key, :value) in guesses.entries)
+          key: {
+            for (final MapEntry(key: voter, value: guess) in keyed(
+              value,
+            ).entries)
+              voter: moved(guess),
+          },
+      }),
     );
   }
 
@@ -1140,6 +1339,10 @@ final class MemeState extends Equatable {
     weights: weights,
     quizWeights: quizWeights,
     streamed: streamed,
+    playsFinale: playsFinale,
+    finalePoints: finalePoints,
+    playsGuess: playsGuess,
+    guessPoints: guessPoints,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
@@ -1190,9 +1393,10 @@ final class MemeState extends Equatable {
           for (final author in shown) ?entries[author]?.imageId,
         ])
           id: ?templates[id],
-        for (final result in results)
+        for (final result in [...results, ...finaleMemes])
           result.entry.imageId: ?templates[result.entry.imageId],
       },
+      finale: finale?.forGuests(),
       rounds: rounds,
       writeSeconds: writeSeconds,
       voteSeconds: voteSeconds,
@@ -1233,6 +1437,15 @@ final class MemeState extends Equatable {
               voter: MemeVote.neutral,
           },
       },
+      playsGuess: playsGuess,
+      guessPoints: guessPoints,
+      guesses: {
+        if (currentAuthorId case final author? when guessesAuthors)
+          '$votingIndex': {
+            for (final voter in guesses[author]?.keys ?? const <String>[])
+              voter: '',
+          },
+      },
       deadlineMicros: deadlineMicros,
       manualVoting: manualVoting,
       votesCompleteAtMicros: votesCompleteAtMicros,
@@ -1263,6 +1476,7 @@ final class MemeState extends Equatable {
         },
       },
       prefetch: ahead,
+      finale: finale?.personalizedFor(playerId),
       assignments: {...public.assignments, playerId: ?own},
       rerollsUsed: {playerId: ?rerollsUsed[playerId]},
       entries: {...public.entries, playerId: ?entries[playerId]},
@@ -1271,6 +1485,13 @@ final class MemeState extends Equatable {
           '$votingIndex': {
             ...?public.votes['$votingIndex'],
             playerId: ?votes[current]?[playerId],
+          },
+      },
+      guesses: {
+        if (current != null && guessesAuthors)
+          '$votingIndex': {
+            ...?public.guesses['$votingIndex'],
+            playerId: ?guesses[current]?[playerId],
           },
       },
       ownMemeOnStage: current == playerId,
@@ -1357,6 +1578,13 @@ final class MemeState extends Equatable {
     if (upcoming.isNotEmpty) 'upcoming': upcoming,
     if (rerollQueue.isNotEmpty) 'rerollQueue': rerollQueue,
     if (prefetch.isNotEmpty) 'prefetch': prefetch,
+    if (playsFinale) 'playsFinale': true,
+    if (finalePoints != 0) 'finalePoints': finalePoints,
+    'finale': ?finale?.toJson(),
+    if (playsGuess) 'playsGuess': true,
+    if (guessPoints != MemeGuessResult.defaultPoints)
+      'guessPoints': guessPoints,
+    if (guesses.isNotEmpty) 'guesses': guesses,
   };
 
   @override
@@ -1406,6 +1634,12 @@ final class MemeState extends Equatable {
     upcoming,
     rerollQueue,
     prefetch,
+    playsFinale,
+    finalePoints,
+    finale,
+    playsGuess,
+    guessPoints,
+    guesses,
   ];
 }
 

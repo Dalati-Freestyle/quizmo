@@ -17,6 +17,7 @@ import '../../core/net/meme_lan_store.dart';
 import '../../core/net/room_keys.dart';
 import '../../core/protocol/messages.dart';
 import '../common/awards_view.dart';
+import '../common/near_screen.dart';
 import '../common/quizmo_theme.dart';
 import '../common/scoreboard_view.dart';
 import '../l10n/app_localizations.dart';
@@ -34,6 +35,9 @@ import 'meme_picture_disk.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_view.dart';
+
+part 'meme_player_finale.dart';
+part 'meme_player_guess.dart';
 
 /// The Meme-Party view of the joined player in [state].
 class MemePlayerView extends StatefulWidget {
@@ -203,6 +207,9 @@ class _MemePlayerViewState extends State<MemePlayerView> {
             (constraints.maxWidth - _maxColumnWidth) / 2,
           );
           return ListView(
+            // Every phase starts at its top: whoever scrolled down to vote
+            // sees the winner, not the middle of the result.
+            key: ValueKey(meme.phase),
             padding: EdgeInsets.fromLTRB(
               side,
               QuizmoSpace.lg,
@@ -214,7 +221,12 @@ class _MemePlayerViewState extends State<MemePlayerView> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: QuizmoSpace.xs),
                   child: MemeOverline(
-                    context.tr('Runde {0} von {1}', [meme.round, meme.rounds]),
+                    meme.inFinale
+                        ? context.tr('Finale')
+                        : context.tr('Runde {0} von {1}', [
+                            meme.round,
+                            meme.rounds,
+                          ]),
                     color: scheme.primary,
                   ),
                 ),
@@ -247,8 +259,23 @@ class _MemePlayerViewState extends State<MemePlayerView> {
                     state: widget.state,
                   ),
                   MemePhase.voting => _Voting(state: widget.state),
-                  MemePhase.roundResult => MemeResultsList(
-                    results: meme.results,
+                  MemePhase.roundResult => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _GuessSummary(
+                        results: meme.results,
+                        playerId: widget.state.playerId,
+                      ),
+                      MemeResultsList(
+                        results: meme.results,
+                        game: widget.state.game!,
+                        celebrate: true,
+                      ),
+                    ],
+                  ),
+                  MemePhase.finaleShow => _FinaleShow(state: widget.state),
+                  MemePhase.finaleVote => _FinaleVote(state: widget.state),
+                  MemePhase.finaleResult => MemeFinaleResults(
                     game: widget.state.game!,
                     celebrate: true,
                   ),
@@ -1016,12 +1043,14 @@ class _Voting extends StatefulWidget {
   State<_Voting> createState() => _VotingState();
 }
 
-/// Every rating shows at once (#137): the tapped choice is marked before the
-/// host confirms it, and a rating that came too late says so instead of
+/// Every rating and guess shows at once (#137): the tapped choice is marked
+/// before the host confirms it, and one that came too late says so instead of
 /// vanishing with the meme.
 class _VotingState extends State<_Voting> {
-  /// The rating sent for the meme at [_pendingIndex], until confirmed.
+  /// The rating and the guess sent for the meme at [_pendingIndex], until
+  /// confirmed.
   MemeVote? _pending;
+  String? _pendingGuess;
   int? _pendingIndex;
 
   @override
@@ -1038,18 +1067,25 @@ class _VotingState extends State<_Voting> {
         meme.votingIndex != index;
     if (!moved) {
       if (meme.votes['$index']?[playerId] != null) _pending = null;
+      if (meme.guesses['$index']?[playerId] == _pendingGuess) {
+        _pendingGuess = null;
+      }
       return;
     }
-    if (!confirmed && _pending != null) {
+    final ratedTooLate = !confirmed && _pending != null;
+    if (ratedTooLate || _pendingGuess != null) {
       final messenger = ScaffoldMessenger.maybeOf(context);
       final text = context.tr(
-        'Deine Bewertung kam zu spät und zählt nicht mehr.',
+        ratedTooLate
+            ? 'Deine Bewertung kam zu spät und zählt nicht mehr.'
+            : 'Dein Tipp kam zu spät und zählt nicht mehr.',
       );
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => messenger?.showSnackBar(SnackBar(content: Text(text))),
       );
     }
     _pending = null;
+    _pendingGuess = null;
     _pendingIndex = null;
   }
 
@@ -1070,6 +1106,40 @@ class _VotingState extends State<_Voting> {
     final buddy = meme.buddies[playerId];
     final buddyHere = buddy == slot;
     final buddyElsewhere = buddy != null && !buddyHere;
+    // "Wer war's?": the others of this round, for whoever plays it.
+    final game = state.game!;
+    final authors = [
+      if (meme.guessesAuthors && meme.assignments.containsKey(playerId))
+        for (final id in game.orderedPlayerIds)
+          if (id != playerId && meme.assignments.containsKey(id))
+            game.players[id]!,
+    ];
+    final confirmedGuess = meme.guesses[slot]?[playerId];
+    final sentGuess = _pendingIndex == meme.votingIndex ? _pendingGuess : null;
+    final myGuess = sentGuess ?? confirmedGuess;
+    void guess(String author) {
+      setState(() {
+        _pendingGuess = author;
+        _pendingIndex = meme.votingIndex;
+      });
+      context.read<PlayerSessionCubit>().meme(
+        MemeGuessAction(votingIndex: meme.votingIndex, authorId: author),
+      );
+    }
+
+    final feedback = mine != null && confirmed == null
+        ? 'Bewertung wird gesendet …'
+        : sentGuess != null
+        ? 'Dein Tipp wird gesendet …'
+        : confirmed != null && confirmedGuess != null
+        ? 'Bewertung und Tipp sind angekommen.'
+        : confirmedGuess != null
+        ? 'Dein Tipp ist angekommen. Jetzt fehlt noch deine Bewertung.'
+        : confirmed == null
+        ? null
+        : authors.isNotEmpty
+        ? 'Deine Bewertung ist angekommen. Jetzt fehlt noch dein Tipp.'
+        : 'Deine Bewertung ist angekommen.';
     void rate(MemeVote vote, {bool? giveBuddy}) {
       setState(() {
         _pending = vote;
@@ -1131,7 +1201,9 @@ class _VotingState extends State<_Voting> {
           _Notice(
             icon: Icons.person_outline,
             tone: _NoticeTone.stage,
-            text: context.tr('Das ist dein Meme. Du bewertest es nicht.'),
+            text: context.tr(
+              authors.isEmpty ? 'Das ist dein Meme. Du bewertest es nicht.' : 'Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.',
+            ),
             textKey: const ValueKey('meme-own'),
           ),
         ] else ...[
@@ -1161,6 +1233,10 @@ class _VotingState extends State<_Voting> {
               ],
             ],
           ),
+          if (authors.isNotEmpty) ...[
+            const SizedBox(height: QuizmoSpace.lg),
+            _AuthorGuess(players: authors, mine: myGuess, onPick: guess),
+          ],
           const SizedBox(height: QuizmoSpace.md),
           Semantics(
             selected: buddyHere,
@@ -1187,14 +1263,12 @@ class _VotingState extends State<_Voting> {
                     label: buddyLabel,
                   ),
           ),
-          if (mine != null)
+          if (feedback != null)
             Padding(
               padding: const EdgeInsets.only(top: QuizmoSpace.sm),
               child: Text(
                 key: const ValueKey('meme-vote-feedback'),
-                confirmed == null
-                    ? context.tr('Bewertung wird gesendet …')
-                    : context.tr('Deine Bewertung ist angekommen.'),
+                context.tr(feedback),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -1291,6 +1365,15 @@ class _Finished extends StatelessWidget {
           child: MemeExportAllButton(game: game),
         ),
         const SizedBox(height: QuizmoSpace.xl),
+        if (game.meme!.finale?.winners.isNotEmpty ?? false) ...[
+          Text(
+            context.tr('Finale'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: QuizmoSpace.sm),
+          MemeFinaleResults(game: game),
+          const SizedBox(height: QuizmoSpace.xl),
+        ],
         for (final (index, round) in game.meme!.history.indexed) ...[
           Text(
             context.tr('Runde {0}', [index + 1]),

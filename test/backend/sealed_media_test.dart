@@ -589,7 +589,9 @@ void main() {
       check();
     }
 
-    game.add(const SetMemeStreamingEvent(true));
+    game
+      ..add(const SetMemeStreamingEvent(true))
+      ..add(const SetMemeFinaleEvent(plays: true, points: 0));
     for (final id in ['p1', 'p2', 'p3']) {
       await send(PlayerJoinedEvent(Player(id: id, name: id)));
     }
@@ -601,7 +603,7 @@ void main() {
         await send(
           SubmitMemeEvent(
             playerId: player,
-            entry: MemeEntry(imageId: id),
+            entry: MemeEntry(imageId: id, texts: const ['x']),
           ),
         );
       }
@@ -609,6 +611,18 @@ void main() {
         await send(const NextMemeEvent());
       }
       expect(meme().phase, isNot(MemePhase.voting));
+    }
+    // The finale (#245) shows memes of the rounds played, of both rounds.
+    await send(const StartMemeRoundEvent());
+    expect(meme().phase, MemePhase.finaleShow);
+    while (meme().phase != MemePhase.finaleResult) {
+      expect(
+        memesToUpload(meme(), const ['p1'], screens: true).now.toSet(),
+        containsAll([
+          for (final result in meme().finaleMemes) result.entry.imageId,
+        ]),
+      );
+      await send(const NextMemeFinaleEvent());
     }
   });
 }

@@ -29,6 +29,16 @@ QuizEngineEvent memeEventOf(String playerId, MemeAction action) =>
           vote: vote,
           buddy: buddy,
         ),
+      MemeGuessAction(:final votingIndex, :final authorId) =>
+        GuessMemeAuthorEvent(
+          playerId: playerId,
+          votingIndex: votingIndex,
+          authorId: authorId,
+        ),
+      MemeFinaleVoteAction(:final authorId) => VoteMemeFinaleEvent(
+        playerId: playerId,
+        authorId: authorId,
+      ),
       MemeSetsAction(:final available) => ReportMemeSetsEvent(
         playerId: playerId,
         available: available,

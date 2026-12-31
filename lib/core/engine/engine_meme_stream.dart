@@ -39,7 +39,11 @@ extension _MemeStreamRules on QuizEngineBloc {
         meme.round < meme.rounds &&
         switch (meme.phase) {
           MemePhase.lobby || MemePhase.voting || MemePhase.roundResult => true,
-          MemePhase.writing || MemePhase.finished => false,
+          MemePhase.writing ||
+          MemePhase.finaleShow ||
+          MemePhase.finaleVote ||
+          MemePhase.finaleResult ||
+          MemePhase.finished => false,
         };
     final players = game.orderedPlayerIds;
     final upcoming = {

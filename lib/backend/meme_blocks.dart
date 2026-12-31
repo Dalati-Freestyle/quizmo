@@ -287,6 +287,9 @@ Set<String> memesInView(MemeState view) => {
       now.add(meme.entries[meme.currentAuthorId]?.imageId ?? '');
     case MemePhase.roundResult || MemePhase.finished:
       now.addAll([for (final result in meme.results) result.entry.imageId]);
+    // All of them: the vote shows them side by side.
+    case MemePhase.finaleShow || MemePhase.finaleVote || MemePhase.finaleResult:
+      now.addAll([for (final result in meme.finaleMemes) result.entry.imageId]);
     case MemePhase.lobby:
       break;
   }

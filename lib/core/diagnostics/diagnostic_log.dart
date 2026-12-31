@@ -424,4 +424,5 @@ bool diagnosticsMayTravel(GameState game, int hostNowMicros) =>
         hostNowMicros >
             game.warmup!.signalAtMicros + WarmupState.window.inMicroseconds) &&
     game.meme?.phase != MemePhase.writing &&
-    game.meme?.phase != MemePhase.voting;
+    game.meme?.phase != MemePhase.voting &&
+    game.meme?.phase != MemePhase.finaleVote;

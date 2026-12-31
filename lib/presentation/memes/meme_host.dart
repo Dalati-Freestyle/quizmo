@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/meme_party_rules.dart';
 import '../../core/engine/quiz_engine_bloc.dart';
 import '../../core/models/models.dart';
 import '../../core/net/meme_server_store.dart';
@@ -20,6 +21,7 @@ import 'meme_download_links.dart';
 import 'meme_library_access.dart';
 import 'meme_library_ui.dart';
 import 'meme_look.dart';
+import 'meme_party_options.dart';
 import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_set_picker.dart';
@@ -33,17 +35,24 @@ import 'meme_view.dart';
 /// for other formats.
 ///
 /// Whether a set of the quiz is a server set is decided here, at host time
-/// ([memeSetPlaysFromServer]); the quiz file stores no such mark.
+/// ([memeSetPlaysFromServer]); the quiz file stores no such mark. Neither
+/// does it store the guessing and the finale (#245), the host's choice on
+/// this device ([MemePartyStore]).
 MemeState? memeStateFor(
   Quiz quiz,
   MemeLibrary library, {
   Map<String, MemeServerSet>? serverSets,
 }) {
   if (quiz.format case final MemeFormat format) {
+    final choice = MemePartyStore.instance.choice;
     return memePartyState(
       format,
       library,
       serverSets: serverSets ?? MemeServerAccess.instance.loadedSets,
+    ).copyWith(
+      playsGuess: choice.guess,
+      playsFinale: choice.finale,
+      finalePoints: choice.finalePoints,
     );
   }
   return null;
@@ -64,6 +73,7 @@ Future<Quiz?> prepareMemeHosting(
   // Known before the dialog opens, so a server set never looks missing
   // for a moment. Without a server this returns at once.
   await MemeServerAccess.instance.loadCatalog(refresh: true);
+  await MemePartyStore.instance.load();
   if (!context.mounted) return null;
   return showDialog<Quiz>(
     context: context,
@@ -89,6 +99,9 @@ class _PrepareDialog extends StatefulWidget {
 
 class _PrepareDialogState extends State<_PrepareDialog> {
   late MemeFormat format = widget.quiz.format as MemeFormat;
+
+  /// Guessing and finale (#245) of this party.
+  MemePartyChoice _choice = MemePartyStore.instance.choice;
 
   /// Loading the templates of the server sets.
   bool _loading = false;
@@ -121,6 +134,8 @@ class _PrepareDialogState extends State<_PrepareDialog> {
       if (!mounted) return;
     }
     final byId = {for (final set in server) set.id: set.ref};
+    // Known at once; the storage may take its time.
+    unawaited(MemePartyStore.instance.save(_choice));
     navigator.pop(
       widget.quiz.copyWith(
         format: format.copyWith(
@@ -190,6 +205,11 @@ class _PrepareDialogState extends State<_PrepareDialog> {
                     format = format.copyWith(sets: sets);
                     _failed = null;
                   }),
+                ),
+                const SizedBox(height: QuizmoSpace.md),
+                MemePartySwitches(
+                  choice: _choice,
+                  onChanged: (choice) => setState(() => _choice = choice),
                 ),
                 if (_loading) ...[
                   const SizedBox(height: QuizmoSpace.md),
@@ -305,25 +325,28 @@ class MemeHostPanel extends StatelessWidget {
   Widget _panel(BuildContext context) {
     final meme = game.meme!;
     final name = {for (final p in game.players.values) p.id: p.name};
+    final finaleNext = memeFinaleAhead(game).isNotEmpty;
     final waiting = [
-      for (final id in meme.assignments.keys)
-        if (switch (meme.phase) {
-          MemePhase.writing => !meme.entries.containsKey(id),
-          MemePhase.voting =>
-            id != meme.currentAuthorId &&
-                !(meme.votes[meme.currentAuthorId]?.containsKey(id) ?? false),
-          _ => false,
-        })
-          name[id] ?? id,
+      for (final id in switch (meme.phase) {
+        MemePhase.writing => meme.assignments.keys.where(
+          (id) => !meme.entries.containsKey(id),
+        ),
+        MemePhase.voting => memeVoteWaitsFor(game, meme),
+        MemePhase.finaleVote => memeFinaleWaitsFor(game, meme),
+        _ => const <String>[],
+      })
+        name[id] ?? id,
     ];
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return PanelCard(
       key: const ValueKey('meme-host-panel'),
-      title: context.tr('Meme-Party · Runde {0} von {1}', [
-        meme.round,
-        meme.rounds,
-      ]),
+      title: meme.inFinale
+          ? context.tr('Meme-Party · Finale')
+          : context.tr('Meme-Party · Runde {0} von {1}', [
+              meme.round,
+              meme.rounds,
+            ]),
       icon: Icons.mood,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,6 +401,23 @@ class MemeHostPanel extends StatelessWidget {
                   ),
                 ),
               ),
+          if (meme.finaleMemeOnStage case final result?)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: Center(
+                heightFactor: 1,
+                child: MemeFrame(
+                  seed: meme.finale!.step,
+                  child: MemeView.entry(
+                    result.entry,
+                    meme.templates[result.entry.imageId],
+                    boxes: result.boxes,
+                  ),
+                ),
+              ),
+            ),
+          if (meme.phase == MemePhase.finaleResult)
+            MemeFinaleResults(game: game),
           if (meme.phase == MemePhase.roundResult ||
               meme.phase == MemePhase.finished)
             MemeResultsList(results: meme.results, game: game),
@@ -406,13 +446,19 @@ class MemeHostPanel extends StatelessWidget {
             runSpacing: QuizmoSpace.sm,
             children: [
               if (meme.phase == MemePhase.lobby ||
-                  meme.phase == MemePhase.roundResult)
+                  meme.phase == MemePhase.roundResult ||
+                  meme.phase == MemePhase.finaleResult)
                 FilledButton.icon(
                   key: const ValueKey('meme-start-round'),
                   onPressed: () => engine.add(const StartMemeRoundEvent()),
-                  icon: const Icon(Icons.play_arrow),
+                  icon: Icon(
+                    finaleNext ? Icons.emoji_events_outlined : Icons.play_arrow,
+                  ),
                   label: Text(
-                    meme.round >= meme.rounds
+                    finaleNext
+                        ? context.tr('Finale starten')
+                        : meme.round >= meme.rounds ||
+                              meme.phase == MemePhase.finaleResult
                         ? context.tr('Meme-Party beenden')
                         : context.tr('Runde {0} starten', [meme.round + 1]),
                   ),
@@ -445,6 +491,9 @@ class MemeHostPanel extends StatelessWidget {
                         icon: const Icon(Icons.skip_next),
                         label: Text(context.tr('Nächstes Meme')),
                       ),
+              if (meme.phase == MemePhase.finaleShow ||
+                  meme.phase == MemePhase.finaleVote)
+                _finaleButton(context, meme),
             ],
           ),
           // Starts the next round on its own (#103).
@@ -455,6 +504,30 @@ class MemeHostPanel extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Moves the finale on; filled where nothing else does.
+  Widget _finaleButton(BuildContext context, MemeState meme) {
+    final step = meme.finale!.step;
+    final votes = meme.phase == MemePhase.finaleVote;
+    void next() => engine.add(NextMemeFinaleEvent(step: step));
+    final icon = Icon(votes ? Icons.emoji_events_outlined : Icons.skip_next);
+    final label = Text(
+      votes
+          ? context.tr('Abstimmung beenden')
+          : step + 1 < meme.finale!.memes.length
+          ? context.tr('Nächstes Meme')
+          : context.tr('Abstimmung starten'),
+    );
+    const key = ValueKey('meme-finale-next');
+    return meme.deadlineMicros == null && (!votes || meme.votesComplete)
+        ? FilledButton.icon(key: key, onPressed: next, icon: icon, label: label)
+        : OutlinedButton.icon(
+            key: key,
+            onPressed: next,
+            icon: icon,
+            label: label,
+          );
   }
 }
 
@@ -553,6 +626,19 @@ String memePhaseText(
     meme.votingOrder.length,
   ]),
   MemePhase.roundResult => context.tr('Ergebnis der Runde {0}.', [meme.round]),
+  MemePhase.finaleShow => context.tr('Meme {0} von {1}.', [
+    (meme.finale?.step ?? 0) + 1,
+    meme.finale?.memes.length ?? 0,
+  ]),
+  MemePhase.finaleVote when meme.votesComplete => context.tr(
+    'Alle haben gewählt.',
+  ),
+  MemePhase.finaleVote => context.tr('Wählt euer Lieblings-Meme!'),
+  MemePhase.finaleResult => switch (meme.finale?.winners.length ?? 0) {
+    0 => context.tr('Im Finale hat niemand gewählt.'),
+    1 => context.tr('Das ist das Meme des Abends!'),
+    _ => context.tr('Das sind die Memes des Abends!'),
+  },
   MemePhase.finished => context.tr('Die Meme-Party ist zu Ende.'),
 };
 
@@ -778,6 +864,8 @@ class MemeHostSettings extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: QuizmoSpace.sm),
+          MemePartyOptions(meme: meme, engine: engine),
           const Divider(height: QuizmoSpace.xl),
           Text(context.tr('Stil der Party'), style: theme.textTheme.titleSmall),
           const SizedBox(height: QuizmoSpace.xs),
@@ -933,6 +1021,119 @@ class MemeHostSettings extends StatelessWidget {
   }
 }
 
+/// Who knew the author of a meme ("Wer war's?"): up to three names, then how
+/// many. `null` when nobody of them plays any more.
+String? memeGuessText(
+  BuildContext context,
+  GameState game,
+  MemeGuessResult guess,
+) {
+  if (guess.right.isEmpty) return context.tr('Niemand hat es erraten');
+  final names = [for (final id in guess.right) ?game.players[id]?.name];
+  return switch (names.length) {
+    0 => null,
+    <= 3 => context.tr('Erraten von {0}', [names.join(', ')]),
+    final many => context.tr('Erraten von {0} Personen', [many]),
+  };
+}
+
+/// [memeGuessText] with its mark, below the ratings of a meme.
+class MemeGuessLine extends StatelessWidget {
+  /// Creates the line.
+  const MemeGuessLine({
+    required this.guess,
+    required this.game,
+    this.size = 16,
+    this.style,
+    this.maxLines,
+    super.key,
+  });
+
+  final MemeGuessResult guess;
+  final GameState game;
+
+  /// Size of the mark.
+  final double size;
+  final TextStyle? style;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = memeGuessText(context, game, guess);
+    if (text == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        ExcludeSemantics(
+          child: Icon(Icons.person_search_outlined, size: size, color: color),
+        ),
+        SizedBox(width: size * 0.25),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: (style ?? theme.textTheme.bodyMedium)?.copyWith(
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The votes of a meme in the finale.
+String memeVotesText(BuildContext context, int votes) =>
+    votes == 1 ? context.tr('1 Stimme') : context.tr('{0} Stimmen', [votes]);
+
+/// What the winner of the finale got besides the title; `null` for nothing.
+String? memeFinalePointsText(BuildContext context, MemeFinale finale) =>
+    finale.points > 0 && finale.winners.isNotEmpty
+    ? context.tr('{0} Punkte für das Meme des Abends.', [finale.points])
+    : null;
+
+/// How the finale ended (#245): its memes with authors and votes. Nothing
+/// when nobody voted; [memePhaseText] says so.
+class MemeFinaleResults extends StatelessWidget {
+  /// Creates the result.
+  const MemeFinaleResults({
+    required this.game,
+    this.celebrate = false,
+    super.key,
+  });
+
+  final GameState game;
+
+  /// See [MemeResultsList.celebrate].
+  final bool celebrate;
+
+  @override
+  Widget build(BuildContext context) {
+    final finale = game.meme?.finale;
+    if (finale == null || finale.winners.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      key: const ValueKey('meme-finale-results'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (memeFinalePointsText(context, finale) case final text?) ...[
+          Text(text, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(height: QuizmoSpace.md),
+        ],
+        MemeResultsList(
+          results: game.meme!.finaleResults,
+          game: game,
+          celebrate: celebrate,
+          countsVotes: true,
+        ),
+      ],
+    );
+  }
+}
+
 /// The memes of a round with authors, ratings and points.
 class MemeResultsList extends StatelessWidget {
   /// Creates the list.
@@ -941,6 +1142,7 @@ class MemeResultsList extends StatelessWidget {
     required this.game,
     this.maxMemeHeight = 260,
     this.celebrate = false,
+    this.countsVotes = false,
     this.round,
     super.key,
   });
@@ -957,6 +1159,35 @@ class MemeResultsList extends StatelessWidget {
   /// result); the host's list stays calm.
   final bool celebrate;
 
+  /// The finale: the points of [results] are votes, and the ratings of the
+  /// round do not matter any more.
+  final bool countsVotes;
+
+  /// Saves the meme under the round it was made in and its place there.
+  Future<void> _save(BuildContext context, MemeResult result) {
+    final meme = game.meme;
+    final made = countsVotes
+        ? meme?.finale?.memes
+              .where((other) => other.authorId == result.authorId)
+              .firstOrNull
+              ?.round
+        : null;
+    final original = made == null
+        ? null
+        : meme!.history[made - 1]
+              .where((other) => other.authorId == result.authorId)
+              .firstOrNull;
+    return saveMemeResult(
+      context,
+      result: original ?? result,
+      game: game,
+      round: made ?? round ?? meme?.round ?? 1,
+      place: original == null
+          ? memeResultPlace(results, result)
+          : memeResultPlace(meme!.history[made! - 1], original),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final meme = game.meme;
@@ -967,9 +1198,11 @@ class MemeResultsList extends StatelessWidget {
       final place = memeResultPlace(results, result);
       final wins = place == 1;
       final notes = [
-        if (result.ratedShare < 1)
-          context.tr('{0} % bewertet', [(result.ratedShare * 100).round()]),
-        if (!result.gaveBuddy) context.tr('kein Meme Buddy vergeben'),
+        if (!countsVotes) ...[
+          if (result.ratedShare < 1)
+            context.tr('{0} % bewertet', [(result.ratedShare * 100).round()]),
+          if (!result.gaveBuddy) context.tr('kein Meme Buddy vergeben'),
+        ],
       ];
       return Card(
         key: ValueKey('meme-result-${result.authorId}'),
@@ -1035,7 +1268,9 @@ class MemeResultsList extends StatelessWidget {
                   ),
                   const SizedBox(width: QuizmoSpace.sm),
                   Text(
-                    context.tr('{0} Punkte', [result.points]),
+                    countsVotes
+                        ? memeVotesText(context, result.points)
+                        : context.tr('{0} Punkte', [result.points]),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -1045,19 +1280,19 @@ class MemeResultsList extends StatelessWidget {
                     key: ValueKey('meme-save-${result.authorId}'),
                     tooltip: context.tr('Meme speichern'),
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => saveMemeResult(
-                      context,
-                      result: result,
-                      game: game,
-                      round: round ?? meme?.round ?? 1,
-                      place: place,
-                    ),
+                    onPressed: () => _save(context, result),
                     icon: const Icon(Icons.download_outlined),
                   ),
                 ],
               ),
-              const SizedBox(height: QuizmoSpace.xs),
-              MemeTally(result: result),
+              if (!countsVotes) ...[
+                const SizedBox(height: QuizmoSpace.xs),
+                MemeTally(result: result),
+                if (result.guess case final guess?) ...[
+                  const SizedBox(height: QuizmoSpace.xs),
+                  MemeGuessLine(guess: guess, game: game),
+                ],
+              ],
               if (notes.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: QuizmoSpace.xs),

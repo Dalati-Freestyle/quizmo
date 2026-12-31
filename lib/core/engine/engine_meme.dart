@@ -4,14 +4,6 @@ part of 'quiz_engine_bloc.dart';
 /// meme and points from the ratings. Pictures never travel through the
 /// engine, only template ids, boxes and texts.
 extension _MemeRules on QuizEngineBloc {
-  /// Players who can play a round: joined, and their device holds every set.
-  /// While the host sends the pictures (#211, #228) a missing set keeps
-  /// nobody out.
-  List<String> _memeEligible(GameState game, MemeState meme) => [
-    for (final id in game.orderedPlayerIds)
-      if (meme.streamed || (meme.missingSets[id]?.isEmpty ?? true)) id,
-  ];
-
   /// The players of the round on stage the game waits for: disconnected
   /// ones too, until the host removes them (#225).
   Iterable<String> _memeWaitingFor(GameState game, MemeState meme) =>
@@ -26,12 +18,11 @@ extension _MemeRules on QuizEngineBloc {
     switch (meme.phase) {
       case MemePhase.writing when waiting.every(meme.entries.containsKey):
         return _closeMemeWriting(game, meme);
-      case MemePhase.voting when !meme.votesComplete:
-        final author = meme.currentAuthorId;
-        final votes = meme.votes[author] ?? const {};
-        return waiting.where((id) => id != author).every(votes.containsKey)
-            ? _withMeme(game, _memeVotesComplete(meme))
-            : game;
+      case MemePhase.voting:
+        final after = _memeAfterVote(game, meme);
+        return identical(after, meme) ? game : _withMeme(game, after);
+      case MemePhase.finaleShow || MemePhase.finaleVote:
+        return _finaleAfterRemoval(game, meme);
       default:
         return game;
     }
@@ -41,13 +32,9 @@ extension _MemeRules on QuizEngineBloc {
       game.copyWith(meme: meme);
 
   int? _memeDeadline(MemeState meme, MemePhase phase) {
-    final seconds = meme.noTimeLimits
-        ? 0
-        : switch (phase) {
-            MemePhase.writing => meme.writeSeconds,
-            MemePhase.voting => meme.manualVoting ? 0 : meme.voteSeconds,
-            _ => 0,
-          };
+    final seconds = meme
+        .copyWith(phase: phase, votesCompleteAtMicros: null)
+        .phaseSeconds;
     return seconds == 0 ? null : _now() + seconds * 1000000;
   }
 
@@ -64,6 +51,13 @@ extension _MemeRules on QuizEngineBloc {
     );
   }
 
+  /// Everybody is done with the meme on stage: a short pause instead of the
+  /// next meme right away, so the last rating shows on its phone (#136, #137).
+  MemeState _memeAfterVote(GameState game, MemeState meme) =>
+      !meme.votesComplete && memeVoteWaitsFor(game, meme).isEmpty
+      ? _memeVotesComplete(meme)
+      : meme;
+
   void _onStartMemeRound(
     StartMemeRoundEvent event,
     Emitter<QuizEngineState> emit,
@@ -74,11 +68,23 @@ extension _MemeRules on QuizEngineBloc {
         game.recoveryPaused ||
         meme.phase == MemePhase.writing ||
         meme.phase == MemePhase.voting ||
+        meme.phase == MemePhase.finaleShow ||
+        meme.phase == MemePhase.finaleVote ||
         meme.phase == MemePhase.finished) {
       emit(state.copyWith(notice: 'Gerade kann keine Runde starten.'));
       return;
     }
-    if (meme.round >= meme.rounds) {
+    if (memeFinaleAhead(game) case final memes when memes.isNotEmpty) {
+      emit(
+        _publish(
+          _startMemeFinale(game, meme, memes),
+          notice: 'Das Finale beginnt.',
+        ),
+      );
+      return;
+    }
+    // After its finale a party is over, even if rounds were added meanwhile.
+    if (meme.round >= meme.rounds || meme.phase == MemePhase.finaleResult) {
       emit(
         _publish(
           _withMeme(
@@ -90,7 +96,7 @@ extension _MemeRules on QuizEngineBloc {
       );
       return;
     }
-    final players = _memeEligible(game, meme);
+    final players = memeEligiblePlayers(game, meme);
     final pool = meme.templates.keys.toList();
     if (players.isEmpty || pool.isEmpty) {
       emit(
@@ -151,6 +157,7 @@ extension _MemeRules on QuizEngineBloc {
             votingIndex: 0,
             votes: const {},
             buddies: const {},
+            guesses: const {},
             results: const [],
             shownCounts: shown,
             deadlineMicros: _memeDeadline(meme, MemePhase.writing),
@@ -454,20 +461,7 @@ extension _MemeRules on QuizEngineBloc {
       },
       buddies: buddies,
     );
-    final everyone = _memeWaitingFor(
-      game,
-      next,
-    ).where((id) => id != author).every(next.votes[author]!.containsKey);
-    // Everybody rated: a short pause instead of the next meme right away,
-    // so the last rating shows on its phone (#136, #137).
-    emit(
-      _publish(
-        _withMeme(
-          game,
-          everyone && !next.votesComplete ? _memeVotesComplete(next) : next,
-        ),
-      ),
-    );
+    emit(_publish(_withMeme(game, _memeAfterVote(game, next))));
   }
 
   void _onNextMeme(NextMemeEvent event, Emitter<QuizEngineState> emit) {
@@ -545,6 +539,7 @@ extension _MemeRules on QuizEngineBloc {
           ratedShare: rated,
           gaveBuddy: gaveBuddy,
           boxes: template == null ? const [] : layout.boxes,
+          guess: _memeGuessResult(game, meme, author),
         ),
       );
       // Somebody the host removed during the vote gets no points any more.
@@ -558,7 +553,7 @@ extension _MemeRules on QuizEngineBloc {
     }
     results.sort((a, b) => b.points.compareTo(a.points));
     return game.copyWith(
-      scores: scores,
+      scores: _withGuessPoints(scores, meme, results, now),
       meme: meme.copyWith(
         phase: MemePhase.roundResult,
         results: results,
@@ -589,7 +584,20 @@ extension _MemeRules on QuizEngineBloc {
                 : _withMeme(game, _memeVotesComplete(meme)),
           ),
         );
-      case MemePhase.lobby || MemePhase.roundResult || MemePhase.finished:
+      case MemePhase.finaleShow:
+        emit(_publish(_nextFinaleStep(game, meme)));
+      case MemePhase.finaleVote:
+        emit(
+          _publish(
+            meme.votesComplete
+                ? _nextFinaleStep(game, meme)
+                : _withMeme(game, _memeVotesComplete(meme)),
+          ),
+        );
+      case MemePhase.lobby ||
+          MemePhase.roundResult ||
+          MemePhase.finaleResult ||
+          MemePhase.finished:
         break;
     }
   }
@@ -648,11 +656,13 @@ extension _MemeRules on QuizEngineBloc {
       _publish(
         _withMeme(
           state.game,
-          // Only the vote depends on this switch: the clock of the captions
-          // keeps running as it was.
-          meme.phase == MemePhase.voting
-              ? _withMemeClock(meme.copyWith(manualVoting: event.value))
-              : meme.copyWith(manualVoting: event.value),
+          // Only the votes and the show before the last one depend on this
+          // switch: the clock of the captions keeps running as it was.
+          switch (meme.phase) {
+            MemePhase.voting || MemePhase.finaleShow || MemePhase.finaleVote =>
+              _withMemeClock(meme.copyWith(manualVoting: event.value)),
+            _ => meme.copyWith(manualVoting: event.value),
+          },
         ),
       ),
     );
@@ -733,15 +743,11 @@ extension _MemeRules on QuizEngineBloc {
         writeSeconds != meme.writeSeconds || voteSeconds != meme.voteSeconds;
     final clocked = switch (meme.phase) {
       MemePhase.writing => true,
-      MemePhase.voting => !meme.votesComplete,
+      MemePhase.voting || MemePhase.finaleVote => !meme.votesComplete,
       _ => false,
     };
     if (timesChanged && clocked) {
-      final seconds = changed.noTimeLimits
-          ? 0
-          : meme.phase == MemePhase.writing
-          ? writeSeconds
-          : (changed.manualVoting ? 0 : voteSeconds);
+      final seconds = changed.phaseSeconds;
       final start = meme.phaseStartedAtMicros ?? _now();
       changed = changed.copyWith(
         deadlineMicros: seconds == 0 ? null : start + seconds * 1000000,
@@ -758,7 +764,9 @@ extension _MemeRules on QuizEngineBloc {
   /// [meme] with the clock its settings give the phase on stage now; a
   /// rated meme keeps (or gets) its pause.
   MemeState _withMemeClock(MemeState meme) {
-    if (meme.phase == MemePhase.voting && meme.votesComplete) {
+    if (meme.votesComplete &&
+        (meme.phase == MemePhase.voting ||
+            meme.phase == MemePhase.finaleVote)) {
       return _memeVotesComplete(meme);
     }
     final deadline = _memeDeadline(meme, meme.phase);

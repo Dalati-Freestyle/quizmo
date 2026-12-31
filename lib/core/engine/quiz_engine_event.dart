@@ -1109,6 +1109,36 @@ final class StoreCreativeUploadEvent extends QuizEngineEvent {
 
 // Meme-Party (#116) ------------------------------------------------------------
 
+/// Whether the party ends with a finale (#245), and the points of its winner
+/// (0: the title alone). A host setting of this session, until it starts.
+final class SetMemeFinaleEvent extends QuizEngineEvent {
+  const SetMemeFinaleEvent({required this.plays, required this.points});
+  final bool plays;
+  final int points;
+  @override
+  List<Object?> get props => [plays, points];
+}
+
+/// Shows the next meme of the finale, the vote after the last one, or the
+/// result after the vote. [step] is the one it was meant for (stale presses
+/// are ignored).
+final class NextMemeFinaleEvent extends QuizEngineEvent {
+  const NextMemeFinaleEvent({this.step});
+  final int? step;
+  @override
+  List<Object?> get props => [step];
+}
+
+/// [playerId] picks the meme of [authorId] as the favourite of the finale;
+/// a new choice replaces the old one.
+final class VoteMemeFinaleEvent extends QuizEngineEvent {
+  const VoteMemeFinaleEvent({required this.playerId, required this.authorId});
+  final String playerId;
+  final String authorId;
+  @override
+  List<Object?> get props => [playerId, authorId];
+}
+
 /// The host starts the next Meme-Party round (or finishes the game after the
 /// last one).
 final class StartMemeRoundEvent extends QuizEngineEvent {
@@ -1207,6 +1237,31 @@ final class RateMemeEvent extends QuizEngineEvent {
   final bool buddy;
   @override
   List<Object?> get props => [playerId, votingIndex, vote, buddy];
+}
+
+/// The host switches "Wer war's?" on or off, with [points] for every right
+/// guess (0 to guess just for fun).
+final class SetMemeGuessEvent extends QuizEngineEvent {
+  const SetMemeGuessEvent({required this.plays, required this.points});
+  final bool plays;
+  final int points;
+  @override
+  List<Object?> get props => [plays, points];
+}
+
+/// A player takes [authorId] for the author of the meme on stage
+/// ([votingIndex]); empty for "no idea".
+final class GuessMemeAuthorEvent extends QuizEngineEvent {
+  const GuessMemeAuthorEvent({
+    required this.playerId,
+    required this.votingIndex,
+    required this.authorId,
+  });
+  final String playerId;
+  final int votingIndex;
+  final String authorId;
+  @override
+  List<Object?> get props => [playerId, votingIndex, authorId];
 }
 
 /// Shows the next meme of the vote (or the round result after the last).
