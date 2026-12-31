@@ -10,6 +10,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import 'json.dart';
+import 'wrong_penalty.dart';
 
 const Object _unset = Object();
 
@@ -90,6 +91,34 @@ final class JeopardyCategory extends Equatable {
   List<Object?> get props => [name, cells];
 }
 
+/// Who may answer a question of the board right away (quiz schema 32).
+enum BoardAnswerers {
+  /// The picking team, after a miss the others if stealing is allowed.
+  pickingTeam,
+
+  /// Everybody in buzzer questions, otherwise the picking team.
+  buzzerForAll,
+
+  /// Everybody in every question.
+  everybody;
+
+  /// Restores the rule from its serialized name.
+  static BoardAnswerers fromName(String name) => values.firstWhere(
+    (value) => value.name == name,
+    orElse: () => throw JsonContractException(
+      'Unknown answerers "$name" of a Jeopardy board.',
+    ),
+  );
+
+  /// Whether everybody may answer a question at once; [isBuzzer] tells
+  /// whether it is a buzzer question.
+  bool opensForAll({required bool isBuzzer}) => switch (this) {
+    pickingTeam => false,
+    buzzerForAll => isBuzzer,
+    everybody => true,
+  };
+}
+
 /// The static layout and rules of a Jeopardy quiz.
 final class JeopardyBoard extends Equatable {
   /// Creates a board.
@@ -98,7 +127,8 @@ final class JeopardyBoard extends Equatable {
     required this.rowPoints,
     this.penalizeWrongAnswers = false,
     this.allowSteal = true,
-    this.buzzerForAll = false,
+    this.answerers = BoardAnswerers.pickingTeam,
+    this.wrongPenalty,
   });
 
   /// Creates an empty board of [categoryCount] × [rowCount] cells whose row
@@ -124,7 +154,16 @@ final class JeopardyBoard extends Equatable {
     rowPoints: json.readIntList('rowPoints'),
     penalizeWrongAnswers: json.readBool('penalizeWrongAnswers'),
     allowSteal: json.readBool('allowSteal', orElse: true),
-    buzzerForAll: json.readBool('buzzerForAll'),
+    answerers: switch (json.readStringOrNull('answerers')) {
+      final name? => BoardAnswerers.fromName(name),
+      // Games saved with schema 31 only knew the switch for buzzers.
+      null when json.readBool('buzzerForAll', orElse: false) =>
+        BoardAnswerers.buzzerForAll,
+      null => BoardAnswerers.pickingTeam,
+    },
+    wrongPenalty: WrongPenalty.fromJsonOrNull(
+      json.readObjectOrNull('wrongPenalty'),
+    ),
   );
 
   /// Columns, left to right.
@@ -135,7 +174,8 @@ final class JeopardyBoard extends Equatable {
   /// The length of this list is the number of rows.
   final List<int> rowPoints;
 
-  /// Whether a wrong answer costs the points of the question.
+  /// Whether a wrong answer costs points: [wrongPenalty], or without one the
+  /// points of the row.
   ///
   /// A Daily Double always risks the wager, regardless of this flag.
   final bool penalizeWrongAnswers;
@@ -143,9 +183,13 @@ final class JeopardyBoard extends Equatable {
   /// Whether the other teams may answer after the picking team missed.
   final bool allowSteal;
 
-  /// Whether everybody may buzz in a buzzer question right away, not only the
-  /// picking team. A Daily Double stays with the picking team.
-  final bool buzzerForAll;
+  /// Who may answer a question right away. A Daily Double always stays with
+  /// the picking team.
+  final BoardAnswerers answerers;
+
+  /// How much a wrong answer costs with [penalizeWrongAnswers]; `null` for
+  /// the points of the row.
+  final WrongPenalty? wrongPenalty;
 
   /// Number of point levels.
   int get rowCount => rowPoints.length;
@@ -269,6 +313,8 @@ final class JeopardyBoard extends Equatable {
       }
     }
 
+    errors.addAll(wrongPenalty?.validationErrors ?? const []);
+
     final seen = <String>{};
     for (var c = 0; c < categories.length; c++) {
       final category = categories[c];
@@ -302,13 +348,15 @@ final class JeopardyBoard extends Equatable {
     List<int>? rowPoints,
     bool? penalizeWrongAnswers,
     bool? allowSteal,
-    bool? buzzerForAll,
+    BoardAnswerers? answerers,
+    WrongPenalty? wrongPenalty,
   }) => JeopardyBoard(
     categories: categories ?? this.categories,
     rowPoints: rowPoints ?? this.rowPoints,
     penalizeWrongAnswers: penalizeWrongAnswers ?? this.penalizeWrongAnswers,
     allowSteal: allowSteal ?? this.allowSteal,
-    buzzerForAll: buzzerForAll ?? this.buzzerForAll,
+    answerers: answerers ?? this.answerers,
+    wrongPenalty: wrongPenalty ?? this.wrongPenalty,
   );
 
   /// Serializes the board.
@@ -319,7 +367,8 @@ final class JeopardyBoard extends Equatable {
     'rowPoints': rowPoints,
     'penalizeWrongAnswers': penalizeWrongAnswers,
     'allowSteal': allowSteal,
-    'buzzerForAll': buzzerForAll,
+    'answerers': answerers.name,
+    if (wrongPenalty != null) 'wrongPenalty': wrongPenalty!.toJson(),
   };
 
   @override
@@ -328,7 +377,8 @@ final class JeopardyBoard extends Equatable {
     rowPoints,
     penalizeWrongAnswers,
     allowSteal,
-    buzzerForAll,
+    answerers,
+    wrongPenalty,
   ];
 }
 

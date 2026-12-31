@@ -148,6 +148,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     math.Random? random,
     SnowflakeScoring? snowflakeScoring,
     int? knockoutLives,
+    WrongPenalty? wrongPenalty,
     SolutionRevealMode revealMode = SolutionRevealMode.afterEachQuestion,
     this.buzzerGraceWindow = const Duration(milliseconds: 350),
     this.autoContinueBuzzer = true,
@@ -209,6 +210,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
                            maxStake: pokerMaxStake,
                          ),
                    snowflake: snowflakeScoring,
+                   wrongPenalty: wrongPenalty,
                    knockout: knockoutLives == null
                        ? null
                        : KnockoutState(startingLives: knockoutLives),

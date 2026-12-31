@@ -11,6 +11,7 @@ import 'package:equatable/equatable.dart';
 import '../models/joker.dart';
 import '../models/json.dart';
 import '../models/meme_game.dart';
+import '../models/wrong_penalty.dart';
 
 /// The immutable outcome of applying a [ScoringRule] to one submission.
 final class ScoreDelta extends Equatable {
@@ -70,6 +71,15 @@ final class ScoringContext extends Equatable {
 
   /// One based attempt counter, used by rules that punish repeated guesses.
   final int attempt;
+
+  /// The same submission, had it been right.
+  ScoringContext asCorrect() => ScoringContext(
+    isCorrect: true,
+    elapsed: elapsed,
+    timeLimit: timeLimit,
+    rank: rank,
+    attempt: attempt,
+  );
 
   /// Fraction of [timeLimit] that was still available, clamped to `[0, 1]`.
   double get remainingFraction {
@@ -275,12 +285,38 @@ final class FirstBuzzerRule extends ScoringRule {
   List<Object?> get props => [points, penalty, rankDecay];
 }
 
+/// The points [rule] gives, with the [penalty] of the quiz for a wrong answer.
+///
+/// [total] is what the participant has before this answer. Its share of the
+/// question counts what a right answer would have earned at that moment
+/// (speed bonus, buzzer rank); hints never make a miss cheaper.
+ScoreDelta evaluateSubmission(
+  ScoringRule rule,
+  ScoringContext context, {
+  WrongPenalty? penalty,
+  int total = 0,
+}) {
+  if (context.isCorrect || penalty == null) return rule.evaluate(context);
+  final cost = penalty.cost(
+    questionPoints: rule.evaluate(context.asCorrect()).points,
+    total: total,
+  );
+  return ScoreDelta(-cost, reason: 'wrong');
+}
+
 ScoreDelta evaluateAccuracy(
   ScoringRule rule,
   ScoringContext context,
-  double accuracy,
-) {
-  final delta = rule.evaluate(context);
+  double accuracy, {
+  WrongPenalty? penalty,
+  int total = 0,
+}) {
+  final delta = evaluateSubmission(
+    rule,
+    context,
+    penalty: penalty,
+    total: total,
+  );
   return accuracy > 0 && accuracy < 1
       ? ScoreDelta(
           (delta.points * accuracy).round(),

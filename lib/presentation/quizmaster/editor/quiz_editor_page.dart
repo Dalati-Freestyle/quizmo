@@ -38,6 +38,7 @@ import '../table_import/table_import_page.dart';
 import '../preview/quiz_preview_page.dart';
 import '../quality_check_view.dart';
 import '../../../core/engine/quiz_quality.dart';
+import 'wrong_penalty_field.dart';
 
 enum _QuizFormatKind { standard, jeopardy, poker, snowflake, knockout, meme }
 
@@ -606,6 +607,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       ),
                       if (state.draft.format case StandardFormat(
                         :final revealMode,
+                        :final wrongPenalty,
                       )) ...[
                         const SizedBox(height: QuizmoSpace.xl),
                         SelectionDropdown<SolutionRevealMode>(
@@ -633,6 +635,11 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                             'Am Quizende: Lösungen, Bewertungen und Punktestände bleiben für Spieler und TV bis zum Schluss verborgen. Der Spielleiter sieht sie weiterhin.',
                           ),
                           style: explanation,
+                        ),
+                        const SizedBox(height: QuizmoSpace.xl),
+                        WrongPenaltyField(
+                          penalty: wrongPenalty,
+                          onChanged: cubit.setWrongPenalty,
                         ),
                       ],
                       if (state.draft.format case SnowflakeFormat(
@@ -675,6 +682,7 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                       ],
                       if (state.draft.format case KnockoutFormat(
                         :final lives,
+                        :final wrongPenalty,
                       )) ...[
                         const SizedBox(height: QuizmoSpace.md),
                         TextFormField(
@@ -694,6 +702,11 @@ class _QuizEditorViewState extends State<_QuizEditorView> {
                             "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
                           ),
                           style: explanation,
+                        ),
+                        const SizedBox(height: QuizmoSpace.xl),
+                        WrongPenaltyField(
+                          penalty: wrongPenalty,
+                          onChanged: cubit.setWrongPenalty,
                         ),
                       ],
                       if (state.draft.format case PokerFormat(

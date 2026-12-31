@@ -14,10 +14,12 @@ const _questions = [
 
 const _teams = {'a': Team(id: 'a', name: 'A'), 'b': Team(id: 'b', name: 'B')};
 
-JeopardyBoard _board({bool buzzerForAll = true}) => JeopardyBoard(
+JeopardyBoard _board({
+  BoardAnswerers answerers = BoardAnswerers.buzzerForAll,
+}) => JeopardyBoard(
   rowPoints: const [100, 200, 300],
   penalizeWrongAnswers: true,
-  buzzerForAll: buzzerForAll,
+  answerers: answerers,
   categories: const [
     JeopardyCategory(
       name: 'Test',
@@ -125,7 +127,7 @@ void main() {
   );
 
   test('without the rule the picking team answers first', () async {
-    await start(_board(buzzerForAll: false));
+    await start(_board(answerers: BoardAnswerers.pickingTeam));
     await send(const SelectJeopardyCellEvent('buzz'));
     expect(engine.state.game.mayAnswerQuestion('a'), isTrue);
     expect(engine.state.game.mayAnswerQuestion('b'), isFalse);
@@ -152,7 +154,49 @@ void main() {
     },
   );
 
-  test('files keep the rule; schema 30 does not know it', () {
+  test('with "everybody" all teams answer every kind at once', () async {
+    await start(_board(answerers: BoardAnswerers.everybody));
+    await send(const SelectJeopardyCellEvent('tf'));
+    expect(guests().mayAnswerQuestion('b'), isTrue);
+    expect(guests().answerProgress.expected, 2);
+    // Nobody sees what the team on turn answered.
+    await send(
+      const SubmitAnswerEvent(
+        TrueFalseAnswer(
+          playerId: 'a',
+          questionId: 'tf',
+          clientTimestampMicros: 1000000,
+          clockOffsetMicros: 0,
+          value: false,
+        ),
+      ),
+    );
+    expect(engine.state.game.onTurnAnswers, isEmpty);
+    expect(engine.state.game.round.status, RoundStatus.acceptingAnswers);
+    await send(
+      const SubmitAnswerEvent(
+        TrueFalseAnswer(
+          playerId: 'b',
+          questionId: 'tf',
+          clientTimestampMicros: 1000000,
+          clockOffsetMicros: 0,
+          value: true,
+        ),
+      ),
+    );
+    if (engine.state.game.round.status != RoundStatus.revealed) {
+      await send(const RevealRoundEvent());
+    }
+    expect(engine.state.game.round.status, RoundStatus.revealed);
+    expect(engine.state.game.teamScores, {'a': -300, 'b': 300});
+    expect(engine.state.game.jeopardy!.currentTeamId, 'b');
+    // The Daily Double stays with the picking team.
+    await send(const SelectJeopardyCellEvent('double'));
+    await send(const PlaceDailyDoubleWagerEvent(50));
+    expect(engine.state.game.mayAnswerQuestion('a'), isFalse);
+  });
+
+  test('files keep the rule; older schemas read and refuse it', () {
     final quiz = Quiz(
       id: 'quiz',
       name: 'Quiz',
@@ -169,11 +213,25 @@ void main() {
     final json = file(quiz);
     expect(Quiz.fromJson(json).format, quiz.format);
     expect(
-      () => Quiz.fromJson({...json, 'schemaVersion': 30}),
+      () => Quiz.fromJson({...json, 'schemaVersion': 31}),
       throwsA(isA<JsonContractException>()),
     );
-    ((json['format'] as Map)['board'] as Map).remove('buzzerForAll');
-    final old = Quiz.fromJson({...json, 'schemaVersion': 30});
-    expect((old.format as JeopardyFormat).board.buzzerForAll, isFalse);
+    final board = (json['format'] as Map)['board'] as Map..remove('answerers');
+    BoardAnswerers read(int version) =>
+        (Quiz.fromJson({...json, 'schemaVersion': version}).format
+                as JeopardyFormat)
+            .board
+            .answerers;
+    expect(read(30), BoardAnswerers.pickingTeam);
+    board['buzzerForAll'] = false;
+    expect(read(31), BoardAnswerers.pickingTeam);
+    board['buzzerForAll'] = true;
+    expect(read(31), BoardAnswerers.buzzerForAll);
+    expect(() => read(30), throwsA(isA<JsonContractException>()));
+    // A game saved by the version before goes on with its rule.
+    expect(
+      JeopardyBoard.fromJson(board.cast<String, Object?>()).answerers,
+      BoardAnswerers.buzzerForAll,
+    );
   });
 }

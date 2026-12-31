@@ -11,6 +11,7 @@ import 'jeopardy.dart';
 import 'json.dart';
 import 'meme.dart';
 import 'snowflake.dart';
+import 'wrong_penalty.dart';
 
 /// When standard quizzes publish solutions, verdicts and standings to guests.
 enum SolutionRevealMode {
@@ -35,6 +36,11 @@ sealed class QuizFormat extends Equatable {
   /// Short label shown in the quiz library and the editor.
   String get label;
 
+  /// What a wrong answer costs in the whole quiz (schema 32); `null` when the
+  /// scoring rule of each question decides. A Jeopardy board has its own
+  /// ([JeopardyBoard.wrongPenalty]); formats without minus points have none.
+  WrongPenalty? get wrongPenalty => null;
+
   /// Serializes the format including its configuration.
   JsonMap toJson();
 
@@ -45,6 +51,9 @@ sealed class QuizFormat extends Equatable {
     StandardFormat._type => StandardFormat(
       revealMode: SolutionRevealMode.fromName(
         json.readStringOrNull('revealMode') ?? 'afterEachQuestion',
+      ),
+      wrongPenalty: WrongPenalty.fromJsonOrNull(
+        json.readObjectOrNull('wrongPenalty'),
       ),
     ),
     PokerFormat._type => PokerFormat(
@@ -58,7 +67,12 @@ sealed class QuizFormat extends Equatable {
     SnowflakeFormat._type => SnowflakeFormat(
       scoring: SnowflakeScoring.fromName(json.readString('scoring')),
     ),
-    KnockoutFormat.type => KnockoutFormat(lives: json.readInt('lives')),
+    KnockoutFormat.type => KnockoutFormat(
+      lives: json.readInt('lives'),
+      wrongPenalty: WrongPenalty.fromJsonOrNull(
+        json.readObjectOrNull('wrongPenalty'),
+      ),
+    ),
     MemeFormat.type => MemeFormat(
       sets: json.readList('sets', MemeSetRef.fromJson),
       rounds: json.readInt('rounds'),
@@ -84,7 +98,11 @@ final class StandardFormat extends QuizFormat {
   /// Creates the standard format.
   const StandardFormat({
     this.revealMode = SolutionRevealMode.afterEachQuestion,
+    this.wrongPenalty,
   });
+
+  @override
+  final WrongPenalty? wrongPenalty;
 
   /// Timing of public solutions and score feedback.
   final SolutionRevealMode revealMode;
@@ -95,10 +113,14 @@ final class StandardFormat extends QuizFormat {
   String get label => 'Standard';
 
   @override
-  JsonMap toJson() => {'type': _type, 'revealMode': revealMode.name};
+  JsonMap toJson() => {
+    'type': _type,
+    'revealMode': revealMode.name,
+    if (wrongPenalty != null) 'wrongPenalty': wrongPenalty!.toJson(),
+  };
 
   @override
-  List<Object?> get props => [revealMode];
+  List<Object?> get props => [revealMode, wrongPenalty];
 }
 
 /// A board of categories and point levels; the teams pick the cells.
@@ -187,7 +209,10 @@ final class SnowflakeFormat extends QuizFormat {
 /// only order teams that went out at the same time.
 final class KnockoutFormat extends QuizFormat {
   /// Creates the format.
-  const KnockoutFormat({this.lives = 3});
+  const KnockoutFormat({this.lives = 3, this.wrongPenalty});
+
+  @override
+  final WrongPenalty? wrongPenalty;
 
   /// Wire tag of the format.
   static const String type = 'knockout';
@@ -199,10 +224,14 @@ final class KnockoutFormat extends QuizFormat {
   String get label => 'Knock-out';
 
   @override
-  JsonMap toJson() => {'type': type, 'lives': lives};
+  JsonMap toJson() => {
+    'type': type,
+    'lives': lives,
+    if (wrongPenalty != null) 'wrongPenalty': wrongPenalty!.toJson(),
+  };
 
   @override
-  List<Object?> get props => [lives];
+  List<Object?> get props => [lives, wrongPenalty];
 }
 
 /// "Meme-Party" (quiz schema 27, #116): every player captions a random

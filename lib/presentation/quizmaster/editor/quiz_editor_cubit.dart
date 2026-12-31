@@ -330,8 +330,39 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
   }) {
     if (_board case final board?) _stashedBoard = board;
     _replaceDraft(
-      state.draft.copyWith(format: StandardFormat(revealMode: revealMode)),
+      state.draft.copyWith(
+        format: StandardFormat(
+          revealMode: revealMode,
+          wrongPenalty: state.draft.format.wrongPenalty,
+        ),
+      ),
     );
+  }
+
+  /// Sets what a wrong answer costs in the whole quiz; `null` leaves it to
+  /// the questions (on a board: to the points of the row).
+  void setWrongPenalty(WrongPenalty? penalty) {
+    switch (state.draft.format) {
+      case StandardFormat(:final revealMode):
+        _replaceDraft(
+          state.draft.copyWith(
+            format: StandardFormat(
+              revealMode: revealMode,
+              wrongPenalty: penalty,
+            ),
+          ),
+        );
+      case KnockoutFormat(:final lives):
+        _replaceDraft(
+          state.draft.copyWith(
+            format: KnockoutFormat(lives: lives, wrongPenalty: penalty),
+          ),
+        );
+      case JeopardyFormat():
+        _updateBoard((board) => board.copyWith(wrongPenalty: penalty));
+      case PokerFormat() || SnowflakeFormat() || MemeFormat():
+        break;
+    }
   }
 
   /// Plays the quiz as a Jeopardy board.
@@ -390,7 +421,12 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
       _ => 3,
     };
     _replaceDraft(
-      state.draft.copyWith(format: KnockoutFormat(lives: lives ?? current)),
+      state.draft.copyWith(
+        format: KnockoutFormat(
+          lives: lives ?? current,
+          wrongPenalty: state.draft.format.wrongPenalty,
+        ),
+      ),
     );
   }
 
@@ -428,12 +464,12 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
   void updateBoardRules({
     bool? penalizeWrongAnswers,
     bool? allowSteal,
-    bool? buzzerForAll,
+    BoardAnswerers? answerers,
   }) => _updateBoard(
     (board) => board.copyWith(
       penalizeWrongAnswers: penalizeWrongAnswers,
       allowSteal: allowSteal,
-      buzzerForAll: buzzerForAll,
+      answerers: answerers,
     ),
   );
 

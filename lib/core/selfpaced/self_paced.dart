@@ -325,6 +325,8 @@ final class SelfPacedRun {
         rank: 0,
       ),
       accuracy,
+      penalty: quiz.format.wrongPenalty,
+      total: p.points,
     );
     p.answers.add(
       SelfPacedAnswer(

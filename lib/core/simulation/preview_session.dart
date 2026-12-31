@@ -75,6 +75,7 @@ final class PreviewSession {
         KnockoutFormat() ||
         MemeFormat() => 0,
       },
+      wrongPenalty: quiz.format.wrongPenalty,
       jokers: quiz.jokers,
       slides: quiz.slides,
       design: quiz.design,

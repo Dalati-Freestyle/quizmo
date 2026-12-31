@@ -30,6 +30,7 @@ import 'snowflake.dart';
 import 'color_vision.dart';
 import 'team.dart';
 import 'warmup.dart';
+import 'wrong_penalty.dart';
 
 const Object _unset = Object();
 
@@ -123,6 +124,7 @@ final class GameState extends Equatable {
     this.activeSlide,
     this.shownSlideIds = const {},
     this.snowflake,
+    this.wrongPenalty,
     this.verbalAnswers = false,
     this.categorySlides = false,
     this.reactionPolicy = ReactionPolicy.betweenQuestions,
@@ -233,6 +235,9 @@ final class GameState extends Equatable {
       final name? => SnowflakeScoring.fromName(name),
       null => null,
     },
+    wrongPenalty: WrongPenalty.fromJsonOrNull(
+      json.readObjectOrNull('wrongPenalty'),
+    ),
     verbalAnswers: json.readBool('verbalAnswers', orElse: false),
     categorySlides: json.readBool('categorySlides', orElse: false),
     reactionPolicy: ReactionPolicy.fromName(
@@ -410,6 +415,10 @@ final class GameState extends Equatable {
   /// Scoring of a "Biggest Snowflake" session, else `null`. A static rule of
   /// the quiz, so it is the same for the host and the guests.
   final SnowflakeScoring? snowflake;
+
+  /// What a wrong answer costs in this quiz (`QuizFormat.wrongPenalty`); a
+  /// Jeopardy board has its own. Static and public.
+  final WrongPenalty? wrongPenalty;
 
   /// Host setting: new rounds take their answers aloud (`RoundState.verbal`).
   /// Not part of the quiz, the host toggles it while playing.
@@ -605,7 +614,8 @@ final class GameState extends Equatable {
     }
     return {
       for (final player in players.values)
-        if (jeopardy?.mayAnswer(participantId(player)) ?? true)
+        if (round.buzzerOpenForAll ||
+            (jeopardy?.mayAnswer(participantId(player)) ?? true))
           if (sharedAnswerTeamOf(player.id) case final teamId?)
             (id: teamId, team: true)
           else
@@ -856,6 +866,12 @@ final class GameState extends Equatable {
     final poker? => {for (final id in poker.chips.keys) id: poker.ownedBy(id)},
     null => scores.teamTotals(players.values),
   };
+
+  /// Points [playerId] competes with: those of the team, else the own ones.
+  int competingScoreOf(String playerId) {
+    final teamId = mode is TeamMode ? players[playerId]?.teamId : null;
+    return teamId == null ? scores.scoreOf(playerId) : teamScores[teamId] ?? 0;
+  }
 
   /// Returns the question with [id], or `null` when it is not in the bank.
   Question? questionById(String id) {
@@ -1167,6 +1183,7 @@ final class GameState extends Equatable {
     List<RosterChange>? rosterLog,
   }) => GameState(
     snowflake: snowflake,
+    wrongPenalty: wrongPenalty,
     verbalAnswers: verbalAnswers ?? this.verbalAnswers,
     categorySlides: categorySlides ?? this.categorySlides,
     reactionPolicy: reactionPolicy ?? this.reactionPolicy,
@@ -1258,6 +1275,7 @@ final class GameState extends Equatable {
     if (shownSlideIds.isNotEmpty) 'shownSlideIds': shownSlideIds.toList(),
     // Only written when set: saved games of older versions stay complete.
     if (snowflake != null) 'snowflake': snowflake!.name,
+    if (wrongPenalty != null) 'wrongPenalty': wrongPenalty!.toJson(),
     if (verbalAnswers) 'verbalAnswers': true,
     if (categorySlides) 'categorySlides': true,
     if (reactionPolicy != ReactionPolicy.betweenQuestions)
@@ -1316,6 +1334,7 @@ final class GameState extends Equatable {
     activeSlide,
     shownSlideIds,
     snowflake,
+    wrongPenalty,
     verbalAnswers,
     categorySlides,
     reactionPolicy,

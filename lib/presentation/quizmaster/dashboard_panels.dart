@@ -2348,7 +2348,11 @@ class _JeopardyRoundBanner extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             label: Text(
               game.round.buzzerOpenForAll
-                  ? context.tr("Alle dürfen buzzern")
+                  ? context.tr(
+                      game.round.question is BuzzerQuestion
+                          ? "Alle dürfen buzzern"
+                          : "Alle dürfen antworten",
+                    )
                   : jeopardy.isStealRound
                   ? context.tr("Steal round · other teams than {0}", [picker])
                   : jeopardy.canSteal

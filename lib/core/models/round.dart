@@ -179,6 +179,10 @@ final class RoundState extends Equatable {
   /// failed attempts is automatically worth less than the first press.
   final int resolvedAttempts;
   final bool buzzerAnswerCorrect;
+
+  /// Whether everybody may answer, whoever's turn it is: the host reopened
+  /// the buzzer for all, or the board opens the question for everybody (also
+  /// questions without a buzzer; the name stays for saved games).
   final bool buzzerOpenForAll;
   final Map<String, int> buzzerVerdicts;
 

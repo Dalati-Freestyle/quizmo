@@ -586,6 +586,10 @@ final class SessionCheckpoint {
       );
       corrections[entry.id] = entry;
     }
+    require(
+      game.wrongPenalty == quiz.format.wrongPenalty,
+      'penalty for wrong answers.',
+    );
     switch (quiz.format) {
       case StandardFormat(:final revealMode):
         require(

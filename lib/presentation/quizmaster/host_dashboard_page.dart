@@ -122,6 +122,7 @@ QuizEngineBloc hostEngineFor(
       KnockoutFormat() ||
       MemeFormat() => 0,
     },
+    wrongPenalty: quiz.format.wrongPenalty,
     jokers: quiz.jokers,
     slides: quiz.slides,
     pokerMaxStake: switch (quiz.format) {

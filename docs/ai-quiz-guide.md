@@ -9,7 +9,7 @@
   das neue Schema anpassen.
 -->
 
-Quizmo-Schema-Version dieser Anleitung: **31**
+Quizmo-Schema-Version dieser Anleitung: **32**
 
 **Anleitung für den KI-Assistenten.** Du hilfst der Person, mit der du sprichst,
 ein Quiz für die Quiz-App *Quizmo* zu erstellen. Am Ende des Gesprächs gibst du
@@ -98,7 +98,7 @@ Bestätigung, bevor du zur nächsten gehst.
 
 ```text
 {
-  "schemaVersion": 31,              // immer genau 31
+  "schemaVersion": 32,              // immer genau 32
   "id": "quiz-…",                   // eindeutige ID, nur a-z, 0-9 und -
   "name": "Titel",
   "description": "Kurze Beschreibung (nicht leer)",
@@ -212,8 +212,9 @@ eine Folie, sonst warnt der Editor.
   "rowPoints": [100, 200],          // Punkte je Zeile, alle > 0
   "penalizeWrongAnswers": false,    // falsche Antwort kostet die Zeilenpunkte
   "allowSteal": true,               // nach einem Fehler dürfen andere Teams antworten
-  "buzzerForAll": false             // optional, Standard false: bei Buzzer-Fragen dürfen gleich alle buzzern,
-                                    // nicht nur das wählende Team (Daily Double ausgenommen)
+  "answerers": "pickingTeam"        // ab Schema 32, optional: "pickingTeam" (nur das wählende Team), "buzzerForAll"
+                                    // (alle, aber nur bei Buzzer-Fragen) oder "everybody" (alle bei jeder Frage);
+                                    // beim Daily Double antwortet immer nur das wählende Team
 }
 ```
 
@@ -221,6 +222,20 @@ eine Folie, sonst warnt der Editor.
   steht höchstens einmal auf dem Board. Eine Kategorie hat höchstens so viele
   Zellen wie `rowPoints` Einträge hat.
 * Jeopardy wird mit Teams gespielt: lege mindestens zwei Teams an.
+
+**Punktabzug bei falschen Antworten** (`wrongPenalty`, optional, ab Schema 32):
+gilt für das ganze Quiz. Bei `standard` und `knockout` steht es direkt in
+`format` und ersetzt den Abzug aus der `scoringRule` jeder Frage; bei Jeopardy
+steht es im `board` und zählt nur mit `"penalizeWrongAnswers": true`. Ohne das
+Feld gilt der Abzug der Frage, bei Jeopardy die vollen Zeilenpunkte. Ein Daily
+Double kostet immer den Einsatz.
+
+* `{"type": "fixed", "points": 50}`: immer gleich viele Punkte (1–1000000)
+* `{"type": "questionPercent", "percent": 50}`: Anteil der Punkte, die die
+  richtige Antwort gebracht hätte (1–100)
+* `{"type": "totalPercent", "percent": 10}`: Anteil der Punkte, die das Team
+  (ohne Teams: der Spieler) gerade hat (1–100); wer keine hat, verliert nichts
+
 * Jeder Fragetyp funktioniert in jedem Format; einzige Ausnahme ist Biggest
   Snowflake (siehe oben).
 
@@ -376,7 +391,7 @@ Höchstens 10 Anhänge pro Frage (Frage und Lösung zusammen).
 
 ## 7. Checkliste vor der Ausgabe
 
-- [ ] `"schemaVersion": 31` steht ganz oben.
+- [ ] `"schemaVersion": 32` steht ganz oben.
 - [ ] `name`, `description` und `category` sind nicht leer.
 - [ ] Alle IDs sind eindeutig und nicht leer.
 - [ ] Jede Frage hat einen Text, ein Zeitlimit ≥ 0 (0 = keins; ein
@@ -406,7 +421,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "id": "quiz-ki-standard-beispiel",
   "name": "Allgemeinwissen kompakt",
   "description": "Acht Fragen mit allen Fragetypen.",
@@ -621,7 +636,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "id": "quiz-ki-jeopardy-beispiel",
   "name": "Jeopardy: Natur & Technik",
   "description": "Kleines Board mit zwei Kategorien.",
@@ -692,7 +707,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "id": "quiz-ki-poker-beispiel",
   "name": "Pokerchips: Wie sicher bist du?",
   "description": "Teams setzen Chips auf ihr Wissen.",
@@ -739,7 +754,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "id": "quiz-ki-knockout-beispiel",
   "name": "Knock-out: Wer bleibt übrig?",
   "description": "Jede falsche Antwort kostet ein Leben.",
@@ -783,7 +798,7 @@ Die folgenden Dateien sind gültig und lassen sich unverändert importieren.
 
 ```json quizmo-example
 {
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "id": "quiz-ki-snowflake-beispiel",
   "name": "Biggest Snowflake: Wer tickt anders?",
   "description": "Keine richtige Lösung: Es punktet, wer anders antwortet als die Mehrheit.",

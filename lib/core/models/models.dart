@@ -57,6 +57,7 @@ export 'team_color.dart';
 export 'team_stake.dart';
 export 'tv_sounds.dart';
 export 'vibration_strength.dart';
+export 'wrong_penalty.dart';
 
 export 'media_attachment.dart';
 export 'media_preload.dart';

@@ -22,7 +22,6 @@ const englishMessages = <String, String>{
   "A saved game already exists or changed. Reopen recovery before hosting.":
       "A saved game already exists or changed. Reopen recovery before hosting.",
   "A team ID must not be empty.": "A team ID must not be empty.",
-  "A wrong answer loses the points of the row. A Daily Double always risks the wager.": "A wrong answer loses the points of the row. A Daily Double always risks the wager.",
   "Ab der zweiten Runde wählt der Zufall den Stil der Runde.":
       "From the second round on, the style of the round is picked at random.",
   "Ab welcher Laufzeit der Technikcheck warnt":
@@ -47,6 +46,8 @@ const englishMessages = <String, String>{
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Deviation for 0 points when the target is 0",
   "Abzug falsch": "Penalty when wrong",
+  "Abzug in Prozent (1–100)": "Penalty in percent (1–100)",
+  "Abzug in Punkten (1–1000000)": "Penalty in points (1–1000000)",
   "Abzug pro Rang": "Deduction per rank",
   "Abzüge auch verdoppeln": "Double penalties too",
   "Accuracy / response time: {0} % / {1} ms":
@@ -119,6 +120,7 @@ const englishMessages = <String, String>{
       "All meme pictures needed are on the server, encrypted.",
   "Alle beschriften gerade ihre Vorlage auf dem Handy.":
       "Everybody is captioning their template on their phone.",
+  "Alle dürfen antworten": "Everybody may answer",
   "Alle dürfen buzzern": "Everybody may buzz",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Everyone gave the same answer — nobody scores.",
@@ -132,6 +134,8 @@ const englishMessages = <String, String>{
   "Alle {0} Spieler sind verbunden.": "All {0} players are connected.",
   "Alle Änderungen gespeichert": "All changes saved",
   "Alle überschreiben": "Overwrite all",
+  "Alle, aber nur bei Buzzer-Fragen": "Everybody, but only in buzzer questions",
+  "Alle, bei jeder Frage": "Everybody, in every question",
   "Alle, sobald die Einsätze geschlossen sind":
       "Everybody once betting is closed",
   "Alle, sofort": "Everybody, right away",
@@ -378,8 +382,6 @@ const englishMessages = <String, String>{
   "Begründung: {0}": "Reason: {0}",
   "Behalten": "Keep",
   "Behalten wird das markierte Bild.": "The marked picture is kept.",
-  "Bei Buzzer-Fragen dürfen alle buzzern":
-      "Everybody may buzz in buzzer questions",
   "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.": "Where something differs, the version of “{0}” counts. Replaced quizzes stay in the version history.",
   "Bei dieser Frage gibt es keine Verteilung der Antworten.":
       "This question has no distribution of answers.",
@@ -672,7 +674,7 @@ const englishMessages = <String, String>{
   "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.": "The set is still used by: {0}. These quizzes cannot be played without it. The set goes to the trash and can be restored.",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "The set “{0}” could not be loaded from the server. Check the connection and try again.",
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "The team whose turn it is can select a cell. Stars mark Daily Doubles — only you can see them.",
-  "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.": "The picking team chooses the question, then everybody may buzz and answer. A Daily Double is answered by the picking team only.",
+  "Das Team am Zug wählt immer die Frage aus. Beim Daily Double antwortet nur dieses Team.": "The picking team always chooses the question. In a Daily Double only this team answers.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "The team is already covered by a joker in this question.",
   "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "The video (MP4) is sharp and small. A GIF is much larger and coarser, but also plays by itself where videos have to be tapped first.",
@@ -838,6 +840,10 @@ const englishMessages = <String, String>{
   "Der Pool reicht nicht ganz": "The pool is not quite big enough",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "The point deduction of a hint must be between 0 and 1000000.",
+  "Der Punktabzug muss zwischen 1 und 100 Prozent liegen.":
+      "The penalty must be between 1 and 100 percent.",
+  "Der Punktabzug muss zwischen 1 und 1000000 Punkten liegen.":
+      "The penalty must be between 1 and 1000000 points.",
   "Der Quizmaster muss dich einem Team zuweisen.":
       "The quizmaster must assign you to a team.",
   "Der Raum ist verschlüsselt. Die Spielleitung zeigt dir den Raum-Code als QR-Code.":
@@ -1318,6 +1324,10 @@ const englishMessages = <String, String>{
       "An interstitial slide needs a title, a text or a medium.",
   "Eine Zwischenfolie steht vor einer Frage, die es nicht gibt.":
       "An interstitial slide is placed before a question that does not exist.",
+  "Eine falsche Antwort kostet diesen Anteil der Punkte, die das Team (ohne Teams: der Spieler) gerade hat. Wer keine Punkte hat, verliert nichts.": "A wrong answer costs this share of the points the team (without teams: the player) has right now. Who has no points loses none.",
+  "Eine falsche Antwort kostet diesen Anteil der Punkte, die es für die richtige gegeben hätte.": "A wrong answer costs this share of the points the right one would have earned.",
+  "Eine falsche Antwort kostet immer gleich viele Punkte.":
+      "A wrong answer always costs the same number of points.",
   "Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.": "A whole library only goes from app to app. For a browser, export it as a file on the other device.",
   "Eine ganze Zahl ungleich 0 eingeben.": "Enter a non-zero integer.",
   "Eine positive Zahl in Millisekunden eingeben.":
@@ -1504,6 +1514,7 @@ const englishMessages = <String, String>{
   "Feste Meme-Sets vom Server": "Fixed meme sets on the server",
   "Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.": "Fixed meme sets on the server are only available in the installed app: their key never gets into the browser. Your own sets work here, too.",
   "Feste Punkte": "Fixed points",
+  "Fester Wert": "Fixed value",
   "Field \"{0}\" expected {1} but received {2}.":
       "Field \"{0}\" expected {1} but received {2}.",
   "Field \"{0}\" must be a boolean.": "Field \"{0}\" must be a boolean.",
@@ -1839,6 +1850,8 @@ const englishMessages = <String, String>{
       "Isolated preview: unsaved draft, no room, no saved scores.",
   "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?": "Is your device on the same Wi-Fi as the host (not a guest or mobile network)?",
   "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).": "The more of the picture was visible when answering, the fewer points (down to a quarter).",
+  "Jede Frage hat ihren eigenen Abzug, du stellst ihn bei der Frage ein.":
+      "Every question has its own penalty; you set it in the question.",
   "Jede Kategorie kann nur eine Kategorie-Folie haben.":
       "Each category can only have one category slide.",
   "Jede Person bekommt pro Runde eine zufällige Vorlage aus den Meme-Sets, beschriftet sie, danach bewertet die Gruppe jedes Meme. Gespielt wird ohne Teams.": "Every player gets a random template from the meme sets each round and captions it; then the group rates every meme. Played without teams.",
@@ -2394,6 +2407,7 @@ const englishMessages = <String, String>{
   "Nur Video-Vorlagen haben ein Vorschaubild.":
       "Only video templates have a poster.",
   "Nur an und aus, keine Effekte": "On and off only, no effects",
+  "Nur das Team am Zug": "Only the picking team",
   "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
   "Nur die seltenste Antwort": "Only the rarest answer",
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
@@ -2553,12 +2567,15 @@ const englishMessages = <String, String>{
   "Protokolle da: {0} von {1} Geräten": "Logs received: {0} of {1} devices",
   "Protokolle der Geräte einsammeln": "Collect the logs of the devices",
   "Protokolle werden eingesammelt …": "Collecting the logs …",
+  "Prozent der Fragepunkte": "Percent of the question's points",
+  "Prozent der eigenen Gesamtpunkte": "Percent of the own total points",
   "Prüfe …": "Checking …",
   "Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.": "Checks server, connections, clock sync, TV and media. The game state does not change. For a real test, connect at least one player device and the TV.",
   "Prüfung starten.": "Start the check.",
   "Publikum ({0} Antworten)": "Audience ({0} answers)",
   "Publikumsjoker": "Ask the audience",
   "Punktabzug (0 = kostenlos)": "Point deduction (0 = free)",
+  "Punktabzug bei falschen Antworten": "Penalty for wrong answers",
   "Punkte": "Points",
   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).":
       "Points = maximum points × max(0, 1 − relative deviation).",
@@ -3480,6 +3497,7 @@ const englishMessages = <String, String>{
   "Weltkarte (verrät nichts)": "World map (tells nothing)",
   "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Players who lack a set see these addresses with a QR code and can download the ZIP there. Only for this session.",
   "Weniger": "Fewer",
+  "Wer darf antworten?": "Who may answer?",
   "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.": "Whoever has this link controls the game too. It is valid until revoked; afterwards every device needs a new link.",
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Whoever opens this link edits the quiz with you (all rights except ending the session) and sees the solutions. An open question is locked for the others. The link is valid until you end the editing or leave the editor.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Whoever answers correctly after this hint earns this many points less (at least 0). Wrong answers stay unchanged.",
@@ -3493,12 +3511,15 @@ const englishMessages = <String, String>{
       "Wi-Fi details removed from this device.",
   "Wi-Fi name (SSID)": "Wi-Fi name (SSID)",
   "Wi-Fi password": "Wi-Fi password",
+  "Wie bei jeder Frage eingestellt": "As set in each question",
   "Wie das System": "Like the system",
   "Wie die Spielleitung": "Like the host",
   "Wie fandest du die Fragen?": "How did you like the questions?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "As in the quiz. A change is only for this session, from the next drawn template on.",
   "Wie lebhaft?": "How lively?",
   "Wie speichern?": "How should it be saved?",
+  "Wie viel, stellst du darunter ein. Ein Daily Double kostet immer den Einsatz.":
+      "You set how much below. A Daily Double always costs the wager.",
   "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.": "How many devices a room hosted by this device takes: players, TVs and co-hosts together. Default: {0}. Applies from the next room you open.",
   "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.": "How likely a drawn template (also when redrawing) comes from which set, no matter how many templates it has.",
   "Wieder erlauben": "Allow again",
@@ -4005,7 +4026,6 @@ const germanMessages = <String, String>{
       "Ein zurückkehrender Spieler kann kein weiteres Team erstellen.",
   "A saved game already exists or changed. Reopen recovery before hosting.": "Ein gespeichertes Spiel existiert bereits oder wurde geändert. Öffne die Wiederherstellung erneut, bevor du hostest.",
   "A team ID must not be empty.": "Eine Team-ID darf nicht leer sein.",
-  "A wrong answer loses the points of the row. A Daily Double always risks the wager.": "Bei einer falschen Antwort gehen die Punkte der Zeile verloren. Bei einem Daily Double steht immer der Einsatz auf dem Spiel.",
   "Ab der zweiten Runde wählt der Zufall den Stil der Runde.":
       "Ab der zweiten Runde wählt der Zufall den Stil der Runde.",
   "Ab welcher Laufzeit der Technikcheck warnt":
@@ -4031,6 +4051,8 @@ const germanMessages = <String, String>{
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Abweichung für 0 Punkte bei Zielwert 0",
   "Abzug falsch": "Abzug falsch",
+  "Abzug in Prozent (1–100)": "Abzug in Prozent (1–100)",
+  "Abzug in Punkten (1–1000000)": "Abzug in Punkten (1–1000000)",
   "Abzug pro Rang": "Abzug pro Rang",
   "Abzüge auch verdoppeln": "Abzüge auch verdoppeln",
   "Accuracy / response time: {0} % / {1} ms":
@@ -4106,6 +4128,7 @@ const germanMessages = <String, String>{
       "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.",
   "Alle beschriften gerade ihre Vorlage auf dem Handy.":
       "Alle beschriften gerade ihre Vorlage auf dem Handy.",
+  "Alle dürfen antworten": "Alle dürfen antworten",
   "Alle dürfen buzzern": "Alle dürfen buzzern",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Alle haben gleich geantwortet – niemand punktet.",
@@ -4118,6 +4141,8 @@ const germanMessages = <String, String>{
   "Alle {0} Spieler sind verbunden.": "Alle {0} Spieler sind verbunden.",
   "Alle Änderungen gespeichert": "Alle Änderungen gespeichert",
   "Alle überschreiben": "Alle überschreiben",
+  "Alle, aber nur bei Buzzer-Fragen": "Alle, aber nur bei Buzzer-Fragen",
+  "Alle, bei jeder Frage": "Alle, bei jeder Frage",
   "Alle, sobald die Einsätze geschlossen sind":
       "Alle, sobald die Einsätze geschlossen sind",
   "Alle, sofort": "Alle, sofort",
@@ -4360,8 +4385,6 @@ const germanMessages = <String, String>{
   "Begründung: {0}": "Begründung: {0}",
   "Behalten": "Behalten",
   "Behalten wird das markierte Bild.": "Behalten wird das markierte Bild.",
-  "Bei Buzzer-Fragen dürfen alle buzzern":
-      "Bei Buzzer-Fragen dürfen alle buzzern",
   "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.": "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.",
   "Bei dieser Frage gibt es keine Verteilung der Antworten.":
       "Bei dieser Frage gibt es keine Verteilung der Antworten.",
@@ -4653,7 +4676,7 @@ const germanMessages = <String, String>{
   "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.": "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.",
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "Das Team am Zug kann ein Feld auswählen. Sterne markieren Daily Doubles – nur du kannst sie sehen.",
-  "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.": "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.",
+  "Das Team am Zug wählt immer die Frage aus. Beim Daily Double antwortet nur dieses Team.": "Das Team am Zug wählt immer die Frage aus. Beim Daily Double antwortet nur dieses Team.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "Das Team ist in dieser Frage schon von einem Joker belegt.",
   "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.",
@@ -4817,6 +4840,10 @@ const germanMessages = <String, String>{
   "Der Pool reicht nicht ganz": "Der Pool reicht nicht ganz",
   "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.":
       "Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.",
+  "Der Punktabzug muss zwischen 1 und 100 Prozent liegen.":
+      "Der Punktabzug muss zwischen 1 und 100 Prozent liegen.",
+  "Der Punktabzug muss zwischen 1 und 1000000 Punkten liegen.":
+      "Der Punktabzug muss zwischen 1 und 1000000 Punkten liegen.",
   "Der Quizmaster muss dich einem Team zuweisen.":
       "Der Spielleiter muss dich einem Team zuweisen.",
   "Der Raum ist verschlüsselt. Die Spielleitung zeigt dir den Raum-Code als QR-Code.": "Der Raum ist verschlüsselt. Die Spielleitung zeigt dir den Raum-Code als QR-Code.",
@@ -5286,6 +5313,10 @@ const germanMessages = <String, String>{
       "Eine Zwischenfolie braucht einen Titel, einen Text oder ein Medium.",
   "Eine Zwischenfolie steht vor einer Frage, die es nicht gibt.":
       "Eine Zwischenfolie steht vor einer Frage, die es nicht gibt.",
+  "Eine falsche Antwort kostet diesen Anteil der Punkte, die das Team (ohne Teams: der Spieler) gerade hat. Wer keine Punkte hat, verliert nichts.": "Eine falsche Antwort kostet diesen Anteil der Punkte, die das Team (ohne Teams: der Spieler) gerade hat. Wer keine Punkte hat, verliert nichts.",
+  "Eine falsche Antwort kostet diesen Anteil der Punkte, die es für die richtige gegeben hätte.": "Eine falsche Antwort kostet diesen Anteil der Punkte, die es für die richtige gegeben hätte.",
+  "Eine falsche Antwort kostet immer gleich viele Punkte.":
+      "Eine falsche Antwort kostet immer gleich viele Punkte.",
   "Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.": "Eine ganze Bibliothek geht nur von App zu App. Für einen Browser exportierst du sie auf dem anderen Gerät als Datei.",
   "Eine ganze Zahl ungleich 0 eingeben.":
       "Eine ganze Zahl ungleich 0 eingeben.",
@@ -5477,6 +5508,7 @@ const germanMessages = <String, String>{
   "Feste Meme-Sets vom Server": "Feste Meme-Sets vom Server",
   "Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.": "Feste Meme-Sets vom Server gibt es nur in der installierten App: Der Schlüssel dafür kommt nie in den Browser. Eigene Sets gehen auch hier.",
   "Feste Punkte": "Feste Punkte",
+  "Fester Wert": "Fester Wert",
   "Field \"{0}\" expected {1} but received {2}.":
       "Feld „{0}“ erwartet {1}, enthält aber {2}.",
   "Field \"{0}\" must be a boolean.": "Feld „{0}“ muss ein Wahrheitswert sein.",
@@ -5810,6 +5842,8 @@ const germanMessages = <String, String>{
   "Isolated preview: unsaved draft, no room, no saved scores.": "Isolierte Vorschau: ungespeicherter Entwurf, kein Raum, keine gespeicherten Ergebnisse.",
   "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?": "Ist dein Gerät im selben WLAN wie der Host (nicht im Gäste- oder Mobilnetz)?",
   "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).": "Je mehr vom Bild beim Antworten zu sehen war, desto weniger Punkte (bis zu einem Viertel).",
+  "Jede Frage hat ihren eigenen Abzug, du stellst ihn bei der Frage ein.":
+      "Jede Frage hat ihren eigenen Abzug, du stellst ihn bei der Frage ein.",
   "Jede Kategorie kann nur eine Kategorie-Folie haben.":
       "Jede Kategorie kann nur eine Kategorie-Folie haben.",
   "Jede Person bekommt pro Runde eine zufällige Vorlage aus den Meme-Sets, beschriftet sie, danach bewertet die Gruppe jedes Meme. Gespielt wird ohne Teams.": "Jede Person bekommt pro Runde eine zufällige Vorlage aus den Meme-Sets, beschriftet sie, danach bewertet die Gruppe jedes Meme. Gespielt wird ohne Teams.",
@@ -6365,6 +6399,7 @@ const germanMessages = <String, String>{
   "Nur Video-Vorlagen haben ein Vorschaubild.":
       "Nur Video-Vorlagen haben ein Vorschaubild.",
   "Nur an und aus, keine Effekte": "Nur an und aus, keine Effekte",
+  "Nur das Team am Zug": "Nur das Team am Zug",
   "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
   "Nur die seltenste Antwort": "Nur die seltenste Antwort",
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
@@ -6523,12 +6558,15 @@ const germanMessages = <String, String>{
   "Protokolle da: {0} von {1} Geräten": "Protokolle da: {0} von {1} Geräten",
   "Protokolle der Geräte einsammeln": "Protokolle der Geräte einsammeln",
   "Protokolle werden eingesammelt …": "Protokolle werden eingesammelt …",
+  "Prozent der Fragepunkte": "Prozent der Fragepunkte",
+  "Prozent der eigenen Gesamtpunkte": "Prozent der eigenen Gesamtpunkte",
   "Prüfe …": "Prüfe …",
   "Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.": "Prüft Server, Verbindungen, Uhrensynchronisation, TV und Medien. Am Spielstand ändert sich nichts. Für einen echten Test mindestens ein Spieler-Gerät und den TV verbinden.",
   "Prüfung starten.": "Prüfung starten.",
   "Publikum ({0} Antworten)": "Publikum ({0} Antworten)",
   "Publikumsjoker": "Publikumsjoker",
   "Punktabzug (0 = kostenlos)": "Punktabzug (0 = kostenlos)",
+  "Punktabzug bei falschen Antworten": "Punktabzug bei falschen Antworten",
   "Punkte": "Punkte",
   "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).":
       "Punkte = Maximalpunkte × max(0, 1 − relative Abweichung).",
@@ -7450,6 +7488,7 @@ const germanMessages = <String, String>{
   "Weltkarte (verrät nichts)": "Weltkarte (verrät nichts)",
   "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.": "Wem ein Set fehlt, sieht diese Adressen mit QR-Code und kann die ZIP dort herunterladen. Gilt nur für diese Sitzung.",
   "Weniger": "Weniger",
+  "Wer darf antworten?": "Wer darf antworten?",
   "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.": "Wer diesen Link hat, steuert das Spiel mit. Er gilt bis zum Widerrufen; danach braucht jedes Gerät einen neuen Link.",
   "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.": "Wer diesen Link öffnet, bearbeitet das Quiz mit (alle Rechte außer die Sitzung zu beenden) und sieht dabei die Lösungen. Eine geöffnete Frage ist für die anderen gesperrt. Der Link gilt, bis du die Bearbeitung beendest oder den Editor verlässt.",
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.",
@@ -7463,12 +7502,14 @@ const germanMessages = <String, String>{
       "WLAN-Daten von diesem Gerät entfernt.",
   "Wi-Fi name (SSID)": "WLAN-Name (SSID)",
   "Wi-Fi password": "WLAN-Passwort",
+  "Wie bei jeder Frage eingestellt": "Wie bei jeder Frage eingestellt",
   "Wie das System": "Wie das System",
   "Wie die Spielleitung": "Wie die Spielleitung",
   "Wie fandest du die Fragen?": "Wie fandest du die Fragen?",
   "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.": "Wie im Quiz. Eine Änderung gilt nur für diese Sitzung, ab der nächsten gezogenen Vorlage.",
   "Wie lebhaft?": "Wie lebhaft?",
   "Wie speichern?": "Wie speichern?",
+  "Wie viel, stellst du darunter ein. Ein Daily Double kostet immer den Einsatz.": "Wie viel, stellst du darunter ein. Ein Daily Double kostet immer den Einsatz.",
   "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.": "Wie viele Geräte ein Raum aufnimmt, den dieses Gerät hostet: Spieler, TVs und Co-Hosts zusammen. Standard: {0}. Gilt ab dem nächsten Raum, den du öffnest.",
   "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.": "Wie wahrscheinlich eine gezogene Vorlage (auch beim Neu ziehen) aus welchem Set kommt, unabhängig davon, wie viele Vorlagen es hat.",
   "Wieder erlauben": "Wieder erlauben",

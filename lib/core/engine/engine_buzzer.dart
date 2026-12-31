@@ -243,7 +243,8 @@ extension _BuzzerRules on QuizEngineBloc {
 
     final delta = applyJoker(
       applyHintDeduction(
-        _ruleFor(game, question).evaluate(
+        evaluateSubmission(
+          _ruleFor(game, question),
           ScoringContext(
             isCorrect: event.wasCorrect,
             elapsed: Duration(
@@ -255,6 +256,8 @@ extension _BuzzerRules on QuizEngineBloc {
             rank: round.resolvedAttempts,
             attempt: round.resolvedAttempts + 1,
           ),
+          penalty: _penaltyFor(game),
+          total: game.competingScoreOf(activeId),
         ),
         round.hintDeductionAt(atHostMicros),
       ).revealed(round.revealPointShareAt(atHostMicros)),

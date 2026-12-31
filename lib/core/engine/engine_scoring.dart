@@ -371,8 +371,8 @@ extension _ScoringRules on QuizEngineBloc {
     var scores = game.scores;
     var correctRank = 0;
     final rule = _ruleFor(game, question);
-    for (var index = 0; index < submissions.length; index++) {
-      final answer = submissions[index];
+    final penalty = _penaltyFor(game);
+    for (final answer in submissions) {
       final accuracy =
           round.accuracyFor(answer) ??
           (throw StateError('Cannot score an ungraded answer.'));
@@ -389,9 +389,12 @@ extension _ScoringRules on QuizEngineBloc {
                     round.elapsedAt(answer.hostTimestampMicros).inMicroseconds,
               ),
               timeLimit: question.timeLimit,
-              rank: isCorrect ? correctRank : index,
+              // A wrong answer would have been the next right one.
+              rank: correctRank,
             ),
             accuracy,
+            penalty: penalty,
+            total: game.competingScoreOf(answer.playerId),
           ),
           // Only the hints visible when the answer was given count.
           round.hintDeductionAt(answer.hostTimestampMicros),
