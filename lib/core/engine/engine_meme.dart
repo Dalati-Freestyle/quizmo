@@ -547,6 +547,8 @@ extension _MemeRules on QuizEngineBloc {
           boxes: template == null ? const [] : layout.boxes,
         ),
       );
+      // Somebody the host removed during the vote gets no points any more.
+      if (!game.players.containsKey(author)) continue;
       scores = scores.apply(
         playerId: author,
         questionId: memeRoundScoreId(meme.round),
