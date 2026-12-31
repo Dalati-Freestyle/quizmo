@@ -55,6 +55,7 @@ part 'engine_creative.dart';
 part 'engine_meme.dart';
 part 'engine_meme_finale.dart';
 part 'engine_meme_guess.dart';
+part 'engine_meme_reroll_bonus.dart';
 part 'engine_meme_stream.dart';
 part 'engine_warmup.dart';
 
@@ -297,6 +298,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
     on<RateMemeEvent>(_onRateMeme);
     on<NextMemeEvent>(_onNextMeme);
     on<SetMemeGuessEvent>(_onSetMemeGuess);
+    on<SetMemeRerollBonusEvent>(_onSetMemeRerollBonus);
     on<GuessMemeAuthorEvent>(_onGuessMemeAuthor);
     on<MemeDeadlineEvent>(_onMemeDeadline);
     on<SetMemeFinaleEvent>(_onSetMemeFinale);

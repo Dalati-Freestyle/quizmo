@@ -19,6 +19,7 @@ void main() {
   test('round ids of the Meme-Party', () {
     expect(memeRoundOfScoreId(memeRoundScoreId(3)), 3);
     expect(memeRoundOfScoreId(memeGuessScoreId(12)), 12);
+    expect(memeRoundOfScoreId(memeRerollBonusScoreId(2)), 2);
     expect(memeRoundOfScoreId('meme-round-0'), isNull);
     expect(memeRoundOfScoreId(memeFinaleScoreId), isNull);
     expect(memeRoundOfScoreId('q1'), isNull);
@@ -113,6 +114,16 @@ void main() {
         atHostMicros: epoch,
       ),
     );
+    // So is the bonus for drawing seldom, but only of a round played.
+    GameState rewarded(int round) => game.copyWith(
+      hostTimeMicros: engine.hostNowMicros,
+      scores: game.scores.apply(
+        playerId: 'one',
+        questionId: memeRerollBonusScoreId(round),
+        delta: ScoreDelta(2, reason: 'Bonus fürs Bild, Runde $round'),
+        atHostMicros: epoch,
+      ),
+    );
 
     // The points of a finale (#245) belong to no round.
     final finale = game.copyWith(
@@ -147,6 +158,8 @@ void main() {
       resumeTokenHashes: Map.of(engine.resumeTokenHashes),
     );
     saved(guessed).validate();
+    saved(rewarded(1)).validate();
+    expect(saved(rewarded(9)).validate, throwsA(anything));
     saved(finale).validate();
     final again = RecoveryRecord(
       saved(finale).encode(),

@@ -93,6 +93,7 @@ void main() {
     String Function(int i)? name,
   }) async {
     MemePartyStore.instance.choice = (
+      rerollBonus: false,
       guess: guess,
       finale: false,
       finalePoints: 0,

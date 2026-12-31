@@ -540,6 +540,7 @@ extension _MemeRules on QuizEngineBloc {
           gaveBuddy: gaveBuddy,
           boxes: template == null ? const [] : layout.boxes,
           guess: _memeGuessResult(game, meme, author),
+          rerollBonus: _memeRerollBonus(game, meme, author, tally),
         ),
       );
       // Somebody the host removed during the vote gets no points any more.
@@ -553,7 +554,12 @@ extension _MemeRules on QuizEngineBloc {
     }
     results.sort((a, b) => b.points.compareTo(a.points));
     return game.copyWith(
-      scores: _withGuessPoints(scores, meme, results, now),
+      scores: _withRerollBonuses(
+        _withGuessPoints(scores, meme, results, now),
+        meme,
+        results,
+        now,
+      ),
       meme: meme.copyWith(
         phase: MemePhase.roundResult,
         results: results,

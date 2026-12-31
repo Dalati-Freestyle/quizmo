@@ -1,6 +1,6 @@
-/// What the host may add to a Meme-Party: guessing the authors ("Wer
-/// war's?") and a finale (#245). In the dialog before hosting, and for the
-/// running party as long as it can still be changed.
+/// What the host may add to a Meme-Party: a bonus for drawing seldom, guessing
+/// the authors ("Wer war's?") and a finale (#245). In the dialog before
+/// hosting, and for the running party as long as it can still be changed.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,9 +12,15 @@ import '../common/commit_field.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 
-/// Whether a party guesses the authors, whether it ends with a finale, and
-/// the points of the finale's winner (0: the title alone).
-typedef MemePartyChoice = ({bool guess, bool finale, int finalePoints});
+/// Whether a party rewards drawing seldom, whether it guesses the authors,
+/// whether it ends with a finale, and the points of the finale's winner (0:
+/// the title alone).
+typedef MemePartyChoice = ({
+  bool rerollBonus,
+  bool guess,
+  bool finale,
+  int finalePoints,
+});
 
 /// The last choice on this device: the next party starts with it. Never part
 /// of a quiz.
@@ -26,6 +32,7 @@ class MemePartyStore {
   @visibleForTesting
   static void use(MemePartyStore store) => instance = store;
 
+  static const _rerollBonus = 'quizmo.meme-reroll-bonus.plays';
   static const _guess = 'quizmo.meme-guess.plays';
   static const _finale = 'quizmo.meme-finale.plays';
   static const _finalePoints = 'quizmo.meme-finale.points';
@@ -33,15 +40,22 @@ class MemePartyStore {
   late final _preferences = SharedPreferencesAsync();
 
   /// The choice as last known (after [load]); off until somebody wants it.
-  MemePartyChoice choice = (guess: false, finale: false, finalePoints: 0);
+  MemePartyChoice choice = (
+    rerollBonus: false,
+    guess: false,
+    finale: false,
+    finalePoints: 0,
+  );
 
   /// Reads the stored choice; without a storage the one of this run stays.
   Future<MemePartyChoice> load() async {
     try {
+      final rerollBonus = await _preferences.getBool(_rerollBonus) ?? false;
       final guess = await _preferences.getBool(_guess) ?? false;
       final finale = await _preferences.getBool(_finale) ?? false;
       final points = await _preferences.getInt(_finalePoints) ?? 0;
       choice = (
+        rerollBonus: rerollBonus,
         guess: guess,
         finale: finale,
         finalePoints: points.clamp(0, MemeFinale.maxPoints),
@@ -56,6 +70,7 @@ class MemePartyStore {
   Future<void> save(MemePartyChoice value) async {
     choice = value;
     try {
+      await _preferences.setBool(_rerollBonus, value.rerollBonus);
       await _preferences.setBool(_guess, value.guess);
       await _preferences.setBool(_finale, value.finale);
       await _preferences.setInt(_finalePoints, value.finalePoints);
@@ -70,6 +85,21 @@ String _finaleExplained(BuildContext context) => context.tr(
   'Nach der letzten Runde tritt von jedem das beste Meme noch einmal an, und alle wählen ihren Favoriten. Meme Buddys zählen dabei nicht. Ab drei Personen.',
 );
 
+/// How the bonus for drawing seldom works, with [full] points for the first
+/// template.
+String _rerollBonusExplained(BuildContext context, int full) {
+  final half = MemeRerollBonus.pointsFor(1, full: full);
+  return half == 0
+      ? context.tr(
+          'Wer sein erstes Bild behält, bekommt +{0}. Dafür muss das Meme mindestens einer Person gefallen.',
+          [full],
+        )
+      : context.tr(
+          'Wer sein erstes Bild behält, bekommt +{0}, nach einmal Neu ziehen noch +{1}. Dafür muss das Meme mindestens einer Person gefallen.',
+          [full, half],
+        );
+}
+
 /// The switches in the dialog before hosting.
 class MemePartySwitches extends StatelessWidget {
   /// Creates the switches.
@@ -82,7 +112,13 @@ class MemePartySwitches extends StatelessWidget {
   final MemePartyChoice choice;
   final ValueChanged<MemePartyChoice> onChanged;
 
-  void _change({bool? guess, bool? finale, int? finalePoints}) => onChanged((
+  void _change({
+    bool? rerollBonus,
+    bool? guess,
+    bool? finale,
+    int? finalePoints,
+  }) => onChanged((
+    rerollBonus: rerollBonus ?? choice.rerollBonus,
     guess: guess ?? choice.guess,
     finale: finale ?? choice.finale,
     finalePoints: finalePoints ?? choice.finalePoints,
@@ -92,6 +128,16 @@ class MemePartySwitches extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      SwitchListTile(
+        key: const ValueKey('meme-prepare-reroll-bonus'),
+        contentPadding: EdgeInsets.zero,
+        value: choice.rerollBonus,
+        onChanged: (value) => _change(rerollBonus: value),
+        title: Text(context.tr('Bonus für wenig Neuziehen')),
+        subtitle: Text(
+          _rerollBonusExplained(context, MemeRerollBonus.defaultPoints),
+        ),
+      ),
       SwitchListTile(
         key: const ValueKey('meme-prepare-guess'),
         contentPadding: EdgeInsets.zero,
@@ -132,8 +178,8 @@ class MemePartySwitches extends StatelessWidget {
   );
 }
 
-/// Guessing and finale of the running party (host settings), as long as they
-/// can still be changed.
+/// Bonus, guessing and finale of the running party (host settings), as long as
+/// they can still be changed.
 class MemePartyOptions extends StatelessWidget {
   /// Creates the settings.
   const MemePartyOptions({required this.meme, required this.engine, super.key});
@@ -147,6 +193,39 @@ class MemePartyOptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SwitchListTile(
+          key: const ValueKey('meme-reroll-bonus'),
+          contentPadding: EdgeInsets.zero,
+          value: meme.playsRerollBonus,
+          onChanged: meme.mayChangeRerollBonus
+              ? (value) => engine.add(
+                  SetMemeRerollBonusEvent(
+                    plays: value,
+                    points: meme.rerollBonusPoints,
+                  ),
+                )
+              : null,
+          title: Text(context.tr('Bonus für wenig Neuziehen')),
+          subtitle: Text(
+            meme.phase == MemePhase.writing || meme.phase == MemePhase.voting
+                ? context.tr('Lässt sich nach dieser Runde wieder ändern.')
+                : meme.rerolls == 0
+                ? context.tr(
+                    'Neu ziehen ist ausgeschaltet, deshalb gibt es gerade keinen Bonus.',
+                  )
+                : _rerollBonusExplained(context, meme.rerollBonusPoints),
+          ),
+        ),
+        if (meme.playsRerollBonus && meme.mayChangeRerollBonus)
+          _points(
+            key: 'meme-reroll-bonus-points-${meme.rerollBonusPoints}',
+            label: context.tr('Bonus fürs erste Bild (Punkte)'),
+            value: meme.rerollBonusPoints,
+            least: 1,
+            most: MemeRerollBonus.maxPoints,
+            change: (points) =>
+                SetMemeRerollBonusEvent(plays: true, points: points),
+          ),
         SwitchListTile(
           key: const ValueKey('meme-guess'),
           contentPadding: EdgeInsets.zero,
@@ -202,6 +281,7 @@ class MemePartyOptions extends StatelessWidget {
     required String key,
     required String label,
     required int value,
+    int least = 0,
     required int most,
     required QuizEngineEvent Function(int points) change,
   }) => Padding(
@@ -217,7 +297,7 @@ class MemePartyOptions extends StatelessWidget {
           decoration: InputDecoration(labelText: label),
           onCommit: (text) {
             final points = int.tryParse(text);
-            if (points == null || points < 0 || points > most) return false;
+            if (points == null || points < least || points > most) return false;
             engine.add(change(points));
             return true;
           },

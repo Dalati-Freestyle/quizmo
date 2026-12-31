@@ -89,6 +89,7 @@ void main() {
     int points = 0,
   }) async {
     MemePartyStore.instance.choice = (
+      rerollBonus: false,
       guess: false,
       finale: true,
       finalePoints: points,
@@ -172,7 +173,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('the host chooses finale and guessing when hosting, and it is '
+  testWidgets('the host chooses the extras when hosting, and they are '
       'remembered', (tester) async {
     // A small phone.
     size(tester, const Size(320, 640));
@@ -200,6 +201,7 @@ void main() {
 
     bool on(String key) => tester.widget<SwitchListTile>(_key(key)).value;
     await open();
+    expect(on('meme-prepare-reroll-bonus'), isFalse);
     expect(on('meme-prepare-guess'), isFalse);
     expect(on('meme-prepare-finale'), isFalse);
     expect(_key('meme-prepare-finale-points'), findsNothing);
@@ -216,9 +218,13 @@ void main() {
     await tester.tap(find.text('Abbrechen'));
     await tester.pumpAndSettle();
     expect(memeStateFor(quiz, library)!.playsFinale, isFalse);
+    expect(memeStateFor(quiz, library)!.playsRerollBonus, isFalse);
 
     await open();
     expect(on('meme-prepare-finale'), isFalse);
+    await tester.ensureVisible(_key('meme-prepare-reroll-bonus'));
+    await tester.tap(_key('meme-prepare-reroll-bonus'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(_key('meme-prepare-guess'));
     await tester.tap(_key('meme-prepare-guess'));
     await tester.pumpAndSettle();
@@ -234,10 +240,13 @@ void main() {
     expect(started.finalePoints, 0);
     expect(started.playsGuess, isTrue);
     expect(started.guessPoints, 1);
+    expect(started.playsRerollBonus, isTrue);
+    expect(started.rerollBonusPoints, 2);
 
     // After a restart of the app the switch is still on.
     MemePartyStore.use(MemePartyStore());
     await open();
+    expect(on('meme-prepare-reroll-bonus'), isTrue);
     expect(on('meme-prepare-guess'), isTrue);
     expect(on('meme-prepare-finale'), isTrue);
     expect(on('meme-prepare-finale-points'), isFalse);
@@ -247,7 +256,12 @@ void main() {
     SharedPreferencesAsyncPlatform.instance = null;
     final store = MemePartyStore();
     expect((await store.load()).finale, isFalse);
-    const choice = (guess: true, finale: true, finalePoints: 10);
+    const choice = (
+      rerollBonus: true,
+      guess: true,
+      finale: true,
+      finalePoints: 10,
+    );
     await store.save(choice);
     expect(await store.load(), choice);
   });

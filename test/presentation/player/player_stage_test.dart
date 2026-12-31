@@ -512,6 +512,7 @@ void main() {
       ),
     );
     MemePartyStore.instance.choice = (
+      rerollBonus: true,
       guess: true,
       finale: true,
       finalePoints: 2,
@@ -536,6 +537,14 @@ void main() {
     ]);
     expect(find.byKey(_stage), findsNothing);
     expect(find.byKey(const ValueKey('meme-editor-preview')), findsOneWidget);
+    // What the picture is worth stands next to the button that changes it.
+    final bonus = find.byKey(const ValueKey('meme-reroll-bonus-hint'));
+    final reroll = find.byKey(const ValueKey('meme-reroll'));
+    expect(tester.widget<Text>(bonus).data, startsWith('+2 Bonus'));
+    expect(tester.getRect(bonus).right, lessThan(tester.getRect(reroll).left));
+    await tester.tap(reroll);
+    await play(tester, session);
+    expect(tester.widget<Text>(bonus).data, startsWith('+1 Bonus'));
     expect(_on(_side, find.byType(MemeView)), findsNothing);
     await tester.enterText(
       _on(_side, find.byType(TextField)).first,
