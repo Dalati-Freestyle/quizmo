@@ -63,6 +63,18 @@ from `Caddyfile`. Bind the backend's published port only on loopback or the
 private interface used by that proxy. Never expose an unprotected HTTP port
 directly to the internet. The backend health endpoint is `/api/health`.
 
+### Key exchange
+
+Caddy chooses the hybrid key exchange X25519MLKEM768 by itself when the other
+side offers it. It protects recorded traffic from later quantum computers.
+Measured on 30 December 2026 with Caddy 2.10.2: Chrome 159 gets TLS 1.3 with
+X25519MLKEM768; a client without it (OpenSSL 3.2) gets TLS 1.3 with X25519, one
+without TLS 1.3 gets TLS 1.2, and TLS 1.1 is refused. Encrypted rooms and fixed
+meme sets do not depend on it: their keys never travel readable, whatever TLS
+does. To see what your own server does, open it in Chrome, then the developer
+tools → Security. To allow TLS 1.3 only, add `tls { protocols tls1.3 }` to the
+site in the `Caddyfile`; very old TVs and phones then no longer connect.
+
 ## Room size
 
 A room serves 128 devices (players, TVs and co-hosts together) unless
@@ -99,11 +111,9 @@ the reverse proxy is needed.
 
 Meme-Party templates can stay on the server instead of being imported by every
 host. They lie there **encrypted**: the server has no key, and neither names
-nor file sizes say what is in there. The installed app of a host that has the
-key plays them; guests get single pictures, in the local network from the host
-and in encrypted internet rooms from the server. Browsers cannot host with
-these sets, because a server that was taken over could deliver a web app that
-gives the key away.
+nor file sizes say what is in there. A host whose app or browser has the key
+plays them; guests get single pictures, in the local network from the host and
+in encrypted internet rooms from the server.
 
 Run the import tool on your own computer, never on the server, from a checkout
 of the repository, with a `*.quizmo-memes.zip` archive or a folder of pictures:
@@ -122,19 +132,33 @@ dart run tool/import_meme_store.dart <archive-or-folder> out/memes --key memes.q
   `docker compose cp ./memes quizmo:/data/`. No restart is needed. When you
   update, copy the new files first and the catalog with them, then delete the
   old ones.
-* In the app: Settings → **Fixed meme sets on the server**, then choose the key
-  file or the picture, or paste it. The app asks the server set up under
-  **Your own Quizmo server**.
+* On your own device: Settings → **Fixed meme sets on the server**, then choose
+  the key file or the picture, or paste it. An app asks the server set up under
+  **Your own Quizmo server**, a browser the server of its page.
+* **Everybody else gets no key file.** On their device they tap **Ask to unlock
+  this device** in the same place and send you the QR code it shows. You tap
+  **Unlock another device**, read the picture and type in the number their
+  device shows. Have it read out to you, by phone or in person, not in the chat
+  that carried the code: this is what reveals a swapped code. The key travels
+  over the server, sealed for this one device; neither the server nor somebody
+  who saw the code can open it. The code lasts 10 minutes. A device unlocked
+  this way cannot unlock others.
+* **Browsers:** neither Quizmo nor the developer tools hand the key out again,
+  but their Quizmo comes from the server every time. Somebody who takes over
+  the server unnoticed could deliver a changed one that reads the sets as soon
+  as an unlocked browser opens it. Unlock installed apps where you can. A stolen copy
+  of the server alone stays unreadable either way.
 * More imports with the same key add sets; a known set is replaced.
   `--replace-all` keeps only the sets of this import, `--prune` deletes blocks
   no set needs, `--dry-run` only checks.
 * **Changing the key:** import everything again into a new folder with a new key
-  file, replace the folder on the server, hand out the new key.
+  file, replace the folder on the server, unlock the devices again. That is the
+  only way to lock a device out: one that has the key keeps it.
 
 **Coming from a version before 1.11.0:** the sets in `memes/catalog.json`,
 `memes/sets` and `memes/i` were readable and are no longer served (`/memes/...`
 answers 404; the relay warns at the start). Delete that folder on the server,
-import the originals again as above and give the key to the hosts.
+import the originals again as above and unlock the hosts' devices.
 
 The relay serves single blocks at `/blocks/<id>` and, in a room, below the
 address of the room, streamed from disk. It does not authenticate them; the

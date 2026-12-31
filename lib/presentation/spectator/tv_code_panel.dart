@@ -10,8 +10,8 @@ import '../../core/net/room_keys.dart';
 import '../../core/net/screen_handover.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../room_code/code_picture.dart';
 import '../room_code/room_code_actions.dart';
-import '../room_code/room_code_card.dart';
 
 /// Shows the TV code and waits for the key.
 class TvCodePanel extends StatefulWidget {
@@ -71,8 +71,8 @@ class _TvCodePanelState extends State<TvCodePanel> {
         ),
         child: Row(
           children: [
-            SessionCodePicture(
-              _code,
+            CodePicture(
+              _code.text,
               label: context.tr('QR-Code dieses TVs'),
               size: 400,
             ),

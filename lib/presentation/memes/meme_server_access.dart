@@ -2,9 +2,9 @@
 /// the set pickers, the templates of the sets a host plays, and single
 /// pictures for the views.
 ///
-/// Only an installed app that knows the server and has the key of its sets
-/// can read them (`server_library/`). Everywhere else, always in browsers,
-/// the feature is simply absent: no server sets are offered.
+/// Only a device that knows the server and has the key of its sets can read
+/// them (`server_library/`). Everywhere else the feature is simply absent: no
+/// server sets are offered.
 library;
 
 import 'dart:async';
@@ -30,8 +30,7 @@ class MemeServerAccess {
   /// The access of this app.
   static MemeServerAccess instance = MemeServerAccess._ofDevice();
 
-  /// Whether this is the web app, which never gets the key of the fixed sets.
-  /// Only tests change it.
+  /// Whether this is the web app. Only tests change it.
   static bool inBrowser = kIsWeb;
 
   /// The LAN host's pictures of the party this device plays while the host

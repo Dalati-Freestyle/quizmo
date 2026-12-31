@@ -13,7 +13,7 @@ import 'package:quizmo/core/net/meme_server_store.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/memes/meme_server_access.dart';
 import 'package:quizmo/presentation/memes/server_library/library_key_store.dart';
-import 'package:quizmo/presentation/memes/server_library/server_library_app.dart';
+import 'package:quizmo/presentation/memes/server_library/server_library.dart';
 import 'package:quizmo/presentation/memes/server_library/server_library_dialog.dart';
 import 'package:quizmo/presentation/settings/internet_host/internet_host_store.dart';
 
@@ -80,7 +80,7 @@ void main() {
 
   testWidgets('the key file is taken, kept and removed', (tester) async {
     await open(tester);
-    expect(status(tester), 'Diese App hat noch keinen Schlüssel.');
+    expect(status(tester), 'Dieses Gerät ist noch nicht freigeschaltet.');
     await choose(tester, null);
     await choose(tester, 'hello');
     expect(status(tester), startsWith('Darin steht kein Schlüssel'));
@@ -105,7 +105,7 @@ void main() {
     server.problem = null;
     await tester.tap(find.byKey(const ValueKey('server-library-remove')));
     await tester.pumpAndSettle();
-    expect(status(tester), 'Diese App hat noch keinen Schlüssel.');
+    expect(status(tester), 'Dieses Gerät ist noch nicht freigeschaltet.');
     expect(await LibraryKeyStore().load(), isNull);
   });
 
@@ -118,6 +118,10 @@ void main() {
           : null,
     );
     await open(tester);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('server-library-paste')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('server-library-paste')));
     await tester.pumpAndSettle();
     expect(status(tester), startsWith('In der Zwischenablage'));

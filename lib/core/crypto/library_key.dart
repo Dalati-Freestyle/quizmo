@@ -1,16 +1,13 @@
 /// The key of the fixed meme sets on a server (#228): the operator creates it
-/// with `tool/import_meme_store.dart` and gives it to the installed apps that
-/// host.
+/// with `tool/import_meme_store.dart` and unlocks the devices that host.
 ///
-/// The web app must never contain this file: the server delivers the web app
-/// and would get at the key (`test/core/web_app_contents_test.dart`).
+/// Only the files named in `test/core/library_key_users_test.dart` may use it.
 library;
 
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as hashes;
-import 'package:cryptography/cryptography.dart';
 
 import 'media_vault.dart';
 import 'session_code.dart' show UnsupportedCodeException;
@@ -21,8 +18,16 @@ import 'streaming_aead.dart';
 final class LibraryKey {
   /// Uses [bytes] as the key.
   LibraryKey(List<int> bytes)
-    : _bytes = Uint8List.fromList(bytes),
-      _vault = MediaVault(bytes);
+    : _text = [_kind, _version, _encode(bytes)].join('|'),
+      _derive = deriveFrom(bytes),
+      _name = _encode(bytes);
+
+  /// A key whose bytes nobody can read, only [derive] uses them (browsers
+  /// keep it that way). [name] tells two of them apart.
+  LibraryKey.unreadable(DeriveKey derive, {required String name})
+    : _text = null,
+      _derive = derive,
+      _name = 'unreadable|$name';
 
   /// A new key.
   factory LibraryKey.random() =>
@@ -52,26 +57,26 @@ final class LibraryKey {
   static const _kind = 'QUIZMO-LIBRARY';
   static const _version = '1';
 
-  final Uint8List _bytes;
-  final MediaVault _vault;
+  final String? _text;
+  final DeriveKey _derive;
+  final String _name;
 
-  /// Content of the key file and of the QR code.
-  String get text => [_kind, _version, _encode(_bytes)].join('|');
+  /// The secret bytes; only when [readable].
+  Uint8List get bytes =>
+      base64Url.decode(base64Url.normalize(text.split('|').last));
+
+  /// Whether this device can read the key itself and so pass it on.
+  bool get readable => _text != null;
+
+  /// Content of the key file and of the QR code; only when [readable].
+  String get text =>
+      _text ?? (throw StateError('This key cannot be read here.'));
 
   static String _encode(List<int> bytes) =>
       base64UrlEncode(bytes).replaceAll('=', '');
 
-  Future<String> _block(String name) async {
-    final id =
-        await Hkdf(
-          hmac: Hmac.sha256(),
-          outputLength: StreamingAead.keyBytes,
-        ).deriveKey(
-          secretKey: SecretKey(_bytes),
-          info: utf8.encode('quizmo/library/1/$name'),
-        );
-    return _encode(await id.extractBytes());
-  }
+  Future<String> _block(String name) async =>
+      _encode(await _derive('quizmo/library/1/$name'));
 
   /// Address of the list of sets.
   Future<String> catalogBlock() => _block('catalog');
@@ -82,7 +87,7 @@ final class LibraryKey {
   /// The grant for the picture, video or poster [assetId]. It opens this one
   /// file only, so guests may get it.
   Future<BlockGrant> grantFor(String assetId, String mimeType) async =>
-      _vault.grant(
+      MediaVault.deriving(_derive).grant(
         blockId: await _block('asset/$assetId'),
         assetId: assetId,
         mimeType: mimeType,
@@ -92,11 +97,12 @@ final class LibraryKey {
   Future<Uint8List> seal(String blockId, Uint8List bytes) async =>
       MediaVault.sealFor(await _grant(blockId, bytes), bytes);
 
-  Future<BlockGrant> _grant(String blockId, Uint8List bytes) => _vault.grant(
-    blockId: blockId,
-    assetId: hashes.sha256.convert(bytes).toString(),
-    mimeType: '',
-  );
+  Future<BlockGrant> _grant(String blockId, Uint8List bytes) =>
+      MediaVault.deriving(_derive).grant(
+        blockId: blockId,
+        assetId: hashes.sha256.convert(bytes).toString(),
+        mimeType: '',
+      );
 
   /// Opens the [block] from the address [blockId]; throws a
   /// [DamagedDataException] when it was changed or belongs elsewhere.
@@ -108,10 +114,10 @@ final class LibraryKey {
       );
 
   @override
-  bool operator ==(Object other) => other is LibraryKey && other.text == text;
+  bool operator ==(Object other) => other is LibraryKey && other._name == _name;
 
   @override
-  int get hashCode => text.hashCode;
+  int get hashCode => _name.hashCode;
 
   // Never print the key.
   @override

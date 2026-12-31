@@ -356,16 +356,19 @@ void main() {
         find.byKey(const ValueKey('meme-pick-server-problem')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('meme-prepare-app-hint')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('meme-prepare-unlock-hint')),
+        findsNothing,
+      );
     });
 
-    testWidgets('in a browser is told that the app has them', (tester) async {
+    testWidgets('in a browser is led to unlocking it', (tester) async {
       MemeServerAccess.inBrowser = true;
       addTearDown(() => MemeServerAccess.inBrowser = false);
       MemeServerAccess.use(MemeServerAccess(null));
       await openDialog(tester, quizOf(const []));
       expect(
-        find.byKey(const ValueKey('meme-prepare-app-hint')),
+        find.byKey(const ValueKey('meme-prepare-unlock-hint')),
         findsOneWidget,
       );
       expect(

@@ -1,5 +1,6 @@
-/// Gives this app the key of the fixed meme sets on the own server (#228):
-/// from the key file or a picture of its QR code, read on this device.
+/// Gives this device the key of the fixed meme sets on the own server (#228):
+/// another device unlocks it, or it reads the key file or a picture of its QR
+/// code. A device with the key file unlocks others.
 library;
 
 import 'dart:async';
@@ -13,15 +14,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/crypto/library_key.dart';
 import '../../../core/crypto/session_code.dart' show UnsupportedCodeException;
 import '../../../core/net/meme_server_store.dart';
+import '../../../core/net/relay_access.dart';
 import '../../common/clipboard_picture.dart';
 import '../../common/paste_shortcut.dart';
 import '../../common/qr_picture.dart';
 import '../../common/quizmo_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/internet_host/internet_host_dialog.dart';
-import '../../settings/internet_host/internet_host_store.dart';
 import '../meme_server_access.dart';
+import 'device_unlock_dialogs.dart';
 import 'library_key_store.dart';
+import 'server_library.dart';
 
 /// Lets somebody choose the key file or a picture; replaced in tests.
 @visibleForTesting
@@ -47,16 +50,39 @@ class _ServerLibraryDialog extends StatefulWidget {
 
 class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
   LibraryKey? _key;
-  bool _hasServer = false;
+  RelayAccess? _server;
   bool _busy = true;
   String? _problem;
   List<MemeServerSetInfo> _sets = const [];
 
+  /// The key as it was chosen while this dialog is open. A browser cannot
+  /// read the one it stored, but unlocking others needs it.
+  LibraryKey? _chosen;
+  late final void Function() _stopListening;
+
   @override
   void initState() {
     super.initState();
+    // Browsers hand over what was pasted themselves.
+    _stopListening = listenForPastes(
+      onPicture: (picture) {
+        if (_onTop) unawaited(_read(() async => picture));
+      },
+      onText: (text) {
+        if (_onTop) unawaited(_take(text));
+      },
+    );
     unawaited(_check());
   }
+
+  @override
+  void dispose() {
+    _stopListening();
+    super.dispose();
+  }
+
+  /// What is pasted into a dialog above this one belongs there.
+  bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
 
   /// Reads what is set up here and asks the server for the sets.
   Future<void> _check() async {
@@ -65,13 +91,13 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
       _problem = null;
     });
     final access = MemeServerAccess.instance;
-    final server = (await InternetHostStore.instance.load()).origin;
+    final server = await libraryServer();
     final key = await LibraryKeyStore.instance.load();
     final sets = await access.loadCatalog(refresh: true);
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _hasServer = server != null;
+      _server = server;
       _key = key;
       _problem = access.problem.value;
       _sets = _problem == null ? sets : const [];
@@ -105,6 +131,7 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
       }
       return;
     }
+    _chosen = key;
     if (mounted) await _check();
   }
 
@@ -174,7 +201,30 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
       }
       return;
     }
+    _chosen = null;
     if (mounted) await _check();
+  }
+
+  /// Shows the code of this device until another one unlocked it.
+  Future<void> _askForKey(RelayAccess server) async {
+    if (await askForLibraryKey(context, server) && mounted) await _check();
+  }
+
+  /// Unlocks another device with the key of this one.
+  Future<void> _unlockOther(RelayAccess server) async {
+    final readable = switch (_key) {
+      final key? when key.readable => key,
+      _ => _chosen,
+    };
+    if (readable != null) {
+      await unlockOtherDevice(context, server, readable);
+      return;
+    }
+    // A browser: the key file is needed again. Taking it stores the same key.
+    await _read(pickLibraryKeyFile);
+    if (_chosen case final chosen? when mounted && _problem == null) {
+      await unlockOtherDevice(context, server, chosen);
+    }
   }
 
   Future<void> _setUpServer() async {
@@ -187,6 +237,9 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hasKey = _key != null;
+    final server = _server;
+    final hasServer = server != null;
+    final unlocksOthers = LibraryKeyStore.instance.mayUnlockOthers;
     final templates = _sets.fold<int>(0, (sum, set) => sum + set.count);
     final (message, icon, color) = switch (_problem) {
       final problem? => (
@@ -195,7 +248,7 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
         scheme.error,
       ),
       null when _busy => (null, null, null),
-      null when !_hasServer => (
+      null when !hasServer => (
         context.tr(
           hasKey
               ? 'Der Schlüssel ist da. Richte noch deinen Quizmo-Server ein.'
@@ -205,7 +258,7 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
         scheme.onSurface,
       ),
       null when !hasKey => (
-        context.tr('Diese App hat noch keinen Schlüssel.'),
+        context.tr('Dieses Gerät ist noch nicht freigeschaltet.'),
         Icons.key_off_outlined,
         scheme.onSurface,
       ),
@@ -218,114 +271,144 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
         scheme.onSurface,
       ),
     };
-    return PasteShortcut(
-      onPaste: () => unawaited(_paste()),
-      child: AlertDialog(
-        title: Text(context.tr('Feste Meme-Sets vom Server')),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.tr(
-                    'Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielt diese App sie als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.',
-                  ),
+    final dialog = AlertDialog(
+      title: Text(context.tr('Feste Meme-Sets vom Server')),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.tr(
+                  'Auf deinem Server können Meme-Sets verschlüsselt liegen. Mit dem Schlüssel spielst du sie hier als Spielleitung, ohne sie zu importieren. Der Server selbst kann sie nicht lesen.',
                 ),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              Text(
+                context.tr(
+                  'Der Schlüssel entsteht beim Import der Sets: als Datei und als Bild mit QR-Code. Gib ihn nicht weiter. Wer ihn hat, schaltet andere Geräte einzeln frei.',
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (kIsWeb) ...[
                 const SizedBox(height: QuizmoSpace.sm),
                 Text(
                   context.tr(
-                    'Der Schlüssel entsteht beim Import der Sets: als Datei und als Bild mit QR-Code. Er bleibt auf diesem Gerät. Gib ihn nur an Personen weiter, die alle Sets haben dürfen.',
+                    'Im Browser kommt Quizmo jedes Mal vom Server. Übernimmt jemand den Server, kann er die Sets hier abgreifen. In der installierten App geht das nicht.',
                   ),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                if (_busy) ...[
-                  const SizedBox(height: QuizmoSpace.md),
-                  Text(context.tr('Prüfe …')),
-                  const SizedBox(height: QuizmoSpace.xs),
-                  const LinearProgressIndicator(),
-                ],
-                if (message != null) ...[
-                  const SizedBox(height: QuizmoSpace.md),
-                  Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(icon, size: 20, color: color),
-                        const SizedBox(width: QuizmoSpace.sm),
-                        Expanded(
-                          child: Text(
-                            message,
-                            key: const ValueKey('server-library-status'),
-                            style: TextStyle(color: color),
-                          ),
+              ],
+              if (_busy) ...[
+                const SizedBox(height: QuizmoSpace.md),
+                Text(context.tr('Prüfe …')),
+                const SizedBox(height: QuizmoSpace.xs),
+                const LinearProgressIndicator(),
+              ],
+              if (message != null) ...[
+                const SizedBox(height: QuizmoSpace.md),
+                Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(icon, size: 20, color: color),
+                      const SizedBox(width: QuizmoSpace.sm),
+                      Expanded(
+                        child: Text(
+                          message,
+                          key: const ValueKey('server-library-status'),
+                          style: TextStyle(color: color),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-                const SizedBox(height: QuizmoSpace.lg),
-                if (!_hasServer) ...[
-                  FilledButton.icon(
-                    key: const ValueKey('server-library-server'),
-                    onPressed: _busy ? null : () => unawaited(_setUpServer()),
-                    icon: const Icon(Icons.public),
-                    label: Text(context.tr('Server einrichten')),
-                  ),
-                  const SizedBox(height: QuizmoSpace.sm),
-                ],
-                OutlinedButton.icon(
-                  key: const ValueKey('server-library-choose'),
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_read(pickLibraryKeyFile)),
-                  icon: const Icon(Icons.key_outlined),
-                  label: Text(
-                    context.tr(
-                      hasKey
-                          ? 'Anderen Schlüssel auswählen'
-                          : 'Schlüsseldatei oder Bild auswählen',
-                    ),
-                  ),
+                ),
+              ],
+              const SizedBox(height: QuizmoSpace.lg),
+              if (!hasServer) ...[
+                FilledButton.icon(
+                  key: const ValueKey('server-library-server'),
+                  onPressed: _busy ? null : () => unawaited(_setUpServer()),
+                  icon: const Icon(Icons.public),
+                  label: Text(context.tr('Server einrichten')),
                 ),
                 const SizedBox(height: QuizmoSpace.sm),
-                OutlinedButton.icon(
-                  key: const ValueKey('server-library-paste'),
-                  onPressed: _busy ? null : () => unawaited(_paste()),
-                  icon: const Icon(Icons.content_paste),
-                  label: Text(context.tr('Einfügen')),
-                ),
-                if (hasKey && _hasServer) ...[
-                  const SizedBox(height: QuizmoSpace.sm),
-                  OutlinedButton.icon(
-                    key: const ValueKey('server-library-check'),
-                    onPressed: _busy ? null : () => unawaited(_check()),
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.tr('Erneut prüfen')),
-                  ),
-                ],
               ],
-            ),
+              if (hasServer && !hasKey) ...[
+                FilledButton.icon(
+                  key: const ValueKey('server-library-ask'),
+                  onPressed: _busy ? null : () => unawaited(_askForKey(server)),
+                  icon: const Icon(Icons.lock_open),
+                  label: Text(context.tr('Dieses Gerät freischalten lassen')),
+                ),
+                const SizedBox(height: QuizmoSpace.sm),
+              ],
+              if (hasServer && unlocksOthers) ...[
+                FilledButton.tonalIcon(
+                  key: const ValueKey('server-library-unlock'),
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(_unlockOther(server)),
+                  icon: const Icon(Icons.phonelink_lock),
+                  label: Text(context.tr('Anderes Gerät freischalten')),
+                ),
+                const SizedBox(height: QuizmoSpace.sm),
+              ],
+              OutlinedButton.icon(
+                key: const ValueKey('server-library-choose'),
+                onPressed: _busy
+                    ? null
+                    : () => unawaited(_read(pickLibraryKeyFile)),
+                icon: const Icon(Icons.key_outlined),
+                label: Text(
+                  context.tr(
+                    hasKey
+                        ? 'Anderen Schlüssel auswählen'
+                        : 'Schlüsseldatei oder Bild auswählen',
+                  ),
+                ),
+              ),
+              const SizedBox(height: QuizmoSpace.sm),
+              OutlinedButton.icon(
+                key: const ValueKey('server-library-paste'),
+                onPressed: _busy ? null : () => unawaited(_paste()),
+                icon: const Icon(Icons.content_paste),
+                label: Text(context.tr('Einfügen')),
+              ),
+              if (hasKey && hasServer) ...[
+                const SizedBox(height: QuizmoSpace.sm),
+                OutlinedButton.icon(
+                  key: const ValueKey('server-library-check'),
+                  onPressed: _busy ? null : () => unawaited(_check()),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(context.tr('Erneut prüfen')),
+                ),
+              ],
+            ],
           ),
         ),
-        actions: [
-          if (hasKey)
-            TextButton(
-              key: const ValueKey('server-library-remove'),
-              onPressed: _busy ? null : () => unawaited(_remove()),
-              child: Text(context.tr('Schlüssel entfernen')),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.tr('Schließen')),
-          ),
-        ],
       ),
+      actions: [
+        if (hasKey)
+          TextButton(
+            key: const ValueKey('server-library-remove'),
+            onPressed: _busy ? null : () => unawaited(_remove()),
+            child: Text(context.tr('Schlüssel entfernen')),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.tr('Schließen')),
+        ),
+      ],
     );
+    if (kIsWeb) return dialog;
+    return PasteShortcut(onPaste: () => unawaited(_paste()), child: dialog);
   }
 }

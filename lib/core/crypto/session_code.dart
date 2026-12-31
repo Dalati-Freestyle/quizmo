@@ -35,8 +35,8 @@ sealed class SessionCode extends Equatable {
       return null;
     }
     if (parts.length != (parts[0] == RoomCode._kind ? 5 : 6)) return null;
-    final server = _serverOf(parts[2]);
-    final key = _bytesOf(parts[4]);
+    final server = serverOf(parts[2]);
+    final key = keyOf(parts[4]);
     if (server == null || !_room.hasMatch(parts[3]) || key == null) return null;
     if (parts[0] == RoomCode._kind) {
       return RoomCode(server: server, room: parts[3], key: key);
@@ -55,7 +55,8 @@ sealed class SessionCode extends Equatable {
   static final _room = RegExp(r'^[A-Za-z0-9_-]{16,64}$');
   static final _screen = RegExp(r'^[A-Za-z0-9_-]{22}$');
 
-  static Uri? _serverOf(String text) {
+  /// The server named in a code; `null` for anything but a plain origin.
+  static Uri? serverOf(String text) {
     final uri = Uri.tryParse(text);
     if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
     final local = uri.host == 'localhost' || uri.host == '127.0.0.1';
@@ -64,7 +65,8 @@ sealed class SessionCode extends Equatable {
     return uri.toString() == uri.origin ? uri : null;
   }
 
-  static Uint8List? _bytesOf(String text) {
+  /// The 32 bytes of a key in a code, or `null`.
+  static Uint8List? keyOf(String text) {
     if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(text)) return null;
     try {
       return base64Url.decode(base64Url.normalize(text));

@@ -13,8 +13,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../crypto/session_code.dart';
 import '../crypto/streaming_aead.dart';
-import 'close_socket.dart';
 import 'relay_access.dart';
+import 'sealed_waiter.dart';
 
 const _cipher = StreamingAead();
 
@@ -86,61 +86,22 @@ final class ScreenWaiter {
   /// Starts waiting; [onKey] runs once with the key of the room.
   ScreenWaiter(
     this.code, {
-    required this.onKey,
+    required void Function(Uint8List key) onKey,
     WebSocketChannel Function(Uri)? connect,
-    this.retryDelay = const Duration(seconds: 4),
-  }) : _connect = connect ?? WebSocketChannel.connect {
-    unawaited(_wait());
-  }
+    Duration retryDelay = const Duration(seconds: 4),
+  }) : _waiter = SealedWaiter(
+         _addressOf(code),
+         open: (sealed) => openForScreen(code, sealed),
+         onOpened: onKey,
+         connect: connect,
+         retryDelay: retryDelay,
+       );
 
   /// The code the TV shows.
   final ScreenCode code;
 
-  /// See the constructor.
-  final void Function(Uint8List key) onKey;
-
-  /// Pause before the next attempt when the connection ends.
-  final Duration retryDelay;
-
-  final WebSocketChannel Function(Uri) _connect;
-  WebSocketChannel? _channel;
-  bool _closed = false;
-
-  Future<void> _wait() async {
-    while (!_closed) {
-      try {
-        final uri = _addressOf(code);
-        final channel = _connect(
-          uri.replace(scheme: uri.scheme == 'https' ? 'wss' : 'ws'),
-        );
-        _channel = channel;
-        await channel.ready.timeout(const Duration(seconds: 10));
-        await for (final frame in channel.stream) {
-          if (_closed) return;
-          if (frame is! String || frame.length > 1024) continue;
-          try {
-            final key = await openForScreen(code, base64Decode(frame));
-            if (_closed) return;
-            close();
-            onKey(key);
-            return;
-          } on Exception {
-            // Not from somebody who read the code: keep waiting.
-          }
-        }
-      } on Object {
-        // The relay is away or restarts.
-      }
-      unawaited(closeSocket(_channel));
-      if (_closed) return;
-      await Future<void>.delayed(retryDelay);
-    }
-  }
+  final SealedWaiter<Uint8List> _waiter;
 
   /// Stops waiting.
-  void close() {
-    if (_closed) return;
-    _closed = true;
-    unawaited(closeSocket(_channel));
-  }
+  void close() => _waiter.close();
 }
