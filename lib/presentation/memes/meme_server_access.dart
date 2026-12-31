@@ -271,6 +271,13 @@ class TvMemePictures extends StatefulWidget {
   final String? Function() credential;
   final Widget child;
 
+  /// The stage on a player's own screen (`PlayerStage`): it shows the
+  /// pictures from [access], the source of that player.
+  static Widget shared({
+    required MemeServerAccess? access,
+    required Widget child,
+  }) => _TvMemeScope(access: access, child: child);
+
   static MemeServerAccess? _accessOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_TvMemeScope>()?.access;
 

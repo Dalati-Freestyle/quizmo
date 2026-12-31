@@ -12,6 +12,7 @@ import 'package:quizmo/presentation/player/player_page.dart';
 import 'package:quizmo/presentation/player/player_session_cubit.dart';
 import 'package:quizmo/presentation/quizmaster/game_sections.dart';
 import 'package:quizmo/presentation/quizmaster/layout/dashboard_layout.dart';
+import 'package:quizmo/presentation/settings/stage_settings.dart';
 import 'package:quizmo/presentation/spectator/spectator_session_cubit.dart';
 import 'package:quizmo/presentation/spectator/tv_page.dart';
 
@@ -41,6 +42,10 @@ final _second = TrueFalseQuestion(
 
 void main() {
   late PreviewSession session;
+
+  // The page of a phone; the own TV view of a computer has a test below.
+  setUp(() => StageSettings.useSettings(StageSettings(initial: false)));
+  tearDown(() => StageSettings.useSettings(StageSettings()));
 
   Future<void> start(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
@@ -155,6 +160,34 @@ void main() {
     expect(playbackOf(tester, 'dQw4w9WgXcA'), MediaPlayback.onDemand);
     await send(tester, const StartRoundEvent('q2'));
     expect(playbackOf(tester, 'dQw4w9WgXcC'), MediaPlayback.onDemand);
+    expect(tester.takeException(), isNull);
+  }, variant: windows);
+
+  testWidgets('the own TV view of a computer plays like a TV, once', (
+    tester,
+  ) async {
+    StageSettings.useSettings(StageSettings(initial: true));
+    await start(tester);
+    await send(tester, const StartRoundEvent('q1'));
+    await showPlayer(tester);
+    await tester.pump();
+    int views() => tester
+        .widgetList(
+          find.byWidgetPredicate((w) => w.runtimeType == QuestionMediaView),
+        )
+        .length;
+    expect(playbackOf(tester, 'dQw4w9WgXcQ'), MediaPlayback.automatic);
+    expect(views(), 1, reason: 'the controls beside it show no media');
+    await send(tester, const ControlTvMediaEvent(TvMediaAction.pause));
+    expect(playbackOf(tester, 'dQw4w9WgXcQ'), MediaPlayback.paused);
+    await send(tester, const ControlTvMediaEvent(TvMediaAction.play));
+    expect(playbackOf(tester, 'dQw4w9WgXcQ'), MediaPlayback.automatic);
+
+    await send(tester, const RevealRoundEvent());
+    await tester.runAsync(() => session.advance(const Duration(seconds: 1)));
+    await tester.pump();
+    expect(playbackOf(tester, 'dQw4w9WgXcA'), MediaPlayback.automatic);
+    expect(views(), 1);
     expect(tester.takeException(), isNull);
   }, variant: windows);
 

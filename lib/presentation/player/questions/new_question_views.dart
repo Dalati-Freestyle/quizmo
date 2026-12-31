@@ -879,6 +879,40 @@ class _ImagePinQuestionViewState extends State<ImagePinQuestionView> {
     );
     final scheme = Theme.of(context).colorScheme;
     final current = spot;
+    // Keyboard and screen reader path: a 5 × 5 grid over the picture.
+    final grid = DropdownButtonFormField<String>(
+      key: const ValueKey('pin-grid-cell'),
+      initialValue: current == null
+          ? null
+          : pinSpotLabel(current.$1, current.$2),
+      decoration: InputDecoration(
+        labelText: context.tr('Oder Rasterfeld wählen (A1 = oben links)'),
+      ),
+      items: [
+        for (var row = 0; row < _cells; row++)
+          for (var column = 0; column < _cells; column++)
+            DropdownMenuItem(
+              value: '${String.fromCharCode(65 + column)}${row + 1}',
+              child: Text('${String.fromCharCode(65 + column)}${row + 1}'),
+            ),
+      ],
+      onChanged: widget.enabled
+          ? (value) {
+              if (value == null) return;
+              final column = value.codeUnitAt(0) - 65;
+              final row = int.parse(value.substring(1)) - 1;
+              _set((column + 0.5) / _cells, (row + 0.5) / _cells);
+            }
+          : null,
+    );
+    final confirm = AnswerSubmitButton(
+      sent: sent,
+      replaces: widget.team?.valid != null,
+      onPressed: widget.enabled && current != null && !sent
+          ? () => widget.onSubmit(current.$1, current.$2)
+          : null,
+      label: context.tr('Markierung bestätigen'),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -899,40 +933,20 @@ class _ImagePinQuestionViewState extends State<ImagePinQuestionView> {
           onTap: widget.enabled ? _set : null,
         ),
         const SizedBox(height: 8),
-        // Keyboard and screen reader path: a 5 × 5 grid over the picture.
-        DropdownButtonFormField<String>(
-          key: const ValueKey('pin-grid-cell'),
-          initialValue: current == null
-              ? null
-              : pinSpotLabel(current.$1, current.$2),
-          decoration: InputDecoration(
-            labelText: context.tr('Oder Rasterfeld wählen (A1 = oben links)'),
-          ),
-          items: [
-            for (var row = 0; row < _cells; row++)
-              for (var column = 0; column < _cells; column++)
-                DropdownMenuItem(
-                  value: '${String.fromCharCode(65 + column)}${row + 1}',
-                  child: Text('${String.fromCharCode(65 + column)}${row + 1}'),
+        // Next to each other where there is room: the picture stays larger.
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < 640
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [grid, const SizedBox(height: 12), confirm],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: grid),
+                    const SizedBox(width: QuizmoSpace.md),
+                    Expanded(child: confirm),
+                  ],
                 ),
-          ],
-          onChanged: widget.enabled
-              ? (value) {
-                  if (value == null) return;
-                  final column = value.codeUnitAt(0) - 65;
-                  final row = int.parse(value.substring(1)) - 1;
-                  _set((column + 0.5) / _cells, (row + 0.5) / _cells);
-                }
-              : null,
-        ),
-        const SizedBox(height: 12),
-        AnswerSubmitButton(
-          sent: sent,
-          replaces: widget.team?.valid != null,
-          onPressed: widget.enabled && current != null && !sent
-              ? () => widget.onSubmit(current.$1, current.$2)
-              : null,
-          label: context.tr('Markierung bestätigen'),
         ),
       ],
     );

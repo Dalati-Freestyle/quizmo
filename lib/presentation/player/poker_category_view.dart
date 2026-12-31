@@ -8,6 +8,7 @@ import '../common/info_slide_view.dart';
 import '../common/joker_play_form.dart';
 import '../common/joker_texts.dart';
 import '../common/media_playback.dart';
+import '../common/stage_beside.dart';
 import '../l10n/app_localizations.dart';
 import 'player_page.dart';
 import 'player_session_cubit.dart';
@@ -31,25 +32,29 @@ class PokerCategoryView extends StatelessWidget {
     final team = state.me?.teamId;
     final cubit = context.read<PlayerSessionCubit>();
     final stakes = poker.stakesBeforeReveal && poker.betting;
+    final beside = StageBeside.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr("Phase 1 · Kategorie"),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.primary,
+        // The TV view next to it shows the category and its slide.
+        if (!beside) ...[
+          Text(
+            context.tr("Phase 1 · Kategorie"),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          category == null || category.trim().isEmpty
-              ? context.tr("Ohne Kategorie")
-              : category,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w800,
+          const SizedBox(height: 8),
+          Text(
+            category == null || category.trim().isEmpty
+                ? context.tr("Ohne Kategorie")
+                : category,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        if (game.activeSlide case final slide?) ...[
+        ],
+        if (game.activeSlide case final slide? when !beside) ...[
           const SizedBox(height: 12),
           InfoSlideView(
             key: ValueKey('category-slide-${slide.id}'),
@@ -77,8 +82,9 @@ class PokerCategoryView extends StatelessWidget {
             onWager: cubit.placePokerWager,
           )
         else ...[
-          for (final line in jokerPlayLines(context, game))
-            Text(line, style: theme.textTheme.titleSmall),
+          if (!beside)
+            for (final line in jokerPlayLines(context, game))
+              Text(line, style: theme.textTheme.titleSmall),
           if (team != null)
             JokerPlayForm(
               game: game,

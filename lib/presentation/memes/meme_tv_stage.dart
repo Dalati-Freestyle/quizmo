@@ -14,6 +14,7 @@ import '../../core/models/models.dart';
 import '../common/awards_view.dart';
 import '../common/host_clock.dart';
 import '../common/quizmo_theme.dart';
+import '../common/stage_beside.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_host.dart';
 import 'meme_look.dart';
@@ -24,6 +25,9 @@ import 'meme_view.dart';
 class TvMemeStage extends StatelessWidget {
   /// Creates the stage for [game] (a guest snapshot).
   const TvMemeStage({required this.game, super.key});
+
+  /// More memes of a finale are too small to read from the sofa.
+  static const maxFinaleMemes = 10;
 
   final GameState game;
 
@@ -109,7 +113,9 @@ class TvMemeStage extends StatelessWidget {
             ),
             MemePhase.writing => _Announcement(
               text: context.tr(
-                'Alle beschriften gerade ihre Vorlage auf dem Handy.',
+                StageBeside.of(context)
+                    ? 'Alle beschriften gerade ihre Vorlage.'
+                    : 'Alle beschriften gerade ihre Vorlage auf dem Handy.',
               ),
               // How many memes are in, as a number and one segment each.
               done: meme.entries.length,
@@ -249,9 +255,6 @@ class TvMemeStage extends StatelessWidget {
 class _TvFinaleVote extends StatelessWidget {
   const _TvFinaleVote({required this.game});
 
-  /// More memes are too small to read from the sofa.
-  static const _maxMemes = 10;
-
   final GameState game;
 
   @override
@@ -261,9 +264,13 @@ class _TvFinaleVote extends StatelessWidget {
     final scheme = theme.colorScheme;
     final memes = meme.finaleMemes;
     final votes = meme.finale?.votes.length ?? 0;
-    if (memes.length > _maxMemes) {
+    if (memes.length > TvMemeStage.maxFinaleMemes) {
       return _Announcement(
-        text: context.tr('Alle wählen gerade auf dem Handy.'),
+        text: context.tr(
+          StageBeside.of(context)
+              ? 'Alle wählen gerade.'
+              : 'Alle wählen gerade auf dem Handy.',
+        ),
         done: votes,
         total: math.max(votes, game.players.length),
       );

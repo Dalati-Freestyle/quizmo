@@ -18,6 +18,7 @@ import '../room_code/room_code_actions.dart';
 import '../room_code/room_code_card.dart';
 import '../discovery/lan_host_list.dart';
 import '../settings/settings_page.dart';
+import '../settings/stage_settings.dart';
 import '../settings/vibration_settings.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -52,6 +53,7 @@ import '../common/jeopardy_board_view.dart';
 import '../common/scoreboard_view.dart';
 import '../common/session_notifications.dart';
 import '../common/slow_connection_hint.dart';
+import '../common/stage_beside.dart';
 import '../common/connection_status_view.dart';
 import 'submission_status_view.dart';
 import '../spectator/tv_page.dart';
@@ -59,6 +61,7 @@ import 'join_queue_notice.dart';
 import 'round_overview.dart';
 import 'player_final_page.dart';
 import 'player_session_cubit.dart';
+import 'player_stage.dart';
 import 'team_join_view.dart';
 import 'questions/buzzer_question_view.dart';
 import 'questions/new_question_views.dart';
@@ -329,6 +332,11 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
               icon: const Icon(Icons.qr_code_2),
               onPressed: () => unawaited(showRoomCode(context, room)),
             ),
+          // The TV view beside the controls, where the window has room.
+          if (state.playerId != null &&
+              state.game != null &&
+              stageFits(_bodySize(context)))
+            const StageToggleButton(),
           // Who plays along (#142), at the top and away from the answers.
           if (state.playerId != null && state.game != null)
             PlayerRosterButton(game: state.game!),
@@ -472,6 +480,12 @@ class _PlayerViewState extends State<_PlayerView> with WidgetsBindingObserver {
       child: scaffold,
     );
   }
+}
+
+/// The room below the app bar.
+Size _bodySize(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return Size(size.width, size.height - kToolbarHeight);
 }
 
 /// Whether [state] is before or between the questions of a game: joining,
@@ -926,13 +940,27 @@ class _JoinFormState extends State<_JoinForm> {
 }
 
 class _GameBoard extends StatelessWidget {
-  const _GameBoard({required this.state});
+  const _GameBoard({
+    required this.state,
+    required this.controlsKey,
+    this.staged = false,
+    this.footer,
+  });
 
   final PlayerSessionState state;
+
+  /// Keeps what the player typed when the page changes its layout.
+  final GlobalKey controlsKey;
+
+  /// Whether the TV view stands beside the controls; [footer] then belongs
+  /// below the controls.
+  final bool staged;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final game = state.game;
+    if (staged && game!.meme == null) return _staged(context, game);
     // The reaction game of the lobby (#174), before every kind of quiz.
     if (game?.warmup != null) {
       return SingleChildScrollView(
@@ -954,74 +982,25 @@ class _GameBoard extends StatelessWidget {
       // Once loaded the view is built directly; until then one shared future
       // (a new one per snapshot would rebuild the view and scroll it back to
       // the top).
-      if (_memeViewsLoaded) return meme_player.MemePlayerView(state: state);
+      Widget view() => meme_player.MemePlayerView(
+        key: controlsKey,
+        state: state,
+        staged: staged,
+        footer: footer,
+      );
+      if (_memeViewsLoaded) return view();
       return FutureBuilder<void>(
         future: _memeViews ??= meme_player.loadLibrary().then(
           (_) => _memeViewsLoaded = true,
         ),
         builder: (context, snapshot) =>
             snapshot.connectionState == ConnectionState.done
-            ? meme_player.MemePlayerView(state: state)
+            ? view()
             : const Center(child: CircularProgressIndicator()),
       );
     }
     final isWide = formFactorOf(context).isWide;
-    final timed =
-        game != null &&
-        remainingAnswerTime(
-              game,
-              context.read<PlayerSessionCubit>().hostNowMicros(),
-            ) !=
-            null;
-
-    final stage = LayoutBuilder(
-      builder: (context, constraints) => _withBuzzerDock(
-        context,
-        constraints,
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: constraints.maxHeight < 160 ? 0 : 20,
-          ),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: _hasVisualMedia(game) ? 900 : 560,
-              ),
-              // The countdown floats above the question: on a phone the answers
-              // often need scrolling, and the clock must stay in sight.
-              child: Stack(
-                children: [
-                  SingleChildScrollView(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: timed ? RoundCountdown.floatingHeight : 0,
-                      ),
-                      child: _QuestionStage(state: state),
-                    ),
-                  ),
-                  if (game != null)
-                    PositionedDirectional(
-                      top: 0,
-                      start: 0,
-                      end: 0,
-                      child: RoundCountdown(
-                        game: game,
-                        floating: true,
-                        hostNowMicros: context
-                            .read<PlayerSessionCubit>()
-                            .hostNowMicros,
-                        teamId: state.me?.teamId,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final stage = _questionColumn(context);
 
     if (game == null || !isWide) return stage;
 
@@ -1083,6 +1062,167 @@ class _GameBoard extends StatelessWidget {
       ],
     );
   }
+
+  /// The question with its answers in one readable column. [extra] stands
+  /// below it, inside the scrolling part.
+  Widget _questionColumn(BuildContext context, {Widget? extra}) {
+    final game = state.game;
+    final beside = StageBeside.of(context);
+    final teamId = state.me?.teamId;
+    final timed =
+        game != null &&
+        // The stage has the clock; only the extra time of a joker is news.
+        (!beside ||
+            (game.jokers?.extraTimeFor(teamId) ?? Duration.zero) >
+                Duration.zero) &&
+        remainingAnswerTime(
+              game,
+              context.read<PlayerSessionCubit>().hostNowMicros(),
+            ) !=
+            null;
+
+    return LayoutBuilder(
+      builder: (context, constraints) => _withBuzzerDock(
+        context,
+        constraints,
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: constraints.maxHeight < 160 ? 0 : 20,
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: _hasVisualMedia(game) ? 900 : 560,
+              ),
+              // The countdown floats above the question: on a phone the answers
+              // often need scrolling, and the clock must stay in sight.
+              child: Stack(
+                children: [
+                  SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: timed ? RoundCountdown.floatingHeight : 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _QuestionStage(key: controlsKey, state: state),
+                          ?extra,
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (game != null && (timed || !beside))
+                    PositionedDirectional(
+                      top: 0,
+                      start: 0,
+                      end: 0,
+                      child: RoundCountdown(
+                        game: game,
+                        floating: true,
+                        hostNowMicros: context
+                            .read<PlayerSessionCubit>()
+                            .hostNowMicros,
+                        teamId: teamId,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The page of a player at a computer: the TV view large, the own controls
+  /// and the standings beside it.
+  Widget _staged(BuildContext context, GameState game) {
+    final standings = StageStandings(state: state);
+    if (_answersOnStage(state)) {
+      // A map or a picture needs the large side itself; the TV view comes
+      // back with the solution.
+      return StagedLayout(
+        footer: footer,
+        stage: _questionColumn(context),
+        controls: SingleChildScrollView(
+          padding: const EdgeInsets.all(QuizmoSpace.lg),
+          child: standings,
+        ),
+      );
+    }
+    final cubit = context.read<PlayerSessionCubit>();
+    return StageBeside(
+      child: StagedLayout(
+        footer: footer,
+        stage: PlayerStage(
+          state: state,
+          onPickQuestion: mayPickOnBoard(state)
+              ? cubit.selectJeopardyCell
+              : null,
+        ),
+        controls: game.warmup != null
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.all(QuizmoSpace.xl),
+                child: WarmupPlayerView(
+                  game: game,
+                  playerId: state.playerId,
+                  onPress: cubit.pressWarmup,
+                ),
+              )
+            : Builder(
+                builder: (context) =>
+                    _questionColumn(context, extra: standings),
+              ),
+      ),
+    );
+  }
+
+  /// Whether the player answers on the picture of the question itself: the
+  /// controls then take the place of the TV view until the reveal.
+  static bool _answersOnStage(PlayerSessionState state) {
+    final game = state.game!;
+    final question = game.round.question;
+    if (question == null ||
+        game.warmup != null ||
+        game.showsSlide ||
+        game.showFinalReview ||
+        (game.poker?.questionHidden ?? false) ||
+        (game.poker?.betting ?? false) ||
+        state.roundStatus == RoundStatus.revealed ||
+        game.resultsHidden && game.completedQuestionIds.contains(question.id)) {
+      return false;
+    }
+    return _answeredOnPicture(question);
+  }
+}
+
+/// Whether [question] is answered on a map or a picture, which need room.
+bool _answeredOnPicture(Question question) => switch (question) {
+  LocationQuestion() || ImagePinQuestion() || CreativeQuestion() => true,
+  MultipleChoiceQuestion() ||
+  ShortAnswerQuestion() ||
+  OrderingQuestion() ||
+  MatchingQuestion() ||
+  EstimationQuestion() ||
+  TrueFalseQuestion() ||
+  BuzzerQuestion() => false,
+};
+
+/// Whether this player picks the next field of the Jeopardy board now.
+bool mayPickOnBoard(PlayerSessionState state) {
+  final game = state.game;
+  final jeopardy = game?.jeopardy;
+  return game != null &&
+      jeopardy != null &&
+      state.isConnected &&
+      game.mayPickQuestion(state.playerId) &&
+      jeopardy.pendingDailyDoubleId == null &&
+      jeopardy.pendingPickQuestionId == null &&
+      (game.round.status == RoundStatus.idle ||
+          game.round.status == RoundStatus.revealed);
 }
 
 extension on _GameBoard {
@@ -1097,7 +1237,9 @@ extension on _GameBoard {
     final game = state.game;
     if (game == null || !buzzerDocked(state)) return content;
     final side = constraints.maxWidth > constraints.maxHeight * 1.2;
-    final dock = BuzzerDock(
+    // At a computer the space bar is the fastest buzzer.
+    final atComputer = StageBeside.of(context);
+    BuzzerDock dock({bool autofocus = false}) => BuzzerDock(
       edge: BuzzerDock.edgeFor(constraints.biggest, side: side),
       beside: side,
       pad: BuzzerPad(
@@ -1105,6 +1247,7 @@ extension on _GameBoard {
         playerId: state.playerId,
         hasBuzzed: state.hasBuzzed,
         onBuzz: context.read<PlayerSessionCubit>().buzz,
+        autofocus: autofocus,
         enabled:
             state.isConnected &&
             state.mayAnswerQuestion &&
@@ -1117,26 +1260,85 @@ extension on _GameBoard {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: content),
-          dock,
+          if (atComputer)
+            _SpaceBarHint(
+              builder: (context, autofocus) => dock(autofocus: autofocus),
+            )
+          else
+            dock(),
         ],
       );
     }
     // Landscape is used with a mouse: the buzzer stands right next to the
     // question, in the same centred column, not at the far edge.
+    final beside = dock();
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: (_hasVisualMedia(game) ? 900 : 560) + 40 + dock.width,
+          maxWidth: (_hasVisualMedia(game) ? 900 : 560) + 40 + beside.width,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: content),
-            dock,
+            beside,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Gives the buzzer the keys of a computer and says below it that the space
+/// bar works, as long as it does.
+class _SpaceBarHint extends StatefulWidget {
+  const _SpaceBarHint({required this.builder});
+
+  /// Builds the buzzer; it asks for the focus when `autofocus` is set.
+  final Widget Function(BuildContext context, bool autofocus) builder;
+
+  @override
+  State<_SpaceBarHint> createState() => _SpaceBarHintState();
+}
+
+class _SpaceBarHintState extends State<_SpaceBarHint> {
+  bool _focused = false;
+
+  /// Whoever was writing when the question arrived goes on typing for a
+  /// moment, and the chat closes under them: the next space must not buzz.
+  late final bool _writing =
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<EditableText>() !=
+      null;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: widget.builder(context, !_writing),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: QuizmoSpace.md),
+          // The slot stays, so the buzzer does not jump.
+          child: Visibility.maintain(
+            visible: _focused,
+            child: Text(
+              context.tr('Oder drück die Leertaste.'),
+              key: const ValueKey('buzzer-space-hint'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1166,7 +1368,7 @@ bool buzzerDocked(PlayerSessionState state) {
 /// The real [PlayerPage] and the quiz preview ([LocalPlayerBoard]) both use
 /// this widget, so the preview can never drift from what players get.
 /// Callers only add their own [header] rows and the [notJoined] screen.
-class PlayerGameColumn extends StatelessWidget {
+class PlayerGameColumn extends StatefulWidget {
   /// Creates the column.
   const PlayerGameColumn({
     required this.state,
@@ -1188,6 +1390,24 @@ class PlayerGameColumn extends StatelessWidget {
 
   /// Shown while the device has not joined a game yet.
   final Widget notJoined;
+
+  @override
+  State<PlayerGameColumn> createState() => _PlayerGameColumnState();
+}
+
+class _PlayerGameColumnState extends State<PlayerGameColumn> {
+  PlayerSessionState get state => widget.state;
+
+  /// They keep a half typed answer or message when the window or the choice
+  /// of the player moves them to the other side.
+  final _controls = GlobalKey(debugLabel: 'player-controls');
+  final _social = GlobalKey(debugLabel: 'player-social');
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(StageSettings.instance.load());
+  }
 
   @override
   Widget build(BuildContext context) => HostClock(
@@ -1229,14 +1449,14 @@ class PlayerGameColumn extends StatelessWidget {
       reactions: context.read<PlayerSessionCubit>().reactions,
       child: Column(
         children: [
-          ...header,
+          ...widget.header,
           // Who plays along (#142): hidden until asked for, at the top and
           // away from the answer buttons.
           if (state.playerId != null && state.game != null)
             PlayerRoster(
               game: state.game!,
               playerId: state.playerId,
-              inlineToggle: inlineRosterToggle,
+              inlineToggle: widget.inlineRosterToggle,
             ),
           SubmissionStatusView(state: state),
           if (state.deviceCheckId != null && state.isConnected)
@@ -1247,33 +1467,71 @@ class PlayerGameColumn extends StatelessWidget {
               (!state.game!.isStarted || state.game!.isOver))
             const DiagnosticsNotice(),
           Expanded(
-            child:
-                state.playerId != null &&
-                    state.game?.isFinished == true &&
-                    state.game?.protocol != null
-                // Stays usable after the host closed the room.
-                ? PlayerFinalPage(
-                    game: state.game!,
-                    playerId: state.playerId,
-                    ratings: state.answers?.ratings ?? const {},
-                    onRate: state.isConnected
-                        ? context.read<PlayerSessionCubit>().rateQuestion
-                        : null,
-                  )
-                : state.playerId != null && state.game != null
-                ? AbsorbPointer(
-                    absorbing: !state.isConnected,
-                    child: _GameBoard(state: state),
-                  )
-                : notJoined,
+            child: state.playerId == null || state.game == null
+                ? widget.notJoined
+                : ListenableBuilder(
+                    listenable: StageSettings.instance.choice,
+                    builder: (context, _) => LayoutBuilder(
+                      builder: (context, constraints) =>
+                          _game(context, fits: stageFits(constraints.biggest)),
+                    ),
+                  ),
           ),
-          // Also on the final page: the chat is open there.
-          if (state.playerId != null && state.game != null)
-            SocialBar(state: state),
         ],
       ),
     ),
   );
+
+  /// The running game or its end, on a computer with the TV view beside it.
+  Widget _game(BuildContext context, {required bool fits}) {
+    final staged = fits && StageSettings.instance.visible;
+    // Also on the final page: the chat is open there.
+    final social = SocialBar(key: _social, state: state);
+    final Widget page;
+    if (state.game!.isFinished && state.game!.protocol != null) {
+      // Stays usable after the host closed the room.
+      final end = PlayerFinalPage(
+        key: _controls,
+        game: state.game!,
+        playerId: state.playerId,
+        ratings: state.answers?.ratings ?? const {},
+        onRate: state.isConnected
+            ? context.read<PlayerSessionCubit>().rateQuestion
+            : null,
+      );
+      page = staged
+          ? StageBeside(
+              child: StagedLayout(
+                stage: PlayerStage(state: state),
+                controls: end,
+                footer: social,
+              ),
+            )
+          : end;
+    } else {
+      page = AbsorbPointer(
+        absorbing: !state.isConnected,
+        child: _GameBoard(
+          state: state,
+          controlsKey: _controls,
+          staged: staged,
+          footer: staged ? social : null,
+        ),
+      );
+    }
+    return Column(
+      children: [
+        // The preview has no app bar for the switch.
+        if (fits && widget.inlineRosterToggle)
+          const Align(
+            alignment: Alignment.centerRight,
+            child: StageToggleButton(),
+          ),
+        Expanded(child: page),
+        if (!staged) social,
+      ],
+    );
+  }
 }
 
 /// The player view of the quiz preview: the same [PlayerGameColumn] and
@@ -1314,7 +1572,7 @@ bool _hasVisualMedia(GameState? game) {
 }
 
 class _QuestionStage extends StatelessWidget {
-  const _QuestionStage({required this.state});
+  const _QuestionStage({required this.state, super.key});
 
   final PlayerSessionState state;
 
@@ -1323,6 +1581,9 @@ class _QuestionStage extends StatelessWidget {
     final theme = Theme.of(context);
     final question = state.question;
     final jeopardy = state.game?.jeopardy;
+    // The TV view next to it shows the question, its media, the solution and
+    // everybody's answers already.
+    final beside = StageBeside.of(context);
 
     if (state.game case final game? when game.showFinalReview) {
       return QuizReviewView(
@@ -1334,6 +1595,7 @@ class _QuestionStage extends StatelessWidget {
     if (state.game case final game?
         when game.resultsHidden &&
             game.completedQuestionIds.contains(question?.id)) {
+      if (beside) return const SizedBox.shrink();
       return Text(
         context.tr('Frage abgeschlossen. Die Auflösung folgt am Quizende.'),
         style: theme.textTheme.titleLarge,
@@ -1341,6 +1603,7 @@ class _QuestionStage extends StatelessWidget {
     }
 
     if (state.game case final game? when game.showsSlide) {
+      if (beside) return const SizedBox.shrink();
       return InfoSlideView(
         key: ValueKey('slide-${game.activeSlide!.id}'),
         slide: game.activeSlide!,
@@ -1778,7 +2041,8 @@ class _QuestionStage extends StatelessWidget {
           // The question leads the page. Whatever arrives later (hints,
           // status lines, media) stands below the answer controls, so that
           // it never moves them under a finger.
-          if (question is! MultipleChoiceQuestion &&
+          if (!beside &&
+              question is! MultipleChoiceQuestion &&
               question is! BuzzerQuestion) ...[
             QuizMarkdown(
               question.prompt,
@@ -1834,7 +2098,12 @@ class _QuestionStage extends StatelessWidget {
             ),
           // Only the input is locked for a team that sits out or was
           // settled; media (and their zoom) stay usable.
-          if (state.game?.poker == null)
+          if (beside &&
+              state.roundStatus == RoundStatus.revealed &&
+              _answeredOnPicture(question))
+            // The stage shows everybody's marks and works with names.
+            const SizedBox.shrink()
+          else if (state.game?.poker == null)
             input
           else
             AbsorbPointer(absorbing: !state.mayAnswerPoker, child: input),
@@ -1850,7 +2119,7 @@ class _QuestionStage extends StatelessWidget {
               key: ValueKey('hints-${question.id}'),
               game: game,
               baseUri: cubit.mediaBaseUri,
-              showMedia: visible.hints,
+              showMedia: visible.hints && !beside,
             ),
           if (question is! MultipleChoiceQuestion &&
               question is! BuzzerQuestion &&
@@ -1865,68 +2134,69 @@ class _QuestionStage extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: QuizmoSpace.xl),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (state.roundStatus == RoundStatus.revealed &&
-                  toggle != null) ...[
-                toggle,
-                const SizedBox(height: 12),
-              ],
-              if (visible.question) ...[
-                QuestionMediaView(
-                  media: question.stageMedia,
-                  revealRound: state.game?.round,
-                  baseUri: cubit.mediaBaseUri,
-                  playback: MediaPlayback.onDevice(
-                    state.game,
-                    stopped: latestHintPlays(
-                      state.game?.round ?? RoundState.idle,
-                    ),
-                  ),
-                  playbackRevision: state.game?.tvMediaRevision ?? 0,
-                  commandRevision: state.game?.tvMediaCommandRevision ?? 0,
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (state.roundStatus == RoundStatus.revealed) ...[
-                const SizedBox(height: QuizmoSpace.sm),
-                if (state.game case final game?
-                    when game.round.snowflake != null)
-                  SnowflakeResultView(game: game, fontSize: 16)
-                else if (question case final LocationQuestion location
-                    when state.game != null)
-                  LocationResultView(game: state.game!, question: location)
-                else if (question case final ImagePinQuestion pin
-                    when state.game != null)
-                  ImagePinResultView(
-                    game: state.game!,
-                    question: pin,
-                    baseUri: cubit.mediaBaseUri,
-                  )
-                else if (question is! MultipleChoiceQuestion &&
-                    question is! BuzzerQuestion)
-                  _AfterDrumroll(
-                    key: ValueKey('solution-${question.id}'),
-                    child: RevealedSolution(
-                      label: question is TrueFalseQuestion
-                          ? context.tr(question.solutionLabel)
-                          : solutionText(context, question),
-                      fontSize: 20,
-                    ),
-                  ),
-                if (visible.solution)
+          if (!beside) const SizedBox(height: QuizmoSpace.xl),
+          if (!beside)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.roundStatus == RoundStatus.revealed &&
+                    toggle != null) ...[
+                  toggle,
+                  const SizedBox(height: 12),
+                ],
+                if (visible.question) ...[
                   QuestionMediaView(
-                    media: question.solutionMedia,
+                    media: question.stageMedia,
+                    revealRound: state.game?.round,
                     baseUri: cubit.mediaBaseUri,
-                    playback: MediaPlayback.onDevice(state.game),
+                    playback: MediaPlayback.onDevice(
+                      state.game,
+                      stopped: latestHintPlays(
+                        state.game?.round ?? RoundState.idle,
+                      ),
+                    ),
                     playbackRevision: state.game?.tvMediaRevision ?? 0,
                     commandRevision: state.game?.tvMediaCommandRevision ?? 0,
                   ),
+                  const SizedBox(height: 16),
+                ],
+                if (state.roundStatus == RoundStatus.revealed) ...[
+                  const SizedBox(height: QuizmoSpace.sm),
+                  if (state.game case final game?
+                      when game.round.snowflake != null)
+                    SnowflakeResultView(game: game, fontSize: 16)
+                  else if (question case final LocationQuestion location
+                      when state.game != null)
+                    LocationResultView(game: state.game!, question: location)
+                  else if (question case final ImagePinQuestion pin
+                      when state.game != null)
+                    ImagePinResultView(
+                      game: state.game!,
+                      question: pin,
+                      baseUri: cubit.mediaBaseUri,
+                    )
+                  else if (question is! MultipleChoiceQuestion &&
+                      question is! BuzzerQuestion)
+                    _AfterDrumroll(
+                      key: ValueKey('solution-${question.id}'),
+                      child: RevealedSolution(
+                        label: question is TrueFalseQuestion
+                            ? context.tr(question.solutionLabel)
+                            : solutionText(context, question),
+                        fontSize: 20,
+                      ),
+                    ),
+                  if (visible.solution)
+                    QuestionMediaView(
+                      media: question.solutionMedia,
+                      baseUri: cubit.mediaBaseUri,
+                      playback: MediaPlayback.onDevice(state.game),
+                      playbackRevision: state.game?.tvMediaRevision ?? 0,
+                      commandRevision: state.game?.tvMediaCommandRevision ?? 0,
+                    ),
+                ],
               ],
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -1953,8 +2223,9 @@ class _QuestionStage extends StatelessWidget {
                 color: theme.colorScheme.error,
               ),
             ),
-          for (final line in jokerPlayLines(context, state.game!))
-            Text(line, style: theme.textTheme.titleSmall),
+          if (!beside)
+            for (final line in jokerPlayLines(context, state.game!))
+              Text(line, style: theme.textTheme.titleSmall),
           if (!state.mayAnswerPoker && state.roundStatus.acceptsInput)
             Text(
               context.tr("Dein Team setzt aus oder wurde bereits gewertet."),
@@ -1992,11 +2263,13 @@ class _QuestionStage extends StatelessWidget {
                         : null,
                   ),
                 ),
-              if (state.game case final game? when game.knockout != null)
+              if (state.game case final game?
+                  when game.knockout != null && !beside)
                 for (final line in knockoutLines(context, game))
                   Text(line, style: theme.textTheme.bodyMedium),
-              for (final line in jokerPlayLines(context, state.game!))
-                Text(line, style: theme.textTheme.titleSmall),
+              if (!beside)
+                for (final line in jokerPlayLines(context, state.game!))
+                  Text(line, style: theme.textTheme.titleSmall),
               // The audience of the own team's joker (only this team gets it).
               if (state.game?.jokers?.audienceFor(teamId) case final audience?)
                 AudienceView(audience: audience),
@@ -2046,7 +2319,7 @@ class _QuestionStage extends StatelessWidget {
   /// The overview keeps the secret of the drumroll like the solution does.
   Widget _overview(BuildContext context) {
     final game = state.game;
-    if (game == null) return const SizedBox.shrink();
+    if (game == null || StageBeside.of(context)) return const SizedBox.shrink();
     final overview = PlayerRoundOverview(
       game: game,
       playerId: state.playerId,
@@ -2398,6 +2671,9 @@ class _PlayerBoard extends StatelessWidget {
     final picker = game.participantName(jeopardy.currentTeamId);
     final isDailyDouble = jeopardy.pendingDailyDoubleId != null;
     final mayPick = state.isConnected && game.mayPickQuestion(state.playerId);
+    // The large board next to it takes the pick; under a revealed question
+    // the stage has no board.
+    final boardBeside = StageBeside.of(context) && state.question == null;
     final score = game.mode is TeamMode
         ? game.teamScores[jeopardy.currentTeamId] ?? 0
         : game.scores.byPlayer[jeopardy.currentTeamId] ?? 0;
@@ -2455,21 +2731,15 @@ class _PlayerBoard extends StatelessWidget {
               wager,
             ),
           ),
-        JeopardyBoardView(
-          board: jeopardy.board,
-          completedQuestionIds: game.completedQuestionIds,
-          winners: game.questionWinners,
-          highlightQuestionId: jeopardy.pendingDailyDoubleId,
-          pendingQuestionId: jeopardy.pendingPickQuestionId,
-          onSelect:
-              mayPick &&
-                  !isDailyDouble &&
-                  jeopardy.pendingPickQuestionId == null &&
-                  (game.round.status == RoundStatus.idle ||
-                      game.round.status == RoundStatus.revealed)
-              ? cubit.selectJeopardyCell
-              : null,
-        ),
+        if (!boardBeside)
+          JeopardyBoardView(
+            board: jeopardy.board,
+            completedQuestionIds: game.completedQuestionIds,
+            winners: game.questionWinners,
+            highlightQuestionId: jeopardy.pendingDailyDoubleId,
+            pendingQuestionId: jeopardy.pendingPickQuestionId,
+            onSelect: mayPickOnBoard(state) ? cubit.selectJeopardyCell : null,
+          ),
       ],
     );
   }
