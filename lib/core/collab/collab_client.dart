@@ -197,9 +197,14 @@ final class CollabClient {
       case {'type': 'ack', 'opId': final String opId}:
         _pending.remove(opId);
         // States that arrived while own changes were under way were held
-        // back (they would undo what was just typed); now the latest counts.
+        // back (they would undo what was just typed); now the latest counts,
+        // unless it is older than this answer: then the next one is on its
+        // way, and this one would still undo what was just typed (#244).
         final latest = last;
-        if (_pending.isEmpty && latest != null && !_states.isClosed) {
+        if (_pending.isEmpty &&
+            latest != null &&
+            latest.revision >= (json['revision'] as int? ?? 0) &&
+            !_states.isClosed) {
           _states.add(latest);
         }
         if (json['refusal'] case final String refusal) {
