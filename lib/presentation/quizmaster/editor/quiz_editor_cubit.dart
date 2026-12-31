@@ -424,14 +424,18 @@ final class QuizEditorCubit extends Cubit<QuizEditorState> {
     );
   }
 
-  /// Switches the two board rules.
-  void updateBoardRules({bool? penalizeWrongAnswers, bool? allowSteal}) =>
-      _updateBoard(
-        (board) => board.copyWith(
-          penalizeWrongAnswers: penalizeWrongAnswers,
-          allowSteal: allowSteal,
-        ),
-      );
+  /// Switches the board rules.
+  void updateBoardRules({
+    bool? penalizeWrongAnswers,
+    bool? allowSteal,
+    bool? buzzerForAll,
+  }) => _updateBoard(
+    (board) => board.copyWith(
+      penalizeWrongAnswers: penalizeWrongAnswers,
+      allowSteal: allowSteal,
+      buzzerForAll: buzzerForAll,
+    ),
+  );
 
   /// Appends an empty category.
   void addCategory() => _updateBoard(

@@ -2041,7 +2041,10 @@ class _QuestionStage extends StatelessWidget {
         SizedBox(height: hasMedia ? 8 : 16),
         TvInstructionLine(
           game: game,
-          color: jeopardy?.hasActiveQuestion == true && picker != null
+          color:
+              jeopardy?.hasActiveQuestion == true &&
+                  !round.buzzerOpenForAll &&
+                  picker != null
               ? paintedTeamColor(context, picker.colorValue)
               : null,
         ),

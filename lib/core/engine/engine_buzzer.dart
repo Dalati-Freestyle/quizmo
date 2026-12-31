@@ -267,6 +267,8 @@ extension _BuzzerRules on QuizEngineBloc {
       atHostMicros: atHostMicros,
     );
     final playerName = game.players[activeId]?.name ?? activeId;
+    // Only the points: the reason is English and repeats what the notice says.
+    final points = delta.signedPoints;
 
     if (event.wasCorrect) {
       emit(
@@ -282,7 +284,7 @@ extension _BuzzerRules on QuizEngineBloc {
                   ),
                 )
               : _reveal(game.copyWith(scores: scores)),
-          notice: '$playerName was right ($delta).',
+          notice: '$playerName was right ($points).',
         ),
       );
       return;
@@ -312,7 +314,8 @@ extension _BuzzerRules on QuizEngineBloc {
                   : steal.copyWith(
                       round: steal.round.copyWith(status: RoundStatus.locked),
                     ),
-              notice: '$playerName missed ($delta). The other teams may steal.',
+              notice:
+                  '$playerName missed ($points). The other teams may steal.',
             ),
           );
         } else {
@@ -321,7 +324,7 @@ extension _BuzzerRules on QuizEngineBloc {
               continueAutomatically && !round.hasSoftTimer
                   ? _reveal(missed)
                   : missed,
-              notice: '$playerName missed ($delta).',
+              notice: '$playerName missed ($points).',
             ),
           );
         }
@@ -355,8 +358,8 @@ extension _BuzzerRules on QuizEngineBloc {
       publishJudgment(
         game.copyWith(scores: scores, round: next),
         notice: continueAutomatically
-            ? '$playerName missed ($delta). Buzzer is open again.'
-            : '$playerName hat falsch geantwortet ($delta). Buzzer freigeben oder Runde beenden.',
+            ? '$playerName missed ($points). Buzzer is open again.'
+            : '$playerName hat falsch geantwortet ($points). Buzzer freigeben oder Runde beenden.',
       ),
     );
 

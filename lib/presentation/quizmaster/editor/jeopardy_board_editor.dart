@@ -96,6 +96,18 @@ class JeopardyBoardEditorPanel extends StatelessWidget {
               ),
             ),
           ),
+          SwitchListTile.adaptive(
+            key: const ValueKey('board-buzzer-for-all'),
+            contentPadding: EdgeInsets.zero,
+            value: board.buzzerForAll,
+            onChanged: (value) => cubit.updateBoardRules(buzzerForAll: value),
+            title: Text(context.tr("Bei Buzzer-Fragen dürfen alle buzzern")),
+            subtitle: Text(
+              context.tr(
+                "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.",
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
             context.tr(

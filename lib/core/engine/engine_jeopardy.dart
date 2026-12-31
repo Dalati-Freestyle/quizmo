@@ -17,6 +17,10 @@ extension _JeopardyRules on QuizEngineBloc {
       return;
     }
     if (event.playerId != null && !_mayPick(game, event.playerId!)) return;
+    if (game.isFinished) {
+      emit(state.copyWith(notice: 'Das Quiz ist schon beendet.'));
+      return;
+    }
     if (jeopardy.pendingDailyDoubleId != null ||
         jeopardy.pendingPickQuestionId != null) {
       return;
@@ -208,6 +212,10 @@ extension _JeopardyRules on QuizEngineBloc {
             startedAtHostMicros: _now(),
             snowflake: game.snowflake,
             verbal: _verbalFor(game, question),
+            buzzerOpenForAll:
+                question is BuzzerQuestion &&
+                jeopardy.board.buzzerForAll &&
+                !isDailyDouble,
           ),
           jeopardy: jeopardy.copyWith(
             pendingDailyDoubleId: null,

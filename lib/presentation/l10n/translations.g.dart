@@ -119,6 +119,7 @@ const englishMessages = <String, String>{
       "All meme pictures needed are on the server, encrypted.",
   "Alle beschriften gerade ihre Vorlage auf dem Handy.":
       "Everybody is captioning their template on their phone.",
+  "Alle dürfen buzzern": "Everybody may buzz",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Everyone gave the same answer — nobody scores.",
   "Alle importierten": "All imported",
@@ -377,6 +378,8 @@ const englishMessages = <String, String>{
   "Begründung: {0}": "Reason: {0}",
   "Behalten": "Keep",
   "Behalten wird das markierte Bild.": "The marked picture is kept.",
+  "Bei Buzzer-Fragen dürfen alle buzzern":
+      "Everybody may buzz in buzzer questions",
   "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.": "Where something differs, the version of “{0}” counts. Replaced quizzes stay in the version history.",
   "Bei dieser Frage gibt es keine Verteilung der Antworten.":
       "This question has no distribution of answers.",
@@ -508,7 +511,6 @@ const englishMessages = <String, String>{
   "Buzzer freigegeben. Alle übrigen Spieler dürfen erneut buzzern.":
       "Buzzer reopened. All remaining players may buzz again.",
   "Buzzer für alle freigeben": "Open buzzer for everyone",
-  "Buzzer für alle freigegeben": "Buzzer open for everyone",
   "Buzzer für alle freigegeben.": "Buzzer reopened for everyone.",
   "Buzzer gesperrt. Der Spielleiter gibt die nächste Antwort frei oder beendet die Runde.":
       "Buzzer closed. The quizmaster opens the next attempt or ends the round.",
@@ -661,6 +663,7 @@ const englishMessages = <String, String>{
   "Das Quiz hat noch keine Fragen.": "The quiz has no questions yet.",
   "Das Quiz im Archiv ist keine Meme-Party.":
       "The quiz in the archive is no meme party.",
+  "Das Quiz ist schon beendet.": "The quiz is already over.",
   "Das Quiz kann noch nicht beendet werden.":
       "The quiz cannot be finished yet.",
   "Das Quiz wurde seit dieser Prüfung geändert. Prüfe erneut, um den aktuellen Stand zu sehen.": "The quiz has changed since this check. Check again to see the current state.",
@@ -669,6 +672,7 @@ const englishMessages = <String, String>{
   "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.": "The set is still used by: {0}. These quizzes cannot be played without it. The set goes to the trash and can be restored.",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "The set “{0}” could not be loaded from the server. Check the connection and try again.",
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "The team whose turn it is can select a cell. Stars mark Daily Doubles — only you can see them.",
+  "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.": "The picking team chooses the question, then everybody may buzz and answer. A Daily Double is answered by the picking team only.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "The team is already covered by a joker in this question.",
   "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "The video (MP4) is sharp and small. A GIF is much larger and coarser, but also plays by itself where videos have to be tapped first.",
@@ -4102,6 +4106,7 @@ const germanMessages = <String, String>{
       "Alle benötigten Meme-Bilder sind verschlüsselt auf dem Server.",
   "Alle beschriften gerade ihre Vorlage auf dem Handy.":
       "Alle beschriften gerade ihre Vorlage auf dem Handy.",
+  "Alle dürfen buzzern": "Alle dürfen buzzern",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Alle haben gleich geantwortet – niemand punktet.",
   "Alle importierten": "Alle importierten",
@@ -4355,6 +4360,8 @@ const germanMessages = <String, String>{
   "Begründung: {0}": "Begründung: {0}",
   "Behalten": "Behalten",
   "Behalten wird das markierte Bild.": "Behalten wird das markierte Bild.",
+  "Bei Buzzer-Fragen dürfen alle buzzern":
+      "Bei Buzzer-Fragen dürfen alle buzzern",
   "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.": "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.",
   "Bei dieser Frage gibt es keine Verteilung der Antworten.":
       "Bei dieser Frage gibt es keine Verteilung der Antworten.",
@@ -4485,7 +4492,6 @@ const germanMessages = <String, String>{
   "Buzzer freigegeben. Alle übrigen Spieler dürfen erneut buzzern.":
       "Buzzer freigegeben. Alle übrigen Spieler dürfen erneut buzzern.",
   "Buzzer für alle freigeben": "Buzzer für alle freigeben",
-  "Buzzer für alle freigegeben": "Buzzer für alle freigegeben",
   "Buzzer für alle freigegeben.": "Buzzer für alle freigegeben.",
   "Buzzer gesperrt. Der Spielleiter gibt die nächste Antwort frei oder beendet die Runde.": "Buzzer gesperrt. Der Spielleiter gibt die nächste Antwort frei oder beendet die Runde.",
   "Buzzer-Bewertung": "Buzzer-Bewertung",
@@ -4639,6 +4645,7 @@ const germanMessages = <String, String>{
   "Das Quiz hat noch keine Fragen.": "Das Quiz hat noch keine Fragen.",
   "Das Quiz im Archiv ist keine Meme-Party.":
       "Das Quiz im Archiv ist keine Meme-Party.",
+  "Das Quiz ist schon beendet.": "Das Quiz ist schon beendet.",
   "Das Quiz kann noch nicht beendet werden.":
       "Das Quiz kann noch nicht beendet werden.",
   "Das Quiz wurde seit dieser Prüfung geändert. Prüfe erneut, um den aktuellen Stand zu sehen.": "Das Quiz wurde seit dieser Prüfung geändert. Prüfe erneut, um den aktuellen Stand zu sehen.",
@@ -4646,6 +4653,7 @@ const germanMessages = <String, String>{
   "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.": "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.",
   "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.": "Das Team am Zug kann ein Feld auswählen. Sterne markieren Daily Doubles – nur du kannst sie sehen.",
+  "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.": "Das Team am Zug wählt die Frage, danach dürfen alle buzzern und antworten. Beim Daily Double antwortet nur das Team am Zug.",
   "Das Team ist in dieser Frage schon von einem Joker belegt.":
       "Das Team ist in dieser Frage schon von einem Joker belegt.",
   "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.": "Das Video (MP4) ist scharf und klein. Ein GIF ist viel größer und gröber, läuft aber auch dort von selbst, wo Videos erst angetippt werden müssen.",

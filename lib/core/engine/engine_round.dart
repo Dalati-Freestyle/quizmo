@@ -30,6 +30,10 @@ extension _RoundRules on QuizEngineBloc {
   // ---------------------------------------------------------------- round ---
 
   void _onStartRound(StartRoundEvent event, Emitter<QuizEngineState> emit) {
+    if (state.game.isFinished) {
+      emit(state.copyWith(notice: 'Das Quiz ist schon beendet.'));
+      return;
+    }
     if (state.game.round.manualGrading && !state.canStartRound) {
       emit(state.copyWith(notice: 'Finish the current question first.'));
       return;

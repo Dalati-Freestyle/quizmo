@@ -52,7 +52,7 @@ final class Quiz extends Equatable {
   });
 
   /// The newest file format this version of Quizmo can read and write.
-  static const int currentSchemaVersion = 30;
+  static const int currentSchemaVersion = 31;
 
   /// Restores and validates a quiz definition from [json].
   factory Quiz.fromJson(JsonMap json) {
@@ -99,6 +99,7 @@ final class Quiz extends Equatable {
       28 => Quiz._fromJsonV28(json),
       29 => Quiz._fromJsonV29(json),
       30 => Quiz._fromJsonV30(json),
+      31 => Quiz._fromJsonV31(json),
       final unsupported => throw JsonContractException(
         'Unsupported quiz schemaVersion $unsupported. '
         'This app supports schema versions 1 through $currentSchemaVersion.',
@@ -412,6 +413,18 @@ final class Quiz extends Equatable {
   /// Schema 30: audio and video may start at a chosen second (#172); older
   /// media start at the beginning.
   factory Quiz._fromJsonV30(JsonMap json) {
+    final board = json.readObjectOrNull('format')?['board'];
+    if (board is Map && board['buzzerForAll'] == true) {
+      throw const JsonContractException(
+        'Buzzers for everybody on a Jeopardy board need schemaVersion 31.',
+      );
+    }
+    return Quiz._fromJsonV31(json);
+  }
+
+  /// Schema 31: a Jeopardy board may let everybody buzz in buzzer questions;
+  /// on older boards the picking team answers first.
+  factory Quiz._fromJsonV31(JsonMap json) {
     final quiz = Quiz.draftFromJson(json);
     quiz.validate();
     return quiz;

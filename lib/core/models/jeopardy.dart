@@ -98,6 +98,7 @@ final class JeopardyBoard extends Equatable {
     required this.rowPoints,
     this.penalizeWrongAnswers = false,
     this.allowSteal = true,
+    this.buzzerForAll = false,
   });
 
   /// Creates an empty board of [categoryCount] × [rowCount] cells whose row
@@ -123,6 +124,7 @@ final class JeopardyBoard extends Equatable {
     rowPoints: json.readIntList('rowPoints'),
     penalizeWrongAnswers: json.readBool('penalizeWrongAnswers'),
     allowSteal: json.readBool('allowSteal', orElse: true),
+    buzzerForAll: json.readBool('buzzerForAll'),
   );
 
   /// Columns, left to right.
@@ -140,6 +142,10 @@ final class JeopardyBoard extends Equatable {
 
   /// Whether the other teams may answer after the picking team missed.
   final bool allowSteal;
+
+  /// Whether everybody may buzz in a buzzer question right away, not only the
+  /// picking team. A Daily Double stays with the picking team.
+  final bool buzzerForAll;
 
   /// Number of point levels.
   int get rowCount => rowPoints.length;
@@ -296,11 +302,13 @@ final class JeopardyBoard extends Equatable {
     List<int>? rowPoints,
     bool? penalizeWrongAnswers,
     bool? allowSteal,
+    bool? buzzerForAll,
   }) => JeopardyBoard(
     categories: categories ?? this.categories,
     rowPoints: rowPoints ?? this.rowPoints,
     penalizeWrongAnswers: penalizeWrongAnswers ?? this.penalizeWrongAnswers,
     allowSteal: allowSteal ?? this.allowSteal,
+    buzzerForAll: buzzerForAll ?? this.buzzerForAll,
   );
 
   /// Serializes the board.
@@ -311,6 +319,7 @@ final class JeopardyBoard extends Equatable {
     'rowPoints': rowPoints,
     'penalizeWrongAnswers': penalizeWrongAnswers,
     'allowSteal': allowSteal,
+    'buzzerForAll': buzzerForAll,
   };
 
   @override
@@ -319,6 +328,7 @@ final class JeopardyBoard extends Equatable {
     rowPoints,
     penalizeWrongAnswers,
     allowSteal,
+    buzzerForAll,
   ];
 }
 

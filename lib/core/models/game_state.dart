@@ -322,6 +322,7 @@ final class GameState extends Equatable {
     final player = players[playerId];
     return !recoveryPaused &&
         isStarted &&
+        !isFinished &&
         player != null &&
         player.isConnected &&
         jeopardy?.currentTeamId != null &&

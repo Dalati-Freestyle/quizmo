@@ -35,9 +35,11 @@ final class ScoreDelta extends Equatable {
   @override
   List<Object?> get props => [points, reason];
 
+  /// The points with their sign, e.g. `+100` or `-5`.
+  String get signedPoints => '${points >= 0 ? '+' : ''}$points';
+
   @override
-  String toString() =>
-      '${points >= 0 ? '+' : ''}$points${reason.isEmpty ? '' : ' ($reason)'}';
+  String toString() => '$signedPoints${reason.isEmpty ? '' : ' ($reason)'}';
 }
 
 /// Everything a [ScoringRule] is allowed to look at.

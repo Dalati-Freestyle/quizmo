@@ -33,6 +33,11 @@ final class QuizEngineState extends Equatable {
       !game.recoveryPaused &&
       (roundStatus == RoundStatus.idle || roundStatus == RoundStatus.revealed);
 
+  /// Whether the host may put a question on stage right now. After the end of
+  /// the quiz guests and TV keep the final standings and would never see it;
+  /// teams and order may still change then ([canStartRound]).
+  bool get canStartQuestion => canStartRound && !game.isFinished;
+
   /// Returns a copy with the given fields replaced.
   QuizEngineState copyWith({GameState? game, Object? notice = _unset}) =>
       QuizEngineState(

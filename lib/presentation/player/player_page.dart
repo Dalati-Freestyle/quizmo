@@ -2521,7 +2521,7 @@ class _PlayerJeopardyBanner extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             game.round.buzzerOpenForAll
-                ? context.tr("Buzzer für alle freigegeben.")
+                ? context.tr("Alle dürfen buzzern")
                 : mayAnswer
                 ? (jeopardy.isStealRound
                       ? context.tr("Steal! Your team may answer now.")

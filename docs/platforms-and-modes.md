@@ -93,7 +93,7 @@ with an AI assistant using the AI quiz guide ([English](ai-quiz-guide.en.md),
 
 | Area | What exists today |
 | --- | --- |
-| Formats | Standard (solutions after each question or at the end), Jeopardy (board, Daily Double, steals, optional minus points), Pokerchips (stakes per team), Biggest Snowflake (the rarest answer wins), Knock-out (lives), Meme-Party (captioning and rating meme templates, no questions). |
+| Formats | Standard (solutions after each question or at the end), Jeopardy (board, Daily Double, steals, optional buzzers for everybody and minus points), Pokerchips (stakes per team), Biggest Snowflake (the rarest answer wins), Knock-out (lives), Meme-Party (captioning and rating meme templates, no questions). |
 | Question types | Multiple choice (single and multiple answers), buzzer, short answer (typo tolerance, optional manual grading), ordering, matching, estimation, true/false, map location, picture spot, creative tasks (drawing or photo). Every type works in Standard, Jeopardy, Pokerchips and Knock-out; Biggest Snowflake plays the kinds with a fixed set of answers (multiple choice, true/false, ordering, matching). See [question types and media](question-types-and-media.md). |
 | Media | Images, audio (playback limit), MP4, YouTube, code, OpenStreetMap maps on questions and solutions; uploads travel inside the quiz file. |
 | Teams and scoring | Solo or teams, teams drawn at random, team chat, fixed points, speed bonus, buzzer ranking, manual grading, manual point changes for players or teams with a mandatory reason, undo via counter-corrections. |

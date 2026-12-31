@@ -20,6 +20,10 @@ How a question bank is presented and played: Jeopardy, Pokerchips, Knock-out, Bi
 * Board = categories (columns) × rows; `rowPoints` gives the points per row, categories may hold different numbers of cells (missing cells are empty). Rules per quiz: `penalizeWrongAnswers`, `allowSteal`; optional Daily Double flag per cell.
 * The quizmaster clicks the cell the picking team asked for (`SelectJeopardyCellEvent`); the pick rotates through the teams after every question (`SetJeopardyTurnEvent` overrides it). A Daily Double first waits for `PlaceDailyDoubleWagerEvent`; the wager is capped by `QuizEngineBloc.maxDailyDoubleWager`, a miss always costs the wager and a Daily Double can never be stolen.
 * The picking team answers first; with `allowSteal` a miss (or an unanswered question) restarts the question for the *other* teams (`JeopardyState.isStealRound`). The last answer of a team counts (see [Team answers](game-flow.md#team-answers)).
+* With `buzzerForAll` (schema 31) every *buzzer* question except a Daily Double starts with
+  `RoundState.buzzerOpenForAll`, the same flag as when the host reopens the buzzer for everybody: nobody is asked first
+  and there is no steal round. The pick still rotates. Ask `GameState.mayAnswerQuestion`, never `JeopardyState.mayAnswer`
+  alone.
 * `StartRoundEvent` / `NextQuestionEvent` are routed through the board in a Jeopardy session; do not bypass it.
 
 ## Pokerchips format

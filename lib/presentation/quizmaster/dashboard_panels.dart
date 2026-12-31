@@ -1247,9 +1247,11 @@ class SlideControlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final active = game.activeSlide?.id == slide.id;
+    // After the end guests see the final standings, never a slide.
     final running =
+        game.isFinished ||
         game.round.question != null &&
-        game.round.status != RoundStatus.revealed;
+            game.round.status != RoundStatus.revealed;
     final scheme = theme.colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
@@ -1433,7 +1435,9 @@ class JeopardyBoardPanel extends StatelessWidget {
           if (game.isStarted) ...[
             const SizedBox(height: 8),
             Text(
-              canPick
+              game.isFinished
+                  ? context.tr("Das Quiz ist schon beendet.")
+                  : canPick
                   ? context.tr(
                       "Das Team am Zug kann selbst ein Feld auswählen. Stars mark Daily Doubles — only you can see them.",
                     )
@@ -1911,7 +1915,9 @@ class LiveRoundPanel extends StatelessWidget {
                   )
                 else if (jeopardy != null)
                   EmptyHint(
-                    jeopardy.pendingDailyDoubleId != null
+                    game.isFinished
+                        ? context.tr("Das Quiz ist schon beendet.")
+                        : jeopardy.pendingDailyDoubleId != null
                         ? context.tr(
                             "Daily Double! Place the wager on the board panel.",
                           )
@@ -1922,7 +1928,11 @@ class LiveRoundPanel extends StatelessWidget {
                   )
                 else ...[
                   EmptyHint(
-                    context.tr("No question on stage. Pick one from the bank."),
+                    game.isFinished
+                        ? context.tr("Das Quiz ist schon beendet.")
+                        : context.tr(
+                            "No question on stage. Pick one from the bank.",
+                          ),
                     icon: Icons.play_circle_outline,
                   ),
                   const SizedBox(height: QuizmoSpace.xs),
@@ -1933,7 +1943,7 @@ class LiveRoundPanel extends StatelessWidget {
                       icon: Icons.emoji_events_outlined,
                       label: context.tr('Quiz abschließen'),
                     )
-                  else
+                  else if (!game.isFinished)
                     _primaryAction(
                       onPressed: game.isStarted ? onNext : null,
                       icon: Icons.skip_next,
@@ -2338,7 +2348,7 @@ class _JeopardyRoundBanner extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             label: Text(
               game.round.buzzerOpenForAll
-                  ? context.tr("Buzzer für alle freigegeben")
+                  ? context.tr("Alle dürfen buzzern")
                   : jeopardy.isStealRound
                   ? context.tr("Steal round · other teams than {0}", [picker])
                   : jeopardy.canSteal
@@ -2451,6 +2461,7 @@ class _RoundActionsState extends State<_RoundActions> {
         jeopardy != null &&
         jeopardy.hasActiveQuestion &&
         !jeopardy.isStealRound &&
+        !round.buzzerOpenForAll &&
         jeopardy.canSteal &&
         game.teams.length > 1;
 
@@ -2502,7 +2513,7 @@ class _RoundActionsState extends State<_RoundActions> {
               icon: Icons.emoji_events_outlined,
               label: context.tr('Quiz abschließen'),
             )
-          else if (jeopardy == null)
+          else if (jeopardy == null && !game.isFinished)
             _RoundStep(
               onPressed: game.isStarted ? onNext : null,
               icon: Icons.skip_next,
@@ -2619,13 +2630,13 @@ class _RoundActionsState extends State<_RoundActions> {
               icon: Icons.emoji_events_outlined,
               label: context.tr('Quiz abschließen'),
             )
-          else if (jeopardy == null)
+          else if (jeopardy == null && !game.isFinished)
             _RoundStep(
               onPressed: game.isStarted ? onNext : null,
               icon: Icons.skip_next,
               label: context.tr("Next question"),
             )
-          else
+          else if (jeopardy != null)
             _RoundStep(
               onPressed: onCloseRound,
               icon: Icons.grid_view,

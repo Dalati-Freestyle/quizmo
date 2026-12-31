@@ -551,7 +551,7 @@ class QuizEngineBloc extends Bloc<QuizEngineEvent, QuizEngineState> {
       final running =
           game.round.question != null &&
           game.round.status != RoundStatus.revealed;
-      if (slide == null || running || game.recoveryPaused) {
+      if (slide == null || running || game.isFinished || game.recoveryPaused) {
         emit(
           state.copyWith(
             notice: 'Zwischenfolien gehen nur zwischen den Fragen.',

@@ -27,6 +27,11 @@ What happens between the start and the end of a game: answers of a team, drafts,
   off) only to connected members of the same team while that team may answer, and `PlayerAnswers.drafts` with each
   snapshot. Never put drafts into `GameState`, the server log or anything other teams or TVs receive.
 
+## After the end
+
+* After `FinishQuizEvent` guests and TV keep the final standings, so no question starts any more: the host's buttons ask
+  `QuizEngineState.canStartQuestion`, and the engine refuses. Teams and order may still change (`canStartRound`).
+
 ## Grading by the host
 
 * Answers the host judges (manual free text, verbal rounds) are graded together in `GradingDialog`. `GradingHost` opens it
