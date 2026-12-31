@@ -1,6 +1,7 @@
-/// Where TVs wait for the key of an encrypted room (#228). The relay carries
-/// a few sealed bytes from a device in the room to the TV and cannot read
-/// them; it knows neither who sent them nor what they are.
+/// Where TVs wait for the key of an encrypted room, and new devices for the
+/// key of the fixed meme sets (#228). The relay carries a few sealed bytes from
+/// another device to them and cannot read them; it knows neither who sent them
+/// nor what they are.
 library;
 
 import 'dart:async';
@@ -35,6 +36,9 @@ final class ScreenRendezvous {
   static const maxMessage = 512;
 
   static final _screenId = RegExp(r'^[A-Za-z0-9_-]{22}$');
+
+  /// Whether [id] can be the address of a waiting device.
+  static bool isAddress(String id) => _screenId.hasMatch(id);
   final _waiting = <String, Map<String, WebSocketChannel>>{};
 
   /// Number of waiting TVs.
@@ -45,7 +49,7 @@ final class ScreenRendezvous {
   /// Answers a request for [screen] in the open room [room]. Every unknown
   /// address gets the same answer.
   Future<Response> handle(Request request, String room, String screen) async {
-    if (!_screenId.hasMatch(screen)) return _unknown();
+    if (!isAddress(screen)) return _unknown();
     switch (request.method) {
       case 'GET':
         final here = _waiting[room];

@@ -114,22 +114,38 @@ final class BlockGrant extends Equatable {
   List<Object?> get props => [blockId, key, assetId, mimeType];
 }
 
+/// Derives 32 bytes from a main key with HKDF-SHA256 for one purpose [info].
+typedef DeriveKey = Future<List<int>> Function(String info);
+
+/// [DeriveKey] for the main key [key] (32 bytes).
+DeriveKey deriveFrom(List<int> key) {
+  if (key.length != StreamingAead.keyBytes) {
+    throw ArgumentError('A key has ${StreamingAead.keyBytes} bytes.');
+  }
+  final secret = Uint8List.fromList(key);
+  return (info) async =>
+      (await Hkdf(
+            hmac: Hmac.sha256(),
+            outputLength: StreamingAead.keyBytes,
+          ).deriveKey(secretKey: SecretKey(secret), info: utf8.encode(info)))
+          .extractBytes();
+}
+
 /// Encrypts media with one main key that never leaves the host: a random one
 /// per room, or the key of the operator's library. Every file has a key of
 /// its own, from which the main key cannot be found.
 final class MediaVault {
   /// Uses the main key [key] (32 bytes).
-  MediaVault(List<int> key) : _key = Uint8List.fromList(key) {
-    if (_key.length != StreamingAead.keyBytes) {
-      throw ArgumentError('A key has ${StreamingAead.keyBytes} bytes.');
-    }
-  }
+  MediaVault(List<int> key) : _derive = deriveFrom(key);
+
+  /// Uses a main key that only [_derive] knows.
+  MediaVault.deriving(this._derive);
 
   /// A vault with a new random key, for one room.
   factory MediaVault.random() =>
       MediaVault(randomBytes(StreamingAead.keyBytes));
 
-  final Uint8List _key;
+  final DeriveKey _derive;
 
   /// A random id for a new block.
   static String newBlockId() => _encode(randomBytes(32));
@@ -139,22 +155,12 @@ final class MediaVault {
     required String blockId,
     required String assetId,
     required String mimeType,
-  }) async {
-    final key =
-        await Hkdf(
-          hmac: Hmac.sha256(),
-          outputLength: StreamingAead.keyBytes,
-        ).deriveKey(
-          secretKey: SecretKey(_key),
-          info: utf8.encode('$_version/$blockId'),
-        );
-    return BlockGrant(
-      blockId: blockId,
-      key: _encode(await key.extractBytes()),
-      assetId: assetId,
-      mimeType: mimeType,
-    );
-  }
+  }) async => BlockGrant(
+    blockId: blockId,
+    key: _encode(await _derive('$_version/$blockId')),
+    assetId: assetId,
+    mimeType: mimeType,
+  );
 
   /// Encrypts [bytes] into a new block.
   Future<({BlockGrant grant, Uint8List block})> seal(

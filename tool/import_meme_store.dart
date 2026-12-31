@@ -145,8 +145,9 @@ Future<int> main(List<String> args) async {
       ..writeln('New key: $keyPath')
       ..writeln('QR code: $keyPath.png')
       ..writeln(
-        'Keep a copy in a safe place and give it to the apps that host '
-        '(Settings > Fixed meme sets on the server). Never copy it to the server.',
+        'Keep a copy in a safe place and choose it on your own device '
+        '(Settings > Fixed meme sets on the server). Unlock other devices from '
+        'there one by one, never pass the file on or copy it to the server.',
       );
   }
   return 0;

@@ -20,7 +20,7 @@ EmbeddedQuizServer createEmbeddedServer({
   GuestWifiCubit? guestWifi,
   RoomLimits limits = const RoomLimits(),
   Future<MemeLibrary> Function()? memeLibrary,
-  // The fixed sets of the host's server (#228), installed apps only.
+  // The fixed sets of this server (#228), once this browser has their key.
   Future<MemeServerStore?> Function()? fixedMemeSets,
   // Internet rooms only (#228); the local network is never encrypted.
   Uint8List? roomKey,
@@ -32,5 +32,6 @@ EmbeddedQuizServer createEmbeddedServer({
   limits: limits,
   roomKey: roomKey,
   memeLibrary: memeLibrary,
+  fixedMemeSets: fixedMemeSets,
   diagnostics: diagnostics,
 );

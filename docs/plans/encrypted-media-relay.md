@@ -7,7 +7,8 @@ die Schritte der Umsetzung in Abschnitt 12.
 
 * In Internet-Spielen bekommen Geräte ohne Meme-Sets einzelne Bilder über den Server. Der Server sieht dabei nur
   verschlüsselte Blöcke unter zufälligen Kennungen.
-* Die festen Meme-Sets liegen genauso verschlüsselt auf dem Server. Ihren Schlüssel haben nur installierte Apps, die hosten.
+* Die festen Meme-Sets liegen genauso verschlüsselt auf dem Server. Ihren Schlüssel haben nur Geräte, die einzeln
+  freigeschaltet wurden (Abschnitt 9).
 * **Bilder allein zu verschlüsseln reicht nicht.** Die Spielnachrichten laufen heute lesbar durch das Relay, und darin
   stehen Set-Namen, Textfelder und die SHA-256-Kennungen der Vorlagen. Würden auch die Bildschlüssel dort mitlaufen,
   wäre alles umsonst. Deshalb wird der ganze Nachrichtenweg zwischen Host und Gästen versiegelt.
@@ -47,7 +48,8 @@ auch der übrige Spielverkehr.
 
 ### Wogegen es nicht hilft
 * **Aktiv übernommener Server und Gäste im Browser.** Der Server liefert die Web-App aus. Eine manipulierte Web-App
-  kann die Schlüssel des laufenden Spiels abgreifen, nie den der Bibliothek.
+  kann die Schlüssel des laufenden Spiels abgreifen. Öffnet sie ein Browser, der für die festen Sets freigeschaltet ist,
+  kann sie auch diese lesen (Entscheidung in Abschnitt 10). Installierte Apps betrifft das nicht.
 * **Wer die Einladung hat, ist eingeladen.** Der Raum-Code enthält den Raumschlüssel. Auch ein Messenger,
   über den das Bild verschickt wird, kann ihn lesen. Wer den Code später findet und den Verkehr mitgeschnitten hat, bräuchte zusätzlich einen Quantencomputer, um das Spiel nachträglich zu lesen.
 * **Ein Mitspieler, der mit dem Server zusammenarbeitet**, kann sich gegenüber anderen Gästen als Host ausgeben, denn
@@ -66,7 +68,7 @@ oder elliptischen Kurven.
 | --- | --- | --- |
 | Raumschlüssel `R` | Host und Gäste, aus dem Raum-Code | Versiegelt die Nachrichten |
 | Medienschlüssel des Spiels `M` | nur der Host, im Arbeitsspeicher | Daraus folgt je Datei ein Dateischlüssel |
-| Bibliotheksschlüssel `L` | nur installierte Apps, im sicheren Speicher | Katalog und Dateischlüssel der festen Sets |
+| Bibliotheksschlüssel `L` | der Betreiber als Datei; freigeschaltete Apps im sicheren Speicher, Browser so, dass ihn niemand auslesen kann | Katalog und Dateischlüssel der festen Sets |
 | Dateischlüssel | das Gerät, das die Datei jetzt haben darf | `HKDF(M oder L, info = "quizmo/file/1" + Block-ID)` |
 
 * Gäste bekommen **nie** `M` oder `L`, nur einzelne Dateischlüssel. Daraus lässt sich nicht zurückrechnen. Deshalb wird
@@ -181,14 +183,32 @@ Wie bei #211 unter „Experimentell“, zunächst aus. Er gilt für neue Räume.
   Vorlagennamen und Textfelder stehen in verschlüsselten Blöcken.
 * Die Adresse des Katalogs folgt aus `L`. Wer den Schlüssel nicht hat, findet ihn nicht. Der Katalog trägt eine
   fortlaufende Nummer, damit die App merkt, wenn der Server einen alten ausliefert.
-* Beim ersten Import erzeugt das Werkzeug eine Schlüsseldatei. Installierte Apps lesen sie als Datei oder als Bild eines
-  QR-Codes ein und legen den Schlüssel im sicheren Speicher ab. Der Code dafür ist in der Web-App nicht enthalten.
+* Beim ersten Import erzeugt das Werkzeug eine Schlüsseldatei. Der Betreiber liest sie auf seinem eigenen Gerät ein und gibt
+  sie nicht weiter.
+* **Freischalten je Gerät:** Das neue Gerät zeigt einen Code mit einem frisch erzeugten öffentlichen Schlüssel und einem
+  Einmalgeheimnis. Der Betreiber liest ihn als Bild ein und tippt die 15-stellige Nummer ab, die das neue Gerät getrennt vom
+  Bild zeigt und die er sich vorlesen lässt. Sein eigenes Gerät zeigt sie nicht. Erst wenn sie passt, geht `L` versiegelt über
+  den Server (`/relay/unlock/<Kennung>`), der nichts speichert. Verfahren: HPKE (RFC 9180) mit X25519, HKDF-SHA256 und
+  AES-256-GCM in der Betriebsart mit vorab geteiltem Schlüssel, geprüft mit dem Testvektor des Standards.
+  * Wer den Code sieht oder weiterleitet, kann nichts damit öffnen: Der private Schlüssel verlässt das Gerät nie.
+  * Wer den Code austauscht, fällt durch die Nummer auf. Weil jemand schon lange vorher nach einem passenden eigenen Code
+    suchen kann, schützen nicht die 10 Minuten, sondern die 15 Stellen und PBKDF2 mit 200.000 Runden je Versuch.
+  * Wer den Code gesehen hat, kann dem Gerät einen eigenen Schlüssel schicken. Das Gerät nimmt nur einen an, zu dem es auf
+    seinem Server Sets findet, und wartet sonst weiter. Wer sich unter derselben Adresse anmeldet, kann das Freischalten
+    stören, aber nichts öffnen: Dann hilft ein neuer Code.
+  * Wer nur mitschneidet, was der Server befördert, braucht auch mit einem Quantencomputer das Einmalgeheimnis aus dem Code.
+    Nur wer beides hat, Code und Mitschnitt, könnte es dann öffnen.
+  * Ein so freigeschaltetes Gerät bietet kein Weitergeben an. Wer sein eigenes Gerät zerlegt, kommt in der App trotzdem an
+    den Schlüssel. Aussperren geht nur mit einem neuen Schlüssel.
+* **Browser** halten `L` als Web-Crypto-Schlüssel. Weder Quizmo noch die Entwicklertools geben ihn heraus. Beim
+  Freischalten liegt er kurz im Speicher der Seite, und wer den Browser oder seinen Profilordner zerlegt, kommt wie in der
+  App an ihn.
 * Schlüssel wechseln heißt neu importieren: neuer Schlüssel, neue Kennungen, danach werden die alten Blöcke gelöscht. Geht
   der Schlüssel verloren, hilft nur das Original.
 * Die Adressen `/memes/…` entfallen.
 
-**Folgen für die Website:** Wer im Browser hostet, sieht einen Hinweis auf die App. Auch „Meme erstellen“ kann im Browser
-keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
+**Folgen für die Website:** Ein Browser ohne Schlüssel bietet keine festen Sets an und sagt beim Hosten, wie man ihn
+freischalten lässt. Eigene Sets im Browser gehen immer.
 
 ## 10. Entscheidungen
 
@@ -197,14 +217,16 @@ keine festen Server-Sets mehr anbieten. Eigene Sets im Browser gehen weiter.
 | Nur Bilder oder den ganzen Nachrichtenweg versiegeln? | Den ganzen | Sonst sind die Kriterien zu Set-Namen, Arbeitsspeicher und Schlüsseln nicht erfüllbar |
 | Wie kommt der Raumschlüssel zu den Gästen? | Als QR-Code, in Quizmo eingelesen | Entschieden (29.12.2026): keine Änderung am Proxy, kein Schlüssel in einer Adresse |
 | Zwischenspeichern oder durchreichen? | Zwischenspeichern | Schon entschieden (28.12.2026) |
-| Bibliotheksschlüssel verteilen | Datei oder QR-Bild, nur in Apps | Vorschlag aus dem Ticket |
+| Bibliotheksschlüssel verteilen | Jedes Gerät einzeln freischalten, die Datei bleibt beim Betreiber | Entschieden (30.12.2026): Eine Datei lässt sich weitergeben, eine Freischaltung nicht |
+| Bibliotheksschlüssel im Browser? | Ja, nicht auslesbar | Entschieden (30.12.2026), **anders als im Ticket**: Es muss auch ganz ohne App gehen. Preis: Ein unbemerkt übernommener Server kann die Sets über einen freigeschalteten Browser lesen. Wer freischaltet, wird darauf hingewiesen |
 | TV | Zeigt selbst einen Code, den jemand im Raum einliest | Kein schwacher Code nötig |
 
 ## 11. Messungen und Risiken
 
 * **TLS:** Der eigene Server (Caddy 2.10.2) wählt X25519MLKEM768, wenn der Client es anbietet. Dart 3.14.3, die Basis der
   Apps, bietet es an (geprüft gegen einen fremden Server unter Windows). Offen: TLS 1.2 ist noch erlaubt, Safari und Android
-  sind nicht gemessen.
+  sind nicht gemessen. Nachgemessen am 30.12.2026: Chrome 159 bekommt TLS 1.3 mit X25519MLKEM768, OpenSSL 3.2 ohne dieses
+  Verfahren TLS 1.3 mit X25519, TLS 1.1 wird abgelehnt. Steht in `deploy/README.md`.
 * **Rechenzeit:** AES-256-GCM in reinem Dart schafft auf dem Entwicklungs-PC rund 15 MB/s und braucht 0,14 ms für 2 KB. Bei
   128 Gästen und 25 Schnappschüssen je Sekunde wäre das rechnerisch knapp ein halber Prozessorkern. Für Android als Host
   ist das vermutlich zu langsam für große Räume. Deshalb kommen die Verfahren des Betriebssystems zum Einsatz, wo es
@@ -259,7 +281,10 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
    demselben Server gibt der Host nur die Schlüssel einzelner Bilder frei, hochgeladen wird nichts. Liegen die Sets auf einem
    anderen Server, gehen die Bilder durch den Raum. Im LAN lädt der Host sie und liefert sie wie bei #211 aus. In einem
    unverschlüsselten Internet-Raum brauchen Geräte die Sets selbst, das Host-Panel sagt es.
-7. **Abschluss:** Doku, Messungen auf echten Geräten, eigene Sicherheitsprüfung.
+7. **Freischalten je Gerät (erledigt):** `core/net/device_unlock.dart`, `core/crypto/device_code.dart`, `hpke_psk.dart`, die
+   Dialoge und der Schlüsselspeicher in `presentation/memes/server_library/`, auch im Browser. Die leere Variante für die
+   Web-App aus Schritt 6 ist entfallen. Nicht auf echten Geräten geprüft.
+8. **Abschluss:** Messungen auf echten Geräten, eigene Sicherheitsprüfung.
 
 ## 13. Nachweis der Akzeptanzkriterien
 
@@ -269,12 +294,12 @@ Jeder Schritt ist für sich getestet und ohne Schalter unsichtbar.
 | Kein Klartext und kein Schlüssel in Daten, Logs, Anfragen | Test zeichnet alles auf, was der Server empfängt und schreibt, und sucht nach Bildern, IDs, Namen und Schlüsseln in allen üblichen Kodierungen |
 | Serverkopie nutzlos | Derselbe Test, dazu ein Speicherabzug des Serverprozesses |
 | App hostet mit festen Sets, Gäste im Browser | Test und Praxistest |
-| Bibliotheksschlüssel nicht im Browser | `web_app_contents_test.dart`: Die Web-App enthält den Code nicht |
+| Bibliotheksschlüssel nicht im Browser | **Bewusst aufgegeben** (Abschnitt 10). Stattdessen: nicht auslesbar (`test/web/library_key_vault_test.dart`), und nur bekannte Dateien fassen den Schlüssel an (`library_key_users_test.dart`) |
 | Feste Sets nur verschlüsselt | Test des Werkzeugs, `/memes/…` antwortet 404 |
 | Zweiter Medientyp ohne neues Format | Test mit einer Tondatei durch denselben Speicher |
 | Veränderte, vertauschte, gekürzte Blöcke | Test je Fall und Stück |
 | Fremde bekommen keinen Hinweis | Gleiche Antwort für unbekannte, gelöschte und fremde Kennungen |
 | Kein Bild zu früh | Test: Freigaben stimmen mit `mayStream` und `mayShowOnTv` überein |
 | Nichts bleibt übrig | Test für Ende, Ablauf, Absturz und Neustart |
-| TLS gemessen | Abschnitt 11, wird in die Hosting-Doku übernommen |
-| Sicherheitsprüfung | Schritt 7 |
+| TLS gemessen | Abschnitt 11 und `deploy/README.md` |
+| Sicherheitsprüfung | Schritt 8 |

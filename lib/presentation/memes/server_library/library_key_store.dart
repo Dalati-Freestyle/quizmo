@@ -1,19 +1,17 @@
-/// Keeps the key of the fixed meme sets in the secure storage of this device
-/// (#228). It is in no export, no sync, no log and no backup of Quizmo.
+/// The key of the fixed meme sets on this device (#228). It is in no export,
+/// no sync, no log and no backup of Quizmo.
 library;
 
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/crypto/library_key.dart';
+import 'library_key_vault.dart';
 
 /// Reads and writes the key of this device.
 class LibraryKeyStore {
   /// Creates the store.
-  LibraryKeyStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+  LibraryKeyStore([LibraryKeyVault? vault])
+    : _vault = vault ?? createLibraryKeyVault();
 
   /// The store of this app.
   static LibraryKeyStore instance = LibraryKeyStore();
@@ -22,25 +20,29 @@ class LibraryKeyStore {
   @visibleForTesting
   static void useStore(LibraryKeyStore store) => instance = store;
 
-  static const _name = 'quizmo.libraryKey.v1';
-  final FlutterSecureStorage _storage;
+  final LibraryKeyVault _vault;
 
   LibraryKey? _key;
+  bool _received = false;
 
   /// The highest catalog number seen with this key.
   int newest = 0;
   bool _loaded = false;
 
+  /// Whether this device may unlock others: it was given the key file. A
+  /// device that another one unlocked must not pass the key on.
+  bool get mayUnlockOthers => _key != null && !_received;
+
   /// The key, or `null` while this device has none.
   Future<LibraryKey?> load() async {
     if (_loaded) return _key;
     try {
-      final raw = await _storage.read(key: _name);
+      final entry = await _vault.read();
       _loaded = true;
-      if (raw != null) {
-        final json = jsonDecode(raw) as Map<String, dynamic>;
-        _key = LibraryKey.tryParse(json['key'] as String);
-        newest = json['newest'] as int? ?? 0;
+      if (entry != null) {
+        _key = entry.key;
+        newest = entry.newest;
+        _received = entry.received;
       }
     } on Object {
       // Unreadable: this device has no key.
@@ -48,17 +50,24 @@ class LibraryKeyStore {
     return _key;
   }
 
-  /// Takes [key] into use; `null` removes it. Throws when the storage
-  /// refuses.
-  Future<void> save(LibraryKey? key) async {
+  /// Whether [key] is the one of this device, also when its bytes cannot be
+  /// read here.
+  Future<bool> isSame(LibraryKey key) async =>
+      await _key?.catalogBlock() == await key.catalogBlock();
+
+  /// Takes [key] into use; `null` removes it. [received]: another device sent
+  /// it. Throws when the storage refuses.
+  Future<void> save(LibraryKey? key, {bool received = false}) async {
     if (key == null) {
-      await _storage.delete(key: _name);
+      await _vault.delete();
+      _key = null;
       newest = 0;
     } else {
-      if (key != _key) newest = 0;
-      await _write(key);
+      final number = await isSame(key) ? newest : 0;
+      _key = await _vault.write((key: key, newest: number, received: received));
+      newest = number;
     }
-    _key = key;
+    _received = key != null && received;
     _loaded = true;
   }
 
@@ -67,14 +76,9 @@ class LibraryKeyStore {
     if (key != _key || number <= newest) return;
     newest = number;
     try {
-      await _write(key);
+      await _vault.write((key: key, newest: number, received: _received));
     } on Object {
       // Counts for this run of the app.
     }
   }
-
-  Future<void> _write(LibraryKey key) => _storage.write(
-    key: _name,
-    value: jsonEncode({'key': key.text, 'newest': newest}),
-  );
 }

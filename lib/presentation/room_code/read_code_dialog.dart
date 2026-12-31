@@ -25,6 +25,10 @@ Future<Uint8List?> Function() pickCodePicture = () async =>
 @visibleForTesting
 Future<Uint8List?> Function() pasteCodePicture = readClipboardPicture;
 
+/// What a text turned out to be: the code, or what is wrong with it (a German
+/// key). Neither: it is nothing of Quizmo.
+typedef CodeReading<T> = ({T? code, String? problem});
+
 /// Asks for a code of the kind [T]. [check] says what is wrong with one that
 /// was read (a German key), or `null` when it fits. Returns `null` when
 /// closed.
@@ -33,29 +37,56 @@ Future<T?> showReadCodeDialog<T extends SessionCode>(
   required String title,
   required String explanation,
   String? Function(T code)? check,
+}) => showReadDialog<T>(
+  context,
+  title: title,
+  explanation: explanation,
+  read: (text) => switch (SessionCode.tryParse(text)) {
+    final T code => switch (check?.call(code)) {
+      final problem? => (code: null, problem: problem),
+      null => (code: code, problem: null),
+    },
+    RoomCode() => (
+      code: null,
+      problem: 'Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.',
+    ),
+    ScreenCode() => (
+      code: null,
+      problem: 'Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.',
+    ),
+    null => (code: null, problem: null),
+  },
+);
+
+/// Asks for a code that [read] understands. It may throw an
+/// [UnsupportedCodeException]. Returns `null` when closed.
+Future<T?> showReadDialog<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required String explanation,
+  required CodeReading<T> Function(String text) read,
 }) => showDialog<T>(
   context: context,
   builder: (_) =>
-      _ReadCodeDialog<T>(title: title, explanation: explanation, check: check),
+      _ReadCodeDialog<T>(title: title, explanation: explanation, read: read),
 );
 
-class _ReadCodeDialog<T extends SessionCode> extends StatefulWidget {
+class _ReadCodeDialog<T extends Object> extends StatefulWidget {
   const _ReadCodeDialog({
     required this.title,
     required this.explanation,
-    this.check,
+    required this.read,
   });
 
   final String title;
   final String explanation;
-  final String? Function(T code)? check;
+  final CodeReading<T> Function(String text) read;
 
   @override
   State<_ReadCodeDialog<T>> createState() => _ReadCodeDialogState<T>();
 }
 
-class _ReadCodeDialogState<T extends SessionCode>
-    extends State<_ReadCodeDialog<T>> {
+class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
   final _text = TextEditingController();
   String? _problem;
   bool _busy = false;
@@ -68,7 +99,7 @@ class _ReadCodeDialogState<T extends SessionCode>
       onPicture: (picture) => unawaited(_read(() async => picture)),
       onText: (text) {
         // Ordinary text goes into the field it was pasted into.
-        if (_codeOf(text) != null) _take(text);
+        if (_isCode(text)) _take(text);
       },
     );
   }
@@ -80,11 +111,12 @@ class _ReadCodeDialogState<T extends SessionCode>
     super.dispose();
   }
 
-  SessionCode? _codeOf(String text) {
+  bool _isCode(String text) {
     try {
-      return SessionCode.tryParse(text);
+      final (:code, :problem) = widget.read(text);
+      return code != null || problem != null;
     } on UnsupportedCodeException {
-      return null;
+      return true;
     }
   }
 
@@ -96,32 +128,19 @@ class _ReadCodeDialogState<T extends SessionCode>
   /// Closes the dialog with the code in [text] or says what is wrong.
   void _take(String text) {
     if (!mounted) return;
-    final SessionCode? code;
+    final CodeReading<T> reading;
     try {
-      code = SessionCode.tryParse(text);
+      reading = widget.read(text);
     } on UnsupportedCodeException {
       _fail(
         'Dieser Code stammt aus einem neueren Quizmo. Aktualisiere Quizmo und versuch es noch einmal.',
       );
       return;
     }
-    switch (code) {
-      case final T code:
-        if (widget.check?.call(code) case final problem?) {
-          _fail(problem);
-        } else {
-          Navigator.of(context).pop(code);
-        }
-      case RoomCode():
-        _fail(
-          'Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.',
-        );
-      case ScreenCode():
-        _fail(
-          'Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.',
-        );
-      case null:
-        _fail('Darin steht kein Code von Quizmo.');
+    if (reading.code case final code?) {
+      Navigator.of(context).pop(code);
+    } else {
+      _fail(reading.problem ?? 'Darin steht kein Code von Quizmo.');
     }
   }
 

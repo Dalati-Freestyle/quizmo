@@ -46,6 +46,9 @@ final class _Room {
   final mediaRequests = <String, Completer<Response>>{};
 }
 
+/// What a connection counts against, per minute and address.
+enum _Quota { host, guest, unlock }
+
 /// Same-origin room relay. The dedicated host socket is the room capability:
 /// guests cannot acquire it or address another guest's identity.
 final class InternetServer {
@@ -96,6 +99,10 @@ final class InternetServer {
         ));
   }
 
+  /// Requests around unlocking a device per minute and address: waiting,
+  /// waiting again after a lost connection, sending the key.
+  static const unlocksPerMinute = 120;
+
   /// Socket upgrades of guests per minute and address. A flood guard that
   /// must let a whole room in at once, retries included: behind a reverse
   /// proxy every guest has the proxy's address. 300 for the default room,
@@ -133,14 +140,22 @@ final class InternetServer {
   final String? accessKey;
   final _rooms = <String, _Room>{};
   final _screens = ScreenRendezvous();
+
+  /// New devices waiting for the key of the fixed sets; they belong to no room.
+  final _devices = ScreenRendezvous(
+    maxPerRoom: 128,
+    maxScreens: 128,
+    waitLimit: const Duration(minutes: 15),
+  );
   HttpServer? _server;
   Timer? _reaper;
   int _pendingHosts = 0;
   int _httpCount = 0;
   DateTime _httpWindow = DateTime.now();
-  final _upgradeWindows = <String, ({DateTime start, int hosts, int guests})>{};
+  final _upgradeWindows =
+      <String, ({DateTime start, int hosts, int guests, int unlocks})>{};
 
-  bool _allowUpgrade(Request request, {required bool host}) {
+  bool _allowUpgrade(Request request, _Quota quota) {
     // Deliberately ignore forwarded IP headers: accepting an untrusted one
     // would let clients bypass quotas. A proxy should enforce per-user limits.
     final peer =
@@ -160,16 +175,19 @@ final class InternetServer {
           return false;
         }
       }
-      window = (start: now, hosts: 0, guests: 0);
+      window = (start: now, hosts: 0, guests: 0, unlocks: 0);
     }
-    if (host && window.hosts >= 20 ||
-        !host && window.guests >= guestUpgradesPerMinute) {
-      return false;
-    }
+    final full = switch (quota) {
+      _Quota.host => window.hosts >= 20,
+      _Quota.guest => window.guests >= guestUpgradesPerMinute,
+      _Quota.unlock => window.unlocks >= unlocksPerMinute,
+    };
+    if (full) return false;
     _upgradeWindows[address] = (
       start: window.start,
-      hosts: window.hosts + (host ? 1 : 0),
-      guests: window.guests + (host ? 0 : 1),
+      hosts: window.hosts + (quota == _Quota.host ? 1 : 0),
+      guests: window.guests + (quota == _Quota.guest ? 1 : 0),
+      unlocks: window.unlocks + (quota == _Quota.unlock ? 1 : 0),
     );
     return true;
   }
@@ -250,7 +268,7 @@ final class InternetServer {
             return Response.forbidden('Origin required');
           }
           if (_rooms.length + _pendingHosts >= maxRooms) return Response(503);
-          if (!_allowUpgrade(request, host: true)) {
+          if (!_allowUpgrade(request, _Quota.host)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           _pendingHosts++;
@@ -267,7 +285,7 @@ final class InternetServer {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
           }
-          if (!_allowUpgrade(request, host: true)) {
+          if (!_allowUpgrade(request, _Quota.host)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           response = await webSocketHandler(
@@ -297,7 +315,7 @@ final class InternetServer {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
           }
-          if (!_allowUpgrade(request, host: true)) {
+          if (!_allowUpgrade(request, _Quota.host)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           response = await selfPaced!.publishHandler(request);
@@ -335,7 +353,7 @@ final class InternetServer {
           // A full room is told to the device over its socket
           // (`_guestConnected`); a refused upgrade would look like a host
           // that cannot be reached.
-          if (!_allowUpgrade(request, host: false)) {
+          if (!_allowUpgrade(request, _Quota.guest)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           response = await webSocketHandler(
@@ -351,10 +369,25 @@ final class InternetServer {
           if (!_rooms.containsKey(id) && !_waiting.containsKey(id)) {
             return Response.notFound('Not found');
           }
-          if (!_allowUpgrade(request, host: false)) {
+          if (!_allowUpgrade(request, _Quota.guest)) {
             return Response(429, headers: {'retry-after': '60'});
           }
           response = await _screens.handle(request, id, screen);
+        } else if (request.url.pathSegments case [
+          'relay',
+          'unlock',
+          final device,
+        ]) {
+          // A device that has the library key unlocks another one (#228).
+          // Counted on its own: it must not use up the places of guests, who
+          // all have the same address behind a proxy.
+          if (!ScreenRendezvous.isAddress(device)) {
+            return Response.notFound('Not found');
+          }
+          if (!_allowUpgrade(request, _Quota.unlock)) {
+            return Response(429, headers: {'retry-after': '60'});
+          }
+          response = await _devices.handle(request, '', device);
         } else if (request.url.pathSegments case [
           'rooms',
           final id,
@@ -712,6 +745,7 @@ final class InternetServer {
     }
     _waiting.clear();
     _screens.close();
+    _devices.close();
     await _server?.close(force: true);
     await blocks?.close();
     _server = null;

@@ -118,9 +118,15 @@ The hub, room size, snapshots, the relay, private servers, internet games and en
   compares them); they travel as `MediaGrantsMessage`. `/api/media` of such a room is sealed (`core/net/sealed_media.dart`).
 * **Fixed sets:** `tool/import_meme_store.dart` writes encrypted blocks and the key file on the operator's machine; the server
   serves single blocks (`backend/fixed_blocks.dart`, `/blocks/<id>` and inside a room) and learns nothing about them. In a
-  room on the same server `MemeBlocks` only hands out grants, nothing is uploaded. The `LibraryKey` lives in the secure storage
-  of installed apps (`presentation/memes/server_library/`, conditional export): **nothing that reads it may be reachable from
-  the web app** (`test/core/web_app_contents_test.dart`), and it never goes into a log, an export, a sync or the server.
+  room on the same server `MemeBlocks` only hands out grants, nothing is uploaded. **Only the files named in
+  `test/core/library_key_users_test.dart` touch the `LibraryKey`**; it never goes into a log, an export, a sync, a link or the
+  server. `LibraryKeyVault` keeps it: the secure storage in apps, a Web Crypto handle that is not handed out in browsers
+  (`LibraryKey.unreadable`, so never call `text` or `bytes` without asking `readable`).
+* **Unlocking a device:** the key file stays with the operator. A new device shows a `DeviceCode` (its public key, a one-time
+  secret) and waits at `/relay/unlock/<device>`; a device with the key file reads it, **has the 15 digit number typed in** that
+  the new device shows apart from the code (`DeviceCode.checkNumber`, PBKDF2; never show it on the sending device, never
+  change how it is made) and sends the key sealed for it (`core/net/device_unlock.dart`, HPKE of RFC 9180 in `hpke_psk.dart`, never change it). A device unlocked that way
+  (`received`) offers no way to pass the key on. It takes only a key whose catalog is on its server.
 
 ## Hosting in the background (#212)
 
