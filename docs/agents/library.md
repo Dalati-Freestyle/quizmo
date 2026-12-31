@@ -87,8 +87,10 @@ Where quizzes, pool, history and media are stored, and how they get to another d
 * `core/collab/`: `CollabSession` (authoritative quiz, locks per question with a 2-minute grace after a disconnect,
   once-only change ids), `CollabOp` (`diffQuiz` / `applyOp`: replace, insert, remove, reorder, settings with the
   `settingsHash` they started from), `CollabHub` (token, frames, chunked uploads, media), `CollabClient` (resends
-  unconfirmed changes, holds back states while own changes are under way). A question opened in the editor is locked
-  (`QuizEditorCubit.beginQuestionEdit`); refusals are shown, never silently overwritten. Quiz files are unchanged.
+  unconfirmed changes, holds back states while own changes are under way; the `ack` names the revision with the
+  change, because the state follows 60 ms later and an older one must not undo what was just typed, #244). A question
+  opened in the editor is locked (`QuizEditorCubit.beginQuestionEdit`); refusals are shown, never silently
+  overwritten. Quiz files are unchanged.
   Simultaneous typing in the same field (CRDT) is not implemented.
 
 ## Handover in the LAN (#176)
