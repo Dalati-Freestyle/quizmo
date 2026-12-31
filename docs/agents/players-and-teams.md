@@ -19,6 +19,10 @@ Names, team policy, join requests, own pictures, reactions, chat and the co-host
   `MergeTeamsEvent` only between questions (no pick or poker betting waiting). `QuizEngineBloc._withoutTeam` is the one
   place that drops a team: members move, points/chips go with the team (merged or dropped, `ScoreState.withoutTeam`),
   poker eliminations, Jeopardy turn and joker uses (a merge keeps the higher use) stay consistent and recoverable.
+* A quiz without teams starts in `SoloMode`. As soon as everybody has a team made in the lobby, `_withModeOfTeams` (in
+  `_publish`) switches to `TeamMode`, between questions also in a running game; before the first question it switches back
+  when somebody plays alone. `ChangeGameModeEvent` (menu or "Nach Teams werten" in `TeamAdminList`) is the host's own
+  choice and ends that. Not in Pokerchips (always teams) and Meme-Party (never).
 * "Teams auslosen" (#166): `drawTeams` (`core/engine/team_draw.dart`, sizes differ by one at most, snake draft by
   `lobbyTotals` when balanced), previewed in `TeamDrawDialog`, taken with one `DrawTeamsEvent` (one undo step; removed
   teams are logged one by one so the protocol keeps their names).

@@ -144,6 +144,22 @@ extension _JeopardyRules on QuizEngineBloc {
     );
   }
 
+  /// Applies to the next question; the one on stage keeps its rule.
+  void _onSetBoardAnswerers(
+    SetBoardAnswerersEvent event,
+    Emitter<QuizEngineState> emit,
+  ) {
+    final jeopardy = state.game.jeopardy;
+    if (jeopardy == null || jeopardy.answerers == event.answerers) return;
+    emit(
+      _publish(
+        state.game.copyWith(
+          jeopardy: jeopardy.copyWith(answerersOverride: event.answerers),
+        ),
+      ),
+    );
+  }
+
   void _onSetJeopardyTurn(
     SetJeopardyTurnEvent event,
     Emitter<QuizEngineState> emit,
@@ -214,7 +230,7 @@ extension _JeopardyRules on QuizEngineBloc {
             verbal: _verbalFor(game, question),
             buzzerOpenForAll:
                 !isDailyDouble &&
-                jeopardy.board.answerers.opensForAll(
+                jeopardy.answerers.opensForAll(
                   isBuzzer: question is BuzzerQuestion,
                 ),
           ),

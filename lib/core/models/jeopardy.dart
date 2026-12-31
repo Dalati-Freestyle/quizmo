@@ -399,6 +399,7 @@ final class JeopardyState extends Equatable {
     this.turnOrder = const [],
     this.pendingPickQuestionId,
     this.pendingPickPlayerId,
+    this.answerersOverride,
   });
 
   /// Starts a session on [board]; the first of [teamIds] picks first.
@@ -422,6 +423,10 @@ final class JeopardyState extends Equatable {
     turnOrder: json['turnOrder'] == null
         ? const []
         : json.readStringList('turnOrder'),
+    answerersOverride: switch (json.readStringOrNull('answerersOverride')) {
+      final name? => BoardAnswerers.fromName(name),
+      null => null,
+    },
   );
 
   /// The layout and rules.
@@ -429,6 +434,13 @@ final class JeopardyState extends Equatable {
   final List<String> turnOrder;
   final String? pendingPickQuestionId;
   final String? pendingPickPlayerId;
+
+  /// What the host chose for this game instead of [JeopardyBoard.answerers];
+  /// the quiz itself stays as it is.
+  final BoardAnswerers? answerersOverride;
+
+  /// Who may answer the next question right away.
+  BoardAnswerers get answerers => answerersOverride ?? board.answerers;
 
   /// The team that picks the next cell; during a question it is the team that
   /// picked it.
@@ -481,6 +493,7 @@ final class JeopardyState extends Equatable {
     List<String>? turnOrder,
     Object? pendingPickQuestionId = _unset,
     Object? pendingPickPlayerId = _unset,
+    BoardAnswerers? answerersOverride,
   }) => JeopardyState(
     board: board ?? this.board,
     currentTeamId: identical(currentTeamId, _unset)
@@ -502,6 +515,7 @@ final class JeopardyState extends Equatable {
     pendingPickPlayerId: identical(pendingPickPlayerId, _unset)
         ? this.pendingPickPlayerId
         : pendingPickPlayerId as String?,
+    answerersOverride: answerersOverride ?? this.answerersOverride,
   );
 
   /// Serializes the state.
@@ -516,6 +530,8 @@ final class JeopardyState extends Equatable {
     'turnOrder': turnOrder,
     'pendingPickQuestionId': pendingPickQuestionId,
     'pendingPickPlayerId': pendingPickPlayerId,
+    if (answerersOverride case final answerers?)
+      'answerersOverride': answerers.name,
   };
 
   @override
@@ -530,5 +546,6 @@ final class JeopardyState extends Equatable {
     turnOrder,
     pendingPickQuestionId,
     pendingPickPlayerId,
+    answerersOverride,
   ];
 }

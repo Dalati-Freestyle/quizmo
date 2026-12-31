@@ -33,6 +33,7 @@ import '../settings/internet_host/host_place_picker.dart';
 import '../settings/internet_host/internet_host_dialog.dart';
 import 'round_info_cards.dart';
 import 'grading_dialog.dart';
+import 'board_answerers_field.dart';
 import 'team_admin.dart';
 import '../common/media_playback.dart';
 import '../common/quiz_markdown.dart';
@@ -1333,6 +1334,7 @@ class JeopardyBoardPanel extends StatelessWidget {
     required this.onSelect,
     required this.onPlaceWager,
     required this.onSetTurn,
+    required this.onSetAnswerers,
     this.onSetOrder,
     super.key,
   });
@@ -1357,6 +1359,9 @@ class JeopardyBoardPanel extends StatelessWidget {
 
   /// Hands the next pick to the given team id.
   final ValueChanged<String> onSetTurn;
+
+  /// Changes who may answer from the next question on.
+  final ValueChanged<BoardAnswerers> onSetAnswerers;
   final ValueChanged<List<String>>? onSetOrder;
   Future<void> _editOrder(BuildContext context) async {
     final order = await showJeopardyOrderDialog(context, game);
@@ -1416,6 +1421,22 @@ class JeopardyBoardPanel extends StatelessWidget {
                 label: Text(context.tr("Zugreihenfolge festlegen")),
               ),
             ),
+          if (!game.isFinished) ...[
+            BoardAnswerersField(
+              value: jeopardy.answerers,
+              onChanged: onSetAnswerers,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.tr(
+                "Gilt ab der nächsten Frage, nur in diesem Spiel. Beim Daily Double antwortet nur das Team am Zug.",
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (pending != null)
             _WagerForm(
               key: ValueKey(pending),

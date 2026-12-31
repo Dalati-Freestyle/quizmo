@@ -445,6 +445,8 @@ Map<DashboardSection, Widget> _gameSections(
               engine.add(PlaceDailyDoubleWagerEvent(wager)),
           onSetOrder: (ids) => engine.add(SetJeopardyOrderEvent(ids)),
           onSetTurn: (teamId) => engine.add(SetJeopardyTurnEvent(teamId)),
+          onSetAnswerers: (answerers) =>
+              engine.add(SetBoardAnswerersEvent(answerers)),
         ),
       )
     else
@@ -513,6 +515,8 @@ Map<DashboardSection, Widget> _gameSections(
               ),
             ),
             onDrawTeams: engine.add,
+            onScoreAsTeams: () =>
+                engine.add(const ChangeGameModeEvent(TeamMode())),
             onRenamePlayer: (playerId, name) =>
                 engine.add(RenamePlayerEvent(playerId: playerId, name: name)),
           ),

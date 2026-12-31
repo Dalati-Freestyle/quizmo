@@ -24,6 +24,7 @@ class TeamAdminActions {
     required this.onMergeTeams,
     required this.onRenamePlayer,
     required this.onDrawTeams,
+    required this.onScoreAsTeams,
     required this.canRestructure,
     this.undoable,
     this.onUndo,
@@ -41,6 +42,9 @@ class TeamAdminActions {
   onMergeTeams;
   final void Function(String playerId, String name) onRenamePlayer;
   final ValueChanged<DrawTeamsEvent> onDrawTeams;
+
+  /// Switches from solo to team scoring.
+  final VoidCallback onScoreAsTeams;
 
   /// Whether teams may be deleted or merged now (between questions only).
   final bool canRestructure;
@@ -130,6 +134,27 @@ class TeamAdminList extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
+          ),
+        if (game.mode is SoloMode && game.meme == null && game.teams.isNotEmpty)
+          Column(
+            key: const ValueKey('teams-scored-solo'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr(
+                  "Gewertet wird gerade einzeln, nicht nach Teams. Wer kein Team hat, spielt bei der Teamwertung nicht mit.",
+                ),
+                style: theme.textTheme.bodySmall,
+              ),
+              TextButton.icon(
+                key: const ValueKey('score-as-teams'),
+                onPressed: actions.canRestructure
+                    ? actions.onScoreAsTeams
+                    : null,
+                icon: const Icon(Icons.groups_outlined),
+                label: Text(context.tr("Nach Teams werten")),
+              ),
+            ],
           ),
         for (final team in game.teams.values)
           Row(
