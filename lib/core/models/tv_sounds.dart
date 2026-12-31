@@ -156,10 +156,23 @@ enum MemeSting {
   (LookStyle, MemeSting) play(MemeSting sting) => (meme.style, sting);
   if (meme.phase != old.phase) {
     return switch (meme.phase) {
-      MemePhase.roundResult || MemePhase.finished => play(MemeSting.win),
-      MemePhase.voting => play(MemeSting.arrive),
-      MemePhase.lobby || MemePhase.writing => null,
+      MemePhase.roundResult ||
+      MemePhase.finaleResult ||
+      MemePhase.finished => play(MemeSting.win),
+      MemePhase.voting || MemePhase.finaleShow => play(MemeSting.arrive),
+      MemePhase.lobby || MemePhase.writing || MemePhase.finaleVote => null,
     };
+  }
+  if (meme.phase == MemePhase.finaleShow) {
+    return meme.finale?.step != old.finale?.step
+        ? play(MemeSting.arrive)
+        : null;
+  }
+  if (meme.phase == MemePhase.finaleVote) {
+    final votes = meme.finale?.votes.length ?? 0;
+    return votes > (old.finale?.votes.length ?? 0)
+        ? play(MemeSting.vote)
+        : null;
   }
   if (meme.phase != MemePhase.voting) return null;
   if (meme.votingIndex != old.votingIndex) return play(MemeSting.arrive);

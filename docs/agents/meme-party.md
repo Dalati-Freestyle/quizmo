@@ -69,6 +69,32 @@ The party itself: sets of a party, pictures on the devices, engine, scoring, vie
   ratings in that pause still count, players see their rating at once and are told when one came too late (#136,
   #137). With `manualVoting` the vote has no clock and waits for the host; the autopilot closes writing and moves
   the vote on when no clock does (`nextAutopilotStep`, #135).
+* **"Wer war's?"** (guessing the authors): while a meme is rated, everybody also guesses who made it; the answer comes
+  with the round result. No phase of its own: `MemeGuessAction` → `GuessMemeAuthorEvent` fills `MemeState.guesses`
+  (author → voter → guess, `''` = "no idea", an answer like any other). The vote waits for rating **and** guess
+  (`memeVoteWaitsFor` in `meme_party_rules.dart`, the one rule for engine, autopilot and host view); a guess can be changed
+  until the meme leaves the stage. Only with at least `MemeGuessResult.minMemes` memes in the round
+  (`MemeState.guessesAuthors`). Right guesses give `guessPoints` each (1 by default, 0 = just for fun), booked beside the
+  round under `memeGuessScoreId`; the points of the meme itself do not change. `MemeResult.guess` (`right`, `points`) is
+  `null` in a round without guesses. **Secret until the result:** guests see that somebody guessed, a player only the own
+  guess on the meme on stage, and no answer of the engine may tell whether a guess is right. A choice of the host for the
+  session like the finale, off by default; `SetMemeGuessEvent` changes it, but not in the middle of a vote
+  (`mayChangeGuess`). Engine `engine_meme_guess.dart`, views `meme_player_guess.dart`, `MemeGuessLine`.
+* **Finale** (#245): after the last round the best meme of every player comes back, everybody picks one favourite, the
+  most votes make the "Meme des Abends". A choice of the host for the session, never of the quiz: `MemePartyStore`
+  (device, off by default) fills the switches of `prepareMemeHosting`, `memeStateFor` puts it into
+  `MemeState.playsFinale` / `finalePoints`, `SetMemeFinaleEvent` changes it until the finale starts. Rules without state in
+  `meme_party_rules.dart` (`memeFinalists`: most likes − dislikes, then likes, then the newer one, **Meme Buddys never
+  count**, no empty templates; `memeFinaleAhead`: only when somebody can choose between two memes of others), engine in
+  `engine_meme_finale.dart`, phases `finaleShow` → `finaleVote` → `finaleResult`, then always `finished`.
+  `MemeFinale` only points into `MemeState.history` (round + author), so pictures and permissions are those of played
+  rounds. Nobody votes for the own meme; a vote can be changed until everybody voted and `memeVotePause` is over; ties
+  share the title. The meme of a removed player leaves the running finale and its votes are free again. Votes are
+  secret: guests see that somebody voted (`forGuests`), a player the own choice, never who voted for whom, also not
+  afterwards. The show keeps its clock (`MemeFinale.showSeconds`) without time limits too, only `manualVoting` stops it.
+  Points (0 = title only) are booked under `memeFinaleScoreId`, which `SessionCheckpoint` accepts only with a settled
+  finale. Views: `meme_party_options.dart`, `meme_player_finale.dart`, `MemeFinaleResults`, `_TvFinaleVote` (up to ten
+  memes, above that a counter).
 * Views: `MemeHostPanel` (live round) and `MemeHostSettings` (questions section) in `buildGameSections`,
   `MemePlayerView` (deferred) in `PlayerGameColumn`, `TvMemeStage` in `TvScreen`; the host-only export of the meme
   quiz with its sets sits in the session access section.

@@ -28,6 +28,8 @@ export 'meme.dart';
 export 'lobby.dart';
 export 'look_style.dart';
 export 'meme_feedback.dart';
+export 'meme_finale.dart';
+export 'meme_guess.dart';
 export 'meme_game.dart';
 export 'player.dart';
 export 'picture_reveal.dart';

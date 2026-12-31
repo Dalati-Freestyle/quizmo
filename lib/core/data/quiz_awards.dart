@@ -35,8 +35,16 @@ List<Award> quizAwards(
 }
 
 /// The award of a finished Meme-Party; its results are public, so every
-/// device finds it by itself.
+/// device finds it by itself. A finale (#245) decides it: nobody else is
+/// honoured beside the "Meme des Abends".
 Award? memeAward(GameState game) {
+  final finale = game.meme?.finale;
+  if (finale?.winners case final winners? when winners.isNotEmpty) {
+    return MemeFinaleAward(
+      winners: _players(game, winners),
+      votes: finale!.tally![winners.first]!,
+    );
+  }
   final history = game.meme?.history ?? const [];
   // A buddy is worth as much here as in the points of the rounds (#213).
   final buddyLikes = game.meme?.scoring.buddyLikes ?? 0;

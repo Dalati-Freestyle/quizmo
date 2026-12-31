@@ -38,6 +38,9 @@ void main() {
     ),
     MemeTemplateVerdictAction(imageId: 'img', verdict: MemeTemplateVerdict.bad),
     MemeTemplateVerdictAction(imageId: 'img'),
+    MemeFinaleVoteAction('author'),
+    MemeGuessAction(votingIndex: 2, authorId: 'author'),
+    MemeGuessAction(votingIndex: 0, authorId: ''),
   ];
 
   test('actions round-trip through the wire', () {
@@ -59,6 +62,14 @@ void main() {
       ),
     );
     expect(memeEventOf('p', actions[3]), isA<ReportMemeSetsEvent>());
+    expect(
+      memeEventOf('p', const MemeFinaleVoteAction('author')),
+      const VoteMemeFinaleEvent(playerId: 'p', authorId: 'author'),
+    );
+    expect(
+      memeEventOf('p', actions.last),
+      const GuessMemeAuthorEvent(playerId: 'p', votingIndex: 0, authorId: ''),
+    );
     expect(
       memeEventOf('p', actions[4]),
       const SubmitMemeEvent(

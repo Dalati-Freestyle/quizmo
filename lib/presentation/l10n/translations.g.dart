@@ -5,6 +5,7 @@ const englishMessages = <String, String>{
   "0 findet nur fast gleiche Bilder, höhere Werte auch ähnlichere. Gleiche Bilder (gleiche ID) gibt es ohnehin nur einmal. Nur ausgewählte Gruppen werden zusammengeführt.": "0 finds only nearly identical pictures, higher values also similar ones. Identical pictures (same id) exist only once anyway. Only selected groups are merged.",
   "1 Antwort": "1 answer",
   "1 Spieler schlägt {0} Felder vor": "1 player suggests {0} boxes",
+  "1 Stimme": "1 vote",
   "15 Ziffern": "15 digits",
   "= {0}": "= {0}",
   "A Daily Double in category \"{0}\" needs a question.":
@@ -40,9 +41,11 @@ const englishMessages = <String, String>{
   "Abspiellimit in Sekunden (optional)": "Playback limit in seconds (optional)",
   "Abspiellimit muss positiv sein.": "Playback limit must be positive.",
   "Abstimmung": "Vote",
+  "Abstimmung beenden": "Close the vote",
   "Abstimmung beenden & auflösen": "End the vote & reveal",
   "Abstimmung der Spielenden": "Players' vote",
   "Abstimmung läuft: {0} Stimme(n)": "Vote running: {0} vote(s)",
+  "Abstimmung starten": "Start the vote",
   "Abstimmung wird beendet": "Ending the vote",
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Deviation for 0 points when the target is 0",
@@ -123,12 +126,14 @@ const englishMessages = <String, String>{
       "Everybody is captioning their template on their phone.",
   "Alle dürfen antworten": "Everybody may answer",
   "Alle dürfen buzzern": "Everybody may buzz",
+  "Alle haben gewählt.": "Everybody has voted.",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Everyone gave the same answer — nobody scores.",
   "Alle importierten": "All imported",
   "Alle lokalen": "All local",
   "Alle mit dem Link spielen das Quiz allein, wann sie wollen, bis zum Ende. Danach sehen alle Rangliste und Lösungen. Das Quiz liegt dafür auf dem Server; du musst nicht online sein.": "Everybody with the link plays the quiz alone, whenever they like, until the end. Then everybody sees the leaderboard and the solutions. The quiz is stored on the server for this; you need not be online.",
   "Alle noch einmal ansehen": "Look at all of them again",
+  "Alle wählen gerade auf dem Handy.": "Everybody is voting on their phone.",
   "Alle zulassen": "Admit all",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.":
       "All {0} players confirmed their device; {1} TV view(s) show the test.",
@@ -392,6 +397,8 @@ const englishMessages = <String, String>{
       "A wrong answer loses your team's wager.",
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "With manual grading, this tolerance only affects the recommendation. The host decides.",
   "Bei „Nur Toleranz“ sind Unter- und Obergrenze gleich: Nur der exakte Wert gibt Punkte.": "With \"tolerance only\" the lower and upper bound are equal: only the exact value scores.",
+  "Beim Bewerten raten alle, von wem das Meme ist. Aufgelöst wird am Ende der Runde. Ab drei Personen.": "While rating, everybody guesses who made the meme. The answer comes at the end of the round. From three people.",
+  "Beim Bewerten raten alle, von wem das Meme ist. Jeder richtige Tipp gibt einen Punkt, aufgelöst wird am Ende der Runde. Ab drei Personen.": "While rating, everybody guesses who made the meme. Every right guess gives a point, the answer comes at the end of the round. From three people.",
   "Beim Start nach Updates suchen": "Check for updates on start",
   "Beitrittsanfragen": "Join requests",
   "Bekanntes Set: {0} neue Bilder, {1} lokal überzählige.":
@@ -427,6 +434,7 @@ const englishMessages = <String, String>{
       "Before you host a new game, continue the saved one or discard it.",
   "Bewerten ohne Zeitlimit": "Rate without a time limit",
   "Bewertet Meme {0} von {1}.": "Rate meme {0} of {1}.",
+  "Bewertet Meme {0} von {1}. Wer war's?": "Rate meme {0} of {1}. Who made it?",
   "Bewertet wird gemeinsam, sobald die Antworten geschlossen sind.":
       "Everything is judged together once the answers are closed.",
   "Bewertung": "Grading",
@@ -436,6 +444,8 @@ const englishMessages = <String, String>{
       "Rating finished. The next meme is coming up.",
   "Bewertung abschließen": "Finish grading",
   "Bewertung der Fragen": "Rating of the questions",
+  "Bewertung und Tipp sind angekommen.":
+      "Your rating and your guess have arrived.",
   "Bewertung wird gesendet …": "Sending rating …",
   "Bewertung öffnen": "Open grading",
   "Bibliothek exportieren": "Export library",
@@ -657,11 +667,17 @@ const englishMessages = <String, String>{
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.":
       "The item \"{0}\" appears more than once: the order is ambiguous.",
   "Das Ende muss in der Zukunft liegen.": "The end must be in the future.",
+  "Das Finale beginnt.": "The finale begins.",
+  "Das Finale gibt Punkte": "The finale gives points",
+  "Das Finale lässt sich nicht mehr ändern.":
+      "The finale can no longer be changed.",
   "Das Gerät kann danach alle festen Meme-Sets dieses Servers spielen, aber keine weiteren Geräte freischalten. Zurücknehmen kannst du das nur, indem du die Sets mit einem neuen Schlüssel importierst.": "The device can then play all fixed meme sets of this server, but cannot unlock other devices. You can only take this back by importing the sets with a new key.",
   "Das Layout konnte nicht exportiert werden.":
       "The layout could not be exported.",
   "Das Logo muss ein Bild sein.": "The logo must be a picture.",
   "Das Los entscheidet: {0} ist dran": "The lot decides: it is the turn of {0}",
+  "Das Meme des Abends und die besten jeder Runde":
+      "The meme of the night and the best of every round",
   "Das Meme konnte nicht erstellt werden.": "The meme could not be created.",
   "Das Meme wurde nicht angenommen.": "The meme was not accepted.",
   "Das Meme-Set gibt es nicht mehr.": "The meme set no longer exists.",
@@ -678,6 +694,8 @@ const englishMessages = <String, String>{
   "Das Quiz kann noch nicht beendet werden.":
       "The quiz cannot be finished yet.",
   "Das Quiz wurde seit dieser Prüfung geändert. Prüfe erneut, um den aktuellen Stand zu sehen.": "The quiz has changed since this check. Check again to see the current state.",
+  "Das Raten lässt sich gerade nicht ändern.":
+      "The guessing cannot be changed right now.",
   "Das Set kommt in den Papierkorb der Meme-Sets und lässt sich wiederherstellen.":
       "The set goes to the meme set trash and can be restored.",
   "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.": "The set is still used by: {0}. These quizzes cannot be played without it. The set goes to the trash and can be restored.",
@@ -700,8 +718,11 @@ const englishMessages = <String, String>{
   "Das andere Gerät zeigt gleich, dass es bereit ist. Wartet es weiter, lass dir einen neuen Code schicken.": "The other device will show in a moment that it is ready. If it keeps waiting, ask for a new code.",
   "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.": "The first image of the question media starts hidden and is uncovered until the time is up, on every device at once. The original cannot be fetched before.",
   "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "The first image under “Question media” is the picture players mark on. Tap the picture to move the selected target area there (without a selection a new one is created).",
+  "Das ist das Meme des Abends!": "This is the meme of the night!",
+  "Das ist dein Meme.": "This is your meme.",
   "Das ist dein Meme. Du bewertest es nicht.":
       "This is your meme. You do not rate it.",
+  "Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.": "This is your meme. Keep a straight face: the others are guessing who made it.",
   "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.": "This is the code of a TV. The room code shown by the host is needed here.",
   "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.": "This is a browser. Somebody who takes over the server can get at the sets there. The installed app is safer.",
   "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.":
@@ -720,6 +741,7 @@ const englishMessages = <String, String>{
   "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.":
       "Revealing step by step needs 2 to 20 steps.",
   "Das schrittweise Aufdecken dauert {0} s, die Frage endet aber schon nach {1} s: Das Bild wird nie ganz sichtbar.": "The step by step reveal takes {0} s, but the question already ends after {1} s: the picture never becomes fully visible.",
+  "Das sind die Memes des Abends!": "These are the memes of the night!",
   "Das war’s. Danach leuchtet alles wieder wie vorher.":
       "That’s it. Everything goes back to how it was.",
   "Datei": "File",
@@ -759,10 +781,17 @@ const englishMessages = <String, String>{
       "Your team {0} finished {1} of {2} with {3} chips.",
   "Dein Team {0} belegt Platz {1} von {2} mit {3} Punkten.":
       "Your team {0} finished {1} of {2} with {3} points.",
+  "Dein Tipp ist angekommen. Jetzt fehlt noch deine Bewertung.":
+      "Your guess has arrived. Your rating is still missing.",
+  "Dein Tipp kam zu spät und zählt nicht mehr.":
+      "Your guess came too late and no longer counts.",
+  "Dein Tipp wird gesendet …": "Sending guess …",
   "Deine Anmeldung am Server ist abgelaufen. Melde dich neu an, dann geht das Spiel im selben Raum weiter.": "Your sign-in at the server has expired. Sign in again and the game goes on in the same room.",
   "Deine Antwort": "Your answer",
   "Deine Antwort: {0}": "Your answer: {0}",
   "Deine Bewertung ist angekommen.": "Your rating has arrived.",
+  "Deine Bewertung ist angekommen. Jetzt fehlt noch dein Tipp.":
+      "Your rating has arrived. Your guess is still missing.",
   "Deine Bewertung kam zu spät und zählt nicht mehr.":
       "Your rating came too late and no longer counts.",
   "Deine Bibliothek hat sich inzwischen geändert. Bitte sieh dir die Unterschiede noch einmal an.": "Your library has changed in the meantime. Please look at the differences again.",
@@ -772,6 +801,9 @@ const englishMessages = <String, String>{
   "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.":
       "Your session was resumed in another window or on another device.",
   "Deine Stimme": "Your vote",
+  "Deine Stimme ist angekommen. Du kannst sie noch ändern.":
+      "Your vote has arrived. You can still change it.",
+  "Deine Stimme wird gesendet …": "Sending your vote …",
   "Deine Zeit: {0}": "Your time: {0}",
   "Deine Änderungen speichert die App des Besitzers.":
       "The owner's app saves your changes.",
@@ -1177,6 +1209,7 @@ const englishMessages = <String, String>{
   "Diese Runde kann nicht bewertet werden.": "This round cannot be judged.",
   "Diese Spieler-Sitzung ist nicht mehr verfügbar. Bitte neu beitreten.":
       "This player session is no longer available. Please join again.",
+  "Diese Stimme zählt nicht.": "This vote does not count.",
   "Diese Textfelder sind ungültig.": "These text boxes are invalid.",
   "Diese Vorlage fehlt auf diesem Gerät.":
       "This template is missing on this device.",
@@ -1215,6 +1248,7 @@ const englishMessages = <String, String>{
       "This TV belongs to another room. Open the TV link of this room on it.",
   "Dieser TV wartet nicht mehr. Lies den Code neu ein, den er jetzt zeigt.":
       "This TV is no longer waiting. Read the code it shows now.",
+  "Dieser Tipp zählt nicht.": "This guess does not count.",
   "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.":
       "This picture cannot be used. PNG, JPEG, WebP and GIF work.",
   "Dieses Gerät freischalten lassen": "Ask to unlock this device",
@@ -1262,6 +1296,8 @@ const englishMessages = <String, String>{
       "Your turn! Choose the next question.",
   "Du bist jetzt in Team „{0}“.": "You are now in team \"{0}\".",
   "Du erreichst": "You finish in",
+  "Du hast eine Stimme. Dein eigenes Meme kannst du nicht wählen.":
+      "You have one vote. You cannot pick your own meme.",
   "Du kannst in dieser Runde noch einen Meme Buddy vergeben.":
       "You can still give a Meme Buddy this round.",
   "Du siehst vorher, was sich ändert.": "You see beforehand what changes.",
@@ -1454,6 +1490,8 @@ const englishMessages = <String, String>{
   "Erneut verbinden": "Reconnect",
   "Erneut versuchen": "Retry",
   "Erneutes Buzzern nach Fehlversuch": "Buzzing again after a miss",
+  "Erraten von {0}": "Guessed by {0}",
+  "Erraten von {0} Personen": "Guessed by {0} people",
   "Erreichbarkeit für Gäste": "Reachability for guests",
   "Erscheint auf dem anderen Gerät.": "Appears on the other device.",
   "Erscheinungsbild": "Appearance",
@@ -1461,6 +1499,7 @@ const englishMessages = <String, String>{
   "Erstellen": "Create",
   "Es fehlen noch: {0}": "Still waiting for: {0}",
   "Es geht erst weiter, wenn alle abgegeben bzw. alle bewertet haben (oder du weiterschaltest).": "The game only moves on when everybody handed in or rated (or you move on).",
+  "Es geht nur um den Titel.": "It is only about the title.",
   "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).":
       "The search and filters of the pool view apply ({0} questions).",
   "Es gibt keine Unterschiede zu entscheiden.":
@@ -1545,6 +1584,10 @@ const englishMessages = <String, String>{
       "Field \"{0}\" must be a finite number.",
   "Final report": "Final report",
   "Final standings": "Final standings",
+  "Finale": "Finale",
+  "Finale starten": "Start the finale",
+  "Finale startet": "The finale starts",
+  "Finale um das Meme des Abends": "Finale for the meme of the night",
   "Find a host on your network, pick a team and play. Your buzzer stays fair on slow Wi-Fi.": "Find a host on your network, pick a team and play. Your buzzer stays fair on slow Wi-Fi.",
   "Finish the current question first.": "Finish the current question first.",
   "Finish the current question to pick the next cell.":
@@ -1691,6 +1734,7 @@ const englishMessages = <String, String>{
   "Gleich geht es los.": "About to start.",
   "Gleich geht es los: Meme-Party!": "Meme party is about to start!",
   "Gleich geht's los": "Get ready",
+  "Gleich kommt das Meme des Abends.": "The meme of the night is next.",
   "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.": "The same value may occur several times on the right; equal values are interchangeable.",
   "Gleichzeitig gedrückt! Alle anderen schauen zu.":
       "Pressed at the same moment! Everybody else watches.",
@@ -1794,6 +1838,7 @@ const englishMessages = <String, String>{
   "Im Browser anmelden": "Sign in in the browser",
   "Im Browser kommt Quizmo jedes Mal vom Server. Übernimmt jemand den Server, kann er die Sets hier abgreifen. In der installierten App geht das nicht.": "In a browser, Quizmo comes from the server every time. Somebody who takes over the server can get at the sets here. In the installed app that is not possible.",
   "Im Editor beheben": "Fix in the editor",
+  "Im Finale hat niemand gewählt.": "Nobody voted in the finale.",
   "Im Internetbetrieb liefert der Server den Web-Player aus.":
       "In internet mode the server delivers the web player.",
   "Im Pokerchips-Format sind Tipps immer kostenlos.":
@@ -1937,6 +1982,7 @@ const englishMessages = <String, String>{
   "Kein Zugang freigegeben": "No access offered",
   "Kein verbundener Spieler für den Gerätetest; {0} TV-Ansicht(en) zeigen den Test.":
       "No connected player for the device test; {0} TV view(s) show the test.",
+  "Keine Ahnung": "No idea",
   "Keine Angabe": "Not set",
   "Keine Antwort": "No answer",
   "Keine Antworten eingegangen.": "No answers received.",
@@ -2076,6 +2122,8 @@ const englishMessages = <String, String>{
   "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Longer: last-second answers arrive safely. Shorter: the game goes on sooner.",
   "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Longer: slow devices can keep up. Shorter: a silent device holds up the game less.",
   "Längste Serie": "Longest streak",
+  "Lässt sich nach dieser Bewertung wieder ändern.":
+      "Can be changed again after this vote.",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Still running: {0} participants, {1} finished. The results are available after the end.",
   "Löschen": "Delete",
   "Lösung": "Solution",
@@ -2162,12 +2210,19 @@ const englishMessages = <String, String>{
       "Sign in in the browser and confirm the number {0} there.",
   "Meme Buddy schon vergeben": "Meme Buddy already given",
   "Meme abgeben": "Hand in meme",
+  "Meme des Abends": "Meme of the night",
+  "Meme des Abends wird gezeigt": "The meme of the night is shown",
   "Meme erstellen": "Create a meme",
   "Meme gespeichert.": "Meme saved.",
   "Meme speichern": "Save meme",
   "Meme verwerfen?": "Discard the meme?",
+  "Meme {0}": "Meme {0}",
+  "Meme {0} ist dein Favorit": "Meme {0} is your favourite",
+  "Meme {0} ist deins": "Meme {0} is yours",
+  "Meme {0} von {1}.": "Meme {0} of {1}.",
   "Meme {0} von {1}: Bewertung abgeschlossen.":
       "Meme {0} of {1}: rating finished.",
+  "Meme {0} wählen": "Pick meme {0}",
   "Meme-Bilder im WLAN streamen": "Stream meme pictures on the Wi-Fi",
   "Meme-Bilder zwischenspeichern": "Keep meme pictures on this device",
   "Meme-Party": "Meme party",
@@ -2175,6 +2230,7 @@ const englishMessages = <String, String>{
   "Meme-Party hosten": "Host meme party",
   "Meme-Party mit Sets exportieren (ZIP)": "Export meme party with sets (ZIP)",
   "Meme-Party ohne Quiz starten": "Start a meme party without a quiz",
+  "Meme-Party · Finale": "Meme party · Finale",
   "Meme-Party · Runde {0} von {1}": "Meme party · round {0} of {1}",
   "Meme-Party „{0}“": "Meme party “{0}”",
   "Meme-Party: Punkte und Geräte": "Meme party: points and devices",
@@ -2199,6 +2255,8 @@ const englishMessages = <String, String>{
   "Meme-Vorlagen müssen PNG-, JPEG-, WebP-, GIF-Bilder oder MP4-Videos sein.":
       "Meme templates must be PNG, JPEG, WebP or GIF pictures or MP4 videos.",
   "Mergen": "Merge",
+  "Merk dir deinen Favoriten, gleich wird gewählt.":
+      "Remember your favourite, the vote is next.",
   "Mindesteinsatz pro Frage": "Minimum stake per question",
   "Mindestens ein Meme-Set braucht einen Anteil über 0.":
       "At least one meme set needs a share above 0.",
@@ -2268,6 +2326,7 @@ const englishMessages = <String, String>{
   "Nach dem Schließen bewertest du jeden Beitrag (mit Bildvorschau); der TV zeigt die Galerie. Statt eines Bildes kann immer auch Text abgegeben werden.": "After closing you judge every submission (with a picture preview); the TV shows the gallery. Text can always be handed in instead of a picture.",
   "Nach dem Schließen zeigt der TV alle Beiträge ohne Namen. Jedes Team stimmt für einen fremden Beitrag; die Punkte richten sich nach dem Anteil der Stimmen (der beliebteste bekommt alle). Du beendest die Abstimmung mit „Lösung zeigen“.": "After closing, the TV shows all submissions without names. Every team votes for another submission; points follow the share of the votes (the favourite gets all). You end the vote with “Show solution”.",
   "Nach der letzten Frage": "After the last question",
+  "Nach der letzten Runde tritt von jedem das beste Meme noch einmal an, und alle wählen ihren Favoriten. Meme Buddys zählen dabei nicht. Ab drei Personen.": "After the last round everybody's best meme competes once more and everyone picks a favourite. Meme Buddies do not count here. From three people.",
   "Nach einem schließenden Anführungszeichen steht weiterer Text. Anführungszeichen im Text müssen verdoppelt werden (\"\").": "Text follows a closing quotation mark. Quotation marks inside a text must be doubled (\"\").",
   "Nach jeder Frage": "After each question",
   "Nach links": "Move left",
@@ -2345,6 +2404,7 @@ const englishMessages = <String, String>{
   "Nichts eingetippt (mündliche Antwort)": "Nothing typed (verbal answer)",
   "Nichts zu tun.": "Nothing to do.",
   "Niedriger": "Lower",
+  "Niemand hat es erraten": "Nobody guessed it",
   "Niemand hat geantwortet.": "Nobody answered.",
   "Niemand hat teilgenommen.": "Nobody took part.",
   "Niemand ist bereit: Allen Geräten fehlen Meme-Sets.":
@@ -2617,11 +2677,18 @@ const englishMessages = <String, String>{
   "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.": "Points of a meme = rating points × (1 + multiplier × approval). Approval = (likes + {0} × buddies − dislikes) / possible raters. Whoever does not rate everything gets a share; without a Meme Buddy the deduction applies.",
   "Punkte falsch": "Points when wrong",
   "Punkte für falsche Antworten": "Points for wrong answers",
+  "Punkte für richtige Tipps: 0 bis 1000.":
+      "Points for right guesses: 0 to 1000.",
+  "Punkte im Finale (0 = nur der Titel)":
+      "Points in the finale (0 = title only)",
+  "Punkte im Finale: 0 bis 1000.": "Points in the finale: 0 to 1000.",
   "Punkte korrigieren": "Correct points",
   "Punkte nach Entfernung": "Points by distance",
   "Punkte nur für Markierungen im Zielbereich.":
       "Points only for marks inside a target area.",
   "Punkte pro Bewertung: −1000 bis 1000.": "Points per rating: −1000 to 1000.",
+  "Punkte pro richtigem Tipp (0 = nur zum Spaß)":
+      "Points per right guess (0 = just for fun)",
   "Punkte richtig": "Points when correct",
   "Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.":
       "Points and chips are awarded only after your assessment and reveal.",
@@ -3035,6 +3102,7 @@ const englishMessages = <String, String>{
   "Stil für Spieler und TV: {0}": "Style for players and TV: {0}",
   "Stimm auf deinem Gerät für den besten fremden Beitrag.":
       "Vote on your device for the best submission of somebody else.",
+  "Stimmen im Finale: {0}": "Votes in the finale: {0}",
   "Stimmt auf eurem Gerät für den besten fremden Beitrag.":
       "Vote on your device for the best submission of another team.",
   "Stimmt die Adresse genau (auch die Zahl nach dem Doppelpunkt)?":
@@ -3539,6 +3607,14 @@ const englishMessages = <String, String>{
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Whoever answers correctly after this hint earns this many points less (at least 0). Wrong answers stay unchanged.",
   "Wer reagiert am schnellsten?": "Who reacts fastest?",
   "Wer war schneller?": "Who was faster?",
+  "Wer war's?": "Who made it?",
+  "Wer war's? Diesmal hast du niemanden erkannt.":
+      "Who made it? You recognised nobody this time.",
+  "Wer war's? {0} von {1} richtig, +1 Punkt.":
+      "Who made it? {0} of {1} right, +1 point.",
+  "Wer war's? {0} von {1} richtig, +{2} Punkte.":
+      "Who made it? {0} of {1} right, +{2} points.",
+  "Wer war's? {0} von {1} richtig.": "Who made it? {0} of {1} right.",
   "Wer wird ausgelost? ({0} von {1})": "Who is drawn? ({0} of {1})",
   "Wertung": "Scoring",
   "Wertung durch die Spielleitung": "Judged by the host",
@@ -3599,6 +3675,7 @@ const englishMessages = <String, String>{
   "Wählt die Antwort, die sonst niemand wählt.":
       "Pick the answer nobody else picks.",
   "Wählt eine Antwort.": "Pick one answer.",
+  "Wählt euer Lieblings-Meme!": "Pick your favourite meme!",
   "Während Antworten offen sind, kann das Team nicht umbenannt werden.":
       "The team cannot be renamed while answers are open.",
   "Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.": "During a round the text boxes stay as they are. You can apply changes after the round.",
@@ -3804,6 +3881,7 @@ const englishMessages = <String, String>{
   "{0} Antworten": "{0} answers",
   "{0} Beitrittsanfragen": "{0} join requests",
   "{0} Bewertungen": "{0} ratings",
+  "{0} Bewertungen · {1} Tipps": "{0} ratings · {1} guesses",
   "{0} Bilder haben hier andere Textfelder. Welche gelten?":
       "{0} pictures have other text boxes here. Which apply?",
   "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?": "{0} pictures match, {1} of them already have text boxes. Overwrite them?",
@@ -3844,11 +3922,14 @@ const englishMessages = <String, String>{
   "{0} Pkt.": "{0} pts",
   "{0} Platz {1} mit {2} {3}!": "{0} place {1} with {2} {3}!",
   "{0} Punkte": "{0} points",
+  "{0} Punkte für das Meme des Abends.":
+      "{0} points for the meme of the night.",
   "{0} Quizze und Meme-Sets": "{0} quizzes and meme sets",
   "{0} Sekunden": "{0} seconds",
   "{0} Spiele": "{0} games",
   "{0} Startchips pro Team · {1}": "{0} starting chips per team · {1}",
   "{0} Stimme(n)": "{0} vote(s)",
+  "{0} Stimmen": "{0} votes",
   "{0} TV-Ansicht(en) verbunden.": "{0} TV view(s) connected.",
   "{0} Teamfarben sind auf dem gewählten Hintergrund schwer zu erkennen.":
       "{0} team colours are hard to see on the chosen background.",
@@ -4046,6 +4127,7 @@ const germanMessages = <String, String>{
   "0 findet nur fast gleiche Bilder, höhere Werte auch ähnlichere. Gleiche Bilder (gleiche ID) gibt es ohnehin nur einmal. Nur ausgewählte Gruppen werden zusammengeführt.": "0 findet nur fast gleiche Bilder, höhere Werte auch ähnlichere. Gleiche Bilder (gleiche ID) gibt es ohnehin nur einmal. Nur ausgewählte Gruppen werden zusammengeführt.",
   "1 Antwort": "1 Antwort",
   "1 Spieler schlägt {0} Felder vor": "1 Spieler schlägt {0} Felder vor",
+  "1 Stimme": "1 Stimme",
   "15 Ziffern": "15 Ziffern",
   "= {0}": "= {0}",
   "A Daily Double in category \"{0}\" needs a question.":
@@ -4081,9 +4163,11 @@ const germanMessages = <String, String>{
   "Abspiellimit in Sekunden (optional)": "Abspiellimit in Sekunden (optional)",
   "Abspiellimit muss positiv sein.": "Abspiellimit muss positiv sein.",
   "Abstimmung": "Abstimmung",
+  "Abstimmung beenden": "Abstimmung beenden",
   "Abstimmung beenden & auflösen": "Abstimmung beenden & auflösen",
   "Abstimmung der Spielenden": "Abstimmung der Spielenden",
   "Abstimmung läuft: {0} Stimme(n)": "Abstimmung läuft: {0} Stimme(n)",
+  "Abstimmung starten": "Abstimmung starten",
   "Abstimmung wird beendet": "Abstimmung wird beendet",
   "Abweichung für 0 Punkte bei Zielwert 0":
       "Abweichung für 0 Punkte bei Zielwert 0",
@@ -4167,12 +4251,14 @@ const germanMessages = <String, String>{
       "Alle beschriften gerade ihre Vorlage auf dem Handy.",
   "Alle dürfen antworten": "Alle dürfen antworten",
   "Alle dürfen buzzern": "Alle dürfen buzzern",
+  "Alle haben gewählt.": "Alle haben gewählt.",
   "Alle haben gleich geantwortet – niemand punktet.":
       "Alle haben gleich geantwortet – niemand punktet.",
   "Alle importierten": "Alle importierten",
   "Alle lokalen": "Alle lokalen",
   "Alle mit dem Link spielen das Quiz allein, wann sie wollen, bis zum Ende. Danach sehen alle Rangliste und Lösungen. Das Quiz liegt dafür auf dem Server; du musst nicht online sein.": "Alle mit dem Link spielen das Quiz allein, wann sie wollen, bis zum Ende. Danach sehen alle Rangliste und Lösungen. Das Quiz liegt dafür auf dem Server; du musst nicht online sein.",
   "Alle noch einmal ansehen": "Alle noch einmal ansehen",
+  "Alle wählen gerade auf dem Handy.": "Alle wählen gerade auf dem Handy.",
   "Alle zulassen": "Alle zulassen",
   "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.": "Alle {0} Spieler haben ihr Gerät bestätigt; {1} TV-Ansicht(en) zeigen den Test.",
   "Alle {0} Spieler sind verbunden.": "Alle {0} Spieler sind verbunden.",
@@ -4431,6 +4517,8 @@ const germanMessages = <String, String>{
       "Bei einer falschen Antwort verliert dein Team den Einsatz.",
   "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.": "Bei manueller Bewertung gilt diese Toleranz nur für die Empfehlung. Der Spielleiter entscheidet.",
   "Bei „Nur Toleranz“ sind Unter- und Obergrenze gleich: Nur der exakte Wert gibt Punkte.": "Bei „Nur Toleranz“ sind Unter- und Obergrenze gleich: Nur der exakte Wert gibt Punkte.",
+  "Beim Bewerten raten alle, von wem das Meme ist. Aufgelöst wird am Ende der Runde. Ab drei Personen.": "Beim Bewerten raten alle, von wem das Meme ist. Aufgelöst wird am Ende der Runde. Ab drei Personen.",
+  "Beim Bewerten raten alle, von wem das Meme ist. Jeder richtige Tipp gibt einen Punkt, aufgelöst wird am Ende der Runde. Ab drei Personen.": "Beim Bewerten raten alle, von wem das Meme ist. Jeder richtige Tipp gibt einen Punkt, aufgelöst wird am Ende der Runde. Ab drei Personen.",
   "Beim Start nach Updates suchen": "Beim Start nach Updates suchen",
   "Beitrittsanfragen": "Beitrittsanfragen",
   "Bekanntes Set: {0} neue Bilder, {1} lokal überzählige.":
@@ -4465,6 +4553,8 @@ const germanMessages = <String, String>{
   "Bevor du ein neues Spiel veranstaltest, setze das gespeicherte fort oder verwirf es.": "Bevor du ein neues Spiel veranstaltest, setze das gespeicherte fort oder verwirf es.",
   "Bewerten ohne Zeitlimit": "Bewerten ohne Zeitlimit",
   "Bewertet Meme {0} von {1}.": "Bewertet Meme {0} von {1}.",
+  "Bewertet Meme {0} von {1}. Wer war's?":
+      "Bewertet Meme {0} von {1}. Wer war's?",
   "Bewertet wird gemeinsam, sobald die Antworten geschlossen sind.":
       "Bewertet wird gemeinsam, sobald die Antworten geschlossen sind.",
   "Bewertung": "Bewertung",
@@ -4473,6 +4563,7 @@ const germanMessages = <String, String>{
       "Bewertung abgeschlossen. Gleich kommt das nächste Meme.",
   "Bewertung abschließen": "Bewertung abschließen",
   "Bewertung der Fragen": "Bewertung der Fragen",
+  "Bewertung und Tipp sind angekommen.": "Bewertung und Tipp sind angekommen.",
   "Bewertung wird gesendet …": "Bewertung wird gesendet …",
   "Bewertung öffnen": "Bewertung öffnen",
   "Bibliothek exportieren": "Bibliothek exportieren",
@@ -4695,11 +4786,17 @@ const germanMessages = <String, String>{
   "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.": "Das Element „{0}“ kommt mehrfach vor: Die Reihenfolge ist nicht eindeutig.",
   "Das Ende muss in der Zukunft liegen.":
       "Das Ende muss in der Zukunft liegen.",
+  "Das Finale beginnt.": "Das Finale beginnt.",
+  "Das Finale gibt Punkte": "Das Finale gibt Punkte",
+  "Das Finale lässt sich nicht mehr ändern.":
+      "Das Finale lässt sich nicht mehr ändern.",
   "Das Gerät kann danach alle festen Meme-Sets dieses Servers spielen, aber keine weiteren Geräte freischalten. Zurücknehmen kannst du das nur, indem du die Sets mit einem neuen Schlüssel importierst.": "Das Gerät kann danach alle festen Meme-Sets dieses Servers spielen, aber keine weiteren Geräte freischalten. Zurücknehmen kannst du das nur, indem du die Sets mit einem neuen Schlüssel importierst.",
   "Das Layout konnte nicht exportiert werden.":
       "Das Layout konnte nicht exportiert werden.",
   "Das Logo muss ein Bild sein.": "Das Logo muss ein Bild sein.",
   "Das Los entscheidet: {0} ist dran": "Das Los entscheidet: {0} ist dran",
+  "Das Meme des Abends und die besten jeder Runde":
+      "Das Meme des Abends und die besten jeder Runde",
   "Das Meme konnte nicht erstellt werden.":
       "Das Meme konnte nicht erstellt werden.",
   "Das Meme wurde nicht angenommen.": "Das Meme wurde nicht angenommen.",
@@ -4717,6 +4814,8 @@ const germanMessages = <String, String>{
   "Das Quiz kann noch nicht beendet werden.":
       "Das Quiz kann noch nicht beendet werden.",
   "Das Quiz wurde seit dieser Prüfung geändert. Prüfe erneut, um den aktuellen Stand zu sehen.": "Das Quiz wurde seit dieser Prüfung geändert. Prüfe erneut, um den aktuellen Stand zu sehen.",
+  "Das Raten lässt sich gerade nicht ändern.":
+      "Das Raten lässt sich gerade nicht ändern.",
   "Das Set kommt in den Papierkorb der Meme-Sets und lässt sich wiederherstellen.": "Das Set kommt in den Papierkorb der Meme-Sets und lässt sich wiederherstellen.",
   "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.": "Das Set wird noch verwendet von: {0}. Diese Quizze lassen sich ohne das Set nicht spielen. Das Set kommt in den Papierkorb und lässt sich wiederherstellen.",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.",
@@ -4738,8 +4837,11 @@ const germanMessages = <String, String>{
   "Das andere Gerät zeigt gleich, dass es bereit ist. Wartet es weiter, lass dir einen neuen Code schicken.": "Das andere Gerät zeigt gleich, dass es bereit ist. Wartet es weiter, lass dir einen neuen Code schicken.",
   "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.": "Das erste Bild der Fragemedien startet verdeckt und wird bis zum Ende der Zeit sichtbar, auf allen Geräten gleichzeitig. Das Original ist vorher nicht abrufbar.",
   "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).": "Das erste Bild unter „Fragemedien“ ist das Bild, auf dem die Spielenden markieren. Tippe auf das Bild, um den gewählten Zielbereich dorthin zu setzen (ohne Auswahl entsteht ein neuer).",
+  "Das ist das Meme des Abends!": "Das ist das Meme des Abends!",
+  "Das ist dein Meme.": "Das ist dein Meme.",
   "Das ist dein Meme. Du bewertest es nicht.":
       "Das ist dein Meme. Du bewertest es nicht.",
+  "Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.": "Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.",
   "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.": "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.",
   "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.": "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.",
   "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.":
@@ -4758,6 +4860,7 @@ const germanMessages = <String, String>{
   "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.":
       "Das schrittweise Aufdecken braucht 2 bis 20 Stufen.",
   "Das schrittweise Aufdecken dauert {0} s, die Frage endet aber schon nach {1} s: Das Bild wird nie ganz sichtbar.": "Das schrittweise Aufdecken dauert {0} s, die Frage endet aber schon nach {1} s: Das Bild wird nie ganz sichtbar.",
+  "Das sind die Memes des Abends!": "Das sind die Memes des Abends!",
   "Das war’s. Danach leuchtet alles wieder wie vorher.":
       "Das war’s. Danach leuchtet alles wieder wie vorher.",
   "Datei": "Datei",
@@ -4797,10 +4900,17 @@ const germanMessages = <String, String>{
       "Dein Team {0} belegt Platz {1} von {2} mit {3} Chips.",
   "Dein Team {0} belegt Platz {1} von {2} mit {3} Punkten.":
       "Dein Team {0} belegt Platz {1} von {2} mit {3} Punkten.",
+  "Dein Tipp ist angekommen. Jetzt fehlt noch deine Bewertung.":
+      "Dein Tipp ist angekommen. Jetzt fehlt noch deine Bewertung.",
+  "Dein Tipp kam zu spät und zählt nicht mehr.":
+      "Dein Tipp kam zu spät und zählt nicht mehr.",
+  "Dein Tipp wird gesendet …": "Dein Tipp wird gesendet …",
   "Deine Anmeldung am Server ist abgelaufen. Melde dich neu an, dann geht das Spiel im selben Raum weiter.": "Deine Anmeldung am Server ist abgelaufen. Melde dich neu an, dann geht das Spiel im selben Raum weiter.",
   "Deine Antwort": "Deine Antwort",
   "Deine Antwort: {0}": "Deine Antwort: {0}",
   "Deine Bewertung ist angekommen.": "Deine Bewertung ist angekommen.",
+  "Deine Bewertung ist angekommen. Jetzt fehlt noch dein Tipp.":
+      "Deine Bewertung ist angekommen. Jetzt fehlt noch dein Tipp.",
   "Deine Bewertung kam zu spät und zählt nicht mehr.":
       "Deine Bewertung kam zu spät und zählt nicht mehr.",
   "Deine Bibliothek hat sich inzwischen geändert. Bitte sieh dir die Unterschiede noch einmal an.": "Deine Bibliothek hat sich inzwischen geändert. Bitte sieh dir die Unterschiede noch einmal an.",
@@ -4810,6 +4920,9 @@ const germanMessages = <String, String>{
   "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.":
       "Deine Sitzung wurde auf einem anderen Fenster oder Gerät fortgesetzt.",
   "Deine Stimme": "Deine Stimme",
+  "Deine Stimme ist angekommen. Du kannst sie noch ändern.":
+      "Deine Stimme ist angekommen. Du kannst sie noch ändern.",
+  "Deine Stimme wird gesendet …": "Deine Stimme wird gesendet …",
   "Deine Zeit: {0}": "Deine Zeit: {0}",
   "Deine Änderungen speichert die App des Besitzers.":
       "Deine Änderungen speichert die App des Besitzers.",
@@ -5204,6 +5317,7 @@ const germanMessages = <String, String>{
       "Diese Runde kann nicht bewertet werden.",
   "Diese Spieler-Sitzung ist nicht mehr verfügbar. Bitte neu beitreten.":
       "Diese Spieler-Sitzung ist nicht mehr verfügbar. Bitte neu beitreten.",
+  "Diese Stimme zählt nicht.": "Diese Stimme zählt nicht.",
   "Diese Textfelder sind ungültig.": "Diese Textfelder sind ungültig.",
   "Diese Vorlage fehlt auf diesem Gerät.":
       "Diese Vorlage fehlt auf diesem Gerät.",
@@ -5235,6 +5349,7 @@ const germanMessages = <String, String>{
   "Dieser TV gehört zu einem anderen Raum. Öffne auf ihm den TV-Link dieses Raums.": "Dieser TV gehört zu einem anderen Raum. Öffne auf ihm den TV-Link dieses Raums.",
   "Dieser TV wartet nicht mehr. Lies den Code neu ein, den er jetzt zeigt.":
       "Dieser TV wartet nicht mehr. Lies den Code neu ein, den er jetzt zeigt.",
+  "Dieser Tipp zählt nicht.": "Dieser Tipp zählt nicht.",
   "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.": "Dieses Bild lässt sich nicht verwenden. Es gehen PNG, JPEG, WebP und GIF.",
   "Dieses Gerät freischalten lassen": "Dieses Gerät freischalten lassen",
   "Dieses Gerät freischalten?": "Dieses Gerät freischalten?",
@@ -5283,6 +5398,8 @@ const germanMessages = <String, String>{
       "Du bist dran! Wähle die nächste Frage.",
   "Du bist jetzt in Team „{0}“.": "Du bist jetzt in Team „{0}“.",
   "Du erreichst": "Du erreichst",
+  "Du hast eine Stimme. Dein eigenes Meme kannst du nicht wählen.":
+      "Du hast eine Stimme. Dein eigenes Meme kannst du nicht wählen.",
   "Du kannst in dieser Runde noch einen Meme Buddy vergeben.":
       "Du kannst in dieser Runde noch einen Meme Buddy vergeben.",
   "Du siehst vorher, was sich ändert.": "Du siehst vorher, was sich ändert.",
@@ -5482,6 +5599,8 @@ const germanMessages = <String, String>{
   "Erneut verbinden": "Erneut verbinden",
   "Erneut versuchen": "Erneut versuchen",
   "Erneutes Buzzern nach Fehlversuch": "Erneutes Buzzern nach Fehlversuch",
+  "Erraten von {0}": "Erraten von {0}",
+  "Erraten von {0} Personen": "Erraten von {0} Personen",
   "Erreichbarkeit für Gäste": "Erreichbarkeit für Gäste",
   "Erscheint auf dem anderen Gerät.": "Erscheint auf dem anderen Gerät.",
   "Erscheinungsbild": "Erscheinungsbild",
@@ -5489,6 +5608,7 @@ const germanMessages = <String, String>{
   "Erstellen": "Erstellen",
   "Es fehlen noch: {0}": "Es fehlen noch: {0}",
   "Es geht erst weiter, wenn alle abgegeben bzw. alle bewertet haben (oder du weiterschaltest).": "Es geht erst weiter, wenn alle abgegeben bzw. alle bewertet haben (oder du weiterschaltest).",
+  "Es geht nur um den Titel.": "Es geht nur um den Titel.",
   "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).":
       "Es gelten die Suche und Filter der Poolansicht ({0} Fragen).",
   "Es gibt keine Unterschiede zu entscheiden.":
@@ -5573,6 +5693,10 @@ const germanMessages = <String, String>{
       "Feld „{0}“ muss eine endliche Zahl sein.",
   "Final report": "Abschlussbericht",
   "Final standings": "Endwertung",
+  "Finale": "Finale",
+  "Finale starten": "Finale starten",
+  "Finale startet": "Finale startet",
+  "Finale um das Meme des Abends": "Finale um das Meme des Abends",
   "Find a host on your network, pick a team and play. Your buzzer stays fair on slow Wi-Fi.": "Finde einen Spielleiter in deinem Netzwerk, wähle ein Team und spiel mit. Dein Buzzer bleibt auch bei langsamem WLAN fair.",
   "Finish the current question first.": "Beende zuerst die aktuelle Frage.",
   "Finish the current question to pick the next cell.":
@@ -5718,6 +5842,7 @@ const germanMessages = <String, String>{
   "Gleich geht es los.": "Gleich geht es los.",
   "Gleich geht es los: Meme-Party!": "Gleich geht es los: Meme-Party!",
   "Gleich geht's los": "Gleich geht's los",
+  "Gleich kommt das Meme des Abends.": "Gleich kommt das Meme des Abends.",
   "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.": "Gleiche Werte rechts dürfen mehrfach vorkommen; sie sind untereinander austauschbar.",
   "Gleichzeitig gedrückt! Alle anderen schauen zu.":
       "Gleichzeitig gedrückt! Alle anderen schauen zu.",
@@ -5822,6 +5947,7 @@ const germanMessages = <String, String>{
   "Im Browser anmelden": "Im Browser anmelden",
   "Im Browser kommt Quizmo jedes Mal vom Server. Übernimmt jemand den Server, kann er die Sets hier abgreifen. In der installierten App geht das nicht.": "Im Browser kommt Quizmo jedes Mal vom Server. Übernimmt jemand den Server, kann er die Sets hier abgreifen. In der installierten App geht das nicht.",
   "Im Editor beheben": "Im Editor beheben",
+  "Im Finale hat niemand gewählt.": "Im Finale hat niemand gewählt.",
   "Im Internetbetrieb liefert der Server den Web-Player aus.":
       "Im Internetbetrieb liefert der Server den Web-Player aus.",
   "Im Pokerchips-Format sind Tipps immer kostenlos.":
@@ -5962,6 +6088,7 @@ const germanMessages = <String, String>{
   "Kein Zeitlimit": "Kein Zeitlimit",
   "Kein Zugang freigegeben": "Kein Zugang freigegeben",
   "Kein verbundener Spieler für den Gerätetest; {0} TV-Ansicht(en) zeigen den Test.": "Kein verbundener Spieler für den Gerätetest; {0} TV-Ansicht(en) zeigen den Test.",
+  "Keine Ahnung": "Keine Ahnung",
   "Keine Angabe": "Keine Angabe",
   "Keine Antwort": "Keine Antwort",
   "Keine Antworten eingegangen.": "Keine Antworten eingegangen.",
@@ -6101,6 +6228,8 @@ const germanMessages = <String, String>{
   "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.": "Länger: knappe Antworten kommen sicher noch an. Kürzer: es geht schneller weiter.",
   "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.": "Länger: langsame Geräte kommen noch mit. Kürzer: ein stummes Gerät hält das Spiel weniger auf.",
   "Längste Serie": "Längste Serie",
+  "Lässt sich nach dieser Bewertung wieder ändern.":
+      "Lässt sich nach dieser Bewertung wieder ändern.",
   "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.": "Läuft noch: {0} Teilnehmende, {1} fertig. Die Ergebnisse gibt es nach dem Ende.",
   "Löschen": "Löschen",
   "Lösung": "Lösung",
@@ -6186,12 +6315,19 @@ const germanMessages = <String, String>{
       "Melde dich im Browser an und bestätige dort die Nummer {0}.",
   "Meme Buddy schon vergeben": "Meme Buddy schon vergeben",
   "Meme abgeben": "Meme abgeben",
+  "Meme des Abends": "Meme des Abends",
+  "Meme des Abends wird gezeigt": "Meme des Abends wird gezeigt",
   "Meme erstellen": "Meme erstellen",
   "Meme gespeichert.": "Meme gespeichert.",
   "Meme speichern": "Meme speichern",
   "Meme verwerfen?": "Meme verwerfen?",
+  "Meme {0}": "Meme {0}",
+  "Meme {0} ist dein Favorit": "Meme {0} ist dein Favorit",
+  "Meme {0} ist deins": "Meme {0} ist deins",
+  "Meme {0} von {1}.": "Meme {0} von {1}.",
   "Meme {0} von {1}: Bewertung abgeschlossen.":
       "Meme {0} von {1}: Bewertung abgeschlossen.",
+  "Meme {0} wählen": "Meme {0} wählen",
   "Meme-Bilder im WLAN streamen": "Meme-Bilder im WLAN streamen",
   "Meme-Bilder zwischenspeichern": "Meme-Bilder zwischenspeichern",
   "Meme-Party": "Meme-Party",
@@ -6200,6 +6336,7 @@ const germanMessages = <String, String>{
   "Meme-Party mit Sets exportieren (ZIP)":
       "Meme-Party mit Sets exportieren (ZIP)",
   "Meme-Party ohne Quiz starten": "Meme-Party ohne Quiz starten",
+  "Meme-Party · Finale": "Meme-Party · Finale",
   "Meme-Party · Runde {0} von {1}": "Meme-Party · Runde {0} von {1}",
   "Meme-Party „{0}“": "Meme-Party „{0}“",
   "Meme-Party: Punkte und Geräte": "Meme-Party: Punkte und Geräte",
@@ -6222,6 +6359,8 @@ const germanMessages = <String, String>{
   "Meme-Vorlagen mit KI taggen": "Meme-Vorlagen mit KI taggen",
   "Meme-Vorlagen müssen PNG-, JPEG-, WebP-, GIF-Bilder oder MP4-Videos sein.": "Meme-Vorlagen müssen PNG-, JPEG-, WebP-, GIF-Bilder oder MP4-Videos sein.",
   "Mergen": "Mergen",
+  "Merk dir deinen Favoriten, gleich wird gewählt.":
+      "Merk dir deinen Favoriten, gleich wird gewählt.",
   "Mindesteinsatz pro Frage": "Mindesteinsatz pro Frage",
   "Mindestens ein Meme-Set braucht einen Anteil über 0.":
       "Mindestens ein Meme-Set braucht einen Anteil über 0.",
@@ -6292,6 +6431,7 @@ const germanMessages = <String, String>{
   "Nach dem Schließen bewertest du jeden Beitrag (mit Bildvorschau); der TV zeigt die Galerie. Statt eines Bildes kann immer auch Text abgegeben werden.": "Nach dem Schließen bewertest du jeden Beitrag (mit Bildvorschau); der TV zeigt die Galerie. Statt eines Bildes kann immer auch Text abgegeben werden.",
   "Nach dem Schließen zeigt der TV alle Beiträge ohne Namen. Jedes Team stimmt für einen fremden Beitrag; die Punkte richten sich nach dem Anteil der Stimmen (der beliebteste bekommt alle). Du beendest die Abstimmung mit „Lösung zeigen“.": "Nach dem Schließen zeigt der TV alle Beiträge ohne Namen. Jedes Team stimmt für einen fremden Beitrag; die Punkte richten sich nach dem Anteil der Stimmen (der beliebteste bekommt alle). Du beendest die Abstimmung mit „Lösung zeigen“.",
   "Nach der letzten Frage": "Nach der letzten Frage",
+  "Nach der letzten Runde tritt von jedem das beste Meme noch einmal an, und alle wählen ihren Favoriten. Meme Buddys zählen dabei nicht. Ab drei Personen.": "Nach der letzten Runde tritt von jedem das beste Meme noch einmal an, und alle wählen ihren Favoriten. Meme Buddys zählen dabei nicht. Ab drei Personen.",
   "Nach einem schließenden Anführungszeichen steht weiterer Text. Anführungszeichen im Text müssen verdoppelt werden (\"\").": "Nach einem schließenden Anführungszeichen steht weiterer Text. Anführungszeichen im Text müssen verdoppelt werden (\"\").",
   "Nach jeder Frage": "Nach jeder Frage",
   "Nach links": "Nach links",
@@ -6373,6 +6513,7 @@ const germanMessages = <String, String>{
       "Nichts eingetippt (mündliche Antwort)",
   "Nichts zu tun.": "Nichts zu tun.",
   "Niedriger": "Niedriger",
+  "Niemand hat es erraten": "Niemand hat es erraten",
   "Niemand hat geantwortet.": "Niemand hat geantwortet.",
   "Niemand hat teilgenommen.": "Niemand hat teilgenommen.",
   "Niemand ist bereit: Allen Geräten fehlen Meme-Sets.":
@@ -6642,12 +6783,19 @@ const germanMessages = <String, String>{
   "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.": "Punkte eines Memes = Bewertungspunkte × (1 + Multiplikator × Zustimmung). Zustimmung = (Likes + {0} × Buddys − Dislikes) / mögliche Bewerter. Wer nicht alles bewertet, bekommt anteilig; ohne Meme Buddy gibt es den Abzug.",
   "Punkte falsch": "Punkte falsch",
   "Punkte für falsche Antworten": "Punkte für falsche Antworten",
+  "Punkte für richtige Tipps: 0 bis 1000.":
+      "Punkte für richtige Tipps: 0 bis 1000.",
+  "Punkte im Finale (0 = nur der Titel)":
+      "Punkte im Finale (0 = nur der Titel)",
+  "Punkte im Finale: 0 bis 1000.": "Punkte im Finale: 0 bis 1000.",
   "Punkte korrigieren": "Punkte korrigieren",
   "Punkte nach Entfernung": "Punkte nach Entfernung",
   "Punkte nur für Markierungen im Zielbereich.":
       "Punkte nur für Markierungen im Zielbereich.",
   "Punkte pro Bewertung: −1000 bis 1000.":
       "Punkte pro Bewertung: −1000 bis 1000.",
+  "Punkte pro richtigem Tipp (0 = nur zum Spaß)":
+      "Punkte pro richtigem Tipp (0 = nur zum Spaß)",
   "Punkte richtig": "Punkte richtig",
   "Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.": "Punkte und Chips werden erst nach deiner Bewertung und der Auflösung vergeben.",
   "Punkten": "Punkten",
@@ -7060,6 +7208,7 @@ const germanMessages = <String, String>{
   "Stil für Spieler und TV: {0}": "Stil für Spieler und TV: {0}",
   "Stimm auf deinem Gerät für den besten fremden Beitrag.":
       "Stimm auf deinem Gerät für den besten fremden Beitrag.",
+  "Stimmen im Finale: {0}": "Stimmen im Finale: {0}",
   "Stimmt auf eurem Gerät für den besten fremden Beitrag.":
       "Stimmt auf eurem Gerät für den besten fremden Beitrag.",
   "Stimmt die Adresse genau (auch die Zahl nach dem Doppelpunkt)?":
@@ -7564,6 +7713,14 @@ const germanMessages = <String, String>{
   "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.": "Wer erst nach diesem Tipp richtig antwortet, erhält so viele Punkte weniger (mindestens 0). Falsche Antworten bleiben unverändert.",
   "Wer reagiert am schnellsten?": "Wer reagiert am schnellsten?",
   "Wer war schneller?": "Wer war schneller?",
+  "Wer war's?": "Wer war's?",
+  "Wer war's? Diesmal hast du niemanden erkannt.":
+      "Wer war's? Diesmal hast du niemanden erkannt.",
+  "Wer war's? {0} von {1} richtig, +1 Punkt.":
+      "Wer war's? {0} von {1} richtig, +1 Punkt.",
+  "Wer war's? {0} von {1} richtig, +{2} Punkte.":
+      "Wer war's? {0} von {1} richtig, +{2} Punkte.",
+  "Wer war's? {0} von {1} richtig.": "Wer war's? {0} von {1} richtig.",
   "Wer wird ausgelost? ({0} von {1})": "Wer wird ausgelost? ({0} von {1})",
   "Wertung": "Wertung",
   "Wertung durch die Spielleitung": "Wertung durch die Spielleitung",
@@ -7623,6 +7780,7 @@ const germanMessages = <String, String>{
   "Wählt die Antwort, die sonst niemand wählt.":
       "Wählt die Antwort, die sonst niemand wählt.",
   "Wählt eine Antwort.": "Wählt eine Antwort.",
+  "Wählt euer Lieblings-Meme!": "Wählt euer Lieblings-Meme!",
   "Während Antworten offen sind, kann das Team nicht umbenannt werden.":
       "Während Antworten offen sind, kann das Team nicht umbenannt werden.",
   "Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.": "Während einer Runde bleiben die Textfelder, wie sie sind. Übernehmen geht nach der Runde.",
@@ -7827,6 +7985,7 @@ const germanMessages = <String, String>{
   "{0} Antworten": "{0} Antworten",
   "{0} Beitrittsanfragen": "{0} Beitrittsanfragen",
   "{0} Bewertungen": "{0} Bewertungen",
+  "{0} Bewertungen · {1} Tipps": "{0} Bewertungen · {1} Tipps",
   "{0} Bilder haben hier andere Textfelder. Welche gelten?":
       "{0} Bilder haben hier andere Textfelder. Welche gelten?",
   "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?": "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?",
@@ -7867,11 +8026,13 @@ const germanMessages = <String, String>{
   "{0} Pkt.": "{0} Pkt.",
   "{0} Platz {1} mit {2} {3}!": "{0} Platz {1} mit {2} {3}!",
   "{0} Punkte": "{0} Punkte",
+  "{0} Punkte für das Meme des Abends.": "{0} Punkte für das Meme des Abends.",
   "{0} Quizze und Meme-Sets": "{0} Quizze und Meme-Sets",
   "{0} Sekunden": "{0} Sekunden",
   "{0} Spiele": "{0} Spiele",
   "{0} Startchips pro Team · {1}": "{0} Startchips pro Team · {1}",
   "{0} Stimme(n)": "{0} Stimme(n)",
+  "{0} Stimmen": "{0} Stimmen",
   "{0} TV-Ansicht(en) verbunden.": "{0} TV-Ansicht(en) verbunden.",
   "{0} Teamfarben sind auf dem gewählten Hintergrund schwer zu erkennen.":
       "{0} Teamfarben sind auf dem gewählten Hintergrund schwer zu erkennen.",

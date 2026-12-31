@@ -103,7 +103,8 @@ What happens between the start and the end of a game: answers of a team, drafts,
 * `quizAwards` (`core/data/quiz_awards.dart`) finds at most five `Award`s (sealed, `core/models/award.dart`) in a game of
   at least three questions, in a fixed order; they travel in `GameProtocol.awards`, so only after the end. Every award
   asks the data, never a format or question kind; a new kind that knows "how close" overrides `Question.precisionOf`. A
-  Meme-Party has `memeAward` from its public results (a buddy counts as `MemeScoring.buddyLikes` likes). Ties name everybody; what everybody has is no award.
+  Meme-Party has `memeAward` from its public results (a buddy counts as `MemeScoring.buddyLikes` likes); a finale with a
+  winner decides it (`MemeFinaleAward`). Ties name everybody; what everybody has is no award.
 * Words and icons are exhaustive in `common/awards_view.dart` (`awardText`, `AwardsList` for players and report,
   `TvAwardsStage` before the standings of `TvFinalStage`). Host setting `GameState.showAwards`.
 

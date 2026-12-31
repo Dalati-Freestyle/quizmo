@@ -1645,6 +1645,11 @@ sealed class MemeAction extends Equatable {
       vote: MemeVote.byName(json.readString('vote')),
       buddy: json.readBool('buddy'),
     ),
+    'guess' => MemeGuessAction(
+      votingIndex: json.readInt('votingIndex'),
+      authorId: json.readString('author'),
+    ),
+    'finaleVote' => MemeFinaleVoteAction(json.readString('author')),
     'sets' => MemeSetsAction(json.readList('available', MemeSetRef.fromJson)),
     final unknown => throw JsonContractException(
       'Unknown meme action "$unknown".',
@@ -1719,6 +1724,32 @@ final class MemeRateAction extends MemeAction {
   };
   @override
   List<Object?> get props => [votingIndex, vote, buddy];
+}
+
+/// Whom the player takes for the author of the meme on stage ("Wer war's?"),
+/// empty for "no idea".
+final class MemeGuessAction extends MemeAction {
+  const MemeGuessAction({required this.votingIndex, required this.authorId});
+  final int votingIndex;
+  final String authorId;
+  @override
+  JsonMap toJson() => {
+    'kind': 'guess',
+    'votingIndex': votingIndex,
+    'author': authorId,
+  };
+  @override
+  List<Object?> get props => [votingIndex, authorId];
+}
+
+/// The favourite of the finale (#245): the meme of [authorId].
+final class MemeFinaleVoteAction extends MemeAction {
+  const MemeFinaleVoteAction(this.authorId);
+  final String authorId;
+  @override
+  JsonMap toJson() => {'kind': 'finaleVote', 'author': authorId};
+  @override
+  List<Object?> get props => [authorId];
 }
 
 /// The meme sets this device holds.

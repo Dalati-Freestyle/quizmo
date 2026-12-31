@@ -431,6 +431,8 @@ final class SessionCheckpoint {
                 (e.questionId.isEmpty ||
                     questions.containsKey(e.questionId) ||
                     // A Meme-Party books per round, not per question (#116).
+                    (e.questionId == memeFinaleScoreId &&
+                        game.meme?.finale?.tally != null) ||
                     switch ((game.meme, memeRoundOfScoreId(e.questionId))) {
                       (final meme?, final round?) => round <= meme.round,
                       _ => false,
