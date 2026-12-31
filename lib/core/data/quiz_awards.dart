@@ -38,11 +38,13 @@ List<Award> quizAwards(
 /// device finds it by itself.
 Award? memeAward(GameState game) {
   final history = game.meme?.history ?? const [];
+  // A buddy is worth as much here as in the points of the rounds (#213).
+  final buddyLikes = game.meme?.scoring.buddyLikes ?? 0;
   final found = <(int, String)>[];
-  var best = 0;
+  var best = 0.0;
   for (final (index, round) in history.indexed) {
     for (final result in round) {
-      final votes = result.likes + 2 * result.buddies;
+      final votes = result.likes + buddyLikes * result.buddies;
       if (votes > best) {
         best = votes;
         found.clear();
