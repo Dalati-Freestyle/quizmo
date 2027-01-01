@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import '../../../core/data/session_recovery.dart';
 import '../../common/circus.dart';
 import '../../common/quizmo_theme.dart';
 import '../../common/saved_at.dart';
+import '../../diagnostics/host_log_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../host_dashboard_page.dart' deferred as host;
 import 'recovery_store.dart';
@@ -200,6 +202,7 @@ class _RecoveryGateState extends State<RecoveryGate> {
           );
         }
         await _store!.delete();
+        unawaited(HostLogStore.instance.deleteDevices());
       } finally {
         await _store!.release();
       }

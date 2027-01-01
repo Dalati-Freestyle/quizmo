@@ -125,7 +125,9 @@ class DeviceDiagnosticsTile extends StatelessWidget {
       await zip.loadLibrary();
       return zip.exportDeviceDiagnostics(
         DiagnosticLog.device,
-        lastHostedGame: await HostLogStore.instance.read(),
+        lastHostedGame: (await HostLogStore.instance.read()).before(
+          DiagnosticLog.device,
+        ),
       );
     }, save),
   );
