@@ -36,8 +36,8 @@ import 'server_library/server_library.dart';
 ///
 /// Whether a set of the quiz is a server set is decided here, at host time
 /// ([memeSetPlaysFromServer]); the quiz file stores no such mark. Neither
-/// does it store the guessing and the finale (#245), the host's choice on
-/// this device ([MemePartyStore]).
+/// does it store the bonus, the guessing and the finale (#245), the host's
+/// choice on this device ([MemePartyStore]).
 MemeState? memeStateFor(
   Quiz quiz,
   MemeLibrary library, {
@@ -50,6 +50,7 @@ MemeState? memeStateFor(
       library,
       serverSets: serverSets ?? MemeServerAccess.instance.loadedSets,
     ).copyWith(
+      playsRerollBonus: choice.rerollBonus,
       playsGuess: choice.guess,
       playsFinale: choice.finale,
       finalePoints: choice.finalePoints,
@@ -100,7 +101,7 @@ class _PrepareDialog extends StatefulWidget {
 class _PrepareDialogState extends State<_PrepareDialog> {
   late MemeFormat format = widget.quiz.format as MemeFormat;
 
-  /// Guessing and finale (#245) of this party.
+  /// Bonus, guessing and finale (#245) of this party.
   MemePartyChoice _choice = MemePartyStore.instance.choice;
 
   /// Loading the templates of the server sets.
@@ -1407,7 +1408,11 @@ class MemeTally extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tint = color ?? theme.colorScheme.onSurfaceVariant;
-    final words = memeTallyText(context, result);
+    final words = [
+      memeTallyText(context, result),
+      if (result.rerollBonus case final bonus?)
+        memeRerollBonusText(context, bonus),
+    ].join(' · ');
     return Tooltip(
       message: words,
       excludeFromSemantics: true,
@@ -1418,11 +1423,16 @@ class MemeTally extends StatelessWidget {
             spacing: size * 0.75,
             runSpacing: QuizmoSpace.xs,
             children: [
-              for (final (icon, count) in [
-                (Icons.thumb_up_alt_outlined, result.likes),
-                (Icons.sentiment_neutral, result.neutrals),
-                (Icons.thumb_down_alt_outlined, result.dislikes),
-                (Icons.star, result.buddies),
+              for (final (icon, text) in [
+                (Icons.thumb_up_alt_outlined, '${result.likes}'),
+                (Icons.sentiment_neutral, '${result.neutrals}'),
+                (Icons.thumb_down_alt_outlined, '${result.dislikes}'),
+                (Icons.star, '${result.buddies}'),
+                if (result.rerollBonus case final bonus?)
+                  (
+                    Icons.casino_outlined,
+                    context.tr('+{0} Bonus', [bonus.points]),
+                  ),
               ])
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1430,7 +1440,7 @@ class MemeTally extends StatelessWidget {
                     Icon(icon, size: size, color: tint),
                     SizedBox(width: size * 0.25),
                     Text(
-                      '$count',
+                      text,
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontSize: fontSize ?? size * 0.9,
                         height: 1.2,
@@ -1447,6 +1457,15 @@ class MemeTally extends StatelessWidget {
     );
   }
 }
+
+/// What a bonus for drawing seldom was given for, in words.
+String memeRerollBonusText(BuildContext context, MemeRerollBonus bonus) =>
+    context.tr(
+      bonus.rerolls == 0
+          ? 'Bonus fürs erste Bild: +{0}'
+          : 'Bonus für nur einmal Neu ziehen: +{0}',
+      [bonus.points],
+    );
 
 /// How many likes a Meme Buddy counts: `2`, `1.5`.
 String memeBuddyLikes(MemeScoring scoring) {

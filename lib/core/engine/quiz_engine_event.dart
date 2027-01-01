@@ -1260,6 +1260,16 @@ final class SetMemeGuessEvent extends QuizEngineEvent {
   List<Object?> get props => [plays, points];
 }
 
+/// The host switches the bonus for drawing seldom on or off, with [points]
+/// for whoever stays with the first template.
+final class SetMemeRerollBonusEvent extends QuizEngineEvent {
+  const SetMemeRerollBonusEvent({required this.plays, required this.points});
+  final bool plays;
+  final int points;
+  @override
+  List<Object?> get props => [plays, points];
+}
+
 /// A player takes [authorId] for the author of the meme on stage
 /// ([votingIndex]); empty for "no idea".
 final class GuessMemeAuthorEvent extends QuizEngineEvent {

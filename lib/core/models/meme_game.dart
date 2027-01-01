@@ -14,6 +14,7 @@ import 'look_style.dart';
 import 'meme.dart';
 import 'meme_finale.dart';
 import 'meme_guess.dart';
+import 'meme_reroll_bonus.dart';
 import 'quiz_format.dart';
 
 /// The id the points of Meme-Party round [round] are booked under (there is
@@ -24,13 +25,17 @@ String memeRoundScoreId(int round) => 'meme-round-$round';
 /// are booked under.
 String memeGuessScoreId(int round) => 'meme-guess-$round';
 
+/// The id the bonuses for drawing seldom in round [round] are booked under.
+String memeRerollBonusScoreId(int round) => 'meme-bonus-$round';
+
 /// The id the points of the finale (#245) are booked under.
 const memeFinaleScoreId = 'meme-finale';
 
-/// The round of a [memeRoundScoreId] or [memeGuessScoreId], `null` for any
-/// other id.
+/// The round of a [memeRoundScoreId], [memeGuessScoreId] or
+/// [memeRerollBonusScoreId], `null` for any other id.
 int? memeRoundOfScoreId(String id) =>
-    switch (RegExp(r'^meme-(?:round|guess)-([1-9][0-9]*)$').firstMatch(id)) {
+    switch (RegExp(r'^meme-(?:round|guess|bonus)-([1-9][0-9]*)$')
+        .firstMatch(id)) {
       final match? => int.parse(match.group(1)!),
       null => null,
     };
@@ -435,6 +440,7 @@ final class MemeResult extends Equatable {
     this.gaveBuddy = true,
     this.boxes = const [],
     this.guess,
+    this.rerollBonus,
   });
 
   /// Restores a result from [json].
@@ -453,6 +459,10 @@ final class MemeResult extends Equatable {
         : json.readList('boxes', MemeTextBox.fromJson),
     guess: switch (json.readObjectOrNull('guess')) {
       final JsonMap guess => MemeGuessResult.fromJson(guess),
+      null => null,
+    },
+    rerollBonus: switch (json.readObjectOrNull('rerollBonus')) {
+      final JsonMap bonus => MemeRerollBonus.fromJson(bonus),
       null => null,
     },
   );
@@ -483,6 +493,10 @@ final class MemeResult extends Equatable {
   /// Who knew the author ("Wer war's?"); `null` in a round without guesses.
   final MemeGuessResult? guess;
 
+  /// What the author got on top of the [points] for drawing seldom; `null`
+  /// for nothing.
+  final MemeRerollBonus? rerollBonus;
+
   /// The same result after the host merged player [source] into [target].
   MemeResult withPlayerMerged(String source, String target) {
     final author = authorId == source ? target : authorId;
@@ -498,6 +512,7 @@ final class MemeResult extends Equatable {
       gaveBuddy: gaveBuddy,
       boxes: boxes,
       guess: guess?.withPlayerMerged(source, target, author: author),
+      rerollBonus: rerollBonus,
     );
   }
 
@@ -514,6 +529,7 @@ final class MemeResult extends Equatable {
     gaveBuddy: gaveBuddy,
     boxes: boxes,
     guess: guess,
+    rerollBonus: rerollBonus,
   );
 
   /// Serializes the result.
@@ -529,6 +545,7 @@ final class MemeResult extends Equatable {
     'gaveBuddy': gaveBuddy,
     if (boxes.isNotEmpty) 'boxes': [for (final box in boxes) box.toJson()],
     'guess': ?guess?.toJson(),
+    'rerollBonus': ?rerollBonus?.toJson(),
   };
 
   @override
@@ -544,6 +561,7 @@ final class MemeResult extends Equatable {
     gaveBuddy,
     boxes,
     guess,
+    rerollBonus,
   ];
 }
 
@@ -610,6 +628,8 @@ final class MemeState extends Equatable {
     this.playsGuess = false,
     this.guessPoints = MemeGuessResult.defaultPoints,
     this.guesses = const {},
+    this.playsRerollBonus = false,
+    this.rerollBonusPoints = MemeRerollBonus.defaultPoints,
   });
 
   /// Restores the state from [json].
@@ -738,6 +758,10 @@ final class MemeState extends Equatable {
           guess.key: guess.value as String,
       },
     ),
+    playsRerollBonus: json.readBool('playsRerollBonus', orElse: false),
+    rerollBonusPoints:
+        json.readIntOrNull('rerollBonusPoints') ??
+        MemeRerollBonus.defaultPoints,
   );
 
   /// The sets played (id and version).
@@ -1053,6 +1077,27 @@ final class MemeState extends Equatable {
     MemePhase.finished => false,
   };
 
+  /// Host setting: whoever draws seldom gets a bonus ([rerollBonusOf]).
+  final bool playsRerollBonus;
+
+  /// Host setting: points for staying with the first template.
+  final int rerollBonusPoints;
+
+  /// The bonus [playerId] still gets for staying with the template of this
+  /// round, once somebody likes the meme. Where nobody can draw again there
+  /// is nothing to reward.
+  int rerollBonusOf(String playerId) => playsRerollBonus && rerolls > 0
+      ? MemeRerollBonus.pointsFor(
+          rerollsUsed[playerId] ?? 0,
+          full: rerollBonusPoints,
+        )
+      : 0;
+
+  /// Whether the host may change the bonus now: only between two rounds, so
+  /// nobody drew under other rules.
+  bool get mayChangeRerollBonus =>
+      phase == MemePhase.lobby || phase == MemePhase.roundResult;
+
   /// Whether [playerId] is done with the meme on stage: rated, and guessed
   /// where the authors are guessed.
   bool doneWithStage(String playerId) {
@@ -1190,7 +1235,11 @@ final class MemeState extends Equatable {
     bool? playsGuess,
     int? guessPoints,
     Map<String, Map<String, String>>? guesses,
+    bool? playsRerollBonus,
+    int? rerollBonusPoints,
   }) => MemeState(
+    playsRerollBonus: playsRerollBonus ?? this.playsRerollBonus,
+    rerollBonusPoints: rerollBonusPoints ?? this.rerollBonusPoints,
     playsGuess: playsGuess ?? this.playsGuess,
     guessPoints: guessPoints ?? this.guessPoints,
     guesses: guesses ?? this.guesses,
@@ -1343,6 +1392,8 @@ final class MemeState extends Equatable {
     finalePoints: finalePoints,
     playsGuess: playsGuess,
     guessPoints: guessPoints,
+    playsRerollBonus: playsRerollBonus,
+    rerollBonusPoints: rerollBonusPoints,
   );
 
   /// The lobby state of [format] with the playable [templates] (without
@@ -1437,6 +1488,8 @@ final class MemeState extends Equatable {
               voter: MemeVote.neutral,
           },
       },
+      playsRerollBonus: playsRerollBonus,
+      rerollBonusPoints: rerollBonusPoints,
       playsGuess: playsGuess,
       guessPoints: guessPoints,
       guesses: {
@@ -1585,6 +1638,9 @@ final class MemeState extends Equatable {
     if (guessPoints != MemeGuessResult.defaultPoints)
       'guessPoints': guessPoints,
     if (guesses.isNotEmpty) 'guesses': guesses,
+    if (playsRerollBonus) 'playsRerollBonus': true,
+    if (rerollBonusPoints != MemeRerollBonus.defaultPoints)
+      'rerollBonusPoints': rerollBonusPoints,
   };
 
   @override
@@ -1640,6 +1696,8 @@ final class MemeState extends Equatable {
     playsGuess,
     guessPoints,
     guesses,
+    playsRerollBonus,
+    rerollBonusPoints,
   ];
 }
 

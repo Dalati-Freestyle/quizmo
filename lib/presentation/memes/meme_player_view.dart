@@ -712,6 +712,9 @@ class _WritingState extends State<_Writing> {
       reroll: !handedIn && meme.rerolls > 0
           ? _RerollButton(rerollsLeft: rerollsLeft)
           : null,
+      bonus: !handedIn && meme.playsRerollBonus && meme.rerolls > 0
+          ? _RerollBonusHint(points: meme.rerollBonusOf(playerId))
+          : null,
       // A new template (the first one, a reroll) arrives in the style of
       // the party.
       picture: MemeEntrance(
@@ -899,10 +902,22 @@ class _WritingState extends State<_Writing> {
     required Widget picture,
     required List<Widget> controls,
     Widget? reroll,
+    Widget? bonus,
   }) {
+    // The hint gets a line of its own: beside the button there is no room for
+    // it on a phone, least of all with large text.
     final button = reroll == null
         ? null
-        : Align(alignment: Alignment.centerRight, child: reroll);
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (bonus != null) ...[
+                bonus,
+                const SizedBox(height: QuizmoSpace.xs),
+              ],
+              reroll,
+            ],
+          );
     if (!StageBeside.of(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -952,6 +967,11 @@ class _WritingState extends State<_Writing> {
                         ],
                       ),
                     ),
+                    if (bonus != null) ...[
+                      const SizedBox(width: QuizmoSpace.lg),
+                      Flexible(child: bonus),
+                      const SizedBox(width: QuizmoSpace.lg),
+                    ],
                     ?reroll,
                   ],
                 ),
@@ -1006,6 +1026,49 @@ class _RerollButton extends StatelessWidget {
           : null,
       icon: const Icon(Icons.casino_outlined),
       label: Text(context.tr('Neu ziehen ({0})', [rerollsLeft])),
+    );
+  }
+}
+
+/// What staying with this template is worth, next to the button that gives it
+/// away.
+class _RerollBonusHint extends StatelessWidget {
+  const _RerollBonusHint({required this.points});
+
+  /// The bonus still to get, 0 when it is gone for this round.
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final left = points > 0;
+    final color = left
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: Icon(
+            left ? Icons.redeem_outlined : Icons.info_outline,
+            size: 20,
+            color: left ? theme.colorScheme.primary : color,
+          ),
+        ),
+        const SizedBox(width: QuizmoSpace.sm),
+        Flexible(
+          child: Text(
+            left
+                ? context.tr(
+                    '+{0} Bonus fürs Behalten, wenn dein Meme gefällt',
+                    [points],
+                  )
+                : context.tr('Kein Bonus mehr in dieser Runde'),
+            key: const ValueKey('meme-reroll-bonus-hint'),
+            style: theme.textTheme.bodyMedium?.copyWith(color: color),
+          ),
+        ),
+      ],
     );
   }
 }

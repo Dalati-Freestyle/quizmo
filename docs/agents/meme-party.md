@@ -80,6 +80,15 @@ The party itself: sets of a party, pictures on the devices, engine, scoring, vie
   guess on the meme on stage, and no answer of the engine may tell whether a guess is right. A choice of the host for the
   session like the finale, off by default; `SetMemeGuessEvent` changes it, but not in the middle of a vote
   (`mayChangeGuess`). Engine `engine_meme_guess.dart`, views `meme_player_guess.dart`, `MemeGuessLine`.
+* **Bonus for drawing seldom**: whoever stays with the first template gets `rerollBonusPoints` (2 by default), after one
+  reroll half of it (rounded down), after more nothing (`MemeRerollBonus.pointsFor`). Only when somebody likes the meme
+  (likes + Meme Buddys > 0) and only with `rerolls` > 0, where drawing again is possible at all
+  (`MemeState.rerollBonusOf`). Booked beside the round under `memeRerollBonusScoreId`; the points and the place of the
+  meme do not change. `MemeResult.rerollBonus` (`rerolls`, `points`) is `null` for whoever got nothing. How often others
+  drew stays theirs until the result. A choice of the host for the session like the finale, off by default;
+  `SetMemeRerollBonusEvent` changes it only between two rounds (`mayChangeRerollBonus`), so nobody drew under other
+  rules. Engine `engine_meme_reroll_bonus.dart`; the player sees what the template is still worth above "Neu ziehen"
+  (`_RerollBonusHint`), everybody the bonus in `MemeTally`.
 * **Finale** (#245): after the last round the best meme of every player comes back, everybody picks one favourite, the
   most votes make the "Meme des Abends". A choice of the host for the session, never of the quiz: `MemePartyStore`
   (device, off by default) fills the switches of `prepareMemeHosting`, `memeStateFor` puts it into
