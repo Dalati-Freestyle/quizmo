@@ -214,10 +214,10 @@ sealed class Question extends Equatable {
     required bool reveal,
     bool includeMediaData = false,
     int visibleHints = 0,
-  }) {
+  }) => MediaAsset.handingOver(() {
     final visible = reveal ? this : redacted();
     return Question.fromJson({
-      ...visible.toJson(),
+      ...MediaAsset.withoutData(visible.toJson),
       'adminNotes': '',
       'media': visible.media
           .map((m) => m.forWire(includeData: includeMediaData))
@@ -232,7 +232,7 @@ sealed class Question extends Equatable {
               : hint.concealed().toJson(),
       ],
     });
-  }
+  });
 
   /// Restores a question from [json].
   ///

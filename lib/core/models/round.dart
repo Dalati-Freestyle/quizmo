@@ -543,8 +543,17 @@ final class RoundState extends Equatable {
   );
 
   /// Serializes the round.
-  JsonMap toJson() => {
-    'question': question?.toJson(),
+  JsonMap toJson() => {'question': question?.toJson(), ..._ownJson()};
+
+  /// The round of a saved game, which names its question only. An [archived]
+  /// round leaves out the stages of its picture: only the round on stage
+  /// shows them, and they weigh more than the rest of the save.
+  JsonMap toReferenceJson({bool archived = false}) => {
+    ..._ownJson(withStages: !archived),
+    'questionId': question?.id,
+  };
+
+  JsonMap _ownJson({bool withStages = true}) => {
     'status': status.name,
     'startedAtHostMicros': startedAtHostMicros,
     'buzzerQueue': buzzerQueue
@@ -581,7 +590,7 @@ final class RoundState extends Equatable {
     if (gallery.isNotEmpty)
       'gallery': [for (final entry in gallery) entry.toJson()],
     if (votes.isNotEmpty) 'votes': votes,
-    if (revealStages.isNotEmpty)
+    if (withStages && revealStages.isNotEmpty)
       'revealStages': [
         for (final stage in revealStages)
           {...stage.toJson(), 'aspectRatio': ?stage.aspectRatio},

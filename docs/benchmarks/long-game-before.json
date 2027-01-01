@@ -1,0 +1,49 @@
+{
+  "date": "2027-01-01T19:29:51.355036",
+  "machine": "\"Windows 11 Pro\" 10.0 (Build 26300), 24 threads",
+  "dart": "3.14.3 (stable) (Tue Dec 8 00:01:08 2026 -0800) on \"windows_x64\"",
+  "questions": 30,
+  "mediaKb": 400,
+  "players": 6,
+  "results": [
+    {
+      "played": 0,
+      "saveKb": 5,
+      "checkMs": 0.16,
+      "encodeMs": 0.5,
+      "saveMs": 2.71,
+      "backInTheGameMs": 9.04,
+      "savesMeanwhile": 1
+    },
+    {
+      "played": 10,
+      "saveKb": 67,
+      "checkMs": 0.27,
+      "encodeMs": 3.82,
+      "saveMs": 8.32,
+      "backInTheGameMs": 14.96,
+      "savesMeanwhile": 1,
+      "busiestMs": 22.9
+    },
+    {
+      "played": 20,
+      "saveKb": 115,
+      "checkMs": 0.18,
+      "encodeMs": 6.72,
+      "saveMs": 10.37,
+      "backInTheGameMs": 17.4,
+      "savesMeanwhile": 1,
+      "busiestMs": 23.79
+    },
+    {
+      "played": 30,
+      "saveKb": 177,
+      "checkMs": 0.2,
+      "encodeMs": 9.41,
+      "saveMs": 12.6,
+      "backInTheGameMs": 23.77,
+      "savesMeanwhile": 1,
+      "busiestMs": 26.4
+    }
+  ]
+}
