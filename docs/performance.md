@@ -558,6 +558,32 @@ Verbindung, was das Gerät hat, und schickt nur den Unterschied, auch innerhalb 
 Die Vergleichsspalte ist ein Gerät, das nur ganze Felder versteht; der frühere Stand lag darüber. Eine Nachricht wächst
 nicht mehr mit der Länge des Abends. **Offen:** Wirkung auf einem echten iPhone, vor allem beim Speicher mit großen GIFs.
 
+## 8. Lange Spiele: der Host wird langsamer (#258)
+
+Gemeldet aus einem echten Spiel (45 Minuten, 6 Geräte, Host auf Android): Das Wiederverbinden dauerte am Anfang 30–40 ms,
+später 200–250 ms.
+
+**Ursache:** Was der Host sendet, wartet auf das Speichern, und jedes Speichern baute den ganzen Verlauf neu auf: JSON
+aller gespielten Runden, Prüfsumme, dann alles noch einmal als Text im Umschlag. Beim Jeopardy kommt mit jeder
+Buzzer-Wertung das Spielfeld von davor und danach dazu (für das Zurücknehmen). **Änderung:** Fertige Runden und
+Korrekturen werden einmal kodiert und danach nur angehängt. Das Format der Datei bleibt gleich.
+
+`tool/bench/long_game.dart --jeopardy --questions=30` (echter `EmbeddedServer`, 6 Clients, Datei-Speicher, 2 Wertungen je
+Frage), Median, 01.01.2027, Desktop-PC (`docs/benchmarks/long-game-before.json`, `long-game-after.json`):
+
+| Gespielte Fragen | Spielstand | Kodieren | Speichern | Wieder im Spiel |
+| --- | --- | --- | --- | --- |
+| 0 | 5 KB | 0,5 → 0,44 ms | 2,71 → 2,73 ms | 9,04 → 9,37 ms |
+| 10 | 67 KB | 3,82 → 0,83 ms | 8,32 → 3,18 ms | 14,96 → 8,69 ms |
+| 20 | 115 KB | 6,72 → 1,22 ms | 10,37 → 3,79 ms | 17,4 → 9,7 ms |
+| 30 | 177 KB | 9,41 → 1,65 ms | 12,6 → 4,35 ms | 23,77 → 9,4 ms |
+
+Nebenbei gefunden: Spielstand, Gäste-Ansichten, Co-Host und TV-Vorschau bauten Mediendaten auf, die sie danach wegwarfen.
+Die TV-Vorschau las, kodierte und prüfte das Bild der laufenden Frage bei jeder Änderung neu (400 KB aus einer Datei: 9 ms → 0,07 ms).
+
+**Offen:** Auf einem Android-Gerät ist das nicht nachgemessen; dort ist alles um ein Vielfaches langsamer. Ob das längere
+Warten vor dem Buzzer (bis 1,3 s) auch daher kam oder von den Geräten, zeigt erst das nächste lange Spiel.
+
 ## Offen
 * **Echte Geräte:** Host auf Android (Mittelklasse und älter), Relay auf dem VPS, Spieler über echtes WLAN mit
   Paketverlust, Framezeiten auf echten Android-Geräten und iPhones (simuliert: Abschnitt 3). Dafür wurden keine Geräte freigegeben; die Werkzeuge
@@ -588,5 +614,6 @@ nicht mehr mit der Länge des Abends. **Offen:** Wirkung auf einem echten iPhone
 | Upload eines Relay-Hosts je Übertragung, 300 Gäste | 159 MB → 141 KB |
 | 200 Geräte treten im selben Augenblick bei | kein Abbruch, Host fertig nach 0,3–0,4 s |
 | Web-Player als Wasm (umgestellt), langsames Android (6x) | Spieler-Frames im Budget 70 % → 89 %, Liste 56 → 101 Bilder/s, Start im LAN −19 % |
+| Spielstand kodieren nach 30 Jeopardy-Fragen | 9,41 ms → 1,65 ms |
 | Spielstände einer Meme-Party je Gerät, 8 Spieler, 3 Runden | 1.130 KB → 133 KB |
 | Meme-Party ohne Sets (Streaming, 855 MB-Paket, 3 Runden) | < 10 MB je Gerät statt 855 MB, ~96 % der Bilder beim Anzeigen schon da |

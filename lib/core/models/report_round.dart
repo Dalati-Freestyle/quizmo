@@ -71,8 +71,11 @@ final class ReportRound extends Equatable {
     pointsAtStake: pointsAtStake,
   );
 
-  JsonMap toJson() => {
-    'round': round.toJson(),
+  /// With [asReference] the round only names its question (a saved game).
+  JsonMap toJson({bool asReference = false}) => {
+    'round': asReference
+        ? round.toReferenceJson(archived: true)
+        : round.toJson(),
     'players': players.map((id, player) => MapEntry(id, player.toJson())),
     'teamNames': teamNames,
     'eligiblePlayerIds': eligiblePlayerIds.toList(),

@@ -95,12 +95,15 @@ final class InfoSlide extends Equatable {
 
   /// The copy that is sent to guests: media bytes only on request, hidden
   /// captions stripped.
-  InfoSlide forWire({bool includeMediaData = false}) => InfoSlide.fromJson({
-    ...toJson(),
-    'media': media
-        .map((attachment) => attachment.forWire(includeData: includeMediaData))
-        .toList(growable: false),
-  });
+  InfoSlide forWire({bool includeMediaData = false}) => MediaAsset.handingOver(
+    () => InfoSlide.fromJson({
+      ...MediaAsset.withoutData(toJson),
+      'media': [
+        for (final attachment in media)
+          attachment.forWire(includeData: includeMediaData),
+      ],
+    }),
+  );
 
   /// Serializes the slide including its media.
   JsonMap toJson() => {

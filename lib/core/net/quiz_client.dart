@@ -891,7 +891,7 @@ class QuizClient {
   /// stays as it is ([announce] false), so nobody takes the pause for the
   /// end of the session.
   Future<void> _drop({required bool announce}) async {
-    _connectionGeneration++;
+    final generation = ++_connectionGeneration;
     _resyncTimer?.cancel();
     _resyncTimer = null;
     _clockIsFresh();
@@ -900,20 +900,20 @@ class QuizClient {
     _failJoin(StateError('The connection was closed while joining.'));
 
     final channel = _channel;
+    final subscription = _socketSubscription;
+    final sealed = _sealed;
     if (channel != null) {
       try {
         _send(const LeaveNotice());
       } on Object {
         // The socket is already gone; nothing left to clean up remotely.
       }
-      await _sealed?.flush();
-      await closeSocket(channel);
     }
-    await _socketSubscription?.cancel();
-    _socketSubscription = null;
-    await _sealed?.cancel();
-    _sealed = null;
+    // Given up before the socket closes: its end is no lost connection
+    // (#257), and a connection opened meanwhile stays untouched.
     _channel = null;
+    _socketSubscription = null;
+    _sealed = null;
     _playerId = null;
     _accessToken = null;
     _inLobby = false;
@@ -921,7 +921,15 @@ class QuizClient {
     _awaitingApproval = false;
     if (!_admissions.isClosed) _admissions.add(false);
     _leaveQueue();
-    if (announce && _status != QuizClientStatus.disconnected) {
+    if (channel != null) {
+      await sealed?.flush();
+      await closeSocket(channel);
+    }
+    await subscription?.cancel();
+    await sealed?.cancel();
+    if (announce &&
+        generation == _connectionGeneration &&
+        _status != QuizClientStatus.disconnected) {
       _emitStatus(QuizClientStatus.disconnected);
     }
   }

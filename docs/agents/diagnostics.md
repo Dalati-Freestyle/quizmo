@@ -6,6 +6,7 @@ What the devices note, how the host collects it, and the export (#227). Core rul
   fixed English texts with numbers. **Never** write names, answers, question texts, chat, codes, keys, tokens, links,
   addresses or quiz ids into one, nor an engine `notice` (it names players). An error goes through `addError`
   (`describeError` drops the input that caused it), a medium or sound that fails through `logMediaProblem`.
+  Leaving on purpose is no warning (#257): `QuizClient._drop` gives up its socket before it closes it.
   `scrubDiagnostic` / `scrubStack` are the net below that, not a reason to rely on it; the host runs them again over
   everything it receives. `test/backend/diagnostics_collect_test.dart` searches a whole export for secrets: extend it
   with every new kind of entry.
@@ -23,8 +24,12 @@ What the devices note, how the host collects it, and the export (#227). Core rul
 * **Host:** `HostServerCubit.diagnostics` lives as long as the lobby. The switch (`CollectDiagnosticsSettings`, on by
   default) is in the settings ("Fehlersuche") and, with the export, in `DiagnosticsControls`: in the server log section
   (hidden in a fresh dashboard layout) and in the final report; without a
-  `HostServerCubit` (the preview) they show nothing. `HostLogJournal` keeps the host's own log next to the saved game, for
-  the last game only. Players read in the lobby and at the end that the host gets the log (`DiagnosticsNotice`).
+  `HostServerCubit` (the preview) they show nothing. `HostLogJournal` keeps the logs next to the saved game, for the last
+  game only: the host's own (`diagnostics.json`) and those of the devices (`diagnostics-devices.json`, #255, at most
+  `maxStoredDeviceLogs`, deleted with the saved game, without names: the saved game knows them). Both carry the
+  `recoverySessionId` and are ignored by any other game. "Before the restart" is only what another run of the app wrote
+  (`StoredHostLog.before`, `DiagnosticLog.id`, #256); opening a game again does not make one. A player of the saved game
+  without a log is named in the overview. Players read in the lobby and at the end that the host gets the log (`DiagnosticsNotice`).
 * **Export:** `diagnostics_export.dart` writes a ZIP: `overview.txt` (every device, also the ones whose log is missing and
   why), `timeline.txt` and one file per device. Players are numbers unless the host asks for their names. The export of
   one device (Settings → "Fehlersuche") is part of the web player: `device_diagnostics_tile.dart` imports nothing of the host.

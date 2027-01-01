@@ -993,4 +993,156 @@ void main() {
       await engine.close();
     },
   );
+
+  test(
+    'a save encodes a finished round once and stays readable (#258)',
+    () async {
+      final quiz = quizFor(const StandardFormat());
+      final engine = engineFor(quiz, mode: const TeamMode());
+      addTearDown(engine.close);
+      await joinPlayers(engine);
+      await send(engine, const StartRoundEvent('buzz'));
+      for (final (id, right) in [('one', false), ('two', true)]) {
+        await send(
+          engine,
+          BuzzerPressEvent(
+            BuzzerPress(
+              playerId: id,
+              questionId: 'buzz',
+              clientTimestampMicros: epoch,
+              clockOffsetMicros: 0,
+            ),
+          ),
+        );
+        await send(engine, const LockBuzzerEvent());
+        await send(engine, JudgeBuzzerEvent(wasCorrect: right));
+      }
+      final game = engine.state.game;
+      expect(game.corrections, isNotEmpty);
+      expect(game.reportRounds, isNotEmpty);
+
+      // Quotes, line breaks and characters outside of ASCII, which are escaped
+      // twice: in the payload and around it.
+      const name = 'Zoë "die" \\ Ü\n\u{1F984}';
+      final saved = capture(engine, quiz);
+      GameState renamed(String name) => game.copyWith(
+        hostTimeMicros: engine.hostNowMicros,
+        corrections: [
+          for (final entry in game.corrections)
+            ManualCorrection.fromJson({
+              ...entry.toJson(),
+              'participantName': name,
+            }),
+        ],
+      );
+      SessionCheckpoint save(GameState game) => SessionCheckpoint(
+        sessionId: sessionId,
+        quiz: quiz,
+        game: game,
+        savedAtMicros: epoch,
+        resumeTokenHashes: saved.resumeTokenHashes,
+      );
+      final document = jsonEncode(quiz.toJson());
+      final odd = save(renamed(name));
+      final first = odd.encode();
+      expect(odd.encode(), first, reason: 'from the parts encoded before');
+      final restored = RecoveryRecord(first, document).decode();
+      expect(restored.game, odd.game);
+      expect(restored.game.corrections.last.participantName, name);
+      // A changed part is another object and never comes from before.
+      expect(
+        RecoveryRecord(
+          save(renamed('Other')).encode(),
+          document,
+        ).decode().game.corrections.last.participantName,
+        'Other',
+      );
+    },
+  );
+
+  test('saves and copies for guests leave the media files alone (#258)', () {
+    final bytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    final source = _CountingSource(bytes);
+    final asset = MediaAsset.stored(
+      id: sha256.convert(bytes).toString(),
+      mimeType: 'image/png',
+      source: source,
+      sentAspectRatio: 1,
+    );
+    final picture = ImageAttachment(asset: asset);
+    final seen = TrueFalseQuestion(
+      id: 'q',
+      prompt: 'True?',
+      correctAnswer: true,
+      media: [picture],
+      hints: [
+        QuestionHint(text: 'Look', media: [picture]),
+      ],
+    );
+    final quiz = quizFor(const StandardFormat(), questions: [seen]);
+    final round = RoundState(
+      question: seen,
+      status: RoundStatus.revealed,
+      startedAtHostMicros: epoch,
+      revealStages: [
+        MediaAsset.raw(id: asset.id, mimeType: 'image/png', bytes: bytes),
+      ],
+    );
+    final game = GameState(
+      questionBank: quiz.questions,
+      totalQuestionCount: 1,
+      hostTimeMicros: epoch,
+      round: round,
+      roundHistory: [round],
+    );
+    final document = jsonEncode(quiz.toJson());
+    source.reads = 0;
+    final contents =
+        SessionCheckpoint(
+          sessionId: sessionId,
+          quiz: quiz,
+          game: game,
+          savedAtMicros: epoch,
+          resumeTokenHashes: const {},
+        ).encode(
+          quizDocument: document,
+          quizDigest: sha256.convert(utf8.encode(document)).toString(),
+        );
+    game.coHostView();
+    final guest = game.redactedForPlayers();
+    final preview = game.redactedForPlayers(includeMediaData: true);
+    expect(source.reads, 0);
+    expect(guest.round.question!.media.single.asset!.hasData, isFalse);
+    expect(
+      game.coHostView().round.question!.media.single.asset!.hasData,
+      isFalse,
+    );
+    expect(preview.round.question!.media.single.asset, same(asset));
+
+    // Only the round on stage keeps the stages of its picture.
+    final saved =
+        jsonDecode((jsonDecode(contents) as Map)['payload'] as String) as Map;
+    expect((saved['game'] as Map)['round'], contains('revealStages'));
+    expect(
+      ((saved['game'] as Map)['roundHistory'] as List).single,
+      isNot(contains('revealStages')),
+    );
+  });
+}
+
+final class _CountingSource implements MediaSource {
+  _CountingSource(this._bytes);
+  final Uint8List _bytes;
+  int reads = 0;
+
+  @override
+  int? lengthSync() => _bytes.length;
+
+  @override
+  Uint8List? readSync({int? max}) {
+    reads++;
+    return _bytes;
+  }
 }

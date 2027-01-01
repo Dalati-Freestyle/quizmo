@@ -193,7 +193,12 @@ class HostDashboardPageState extends State<HostDashboardPage> {
     super.initState();
     _journal = HostLogJournal(
       _server.diagnostics,
+      session: _engine.recoverySessionId!,
       continued: widget.checkpoint != null,
+      playerNames: {
+        for (final player in _engine.state.game.players.values)
+          if (widget.checkpoint != null) player.id: player.name,
+      },
     );
     // A recovered party goes on with the sets of its server (#228).
     if (_engine.state.game.meme case final meme? when meme.usesServerSets) {

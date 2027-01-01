@@ -128,12 +128,34 @@ final class MediaAsset extends Equatable {
   static const _collectorKey = #quizmoMediaCollector;
   static const _providerKey = #quizmoMediaProvider;
   static const _sourceKey = #quizmoMediaSource;
+  static const _assetsKey = #quizmoMediaAssets;
 
   /// Runs [encode]; every asset serialized meanwhile hands its bytes to
   /// [collector] and is written as a reference (id, type) only. The local
   /// libraries keep their documents small this way (#125).
   static R collectInto<R>(MediaCollector collector, R Function() encode) =>
       runZoned(encode, zoneValues: {_collectorKey: collector});
+
+  /// Runs [encode] without the bytes of any asset. In the apps they stay in
+  /// files: whoever throws them away afterwards has read and encoded every
+  /// file for nothing, in one piece on the main thread (#258).
+  static R withoutData<R>(R Function() encode) => collectInto((_) {}, encode);
+
+  /// Runs [copy], which writes something to JSON and reads it again; its
+  /// assets are handed over as they are instead of being read, encoded,
+  /// decoded and hashed once more.
+  static R handingOver<R>(R Function() copy) {
+    final assets = <String, MediaAsset>{};
+    return runZoned(
+      copy,
+      zoneValues: {
+        _collectorKey: (MediaAsset asset) {
+          assets[asset.id] = asset;
+        },
+        _assetsKey: assets,
+      },
+    );
+  }
 
   /// Runs [decode]; every asset read meanwhile without `data` asks
   /// [provider] for its bytes. Bytes from the provider are trusted (the
@@ -217,6 +239,10 @@ final class MediaAsset extends Equatable {
       _ => null,
     };
     if (data == null) {
+      final assets = Zone.current[_assetsKey] as Map<String, MediaAsset>?;
+      if (assets?[id] case final asset? when asset.mimeType == mimeType) {
+        return asset;
+      }
       final sources = Zone.current[_sourceKey] as MediaSourceProvider?;
       if (sources?.call(id) case final source?) {
         final asset = MediaAsset.stored(

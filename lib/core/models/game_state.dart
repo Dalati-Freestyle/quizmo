@@ -1058,22 +1058,7 @@ final class GameState extends Equatable {
   /// The game as a co-host sees it (#98): everything the host sees, but
   /// without media bytes (the co-host loads media like a player, if at all).
   /// Only for the authorised co-host connection.
-  GameState coHostView() =>
-      GameState.fromJson(_withoutMediaData(toJson()) as JsonMap);
-
-  static Object? _withoutMediaData(Object? value) => switch (value) {
-    final List<Object?> list => [
-      for (final item in list) _withoutMediaData(item),
-    ],
-    final Map<String, Object?> map => {
-      for (final entry in map.entries)
-        if (!(entry.key == 'data' &&
-            map['id'] is String &&
-            map['mimeType'] is String))
-          entry.key: _withoutMediaData(entry.value),
-    },
-    _ => value,
-  };
+  GameState coHostView() => GameState.fromJson(MediaAsset.withoutData(toJson));
 
   /// Number of the played question after which participant [id] went out
   /// (poker without chips, knock-out without lives; 0 = unknown), `null`

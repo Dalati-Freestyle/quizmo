@@ -52,6 +52,11 @@ The hub, room size, snapshots, the relay, private servers, internet games and en
 * Every state asks twice for its save (engine listener and broadcast). `SessionRecovery` writes only what is not in the
   store yet and completes each caller with its own save (`_ensureSaved`, #216); a notice or a measured clock alone is no
   reason to save. `checkpoint()` always writes (the running clock every second, the page going away, "Retry").
+* **A save must not get slower with the game** (#258): everything the host sends waits for it. `SessionCheckpoint.encode`
+  encodes finished rounds and corrections once per object (`_PayloadWriter.finished`) and only appends them later; a new
+  list in `GameState` that grows with every question belongs there too. Never serialize media (or whole questions) just
+  to throw them away: `MediaAsset.withoutData` / `handingOver`. Measure with `tool/bench/long_game.dart`
+  (`--jeopardy`), results in `docs/performance.md`, section 8.
 * Measured clocks of players stay with the host: `redactedForPlayers` drops them (`Player.withoutClock`), and a state
   that differs in nothing else (`GameState.sameButClocks`) is neither saved nor sent to the room.
 * Load test: `tool/bench/load_test.dart` (steps up to 500, `--stampede` for everybody at the same instant), results

@@ -1,9 +1,12 @@
 /// The logs of a room at its host (#227): who was connected, what each device
-/// sent, and the export. Lives as long as the lobby, in memory only.
+/// sent, and the export. Lives as long as the lobby; the host keeps it next
+/// to the saved game ([DiagnosticsCollector.encodeDevices]).
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
+import '../models/json.dart';
 import 'diagnostic_log.dart';
 
 /// What a device is in the room.
@@ -56,6 +59,11 @@ final class DeviceLog {
 
   /// What arrived, on the host clock.
   List<DiagnosticEntry> get entries => _buffer.entries;
+
+  /// [entries] as one line of JSON, written once until more arrive.
+  String get _line =>
+      _encoded ??= jsonEncode([for (final entry in entries) entry.toJson()]);
+  String? _encoded;
 
   /// Entries dropped on the device or here.
   int get dropped => droppedThere + _buffer.dropped;
@@ -169,6 +177,102 @@ class DiagnosticsCollector {
         sum + device.logs.values.fold(0, (sum, log) => sum + log._buffer.size),
   );
 
+  /// Every device and its logs for the next time this game is opened (#255):
+  /// a line about the devices, then the entries of one log per line. Without
+  /// the names of the players, the saved game knows them. Logs that do not
+  /// fit into [maxSize] characters are left out.
+  String encodeDevices({required String session, required int maxSize}) {
+    final lines = <String>[];
+    var size = 0;
+    JsonMap describe(DiagnosticDevice device) {
+      final logs = <JsonMap>[];
+      var complete = true;
+      for (final log in device.logs.values) {
+        if (log.lastSeq == 0) continue;
+        if (size + log._line.length > maxSize) {
+          complete = false;
+          continue;
+        }
+        size += log._line.length;
+        lines.add(log._line);
+        logs.add({
+          'id': log.id,
+          'app': log.app,
+          'platform': log.platform,
+          'lastSeq': log.lastSeq,
+          'dropped': log.dropped,
+        });
+      }
+      return {
+        'id': device.id,
+        'role': device.role.name,
+        'supported': device.supported,
+        'hostDevice': device.isHostDevice,
+        'answered': device.answered && complete,
+        'failed': device.failed,
+        'logs': logs,
+      };
+    }
+
+    final header = jsonEncode({
+      'session': session,
+      'devices': [for (final device in _devices.values) describe(device)],
+    });
+    return [header, ...lines].join('\n');
+  }
+
+  /// Takes back what [encodeDevices] wrote for the same [session]; another
+  /// game is ignored. [names] are the players of the saved game: whoever is
+  /// not in [contents] appears without a log.
+  void restoreDevices(
+    String? contents, {
+    required String session,
+    Map<String, String> names = const {},
+  }) {
+    final lines = contents?.split('\n') ?? const [];
+    final header = lines.isEmpty ? null : jsonDecode(lines.first);
+    if (header is JsonMap && header['session'] == session) {
+      var line = 1;
+      for (final json in header.readList('devices', (json) => json)) {
+        final id = json.readString('id');
+        final role = DiagnosticRole.values.byName(json.readString('role'));
+        final device = _devices.putIfAbsent(id, () => _newDevice(id, role))
+          ..supported = json.readBool('supported')
+          ..isHostDevice = json.readBool('hostDevice')
+          ..answered = json.readBool('answered')
+          ..failed = json.readBool('failed');
+        for (final log in json.readList('logs', (json) => json)) {
+          final entries = jsonDecode(lines[line++]) as List;
+          final logId = log.readString('id');
+          if (_byLog.containsKey(logId)) continue;
+          final restored = device.logs[logId] = DeviceLog._(logId)
+            ..app = log.readString('app')
+            ..platform = log.readString('platform')
+            ..lastSeq = log.readInt('lastSeq')
+            ..droppedThere = log.readInt('dropped');
+          for (final entry in entries) {
+            restored._buffer.add(DiagnosticEntry.fromJson(entry as JsonMap));
+          }
+          _byLog[logId] = device;
+        }
+      }
+    }
+    for (final MapEntry(key: id, value: name) in names.entries) {
+      _devices
+              .putIfAbsent(id, () => _newDevice(id, DiagnosticRole.player))
+              .name ??=
+          name;
+    }
+    _changed();
+  }
+
+  DiagnosticDevice _newDevice(String id, DiagnosticRole role) =>
+      DiagnosticDevice._(
+        id,
+        1 + _devices.values.where((other) => other.role == role).length,
+        role,
+      )..connected = false;
+
   /// Asks every connected device for its log.
   void collect() {
     if (_enabled && !_requests.isClosed) _requests.add(null);
@@ -191,13 +295,7 @@ class DiagnosticsCollector {
             device,
           _ => null,
         };
-    final device =
-        known ??
-        DiagnosticDevice._(
-          id,
-          1 + _devices.values.where((other) => other.role == role).length,
-          role,
-        );
+    final device = known ?? _newDevice(id, role);
     if (known == null) _devices[id] = device;
     device
       ..name = name ?? device.name
@@ -266,6 +364,7 @@ class DiagnosticsCollector {
         if (entry.seq <= log.lastSeq) continue;
         log.lastSeq = entry.seq;
         log._buffer.add(entry);
+        log._encoded = null;
       }
     }
     // A device that announces more without sending any goes on for ever.

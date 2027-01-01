@@ -237,6 +237,44 @@ void main() {
     );
   });
 
+  test('leaving on purpose is no lost connection (#257)', () async {
+    final cable = await _Cable.to(host.port);
+    addTearDown(cable.close);
+    List<DiagnosticEntry> warnings(DiagnosticLog log) => [
+      for (final entry in log.entries)
+        if (entry.level != DiagnosticLevel.info) entry,
+    ];
+    final tvLog = DiagnosticLog(), playerLog = DiagnosticLog();
+    final tv = device(tvLog);
+    final player = device(playerLog, cable.uri);
+    await tv.watch();
+    await player.connect(name: 'Ada');
+    final states = <QuizClientStatus>[];
+    player.statuses.listen(states.add);
+    await tv.dispose();
+    await player.disconnect();
+    expect(warnings(tvLog), isEmpty);
+    expect(warnings(playerLog), isEmpty);
+    expect(tvLog.entries.last.message, 'disconnected (left on purpose)');
+    await pumpEventQueue();
+    expect(states, [QuizClientStatus.disconnected]);
+
+    // Joining again while the old socket still closes keeps the new one.
+    await player.connect(name: 'Ada');
+    unawaited(player.disconnect());
+    await player.connect(name: 'Ada');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(player.status, QuizClientStatus.connected);
+    expect(warnings(playerLog), isEmpty);
+
+    cable.cut();
+    await until(() => player.status == QuizClientStatus.disconnected);
+    expect(
+      warnings(playerLog).single.message,
+      startsWith('disconnected (the connection closed, code'),
+    );
+  });
+
   test('switched off, no log leaves a device', () async {
     room.enabled = false;
     final log = DiagnosticLog();

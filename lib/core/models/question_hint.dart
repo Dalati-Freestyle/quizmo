@@ -50,7 +50,7 @@ final class QuestionHint extends Equatable {
 
   /// The JSON sent to guests once the hint is shown.
   JsonMap forWire({bool includeMediaData = false}) => {
-    ...toJson(),
+    ...MediaAsset.withoutData(toJson),
     'media': [
       for (final attachment in media)
         attachment.forWire(includeData: includeMediaData),

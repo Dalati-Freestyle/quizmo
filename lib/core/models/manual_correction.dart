@@ -149,7 +149,8 @@ final class ManualCorrection extends Equatable {
   final bool afterFinished;
   final bool wasCompleted;
 
-  JsonMap toJson() => {
+  /// With [asReference] the rounds only name their question (a saved game).
+  JsonMap toJson({bool asReference = false}) => {
     'id': id,
     'kind': kind.name,
     'questionId': questionId,
@@ -166,8 +167,12 @@ final class ManualCorrection extends Equatable {
     'chipDeltas': chipDeltas,
     if (teamDeltas.isNotEmpty) 'teamDeltas': teamDeltas,
     if (beforeEliminations.isNotEmpty) 'beforeEliminations': beforeEliminations,
-    'beforeRound': beforeRound?.toJson(),
-    'afterRound': afterRound?.toJson(),
+    'beforeRound': asReference
+        ? beforeRound?.toReferenceJson()
+        : beforeRound?.toJson(),
+    'afterRound': asReference
+        ? afterRound?.toReferenceJson()
+        : afterRound?.toJson(),
     'beforeJeopardy': beforeJeopardy?.toJson(),
     'afterJeopardy': afterJeopardy?.toJson(),
     'beforePoker': beforePoker?.toJson(),

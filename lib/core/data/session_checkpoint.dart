@@ -44,45 +44,54 @@ final class SessionCheckpoint {
 
   String encode({String? quizDocument, String? quizDigest}) {
     final document = quizDocument ?? jsonEncode(quiz.toJson());
-    JsonMap roundReference(RoundState round) => {
-      ...round.toJson()..remove('question'),
-      'questionId': round.question?.id,
+    final rest = game.copyWith(
+      questionBank: const [],
+      round: RoundState.idle,
+      roundHistory: const [],
+      reportRounds: const [],
+      corrections: const [],
+    );
+    final payload = _PayloadWriter()
+      ..field('sessionId', sessionId, first: true)
+      ..field(
+        'quizSha256',
+        quizDigest ?? sha256.convert(utf8.encode(document)).toString(),
+      )
+      ..text(',"game":{');
+    const own = {
+      'questionBank',
+      'round',
+      'roundHistory',
+      'reportRounds',
+      'corrections',
     };
-    final payload = jsonEncode({
-      'sessionId': sessionId,
-      'quizSha256':
-          quizDigest ?? sha256.convert(utf8.encode(document)).toString(),
-      'game': {
-        ...game.toJson()..remove('questionBank'),
-        'round': roundReference(game.round),
-        'roundHistory': game.roundHistory.map(roundReference).toList(),
-        'reportRounds': [
-          for (final entry in game.reportRounds)
-            {...entry.toJson(), 'round': roundReference(entry.round)},
-        ],
-        'corrections': [
-          for (final entry in game.corrections)
-            {
-              ...entry.toJson(),
-              'beforeRound': entry.beforeRound == null
-                  ? null
-                  : roundReference(entry.beforeRound!),
-              'afterRound': entry.afterRound == null
-                  ? null
-                  : roundReference(entry.afterRound!),
-            },
-        ],
-      },
-      'savedAtMicros': savedAtMicros,
-      'resumeTokenHashes': resumeTokenHashes,
-      'previousJoinUri': previousJoinUri?.toString(),
-      'access': accessState.toJson(),
-    });
-    return jsonEncode({
-      'schemaVersion': schemaVersion,
-      'sha256': sha256.convert(utf8.encode(payload)).toString(),
-      'payload': payload,
-    });
+    payload.field('round', game.round.toReferenceJson(), first: true);
+    for (final MapEntry(:key, :value) in rest.toJson().entries) {
+      if (!own.contains(key)) payload.field(key, value);
+    }
+    payload
+      ..finished(
+        'roundHistory',
+        game.roundHistory,
+        (round) => round.toReferenceJson(archived: true),
+      )
+      ..finished(
+        'reportRounds',
+        game.reportRounds,
+        (entry) => entry.toJson(asReference: true),
+      )
+      ..finished(
+        'corrections',
+        game.corrections,
+        (entry) => entry.toJson(asReference: true),
+      )
+      ..text('}')
+      ..field('savedAtMicros', savedAtMicros)
+      ..field('resumeTokenHashes', resumeTokenHashes)
+      ..field('previousJoinUri', previousJoinUri?.toString())
+      ..field('access', accessState.toJson())
+      ..text('}');
+    return payload.envelope(schemaVersion);
   }
 
   static SessionCheckpoint decode(
@@ -744,4 +753,84 @@ void _requireComplete(Object? actual, Object? canonical) {
   } else if (actual != canonical) {
     throw const RecoveryException('Invalid or lossy recovery value.');
   }
+}
+
+/// Writes the payload, its checksum and its place inside the envelope (a
+/// JSON string in JSON) in one go. Rounds and corrections never change once
+/// they are in the game: each is encoded once, and a later save only appends
+/// it. Otherwise every save takes longer than the one before, and everything
+/// the host sends waits for it (#258).
+final class _PayloadWriter {
+  _PayloadWriter() {
+    _text.write('{');
+  }
+
+  /// Written, but not part of the checksum yet.
+  final _text = StringBuffer();
+  final _escaped = StringBuffer();
+  late final Digest _digest;
+  late final _checksum = sha256.startChunkedConversion(
+    ChunkedConversionSink.withCallback((digests) => _digest = digests.single),
+  );
+
+  static final _finished = Expando<_Finished>('SessionCheckpoint.finished');
+
+  void text(String json) => _text.write(json);
+
+  void field(String key, Object? value, {bool first = false}) {
+    if (!first) _text.write(',');
+    _text
+      ..write(jsonEncode(key))
+      ..write(':')
+      ..write(jsonEncode(value));
+  }
+
+  /// The list [key] of parts that stay as they are.
+  void finished<T extends Object>(
+    String key,
+    List<T> parts,
+    JsonMap Function(T part) toJson,
+  ) {
+    _text.write(',${jsonEncode(key)}:[');
+    for (final (index, part) in parts.indexed) {
+      if (index > 0) _text.write(',');
+      _add(_Finished(_takeText()));
+      _add(_finished[part] ??= _Finished(jsonEncode(toJson(part))));
+    }
+    _text.write(']');
+  }
+
+  String _takeText() {
+    final text = '$_text';
+    _text.clear();
+    return text;
+  }
+
+  void _add(_Finished part) {
+    _checksum.add(part.bytes);
+    _escaped.write(part.escaped);
+  }
+
+  String envelope(int schemaVersion) {
+    _add(_Finished(_takeText()));
+    _checksum.close();
+    return '{"schemaVersion":$schemaVersion,"sha256":"$_digest",'
+        '"payload":"$_escaped"}';
+  }
+}
+
+/// A piece of JSON as bytes for the checksum and escaped for the envelope.
+final class _Finished {
+  _Finished._(this.bytes, this.escaped);
+
+  factory _Finished(String json) {
+    final quoted = jsonEncode(json);
+    return _Finished._(
+      utf8.encode(json),
+      quoted.substring(1, quoted.length - 1),
+    );
+  }
+
+  final List<int> bytes;
+  final String escaped;
 }

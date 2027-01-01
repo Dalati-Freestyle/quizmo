@@ -142,7 +142,8 @@ String _statusText(DiagnosticDeviceStatus status, DiagnosticsCollector room) =>
       DiagnosticDeviceStatus.noAnswer =>
         'LOG MISSING: the device did not answer',
       DiagnosticDeviceStatus.gone =>
-        'LOG MISSING: the device left before its log was collected',
+        'LOG MISSING: the device left, or the game was closed, before its log '
+            'was collected',
       DiagnosticDeviceStatus.tooOld =>
         'LOG MISSING: older version of Quizmo without a log',
       DiagnosticDeviceStatus.hostDevice => 'same device as the host, see HOST',
