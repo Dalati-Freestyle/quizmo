@@ -84,15 +84,25 @@ class MemeServerAccess {
   bool holds(MemeSetRef ref) => loadedSets[ref.id]?.versionId == ref.versionId;
 
   Future<List<MemeServerSetInfo>>? _catalogLoad;
+  final _sinceCatalog = Stopwatch();
+
+  /// How long the catalog counts as up to date.
+  static const _fresh = Duration(seconds: 30);
 
   /// The catalog entry of the set [id], if the server has it.
   MemeServerSetInfo? info(String id) =>
       catalog.value.where((set) => set.id == id).firstOrNull;
 
-  /// Loads the catalog once ([refresh] asks again). Never fails: without a
-  /// server there are no sets, and [problem] says why a known one has none.
+  /// Loads the catalog, again when it is older than [_fresh] ([refresh]: in
+  /// any case): other devices and bots change the sets. Never fails: without
+  /// a server there are no sets, and [problem] says why a known one has none.
   Future<List<MemeServerSetInfo>> loadCatalog({bool refresh = false}) {
-    if (refresh) _catalogLoad = null;
+    if (refresh || _sinceCatalog.isRunning && _sinceCatalog.elapsed > _fresh) {
+      _catalogLoad = null;
+      _sinceCatalog
+        ..stop()
+        ..reset();
+    }
     return _catalogLoad ??= () async {
       try {
         final store = await ready();
@@ -104,6 +114,9 @@ class MemeServerAccess {
         }
         final sets = await store.catalog();
         problem.value = null;
+        _sinceCatalog
+          ..reset()
+          ..start();
         catalog.value = sets;
         return sets;
       } on Object catch (error) {
@@ -125,7 +138,9 @@ class MemeServerAccess {
   ) => [
     for (final ref in refs)
       if (info(ref.id) case final set?
-          when memeSetPlaysFromServer(ref, library, set.versionId))
+          when memeSetPlaysFromServer(ref, library, set.versionId) &&
+              // Without the server the same set of this device plays.
+              (problem.value == null || !library.has(ref)))
         set,
   ];
 

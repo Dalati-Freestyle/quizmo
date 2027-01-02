@@ -1019,6 +1019,25 @@ final class MemeLibrary extends Equatable {
     return withSet(set.copyWith(name: name.trim()));
   }
 
+  /// Gives the set [setId] the id [newId], so it is the same set as one
+  /// elsewhere. Does nothing when a set has that id already.
+  MemeLibrary relinkSet(String setId, String newId, {math.Random? random}) {
+    final set = sets[setId];
+    if (set == null || sets.containsKey(newId)) return this;
+    return _copy(
+      sets: {
+        for (final entry in sets.entries)
+          if (entry.key != setId) entry.key: entry.value,
+        newId: MemeSet(
+          id: newId,
+          versionId: newMemeUuid(random),
+          name: set.name,
+          imageIds: set.imageIds,
+        ),
+      },
+    );
+  }
+
   /// Moves the set [setId] to the trash.
   MemeLibrary trashSet(String setId) {
     final set = sets[setId];

@@ -34,6 +34,8 @@ import 'quiz_library_cubit.dart';
 import 'quiz_library_repository.dart';
 import '../../memes/meme_look.dart';
 import '../../memes/meme_merge_dialog.dart';
+import '../../memes/meme_server_access.dart';
+import '../../memes/meme_set_sync.dart';
 
 /// Lets the host choose, edit, import, and export a locally stored quiz.
 class QuizLibraryPage extends StatelessWidget {
@@ -107,6 +109,9 @@ class _QuizLibraryViewState extends State<_QuizLibraryView> {
   void initState() {
     super.initState();
     MemeLibraryAccess.instance.load().ignore();
+    // Shows which sets are on the server too, and what changed there.
+    MemeServerAccess.instance.loadCatalog().ignore();
+    MemeSetSync.instance.start().ignore();
   }
 
   @override

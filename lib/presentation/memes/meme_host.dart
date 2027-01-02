@@ -25,6 +25,8 @@ import 'meme_render.dart';
 import 'meme_server_access.dart';
 import 'meme_set_picker.dart';
 import 'meme_set_shares.dart';
+import 'meme_set_sync.dart';
+import 'meme_sync_ui.dart';
 import 'meme_template_review.dart';
 import 'meme_view.dart';
 import 'server_library/server_library.dart';
@@ -74,6 +76,7 @@ Future<Quiz?> prepareMemeHosting(
   // Known before the dialog opens, so a server set never looks missing
   // for a moment. Without a server this returns at once.
   await MemeServerAccess.instance.loadCatalog(refresh: true);
+  await MemeSetSync.instance.start();
   await MemePartyStore.instance.load();
   if (!context.mounted) return null;
   return showDialog<Quiz>(
@@ -110,11 +113,60 @@ class _PrepareDialogState extends State<_PrepareDialog> {
   /// Name of the server set that could not be loaded.
   String? _failed;
 
+  /// Decides which state of a set is played when this device and the server
+  /// have different ones: the server's for a set that is kept in step, for
+  /// any other the host is asked. Returns `false` when cancelled.
+  Future<bool> _chooseStates(MemeLibrary library) async {
+    final access = MemeServerAccess.instance;
+    // Unreachable: this device plays what it has.
+    if (access.problem.value != null) return true;
+    final sync = MemeSetSync.instance;
+    final refs = {for (final ref in format.sets) ref.id: ref};
+    final differ = <(MemeSet, MemeServerSetInfo)>[];
+    for (final id in [...refs.keys]) {
+      final server = access.info(id);
+      final own = library.sets[id];
+      if (server == null) continue;
+      if (sync.isOn(id)) {
+        refs[id] = server.ref;
+      } else if (own != null && own.versionId != server.versionId) {
+        differ.add((own, server));
+      }
+    }
+    if (differ.isNotEmpty) {
+      final choice = await askMemeSetChoice(context, differ);
+      if (choice == null || !mounted) return false;
+      for (final (own, server) in differ) {
+        if (choice == MemeSetChoice.sync) {
+          if (!await enableMemeSync(
+            context,
+            own,
+            server,
+            quizzes: widget.quizzes,
+            saveQuizzes: widget.saveQuizzes,
+          )) {
+            return false;
+          }
+          if (!mounted) return false;
+        }
+        refs[own.id] = choice == MemeSetChoice.device ? own.ref : server.ref;
+      }
+    }
+    setState(
+      () => format = format.copyWith(
+        sets: [for (final ref in format.sets) refs[ref.id]!],
+      ),
+    );
+    return true;
+  }
+
   /// Loads the templates of the chosen server sets (no pictures) and hands
   /// back the quiz with the sets as the server names them.
   Future<void> _host(MemeLibrary library) async {
     final access = MemeServerAccess.instance;
     final navigator = Navigator.of(context);
+    if (!await _chooseStates(library) || !mounted) return;
+    library = MemeLibraryAccess.instance.library.value ?? library;
     final server = access.serverSetsOf(format.sets, library);
     if (server.isNotEmpty) {
       setState(() {

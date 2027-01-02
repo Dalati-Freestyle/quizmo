@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/data/meme_cleanup_progress.dart';
 import '../../core/data/meme_library_repository.dart';
+import '../../core/data/meme_set_sync.dart';
 import '../../core/data/quiz_library_store_io.dart';
 import '../common/media_store_access.dart';
 
@@ -23,6 +24,15 @@ MemeCleanupProgress createMemeCleanupProgress() => MemeCleanupProgress(
   FileQuizLibraryStore(
     () async => Directory(
       p.join((await getApplicationSupportDirectory()).path, 'meme-cleanup'),
+    ),
+  ),
+);
+
+/// Which sets are kept in step with the server, in a small store of its own.
+MemeSyncRepository createMemeSyncRepository() => MemeSyncRepository(
+  FileQuizLibraryStore(
+    () async => Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'meme-sync'),
     ),
   ),
 );
