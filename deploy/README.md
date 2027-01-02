@@ -127,11 +127,13 @@ dart run tool/import_meme_store.dart <archive-or-folder> out/memes --key memes.q
   Whoever has the key can read all sets. If it is lost, only an import of the
   originals with a new key helps.
 * Copy the content of `out/memes` to `QUIZMO_DATA_DIR/memes` (`/data/memes` in
-  the image): enable the commented read-only mount `./memes:/data/memes:ro` of
+  the image): enable the commented mount `./memes:/data/memes` of
   `compose.yaml` (readable by uid 10001), or
   `docker compose cp ./memes quizmo:/data/`. No restart is needed. When you
   update, copy the new files first and the catalog with them, then delete the
-  old ones.
+  old ones. **Once apps or bots change the sets on the server (below), never
+  copy an older folder over it:** that would undo their changes. Import the
+  sets into your app and upload them from there instead.
 * On your own device: Settings → **Fixed meme sets on the server**, then choose
   the key file or the picture, or paste it. An app asks the server set up under
   **Your own Quizmo server**, a browser the server of its page.
@@ -163,6 +165,74 @@ import the originals again as above and unlock the hosts' devices.
 The relay serves single blocks at `/blocks/<id>` and, in a room, below the
 address of the room, streamed from disk. It does not authenticate them; the
 proxy's sign-in protects them like the rest of the site.
+
+### Changing the sets from the app or with a bot
+
+Installed apps and bots can upload and change the sets directly on the server.
+It still has no key: they send finished encrypted blocks. Whoever wants to
+change sets needs the key **and** a write token. Without tokens this way does
+not exist (`/library/...` answers 404). Browsers never write.
+
+1. Make one token per device and bot, so that you can take back a single one:
+   `openssl rand -hex 32`. Put all of them into `.env`, names before the colon
+   (letters, digits, `-`, `_`):
+
+   ```sh
+   QUIZMO_LIBRARY_TOKENS=laptop:<token>,phone:<token>,bot:<token>
+   ```
+
+   Then `docker compose up -d quizmo`. The start names who may write, never the
+   tokens; a mistake in the setting stops the start. To lock one out, remove it
+   and start again.
+2. The folder must be writable for uid 10001. In the volume `quizmo_data` it
+   is, unless you copied files there as root:
+   `docker compose run --rm --user 0 --cap-add CHOWN --entrypoint chown quizmo -R 10001:10001 /data/memes`.
+   For a mounted folder: `chown -R 10001:10001 memes`, without `:ro`.
+3. The proxy must let `/library/` through without its sign-in and with larger
+   requests. The three Caddyfiles here do that. In a configuration of your own
+   add, before the block with the sign-in:
+
+   ```caddy
+   handle /library/* {
+       request_body {
+           max_size 210MB
+       }
+       reverse_proxy quizmo:8080
+   }
+   ```
+
+   Everything else stays behind the sign-in. The answers say `no-transform`: a
+   proxy that compresses them anyway breaks the check for simultaneous changes.
+4. In the app: Settings → **Fixed meme sets on the server** → **Manage sets**,
+   enter the token once. It stays in the secure storage of the device.
+
+Check it from outside: `curl -i https://YOUR_DOMAIN/library/` must answer `401`
+with `www-authenticate: Bearer`, not a redirect to a sign-in page.
+
+* All sets together may take 10 GB; `QUIZMO_LIBRARY_GB` changes that. A single
+  file may have 200 MB. After 60 wrong tokens within a minute the server answers
+  further wrong ones with 429.
+* Nothing is lost when an app and a bot change the sets at the same time.
+* **Clean up storage** in the app removes pictures no set needs any more. The
+  server refuses that for everything used within the last day and keeps removed
+  files for another day, so that a running game loses nothing.
+* **Restoring:** before the list of the sets is replaced, the server copies it to
+  `/data/memes/versions/` (the last 20). When the list is damaged, copy the
+  newest file there back to `/data/memes/`, without the dot and the number at
+  the end of its name (still owned by uid 10001). Apps refuse a list that is
+  older than the one they know: on one device that has the key file remove the
+  key, choose it again, enter the token and rename a set. After that all others
+  accept the list again. For a bot see its guide. Pictures that were cleaned up
+  since are gone.
+* Back up `/data/memes` like other data; it is worthless without the key.
+
+The interface, for your own programs: `GET`, `HEAD`, `PUT` and `DELETE
+/library/<id>` with `Authorization: Bearer <token>`. `GET` answers with an
+`ETag`. `PUT` needs `If-None-Match: *` for a new block (201, or 412 when it
+exists) or `If-Match: <ETag>` to replace one (204, or 412 when somebody else
+changed it), otherwise 428. `DELETE` answers 204, 404, or 409 while the block
+is younger than a day. 413 means too large, 507 no room. `GET /library/` lists
+the ids and sizes, `used` and `limit`.
 
 ## Basic Auth with QR access links (optional)
 

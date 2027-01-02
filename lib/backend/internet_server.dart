@@ -16,6 +16,7 @@ import 'app_sign_in_page.dart';
 import 'block_files.dart' show blockNotFound;
 import 'handlers/static_handlers.dart';
 import 'fixed_blocks.dart';
+import 'library_store.dart';
 import 'room_blocks.dart';
 import 'screen_rendezvous.dart';
 import 'self_paced_host.dart';
@@ -63,6 +64,7 @@ final class InternetServer {
     this.accessKey,
     this.selfPaced,
     this.fixedBlocks = const FixedBlocks(null),
+    this.library,
     this.blocks,
   });
 
@@ -75,6 +77,10 @@ final class InternetServer {
   /// The fixed meme sets of this server, encrypted; the apps that have their
   /// key load them, and guests get single ones through their room.
   final FixedBlocks fixedBlocks;
+
+  /// Lets devices and bots with a write token change those sets (#260);
+  /// `null` switches it off.
+  final LibraryStore? library;
 
   final Uri publicOrigin;
   final WebClientBundle webClient;
@@ -220,6 +226,7 @@ final class InternetServer {
       );
     }
     await blocks?.open();
+    await library?.open();
     final static = createWebClientHandler(webClient);
     _server = await shelf_io.serve(
       (request) async {
@@ -263,6 +270,9 @@ final class InternetServer {
           response =
               await fixedBlocks.handle(request, rest.join('/')) ??
               blockNotFound();
+        } else if (request.url.pathSegments case ['library', ...final rest]) {
+          response =
+              await library?.handle(request, rest.join('/')) ?? blockNotFound();
         } else if (path == 'relay/host' && request.method == 'GET') {
           if (origin != publicOrigin.origin) {
             return Response.forbidden('Origin required');
@@ -443,6 +453,7 @@ final class InternetServer {
         return over;
       });
       unawaited(blocks?.sweep());
+      unawaited(library?.sweep());
     });
     return _server!.port;
   }

@@ -24,6 +24,7 @@ final class MemeServerSetInfo extends Equatable {
     required this.versionId,
     required this.name,
     required this.count,
+    this.hash = '',
   });
 
   final String id;
@@ -33,11 +34,15 @@ final class MemeServerSetInfo extends Equatable {
   /// Number of templates in the set.
   final int count;
 
+  /// Changes with everything in the set, also with text boxes, which give it
+  /// no new version (#260).
+  final String hash;
+
   /// The reference a quiz stores for this set.
   MemeSetRef get ref => MemeSetRef(id: id, versionId: versionId, name: name);
 
   @override
-  List<Object?> get props => [id, versionId, name, count];
+  List<Object?> get props => [id, versionId, name, count, hash];
 }
 
 /// The templates of one server set, without picture bytes.

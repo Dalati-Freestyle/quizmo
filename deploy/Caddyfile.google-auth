@@ -36,6 +36,15 @@
         reverse_proxy quizmo:8080
     }
 
+    # Changing the meme sets: the relay itself asks for a write token here, and
+    # without QUIZMO_LIBRARY_TOKENS it answers 404. Bots cannot sign in.
+    handle /library/* {
+        request_body {
+            max_size 210MB
+        }
+        reverse_proxy quizmo:8080
+    }
+
     handle {
         # 2xx: signed in with a listed address. 401: start the sign-in and
         # hand over the address that was asked for with all its parameters,

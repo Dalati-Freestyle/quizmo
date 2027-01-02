@@ -127,6 +127,14 @@ The hub, room size, snapshots, the relay, private servers, internet games and en
   `test/core/library_key_users_test.dart` touch the `LibraryKey`**; it never goes into a log, an export, a sync, a link or the
   server. `LibraryKeyVault` keeps it: the secure storage in apps, a Web Crypto handle that is not handed out in browsers
   (`LibraryKey.unreadable`, so never call `text` or `bytes` without asking `readable`).
+* **Changing fixed sets (#260):** `/library/<id>` (`backend/library_store.dart`, contract in `deploy/README.md`; the meme bot
+  relies on it, so only add to it) writes into the folder `FixedBlocks` serves, for whoever has one of
+  `QUIZMO_LIBRARY_TOKENS`. The server learns neither names nor what belongs together; it only compares versions (`ETag`). Keep
+  the order in `core/net/meme_library_writer.dart`: pictures, then set blocks, at last the list with `If-Match`; on 412 the
+  change is **made again on the newer list**, never sent again as it was. Edit the raw JSON so that fields of a newer app stay.
+  Boxes, crop and names of templates give a set no new version (`MemeServerSetInfo.hash` tells that something changed).
+  Removing is two steps with a day each (`LibraryStore.grace`), because games and uploads under way need the blocks. The
+  token (`LibraryWriteTokenStore`) is for one server, in installed apps only, never in a log, an export or a sync.
 * **Unlocking a device:** the key file stays with the operator. A new device shows a `DeviceCode` (its public key, a one-time
   secret) and waits at `/relay/unlock/<device>`; a device with the key file reads it, **has the 15 digit number typed in** that
   the new device shows apart from the code (`DeviceCode.checkNumber`, PBKDF2; never show it on the sending device, never

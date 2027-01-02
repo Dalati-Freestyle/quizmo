@@ -12,6 +12,7 @@ void main() {
     const users = {
       'lib/core/data/meme_store_writer_io.dart',
       'lib/core/net/device_unlock.dart',
+      'lib/core/net/meme_library_writer.dart',
       'lib/core/net/sealed_meme_store.dart',
       'lib/presentation/memes/server_library/device_unlock_dialogs.dart',
       'lib/presentation/memes/server_library/library_key_store.dart',

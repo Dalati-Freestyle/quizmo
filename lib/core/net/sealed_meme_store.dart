@@ -140,6 +140,7 @@ final class SealedMemeStore implements MemeServerStore {
           versionId: set.versionId,
           name: set.name,
           count: set.count,
+          hash: set.hash,
         ),
     ];
   }
