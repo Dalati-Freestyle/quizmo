@@ -105,6 +105,9 @@ class MemeLibraryAccess {
   /// A place on the storage for an import, `null` in browsers.
   Future<MediaStaging?> createStaging() => _repository.createStaging();
 
+  /// The change being saved right now.
+  Future<void>? _saving;
+
   /// Changes and saves the library. [quizzes] (the quiz library) lets local
   /// Meme-Party quizzes follow set versions ([follow] decides how); it
   /// receives every quiz that changed.
@@ -115,9 +118,22 @@ class MemeLibraryAccess {
     Quiz Function(Quiz quiz, MemeLibrary library) follow =
         withCurrentSetVersions,
   }) async {
-    final next = change(await load());
-    await _repository.save(next);
-    library.value = next;
+    // One after the other: a change that starts while another one is being
+    // saved (a sync in the background) must not start from the old library.
+    while (_saving != null) {
+      await _saving;
+    }
+    final done = Completer<void>();
+    _saving = done.future;
+    final MemeLibrary next;
+    try {
+      next = change(await load());
+      await _repository.save(next);
+      library.value = next;
+    } finally {
+      _saving = null;
+      done.complete();
+    }
     if (followQuizzes != null) {
       final changed = [
         for (final quiz in quizzes)

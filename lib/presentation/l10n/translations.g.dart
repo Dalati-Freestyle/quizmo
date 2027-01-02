@@ -39,6 +39,7 @@ const englishMessages = <String, String>{
   "Abgegeben. Warte auf die anderen.": "Handed in. Waiting for the others.",
   "Abgelehnt. Es wurde nichts gesendet.": "Declined. Nothing was sent.",
   "Abgestuft nach Seltenheit": "Graded by rarity",
+  "Abgleich: {0}": "Sync: {0}",
   "Ablehnen": "Reject",
   "Abspielen": "Play",
   "Abspiellimit in Sekunden (optional)": "Playback limit in seconds (optional)",
@@ -308,6 +309,10 @@ const englishMessages = <String, String>{
   "Auf dem Server": "On the server",
   "Auf dem Server ist kein Platz mehr für Meme-Sets.":
       "The server has no more room for meme sets.",
+  "Auf dem Server liegt ein anderer Stand":
+      "The server has a different version",
+  "Auf dem Server liegt ein anderer Stand ({0} Vorlagen)":
+      "The server has a different version ({0} templates)",
   "Auf dem Server liegt nichts zu diesem Schlüssel.":
       "The server has nothing for this key.",
   "Auf dem Server liegt noch kein Set.": "There is no set on the server yet.",
@@ -323,6 +328,9 @@ const englishMessages = <String, String>{
   "Auf diesem Gerät ist kein Set mit Vorlagen.":
       "This device has no set with templates.",
   "Auf diesem Gerät nicht verfügbar": "Not available on this device",
+  "Auf diesem Gerät sind sie aus dem Set entfernt, auf dem Server liegen sie noch. Zum Löschen fehlt auf diesem Gerät ein Schreib-Token.": "They are removed from the set on this device but still on the server. This device has no write token to delete them there.",
+  "Auf diesem Gerät sind sie aus dem Set entfernt. Löschst du sie auch auf dem Server, verschwinden sie für alle und lassen sich nicht wiederherstellen.": "They are removed from the set on this device. If you delete them on the server too, they disappear for everyone and cannot be restored.",
+  "Auf diesem Gerät und auf dem Server": "On this device and on the server",
   "Auf diesem Server lassen sich Meme-Sets nicht ändern.":
       "Meme sets cannot be changed on this server.",
   "Auf ein anderes Gerät bringen": "Bring to another device",
@@ -405,6 +413,7 @@ const englishMessages = <String, String>{
   "Begründung (Pflicht)": "Reason (required)",
   "Begründung: {0}": "Reason: {0}",
   "Behalten": "Keep",
+  "Behalten und hochladen": "Keep and upload",
   "Behalten wird das markierte Bild.": "The marked picture is kept.",
   "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.": "Where something differs, the version of “{0}” counts. Replaced quizzes stay in the version history.",
   "Bei dieser Frage gibt es keine Verteilung der Antworten.":
@@ -657,6 +666,8 @@ const englishMessages = <String, String>{
   "Cyan": "Cyan",
   "DAILY DOUBLE": "DAILY DOUBLE",
   "Dafür braucht dieses Gerät ein Schreib-Token. Es steht in den Einstellungen deines Servers, am besten eines je Gerät.": "This device needs a write token for that. It is in the settings of your server, ideally one for each device.",
+  "Dafür fehlt auf diesem Gerät ein Schreib-Token.":
+      "This device has no write token for that.",
   "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.":
       "Too few players for this: at least two teams with one person each.",
   "Dafür stimmen": "Vote for this",
@@ -753,6 +764,7 @@ const englishMessages = <String, String>{
       "This is your meme. You do not rate it.",
   "Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.": "This is your meme. Keep a straight face: the others are guessing who made it.",
   "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.": "This is the code of a TV. The room code shown by the host is needed here.",
+  "Das ist der Einladungslink, nicht der Raum-Code. Nimm nur den QR-Code auf, über dem „Raum-Code“ steht.": "That is the invitation link, not the room code. Capture only the QR code below “Room code”.",
   "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.": "This is a browser. Somebody who takes over the server can get at the sets there. The installed app is safer.",
   "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.":
       "This is a room code. The code shown on the TV is needed here.",
@@ -1297,6 +1309,8 @@ const englishMessages = <String, String>{
   "Dieses Gerät freischalten?": "Unlock this device?",
   "Dieses Gerät ist noch nicht freigeschaltet.":
       "This device is not unlocked yet.",
+  "Dieses Gerät: {0} Vorlagen · Server: {1}":
+      "This device: {0} templates · server: {1}",
   "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
       "This Home Assistant does not let Quizmo create an automation.",
   "Dieses Quiz gibt es nicht (mehr).": "This quiz does not exist (any more).",
@@ -1337,6 +1351,8 @@ const englishMessages = <String, String>{
   "Du bist dran! Wähle die nächste Frage.":
       "Your turn! Choose the next question.",
   "Du bist jetzt in Team „{0}“.": "You are now in team \"{0}\".",
+  "Du bist nicht im WLAN. {0} Bilder müssten übertragen werden.":
+      "You are not on Wi-Fi. {0} pictures would have to be transferred.",
   "Du erreichst": "You finish in",
   "Du hast eine Stimme. Dein eigenes Meme kannst du nicht wählen.":
       "You have one vote. You cannot pick your own meme.",
@@ -1703,6 +1719,7 @@ const englishMessages = <String, String>{
   "Frühere Antworten ({0})": "Earlier answers ({0})",
   "Für Ton einmal klicken oder eine Taste drücken":
       "Click once or press a key for sound",
+  "Für alle löschen": "Delete for everyone",
   "Für den gültigen Bereich einer Schätzfrage Antwort B (von) und Antwort C (bis) angeben, oder beide leer lassen.": "For the accepted range of an estimate give Answer B (from) and Answer C (to), or leave both empty.",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "A tolerance needs a lower and an upper limit.",
@@ -1823,6 +1840,7 @@ const englishMessages = <String, String>{
   "Herunterladen": "Download",
   "Hidden network": "Hidden network",
   "Hide password": "Hide password",
+  "Hier aus dem Set entfernen": "Remove from the set here",
   "Hier ist gerade nichts zu tun.": "Nothing to do here right now.",
   "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.":
       "No video can be created here. Your meme is saved as a GIF.",
@@ -1989,9 +2007,11 @@ const englishMessages = <String, String>{
   "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.": "Every team starts with this number of lives. A wrong or missing answer costs one (in buzzer questions only wrong attempts). The last team in the game wins. If all remaining teams lose their last life at once, nobody goes out (sudden death). Teams that are out may keep guessing for fun.",
   "Jeopardy": "Jeopardy",
   "Jeopardy board": "Jeopardy board",
+  "Jetzt abgleichen": "Sync now",
   "Jetzt prüfen": "Check now",
   "Jetzt schließen": "Close now",
   "Jetzt übernehmen": "Take over now",
+  "Jetzt übertragen": "Transfer now",
   "Jetzt!": "Now!",
   "Join a quiz": "Join a quiz",
   "Join a session": "Join a session",
@@ -2337,6 +2357,8 @@ const englishMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.",
   "Missing required field \"{0}\".": "Missing required field \"{0}\".",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "With a category the slide is shown before every question of that category when the host switches on “category slide before every question”.",
+  "Mit Server abgeglichen": "In sync with the server",
+  "Mit Server abgleichen": "Keep in sync with the server",
   "Mit Statistik": "With statistics",
   "Mit anderem Team zusammenlegen": "Merge with another team",
   "Mit anderen Sets zusammenfassen": "Merge with other sets",
@@ -2345,6 +2367,7 @@ const englishMessages = <String, String>{
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Join with a smartphone through the invitation link.",
   "Mit meinem Bild beitreten": "Join with my picture",
+  "Mit mobilen Daten abgleichen?": "Sync using mobile data?",
   "Mit neuem Zuschnitt": "With a new crop",
   "Mit {0} Fragen erstellen": "Create with {0} questions",
   "Mit {0} Leben und {1} Fragen kann niemand ausscheiden.":
@@ -2456,6 +2479,7 @@ const englishMessages = <String, String>{
   "Nicht festgelegt": "Not set",
   "Nicht importieren.": "Do not import.",
   "Nicht in der Datei": "Not in the file",
+  "Nicht mehr auf dem Server": "No longer on the server",
   "Nicht prüfbar": "Not checkable",
   "Nicht so schnell – kurz warten.": "Not so fast – wait a moment.",
   "Nicht unterstützt (nur PNG, JPEG, WebP, GIF, MP4): {0}":
@@ -2562,9 +2586,12 @@ const englishMessages = <String, String>{
   "Nur Video-Vorlagen haben ein Vorschaubild.":
       "Only video templates have a poster.",
   "Nur an und aus, keine Effekte": "On and off only, no effects",
+  "Nur auf dem Server": "Only on the server",
+  "Nur auf diesem Gerät": "Only on this device",
   "Nur das Team am Zug": "Only the picking team",
   "Nur den Stand von „{0}“ behalten": "Keep only the score of “{0}”",
   "Nur die seltenste Antwort": "Only the rarest answer",
+  "Nur diesmal vom Server": "From the server, just this time",
   "Nur durch Spielleiter beenden": "Only the quizmaster ends the question",
   "Nur für den Host · {0} Einträge": "Host only · {0} entries",
   "Nur für dich sichtbar": "Only visible to you",
@@ -3139,6 +3166,7 @@ const englishMessages = <String, String>{
       "Language (e.g. dart, python, javascript)",
   "Später": "Later",
   "Stake: {0} chips": "Stake: {0} chips",
+  "Stand von diesem Gerät spielen": "Play the version on this device",
   "Standard": "Standard",
   "Standard ({0} / {1} ms)": "Default ({0} / {1} ms)",
   "Standard: {0}": "Default: {0}",
@@ -3563,6 +3591,8 @@ const englishMessages = <String, String>{
       "Provide a complete, unique matching.",
   "Volltreffer": "Bullseye",
   "Vom Host herunterladen": "Download from the host",
+  "Vom Server nehmen und abgleichen (empfohlen)":
+      "Take the server’s and keep in sync (recommended)",
   "Von": "By",
   "Von Platz {0} auf Platz {1}": "From place {0} to place {1}",
   "Von Quizmo angelegt. Lichter und Wirkung änderst du am einfachsten in Quizmo unter Einstellungen → Home Assistant.": "Created by Quizmo. The easiest way to change lights and effects is in Quizmo under Settings → Home Assistant.",
@@ -3733,6 +3763,8 @@ const englishMessages = <String, String>{
       "Windows did not release the password.",
   "Windows only reveals the Wi-Fi password after you confirm it. Windows will ask for permission next (Windows Hello or administrator password).": "Windows only reveals the Wi-Fi password after you confirm it. Windows will ask for permission next (Windows Hello or administrator password).",
   "Windows-1252": "Windows-1252",
+  "Wird abgeglichen …": "Syncing …",
+  "Wird abgeglichen: {0} von {1}": "Syncing: {0} of {1}",
   "Wird an „{0}“ gesendet …": "Sending to “{0}” …",
   "Wird empfangen …": "Receiving …",
   "Wird entfernt": "Will be removed",
@@ -3855,6 +3887,7 @@ const englishMessages = <String, String>{
   "Zuordnung": "Matching",
   "Zuordnung senden": "Send matches",
   "Zurück": "Back",
+  "Zurückholen": "Bring back",
   "Zurücknehmen": "Take back",
   "Zusammenfassen": "Merge",
   "Zusammenfassung": "Summary",
@@ -3969,6 +4002,7 @@ const englishMessages = <String, String>{
   "{0} Bilder haben hier andere Textfelder. Welche gelten?":
       "{0} pictures have other text boxes here. Which apply?",
   "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?": "{0} pictures match, {1} of them already have text boxes. Overwrite them?",
+  "{0} Bilder warten auf WLAN": "{0} pictures are waiting for Wi-Fi",
   "{0} Chips": "{0} chips",
   "{0} Chips · Einsatz: {1}": "{0} chips · Stake: {1}",
   "{0} Daumen hoch, {1} runter": "{0} thumbs up, {1} down",
@@ -4024,8 +4058,11 @@ const englishMessages = <String, String>{
   "{0} Unterschiede. Was soll gelten?":
       "{0} differences. Which version counts?",
   "{0} Vorlagen": "{0} templates",
+  "{0} Vorlagen auch vom Server löschen?":
+      "Delete {0} templates from the server too?",
   "{0} Vorlagen aus allen Sets entfernen?":
       "Remove {0} templates from all sets?",
+  "{0} Vorlagen gibt es nur auf diesem Gerät. Vielleicht sind sie neu, vielleicht wurden sie auf dem Server gelöscht.": "{0} templates are only on this device. They may be new, or they may have been deleted on the server.",
   "{0} Vorlagen vom Server entfernen?": "Remove {0} templates from the server?",
   "{0} Zeilen haben Fehler und werden nicht importiert.":
       "{0} rows have errors and will not be imported.",
@@ -4070,6 +4107,8 @@ const englishMessages = <String, String>{
       "{0} answered incorrectly ({1}). Reopen the buzzer or end the round.",
   "{0} hat gewählt: {1}": "{0} chose: {1}",
   "{0} hat {1} für {2} Punkte gewählt.\n\n{3}\n\nBitte bestätige die Auswahl, um die Frage zu öffnen.": "{0} selected {1} for {2} points.\n\n{3}\n\nConfirm the selection to open the question.",
+  "{0} hier entfernt: auch vom Server löschen?":
+      "{0} removed here: delete from the server too?",
   "{0} is answering…": "{0} is answering…",
   "{0} is right": "{0} is correct",
   "{0} ist dran.": "It's {0}'s turn.",
@@ -4093,6 +4132,8 @@ const englishMessages = <String, String>{
   "{0} nach vorne": "Move {0} forward",
   "{0} neu": "{0} new",
   "{0} neu: {1}": "{0} new: {1}",
+  "{0} noch nicht hochgeladen, Schreib-Token fehlt":
+      "{0} not uploaded yet, write token missing",
   "{0} of {1} answered": "{0} of {1} answered",
   "{0} ohne Textfelder": "{0} without text boxes",
   "{0} picks next.": "{0} picks next.",
@@ -4199,6 +4240,7 @@ const englishMessages = <String, String>{
   "„{0}“ liegt jetzt auf dem Server.": "“{0}” is on the server now.",
   "„{0}“ löschen": "Delete “{0}”",
   "„{0}“ löschen?": "Delete “{0}”?",
+  "„{0}“ mit dem Server abgleichen": "Sync “{0}” with the server",
   "„{0}“ möchte das übernehmen. Ist das dein Gerät?":
       "“{0}” would like to take this over. Is it your device?",
   "„{0}“ steckt schon komplett in „{1}“.":
@@ -4250,6 +4292,7 @@ const germanMessages = <String, String>{
   "Abgelehnt. Es wurde nichts gesendet.":
       "Abgelehnt. Es wurde nichts gesendet.",
   "Abgestuft nach Seltenheit": "Abgestuft nach Seltenheit",
+  "Abgleich: {0}": "Abgleich: {0}",
   "Ablehnen": "Ablehnen",
   "Abspielen": "Abspielen",
   "Abspiellimit in Sekunden (optional)": "Abspiellimit in Sekunden (optional)",
@@ -4519,6 +4562,10 @@ const germanMessages = <String, String>{
   "Auf dem Server": "Auf dem Server",
   "Auf dem Server ist kein Platz mehr für Meme-Sets.":
       "Auf dem Server ist kein Platz mehr für Meme-Sets.",
+  "Auf dem Server liegt ein anderer Stand":
+      "Auf dem Server liegt ein anderer Stand",
+  "Auf dem Server liegt ein anderer Stand ({0} Vorlagen)":
+      "Auf dem Server liegt ein anderer Stand ({0} Vorlagen)",
   "Auf dem Server liegt nichts zu diesem Schlüssel.":
       "Auf dem Server liegt nichts zu diesem Schlüssel.",
   "Auf dem Server liegt noch kein Set.": "Auf dem Server liegt noch kein Set.",
@@ -4533,6 +4580,9 @@ const germanMessages = <String, String>{
   "Auf diesem Gerät ist kein Set mit Vorlagen.":
       "Auf diesem Gerät ist kein Set mit Vorlagen.",
   "Auf diesem Gerät nicht verfügbar": "Auf diesem Gerät nicht verfügbar",
+  "Auf diesem Gerät sind sie aus dem Set entfernt, auf dem Server liegen sie noch. Zum Löschen fehlt auf diesem Gerät ein Schreib-Token.": "Auf diesem Gerät sind sie aus dem Set entfernt, auf dem Server liegen sie noch. Zum Löschen fehlt auf diesem Gerät ein Schreib-Token.",
+  "Auf diesem Gerät sind sie aus dem Set entfernt. Löschst du sie auch auf dem Server, verschwinden sie für alle und lassen sich nicht wiederherstellen.": "Auf diesem Gerät sind sie aus dem Set entfernt. Löschst du sie auch auf dem Server, verschwinden sie für alle und lassen sich nicht wiederherstellen.",
+  "Auf diesem Gerät und auf dem Server": "Auf diesem Gerät und auf dem Server",
   "Auf diesem Server lassen sich Meme-Sets nicht ändern.":
       "Auf diesem Server lassen sich Meme-Sets nicht ändern.",
   "Auf ein anderes Gerät bringen": "Auf ein anderes Gerät bringen",
@@ -4613,6 +4663,7 @@ const germanMessages = <String, String>{
   "Begründung (Pflicht)": "Begründung (Pflicht)",
   "Begründung: {0}": "Begründung: {0}",
   "Behalten": "Behalten",
+  "Behalten und hochladen": "Behalten und hochladen",
   "Behalten wird das markierte Bild.": "Behalten wird das markierte Bild.",
   "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.": "Bei Unterschieden gilt der Stand von „{0}“. Ersetzte Quizze bleiben im Versionsverlauf.",
   "Bei dieser Frage gibt es keine Verteilung der Antworten.":
@@ -4864,6 +4915,8 @@ const germanMessages = <String, String>{
   "Cyan": "Cyan",
   "DAILY DOUBLE": "DAILY DOUBLE",
   "Dafür braucht dieses Gerät ein Schreib-Token. Es steht in den Einstellungen deines Servers, am besten eines je Gerät.": "Dafür braucht dieses Gerät ein Schreib-Token. Es steht in den Einstellungen deines Servers, am besten eines je Gerät.",
+  "Dafür fehlt auf diesem Gerät ein Schreib-Token.":
+      "Dafür fehlt auf diesem Gerät ein Schreib-Token.",
   "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.": "Dafür sind es zu wenige Spieler: mindestens zwei Teams mit je einer Person.",
   "Dafür stimmen": "Dafür stimmen",
   "Daily Double": "Daily Double",
@@ -4961,6 +5014,7 @@ const germanMessages = <String, String>{
       "Das ist dein Meme. Du bewertest es nicht.",
   "Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.": "Das ist dein Meme. Lass dir nichts anmerken: Die anderen raten gerade, von wem es ist.",
   "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.": "Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.",
+  "Das ist der Einladungslink, nicht der Raum-Code. Nimm nur den QR-Code auf, über dem „Raum-Code“ steht.": "Das ist der Einladungslink, nicht der Raum-Code. Nimm nur den QR-Code auf, über dem „Raum-Code“ steht.",
   "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.": "Das ist ein Browser. Übernimmt jemand den Server, kann er die Sets dort abgreifen. Sicherer ist die installierte App.",
   "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.":
       "Das ist ein Raum-Code. Hier wird der Code gebraucht, den der TV zeigt.",
@@ -5486,6 +5540,8 @@ const germanMessages = <String, String>{
   "Dieses Gerät freischalten?": "Dieses Gerät freischalten?",
   "Dieses Gerät ist noch nicht freigeschaltet.":
       "Dieses Gerät ist noch nicht freigeschaltet.",
+  "Dieses Gerät: {0} Vorlagen · Server: {1}":
+      "Dieses Gerät: {0} Vorlagen · Server: {1}",
   "Dieses Home Assistant lässt Quizmo keine Automation anlegen.":
       "Dieses Home Assistant lässt Quizmo keine Automation anlegen.",
   "Dieses Quiz gibt es nicht (mehr).": "Dieses Quiz gibt es nicht (mehr).",
@@ -5528,6 +5584,8 @@ const germanMessages = <String, String>{
   "Du bist dran! Wähle die nächste Frage.":
       "Du bist dran! Wähle die nächste Frage.",
   "Du bist jetzt in Team „{0}“.": "Du bist jetzt in Team „{0}“.",
+  "Du bist nicht im WLAN. {0} Bilder müssten übertragen werden.":
+      "Du bist nicht im WLAN. {0} Bilder müssten übertragen werden.",
   "Du erreichst": "Du erreichst",
   "Du hast eine Stimme. Dein eigenes Meme kannst du nicht wählen.":
       "Du hast eine Stimme. Dein eigenes Meme kannst du nicht wählen.",
@@ -5900,6 +5958,7 @@ const germanMessages = <String, String>{
   "Frühere Antworten ({0})": "Frühere Antworten ({0})",
   "Für Ton einmal klicken oder eine Taste drücken":
       "Für Ton einmal klicken oder eine Taste drücken",
+  "Für alle löschen": "Für alle löschen",
   "Für den gültigen Bereich einer Schätzfrage Antwort B (von) und Antwort C (bis) angeben, oder beide leer lassen.": "Für den gültigen Bereich einer Schätzfrage Antwort B (von) und Antwort C (bis) angeben, oder beide leer lassen.",
   "Für die Toleranz Unter- und Obergrenze angeben.":
       "Für die Toleranz Unter- und Obergrenze angeben.",
@@ -6021,6 +6080,7 @@ const germanMessages = <String, String>{
   "Herunterladen": "Herunterladen",
   "Hidden network": "Verstecktes Netzwerk",
   "Hide password": "Passwort verbergen",
+  "Hier aus dem Set entfernen": "Hier aus dem Set entfernen",
   "Hier ist gerade nichts zu tun.": "Hier ist gerade nichts zu tun.",
   "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.": "Hier lässt sich kein Video erstellen. Dein Meme wird als GIF gespeichert.",
   "Hier sind noch keine Vorlagen.": "Hier sind noch keine Vorlagen.",
@@ -6185,9 +6245,11 @@ const germanMessages = <String, String>{
   "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.": "Jedes Team startet mit dieser Zahl an Leben. Wer falsch oder gar nicht antwortet, verliert eins (bei Buzzer-Fragen nur falsche Versuche). Das letzte Team im Spiel gewinnt. Verlieren alle verbliebenen Teams gleichzeitig ihr letztes Leben, scheidet niemand aus (Stechen). Ausgeschiedene Teams können zum Spaß weiterraten.",
   "Jeopardy": "Jeopardy",
   "Jeopardy board": "Jeopardy-Spielfeld",
+  "Jetzt abgleichen": "Jetzt abgleichen",
   "Jetzt prüfen": "Jetzt prüfen",
   "Jetzt schließen": "Jetzt schließen",
   "Jetzt übernehmen": "Jetzt übernehmen",
+  "Jetzt übertragen": "Jetzt übertragen",
   "Jetzt!": "Jetzt!",
   "Join a quiz": "Einem Quiz beitreten",
   "Join a session": "Einem Spiel beitreten",
@@ -6530,6 +6592,8 @@ const germanMessages = <String, String>{
   "Missing private credentials? Join as a new participant, compare the verification ID on their screen, then explicitly reassign the original identity.": "Private Zugangsdaten fehlen? Als neuer Teilnehmer beitreten, die Prüf-ID auf dessen Bildschirm vergleichen und dann die ursprüngliche Identität ausdrücklich zuordnen.",
   "Missing required field \"{0}\".": "Pflichtfeld „{0}“ fehlt.",
   "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.": "Mit Kategorie wird die Folie vor jeder Frage dieser Kategorie gezeigt, wenn der Spielleiter „Kategorie-Folie vor jeder Frage“ einschaltet.",
+  "Mit Server abgeglichen": "Mit Server abgeglichen",
+  "Mit Server abgleichen": "Mit Server abgleichen",
   "Mit Statistik": "Mit Statistik",
   "Mit anderem Team zusammenlegen": "Mit anderem Team zusammenlegen",
   "Mit anderen Sets zusammenfassen": "Mit anderen Sets zusammenfassen",
@@ -6538,6 +6602,7 @@ const germanMessages = <String, String>{
   "Mit einem Smartphone über den Einladungslink beitreten.":
       "Mit einem Smartphone über den Einladungslink beitreten.",
   "Mit meinem Bild beitreten": "Mit meinem Bild beitreten",
+  "Mit mobilen Daten abgleichen?": "Mit mobilen Daten abgleichen?",
   "Mit neuem Zuschnitt": "Mit neuem Zuschnitt",
   "Mit {0} Fragen erstellen": "Mit {0} Fragen erstellen",
   "Mit {0} Leben und {1} Fragen kann niemand ausscheiden.":
@@ -6653,6 +6718,7 @@ const germanMessages = <String, String>{
   "Nicht festgelegt": "Nicht festgelegt",
   "Nicht importieren.": "Nicht importieren.",
   "Nicht in der Datei": "Nicht in der Datei",
+  "Nicht mehr auf dem Server": "Nicht mehr auf dem Server",
   "Nicht prüfbar": "Nicht prüfbar",
   "Nicht so schnell – kurz warten.": "Nicht so schnell – kurz warten.",
   "Nicht unterstützt (nur PNG, JPEG, WebP, GIF, MP4): {0}":
@@ -6758,9 +6824,12 @@ const germanMessages = <String, String>{
   "Nur Video-Vorlagen haben ein Vorschaubild.":
       "Nur Video-Vorlagen haben ein Vorschaubild.",
   "Nur an und aus, keine Effekte": "Nur an und aus, keine Effekte",
+  "Nur auf dem Server": "Nur auf dem Server",
+  "Nur auf diesem Gerät": "Nur auf diesem Gerät",
   "Nur das Team am Zug": "Nur das Team am Zug",
   "Nur den Stand von „{0}“ behalten": "Nur den Stand von „{0}“ behalten",
   "Nur die seltenste Antwort": "Nur die seltenste Antwort",
+  "Nur diesmal vom Server": "Nur diesmal vom Server",
   "Nur durch Spielleiter beenden": "Nur durch Spielleiter beenden",
   "Nur für den Host · {0} Einträge": "Nur für den Host · {0} Einträge",
   "Nur für dich sichtbar": "Nur für dich sichtbar",
@@ -7333,6 +7402,7 @@ const germanMessages = <String, String>{
       "Sprache (z. B. dart, python, javascript)",
   "Später": "Später",
   "Stake: {0} chips": "Einsatz: {0} Chips",
+  "Stand von diesem Gerät spielen": "Stand von diesem Gerät spielen",
   "Standard": "Standard",
   "Standard ({0} / {1} ms)": "Standard ({0} / {1} ms)",
   "Standard: {0}": "Standard: {0}",
@@ -7755,6 +7825,8 @@ const germanMessages = <String, String>{
       "Vollständige eindeutige Zuordnung angeben.",
   "Volltreffer": "Volltreffer",
   "Vom Host herunterladen": "Vom Host herunterladen",
+  "Vom Server nehmen und abgleichen (empfohlen)":
+      "Vom Server nehmen und abgleichen (empfohlen)",
   "Von": "Von",
   "Von Platz {0} auf Platz {1}": "Von Platz {0} auf Platz {1}",
   "Von Quizmo angelegt. Lichter und Wirkung änderst du am einfachsten in Quizmo unter Einstellungen → Home Assistant.": "Von Quizmo angelegt. Lichter und Wirkung änderst du am einfachsten in Quizmo unter Einstellungen → Home Assistant.",
@@ -7927,6 +7999,8 @@ const germanMessages = <String, String>{
       "Windows hat das Passwort nicht freigegeben.",
   "Windows only reveals the Wi-Fi password after you confirm it. Windows will ask for permission next (Windows Hello or administrator password).": "Windows gibt das WLAN-Passwort nur nach deiner Bestätigung heraus. Als Nächstes fragt Windows nach der Freigabe (Windows Hello oder Administratorpasswort).",
   "Windows-1252": "Windows-1252",
+  "Wird abgeglichen …": "Wird abgeglichen …",
+  "Wird abgeglichen: {0} von {1}": "Wird abgeglichen: {0} von {1}",
   "Wird an „{0}“ gesendet …": "Wird an „{0}“ gesendet …",
   "Wird empfangen …": "Wird empfangen …",
   "Wird entfernt": "Wird entfernt",
@@ -8048,6 +8122,7 @@ const germanMessages = <String, String>{
   "Zuordnung": "Zuordnung",
   "Zuordnung senden": "Zuordnung senden",
   "Zurück": "Zurück",
+  "Zurückholen": "Zurückholen",
   "Zurücknehmen": "Zurücknehmen",
   "Zusammenfassen": "Zusammenfassen",
   "Zusammenfassung": "Zusammenfassung",
@@ -8162,6 +8237,7 @@ const germanMessages = <String, String>{
   "{0} Bilder haben hier andere Textfelder. Welche gelten?":
       "{0} Bilder haben hier andere Textfelder. Welche gelten?",
   "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?": "{0} Bilder passen, {1} davon haben schon Textfelder. Sollen diese überschrieben werden?",
+  "{0} Bilder warten auf WLAN": "{0} Bilder warten auf WLAN",
   "{0} Chips": "{0} Chips",
   "{0} Chips · Einsatz: {1}": "{0} Chips · Einsatz: {1}",
   "{0} Daumen hoch, {1} runter": "{0} Daumen hoch, {1} runter",
@@ -8215,8 +8291,11 @@ const germanMessages = <String, String>{
       "{0} Textfelder vorgeschlagen. Prüfen und speichern.",
   "{0} Unterschiede. Was soll gelten?": "{0} Unterschiede. Was soll gelten?",
   "{0} Vorlagen": "{0} Vorlagen",
+  "{0} Vorlagen auch vom Server löschen?":
+      "{0} Vorlagen auch vom Server löschen?",
   "{0} Vorlagen aus allen Sets entfernen?":
       "{0} Vorlagen aus allen Sets entfernen?",
+  "{0} Vorlagen gibt es nur auf diesem Gerät. Vielleicht sind sie neu, vielleicht wurden sie auf dem Server gelöscht.": "{0} Vorlagen gibt es nur auf diesem Gerät. Vielleicht sind sie neu, vielleicht wurden sie auf dem Server gelöscht.",
   "{0} Vorlagen vom Server entfernen?": "{0} Vorlagen vom Server entfernen?",
   "{0} Zeilen haben Fehler und werden nicht importiert.":
       "{0} Zeilen haben Fehler und werden nicht importiert.",
@@ -8262,6 +8341,8 @@ const germanMessages = <String, String>{
       "{0} hat falsch geantwortet ({1}). Buzzer freigeben oder Runde beenden.",
   "{0} hat gewählt: {1}": "{0} hat gewählt: {1}",
   "{0} hat {1} für {2} Punkte gewählt.\n\n{3}\n\nBitte bestätige die Auswahl, um die Frage zu öffnen.": "{0} hat {1} für {2} Punkte gewählt.\n\n{3}\n\nBitte bestätige die Auswahl, um die Frage zu öffnen.",
+  "{0} hier entfernt: auch vom Server löschen?":
+      "{0} hier entfernt: auch vom Server löschen?",
   "{0} is answering…": "{0} antwortet …",
   "{0} is right": "{0} hat recht",
   "{0} ist dran.": "{0} ist dran.",
@@ -8286,6 +8367,8 @@ const germanMessages = <String, String>{
   "{0} nach vorne": "{0} nach vorne",
   "{0} neu": "{0} neu",
   "{0} neu: {1}": "{0} neu: {1}",
+  "{0} noch nicht hochgeladen, Schreib-Token fehlt":
+      "{0} noch nicht hochgeladen, Schreib-Token fehlt",
   "{0} of {1} answered": "{0} von {1} haben geantwortet",
   "{0} ohne Textfelder": "{0} ohne Textfelder",
   "{0} picks next.": "{0} wählt als Nächstes.",
@@ -8396,6 +8479,7 @@ const germanMessages = <String, String>{
   "„{0}“ liegt jetzt auf dem Server.": "„{0}“ liegt jetzt auf dem Server.",
   "„{0}“ löschen": "„{0}“ löschen",
   "„{0}“ löschen?": "„{0}“ löschen?",
+  "„{0}“ mit dem Server abgleichen": "„{0}“ mit dem Server abgleichen",
   "„{0}“ möchte das übernehmen. Ist das dein Gerät?":
       "„{0}“ möchte das übernehmen. Ist das dein Gerät?",
   "„{0}“ steckt schon komplett in „{1}“.":

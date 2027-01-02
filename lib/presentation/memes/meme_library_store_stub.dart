@@ -1,5 +1,6 @@
 import '../../core/data/meme_cleanup_progress.dart';
 import '../../core/data/meme_library_repository.dart';
+import '../../core/data/meme_set_sync.dart';
 import '../../core/data/quiz_repository.dart';
 
 /// Without storage the meme library lives as long as the app runs.
@@ -20,3 +21,7 @@ final class _MemoryStore implements QuizLibraryStore {
   @override
   Future<void> write(String contents) async => _contents = contents;
 }
+
+/// Which sets are kept in step with the server, in a small store of its own.
+MemeSyncRepository createMemeSyncRepository() =>
+    MemeSyncRepository(_MemoryStore());

@@ -27,6 +27,8 @@ import 'meme_box_editor.dart';
 import 'meme_file_transfer.dart';
 import 'meme_library_access.dart';
 import 'meme_merge_dialog.dart';
+import 'meme_set_sync.dart';
+import 'meme_sync_ui.dart';
 import 'meme_view.dart' show MemeStill;
 import 'meme_look.dart';
 import 'meme_template_grid.dart';
@@ -63,9 +65,17 @@ class MemeSetCard extends StatelessWidget {
   final SaveQuizzes saveQuizzes;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MemeSyncListener(builder: _card);
+
+  Widget _card(BuildContext context, Map<String, MemeSyncStatus> status) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final sync = status[set.id];
+    final place = memeSetPlace(context, set, sync);
+    final partner = MemeSetSync.supported
+        ? memeSyncPartner(set, library)
+        : null;
+    final removed = MemeSetSync.instance.removedHere(set.id, library).length;
     final images = library.imagesOf(set);
     final untagged = images.where((image) => !image.isTagged).length;
     final users = [
@@ -118,8 +128,29 @@ class MemeSetCard extends StatelessWidget {
                 context.tr('{0} ohne Textfelder', [untagged]),
                 color: QuizmoColors.of(context).warning,
               ),
+            if (place case (:final icon, :final text, :final problem))
+              detail(
+                icon,
+                text,
+                color: problem ? QuizmoColors.of(context).warning : null,
+              ),
           ],
         ),
+        // Removed here, still on the server: an answer is for everybody.
+        if (removed > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: QuizmoSpace.sm),
+            child: TextButton.icon(
+              key: ValueKey('meme-sync-removed-${set.id}'),
+              onPressed: () => askRemovedTemplates(context, set.id),
+              icon: const Icon(Icons.help_outline),
+              label: Text(
+                context.tr('{0} hier entfernt: auch vom Server löschen?', [
+                  removed,
+                ]),
+              ),
+            ),
+          ),
         if (users.isNotEmpty) ...[
           const SizedBox(height: QuizmoSpace.md),
           Text(
@@ -191,6 +222,20 @@ class MemeSetCard extends StatelessWidget {
                 saveQuizzes: saveQuizzes,
                 preselected: set.id,
               );
+            case 'sync':
+              if (sync != null) {
+                await MemeSetSync.instance.disable(set.id);
+              } else if (partner != null) {
+                await enableMemeSync(
+                  context,
+                  set,
+                  partner,
+                  quizzes: quizzes,
+                  saveQuizzes: saveQuizzes,
+                );
+              }
+            case 'sync-now':
+              await syncMemeSetNow(context, set.id);
             case 'trash':
               await _trash(context, users);
           }
@@ -215,6 +260,17 @@ class MemeSetCard extends StatelessWidget {
             PopupMenuItem(
               value: 'merge',
               child: Text(context.tr('Mit anderen Sets zusammenfassen')),
+            ),
+          if (sync != null || partner != null)
+            CheckedPopupMenuItem(
+              value: 'sync',
+              checked: sync != null,
+              child: Text(context.tr('Mit Server abgleichen')),
+            ),
+          if (sync != null)
+            PopupMenuItem(
+              value: 'sync-now',
+              child: Text(context.tr('Jetzt abgleichen')),
             ),
           // Deleting stands apart from the everyday entries.
           const PopupMenuDivider(),
@@ -1422,6 +1478,7 @@ class _MemeSetPageState extends State<MemeSetPage> {
     final ids = {...selected};
     setState(selected.clear);
     await _update((library) => library.removeFromSet(widget.setId, ids));
+    if (mounted) await askRemovedTemplates(context, widget.setId);
   }
 
   @override

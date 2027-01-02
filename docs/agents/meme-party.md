@@ -42,6 +42,9 @@ The party itself: sets of a party, pictures on the devices, engine, scoring, vie
   `DeviceMemePictures` brings single pictures by id (at most 48 MB at a time). `NearScreen` builds pictures only close to
   the visible part of a list, and large GIFs leave the image cache with their view. Views of a party use
   `access.party` / `access.pictures`, never `access.load`; call `release()` after an import.
+* **Different states when hosting:** `_PrepareDialog._chooseStates` takes the server's state of a set that is kept in step
+  (see [meme-library.md](meme-library.md)) and asks the host for any other set whose version differs; the answer is only the
+  `versionId` of the `MemeSetRef`. An unreachable server (`MemeServerAccess.problem`) never blocks a set this device holds.
 * **Server sets** (#116, encrypted since #228): a device that has the library key plays fixed sets of its own server (in a
   browser the one of its page) without importing them (`SealedMemeStore`, app-wide `MemeServerAccess`; `problem` says
   why a known server offers none). A quiz still stores plain `MemeSetRef`s (no schema change): `memeSetPlaysFromServer`

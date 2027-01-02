@@ -44,6 +44,16 @@ Templates and their boxes and crops, the meme library, clean up, the meme creato
   used (a meme handed in with it; `MemeState.rerolledCounts` / `handedInCounts`, host-only). Every count is kept **per
   device** (`own` and `others` by device id) and only grows, so `mergedWith` takes the larger one and a repeated sync
   counts nothing twice. Never add up two libraries.
+* **Sets in step with the own server:** a set is here *and* on the server, and somebody may turn on "Mit Server abgleichen"
+  for it (set card, or when hosting a set whose version differs). Rules in `core/data/meme_set_sync.dart` (pure): a three-way
+  comparison with the last common state (`MemeSyncBase`, small store `meme-sync/`), so never decide from a difference alone.
+  New and changed templates travel both ways, the server wins where both changed one; a template **removed here is a
+  question**, never deleted on the server by itself. `MemeSetSync` (`presentation/memes/meme_set_sync.dart`, apps only) does
+  the work in the background: started in `app.dart`, again when the catalog or the library changes or the app comes back,
+  paused while this device hosts. Pictures go over connections that cost nothing (`isMetered`), otherwise the person is
+  asked with their number. Without a write token own templates stay and are counted (`unsent`). A set with the same name but
+  another id can be linked (`MemeLibrary.relinkSet`, quizzes follow). Every list says where a set lies (`memeSetPlace`).
+  `MemeLibraryAccess.update` runs one change after the other; never save the library around it.
 * Merging sets (#198): `MemeLibrary.mergeSets` makes a new set (new id, every template once) and moves the old ones to
   the trash; quizzes follow through `withMergedSets` (`MemeLibraryAccess.update(follow:)`), the dialog is
   `mergeMemeSets` (`meme_merge_dialog.dart`), opened from the library menu and from a set's menu.

@@ -11,6 +11,8 @@ import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'meme_library_access.dart';
 import 'meme_server_access.dart';
+import 'meme_set_sync.dart';
+import 'meme_sync_ui.dart';
 import 'meme_view.dart' show MemeStill;
 
 /// Check boxes for the sets of the library and the sets on the server
@@ -40,20 +42,21 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
   void initState() {
     super.initState();
     MemeLibraryAccess.instance.load().ignore();
+    MemeSetSync.instance.start().ignore();
     // Without a server or its key this stays empty and nothing shows.
     MemeServerAccess.instance.loadCatalog().ignore();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<List<MemeServerSetInfo>>(
-        valueListenable: MemeServerAccess.instance.catalog,
-        builder: (context, catalog, _) => _picker(context, catalog),
-      );
+  Widget build(BuildContext context) => MemeSyncListener(
+    builder: (context, sync) =>
+        _picker(context, MemeServerAccess.instance.catalog.value, sync),
+  );
 
   Widget _picker(
     BuildContext context,
     List<MemeServerSetInfo> catalog,
+    Map<String, MemeSyncStatus> sync,
   ) => ValueListenableBuilder<MemeLibrary?>(
     valueListenable: MemeLibraryAccess.instance.library,
     builder: (context, library, _) {
@@ -97,14 +100,13 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
               controlAffinity: ListTileControlAffinity.leading,
               value: chosen.containsKey(set.id),
               title: Text(set.name, style: theme.textTheme.titleSmall),
+              // Where it lies, so a set here and one on the server with the
+              // same name are easy to tell apart.
               subtitle: Text(
-                // The same set in the same version on the server: guests
-                // need not hold it.
-                onServer[set.id]?.versionId == set.versionId
-                    ? context.tr('Auf dem Server · {0} Vorlagen', [
-                        set.imageIds.length,
-                      ])
-                    : context.tr('{0} Vorlagen', [set.imageIds.length]),
+                [
+                  context.tr('{0} Vorlagen', [set.imageIds.length]),
+                  ?memeSetPlace(context, set, sync[set.id])?.text,
+                ].join(' · '),
                 style: quiet,
               ),
               // A look into the set: its first pictures.
@@ -126,7 +128,10 @@ class _MemeSetPickerState extends State<MemeSetPicker> {
               value: chosen.containsKey(set.id),
               title: Text(set.name, style: theme.textTheme.titleSmall),
               subtitle: Text(
-                context.tr('Auf dem Server · {0} Vorlagen', [set.count]),
+                [
+                  context.tr('{0} Vorlagen', [set.count]),
+                  context.tr('Nur auf dem Server'),
+                ].join(' · '),
                 style: quiet,
               ),
               secondary: ExcludeSemantics(

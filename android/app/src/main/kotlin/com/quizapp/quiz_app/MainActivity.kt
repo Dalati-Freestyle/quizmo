@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -74,6 +75,12 @@ class MainActivity : FlutterActivity() {
                     } catch (_: ActivityNotFoundException) {
                         result.success(false)
                     }
+                    // Meme sets follow the server by themselves only where
+                    // the data costs nothing.
+                    "isMetered" -> result.success(
+                        (getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)
+                            ?.isActiveNetworkMetered ?: true
+                    )
                     // "Du bist dran" (#84): a real vibration instead of a haptic
                     // tick, so it is felt even with touch feedback switched off.
                     "vibrate" -> {

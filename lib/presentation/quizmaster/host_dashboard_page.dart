@@ -40,6 +40,7 @@ import '../common/quizmo_theme.dart';
 import '../player/player_page.dart';
 import '../spectator/tv_page.dart';
 import '../memes/meme_server_access.dart';
+import '../memes/meme_set_sync.dart';
 import 'dashboard_panels.dart';
 import 'game_sections.dart';
 import 'host_server_cubit.dart';
@@ -191,6 +192,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
   @override
   void initState() {
     super.initState();
+    MemeSetSync.instance.paused = true;
     _journal = HostLogJournal(
       _server.diagnostics,
       session: _engine.recoverySessionId!,
@@ -322,6 +324,7 @@ class HostDashboardPageState extends State<HostDashboardPage> {
 
   @override
   void dispose() {
+    MemeSetSync.instance.paused = false;
     _saveMemeFeedback();
     _saveQuestionRatings();
     _collectLogs.value.removeListener(_applyCollectLogs);
