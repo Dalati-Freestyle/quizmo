@@ -2449,7 +2449,6 @@
   "Bild wird geladen …": "Loading picture …",
   "Vorlagen werden vom Server geladen …": "Loading templates from the server …",
   "Das Set „{0}“ konnte nicht vom Server geladen werden. Prüfe die Verbindung und versuche es erneut.": "The set “{0}” could not be loaded from the server. Check the connection and try again.",
-  "Auf dem Server · {0} Vorlagen": "On the server · {0} templates",
   "Höhe des Chats": "Chat height",
   "Chat kleiner": "Smaller chat",
   "Chat größer": "Larger chat",
