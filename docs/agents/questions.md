@@ -80,6 +80,8 @@ A *quiz format* (`QuizFormat` in `lib/core/models/quiz_format.dart`: `StandardFo
   format. The host shows them in order (`ShowHintEvent`) and may take back the last one (`TakeBackHintEvent`)
   while the round is open or locked, never during poker betting. `RoundState.hintTimesMicros` holds the host
   instants; its length is the number of shown hints.
+* The editor sets the deduction of all hints at once ("Punktabzug für jeden Tipp", #246). That is no field of its own: the
+  number goes into every `QuestionHint.cost`, new hints start with it, and the field is empty while the hints differ.
 * Scoring: `applyHintDeduction` lowers only positive points, never below 0, by `RoundState.hintDeductionAt` of the
   answer's (buzzer press') host timestamp. Penalties stay with the `ScoringRule`. Poker ignores the cost
   (`GameState.hintsCostPoints`). A steal round keeps the shown hints.
