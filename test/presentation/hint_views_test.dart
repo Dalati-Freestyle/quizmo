@@ -12,6 +12,7 @@ import 'package:quizmo/presentation/app.dart';
 import 'package:quizmo/presentation/l10n/app_localizations.dart';
 import 'package:quizmo/presentation/player/player_page.dart';
 import 'package:quizmo/presentation/player/player_session_cubit.dart';
+import 'package:quizmo/presentation/quizmaster/editor/hints_editor.dart';
 import 'package:quizmo/presentation/quizmaster/editor/question_editor.dart';
 import 'package:quizmo/presentation/quizmaster/game_sections.dart';
 import 'package:quizmo/presentation/quizmaster/layout/dashboard_layout.dart';
@@ -213,6 +214,82 @@ void main() {
         return saved;
       };
     }
+
+    testWidgets('one number sets the deduction of every hint (#246)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var hints = question.hints;
+      await tester.pumpWidget(
+        app(
+          SingleChildScrollView(
+            child: HintsEditor(
+              hints: hints,
+              onChanged: (changed) => hints = changed,
+            ),
+          ),
+        ),
+      );
+      final field = find.byKey(const ValueKey('all-hint-costs'));
+      String shown() => tester.widget<TextField>(field).controller!.text;
+      List<int> costs() => [for (final hint in hints) hint.cost];
+      // They differ: nothing is claimed and nothing changed.
+      expect(shown(), isEmpty);
+      expect(find.textContaining('different amounts'), findsOneWidget);
+
+      await tester.enterText(field, '5');
+      await tester.pump();
+      expect(costs(), [5, 5]);
+      expect(
+        [for (final hint in hints) hint.text],
+        ['Alpha hint', 'Beta hint'],
+      );
+
+      for (final wrong in ['-1', '1000001', 'x', '']) {
+        await tester.enterText(field, wrong);
+        await tester.pump();
+        expect(costs(), [5, 5], reason: wrong);
+      }
+      await tester.enterText(field, '4');
+      await tester.pump();
+
+      // A new hint starts with it.
+      await tester.tap(find.byKey(const ValueKey('add-hint')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('hint-text')), 'Gamma');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('save-hint')));
+      await tester.pumpAndSettle();
+      expect(costs(), [4, 4, 4]);
+      expect(shown(), '4');
+
+      // One of them may still differ.
+      await tester.tap(find.byKey(const ValueKey('hint-1')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('hint-cost')), '9');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('save-hint')));
+      await tester.pumpAndSettle();
+      expect(costs(), [4, 9, 4]);
+      expect(shown(), isEmpty);
+    });
+
+    testWidgets('poker has no deduction to set', (tester) async {
+      await tester.pumpWidget(
+        app(
+          SingleChildScrollView(
+            child: HintsEditor(
+              hints: question.hints,
+              costsPoints: false,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('all-hint-costs')), findsNothing);
+    });
 
     testWidgets('adds a hint with text and deduction', (tester) async {
       Question? saved;

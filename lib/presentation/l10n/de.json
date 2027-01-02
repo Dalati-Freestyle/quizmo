@@ -3518,5 +3518,8 @@
   "{0} hier entfernt: auch vom Server löschen?": "{0} hier entfernt: auch vom Server löschen?",
   "Mit Server abgleichen": "Mit Server abgleichen",
   "Jetzt abgleichen": "Jetzt abgleichen",
-  "Dafür fehlt auf diesem Gerät ein Schreib-Token.": "Dafür fehlt auf diesem Gerät ein Schreib-Token."
+  "Dafür fehlt auf diesem Gerät ein Schreib-Token.": "Dafür fehlt auf diesem Gerät ein Schreib-Token.",
+  "Punktabzug für jeden Tipp": "Punktabzug für jeden Tipp",
+  "Die Tipps kosten gerade unterschiedlich viel. Eine Zahl hier gilt für alle.": "Die Tipps kosten gerade unterschiedlich viel. Eine Zahl hier gilt für alle.",
+  "Gilt für alle Tipps dieser Frage, auch für neue. Einen einzelnen Tipp kannst du danach trotzdem ändern.": "Gilt für alle Tipps dieser Frage, auch für neue. Einen einzelnen Tipp kannst du danach trotzdem ändern."
 }

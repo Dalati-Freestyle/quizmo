@@ -3518,5 +3518,8 @@
   "{0} hier entfernt: auch vom Server löschen?": "{0} removed here: delete from the server too?",
   "Mit Server abgleichen": "Keep in sync with the server",
   "Jetzt abgleichen": "Sync now",
-  "Dafür fehlt auf diesem Gerät ein Schreib-Token.": "This device has no write token for that."
+  "Dafür fehlt auf diesem Gerät ein Schreib-Token.": "This device has no write token for that.",
+  "Punktabzug für jeden Tipp": "Point deduction for every hint",
+  "Die Tipps kosten gerade unterschiedlich viel. Eine Zahl hier gilt für alle.": "The hints currently cost different amounts. A number here applies to all of them.",
+  "Gilt für alle Tipps dieser Frage, auch für neue. Einen einzelnen Tipp kannst du danach trotzdem ändern.": "Applies to all hints of this question, new ones too. You can still change a single hint afterwards."
 }

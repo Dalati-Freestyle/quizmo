@@ -31,16 +31,60 @@ class HintsEditor extends StatefulWidget {
 class _HintsEditorState extends State<HintsEditor> {
   late List<QuestionHint> _hints = [...widget.hints];
 
+  /// The deduction of every hint, empty while they differ (#246). Only a way to
+  /// set them all: what counts is `QuestionHint.cost`.
+  late final _allCosts = TextEditingController(text: _sharedCost);
+
+  /// What all hints cost, empty when they differ.
+  String get _sharedCost {
+    final costs = {for (final hint in _hints) hint.cost};
+    return switch (costs.length) {
+      0 => '0',
+      1 => '${costs.single}',
+      _ => '',
+    };
+  }
+
+  @override
+  void dispose() {
+    _allCosts.dispose();
+    super.dispose();
+  }
+
   void _update(List<QuestionHint> hints) {
     setState(() => _hints = hints);
+    // The last hint is gone: the number stays for the next one.
+    if (hints.isNotEmpty) _allCosts.text = _sharedCost;
     widget.onChanged([...hints]);
+  }
+
+  static int? _costOf(String text) => switch (int.tryParse(text.trim())) {
+    final cost? when cost >= 0 && cost <= QuestionHint.maxCost => cost,
+    _ => null,
+  };
+
+  /// Gives every hint the deduction in [text]; keeps the old ones while it is
+  /// no valid number.
+  void _setAllCosts(String text) {
+    final cost = _costOf(text);
+    setState(() {
+      if (cost != null) {
+        _hints = [
+          for (final hint in _hints)
+            QuestionHint(text: hint.text, media: hint.media, cost: cost),
+        ];
+      }
+    });
+    if (cost != null && _hints.isNotEmpty) widget.onChanged([..._hints]);
   }
 
   Future<void> _edit([int? index]) async {
     final edited = await showDialog<QuestionHint>(
       context: context,
       builder: (_) => HintEditorDialog(
-        hint: index == null ? const QuestionHint() : _hints[index],
+        hint: index == null
+            ? QuestionHint(cost: _costOf(_allCosts.text) ?? 0)
+            : _hints[index],
         costsPoints: widget.costsPoints,
       ),
     );
@@ -92,6 +136,33 @@ class _HintsEditorState extends State<HintsEditor> {
             context.tr('Im Pokerchips-Format sind Tipps immer kostenlos.'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: QuizmoSpace.sm),
+            child: TextField(
+              key: const ValueKey('all-hint-costs'),
+              controller: _allCosts,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: context.tr('Punktabzug für jeden Tipp'),
+                helperText: context.tr(
+                  _hints.length > 1 && _sharedCost.isEmpty
+                      ? 'Die Tipps kosten gerade unterschiedlich viel. Eine Zahl hier gilt für alle.'
+                      : 'Gilt für alle Tipps dieser Frage, auch für neue. Einen einzelnen Tipp kannst du danach trotzdem ändern.',
+                ),
+                helperMaxLines: 3,
+                errorText:
+                    _allCosts.text.trim().isEmpty ||
+                        _costOf(_allCosts.text) != null
+                    ? null
+                    : context.tr(
+                        'Der Punktabzug eines Tipps muss zwischen 0 und 1000000 liegen.',
+                      ),
+                errorMaxLines: 3,
+              ),
+              onChanged: _setAllCosts,
             ),
           ),
         for (final (index, hint) in _hints.indexed)
