@@ -983,6 +983,15 @@ final class SetTvLightEvent extends QuizEngineEvent {
   List<Object?> get props => [light];
 }
 
+/// The host shows the room code on the TV or hides it
+/// (`GameState.tvRoomCode`, #228).
+final class SetTvRoomCodeEvent extends QuizEngineEvent {
+  const SetTvRoomCodeEvent(this.shown);
+  final bool shown;
+  @override
+  List<Object?> get props => [shown];
+}
+
 /// The host picks the colour vision mode of the TV (#163).
 final class SetTvColorVisionEvent extends QuizEngineEvent {
   const SetTvColorVisionEvent(this.vision);

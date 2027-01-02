@@ -703,6 +703,7 @@ extension _RoundRules on QuizEngineBloc {
           allowAvatars: game.allowAvatars,
           tvSounds: game.tvSounds,
           tvLight: game.tvLight,
+          tvRoomCode: game.tvRoomCode,
           tvColorVision: game.tvColorVision,
           lookStyle: game.lookStyle,
           lobbyTotals: game.lobbyTotals,

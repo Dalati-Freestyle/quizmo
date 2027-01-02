@@ -403,6 +403,9 @@ class HostServerCubit extends Cubit<HostServerState> {
 
     try {
       await _teardown();
+      // Every room has a key of its own: its code goes on the TV only when
+      // the host says so again.
+      _engine.add(const SetTvRoomCodeEvent(false));
       final limits = await _roomLimits?.call() ?? const RoomLimits();
       final relay = await _relayAccess?.call();
       final roomKey = await _encryptRoom?.call() ?? false

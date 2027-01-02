@@ -28,18 +28,22 @@ sealed class SessionCode extends Equatable {
     // Messengers and terminals wrap long lines.
     final parts = text.replaceAll(RegExp(r'\s'), '').split('|');
     if (parts.length < 2 || !_kinds.contains(parts[0])) return null;
-    if (parts[1] != _version) {
+    final forRoom = parts[0] == RoomCode._kind;
+    final withAccess = forRoom && parts[1] == RoomCode._accessVersion;
+    if (parts[1] != _version && !withAccess) {
       if (int.tryParse(parts[1]) case final int version when version > 1) {
         throw const UnsupportedCodeException();
       }
       return null;
     }
-    if (parts.length != (parts[0] == RoomCode._kind ? 5 : 6)) return null;
+    if (parts.length != (forRoom && !withAccess ? 5 : 6)) return null;
     final server = serverOf(parts[2]);
     final key = keyOf(parts[4]);
     if (server == null || !_room.hasMatch(parts[3]) || key == null) return null;
-    if (parts[0] == RoomCode._kind) {
-      return RoomCode(server: server, room: parts[3], key: key);
+    if (forRoom) {
+      final access = withAccess ? parts[5] : null;
+      if (access != null && !RoomCode._access.hasMatch(access)) return null;
+      return RoomCode(server: server, room: parts[3], key: key, access: access);
     }
     if (!_screen.hasMatch(parts[5])) return null;
     return ScreenCode(
@@ -87,9 +91,9 @@ sealed class SessionCode extends Equatable {
   /// The text inside the QR code.
   String get text;
 
-  String _textOf(String kind, [String? more]) => [
+  String _textOf(String kind, {String version = _version, String? more}) => [
     kind,
-    _version,
+    version,
     server.origin,
     room,
     base64UrlEncode(key).replaceAll('=', ''),
@@ -105,21 +109,36 @@ sealed class SessionCode extends Equatable {
 }
 
 /// The key of a room, shown by the host. One code serves every guest.
+///
+/// A server behind a password also wants its access key, which the invitation
+/// link carries. With it the code is enough for the apps there too; such a code
+/// has version 2, so an older Quizmo asks for an update instead of failing at
+/// the password.
 final class RoomCode extends SessionCode {
   /// Creates the code.
   const RoomCode({
     required super.server,
     required super.room,
     required super.key,
+    this.access,
   });
 
   static const _kind = 'QUIZMO-ROOM';
+  static const _accessVersion = '2';
+  // The same rule as `InternetServer` has for its access key.
+  static final _access = RegExp(r'^[A-Za-z0-9_-]{32,128}$');
+
+  /// Access key of a password protected server, or `null`. It opens the door
+  /// of the server only and stands in every invitation link of the room.
+  final String? access;
 
   @override
-  String get text => _textOf(_kind);
+  String get text => access == null
+      ? _textOf(_kind)
+      : _textOf(_kind, version: _accessVersion, more: access);
 
   @override
-  List<Object?> get props => [server, room, key];
+  List<Object?> get props => [server, room, key, access];
 }
 
 /// The one-time key of a TV, shown by the TV itself. A device in the room
@@ -160,7 +179,7 @@ final class ScreenCode extends SessionCode {
   }
 
   @override
-  String get text => _textOf(_kind, screen);
+  String get text => _textOf(_kind, more: screen);
 
   @override
   List<Object?> get props => [server, room, key, screen];

@@ -201,6 +201,7 @@ void main() {
     await start();
     await send(const SetChatSettingsEvent(enabled: false));
     await send(const SetTvSoundsEvent(false));
+    await send(const SetTvRoomCodeEvent(true));
     await send(const SetLookStyleEvent(LookStyle.arcade));
     await send(const SetTeamPolicyEvent(allowTeamRename: false));
     await send(const MutePlayerEvent('p1', muted: true));
@@ -208,6 +209,7 @@ void main() {
     await send(const ResetGameEvent());
     expect(game().chatEnabled, isFalse);
     expect(game().tvSounds, isFalse);
+    expect(game().tvRoomCode, isTrue);
     expect(game().lookStyle, LookStyle.arcade);
     expect(game().allowTeamRename, isFalse);
     expect(game().mutedPlayerIds, {'p1'});

@@ -234,6 +234,14 @@ changed it), otherwise 428. `DELETE` answers 204, 404, or 409 while the block
 is younger than a day. 413 means too large, 507 no room. `GET /library/` lists
 the ids and sizes, `used` and `limit`.
 
+## Camera for the room code
+
+Phones scan the room code of an encrypted room in the browser. The page may use
+the camera only when the proxy sends `Permissions-Policy` with
+`camera=(self)`, as the three Caddyfiles here do since 1.12.0. With `camera=()`
+from an older copy, replace it and reload Caddy; until then guests pick a
+photo or a screenshot of the code instead.
+
 ## Basic Auth with QR access links (optional)
 
 To keep a deployment private, use `Caddyfile.basic-auth` instead of

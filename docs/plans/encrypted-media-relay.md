@@ -100,9 +100,12 @@ Gemessen mit Chromium: Eine Seite mit `#k=…` antwortet mit einer Weiterleitung
 * Der Code ist absichtlich kein Link. Sonst öffnete die Handykamera ihn im Browser, und der Schlüssel stünde wieder in
   einer Adresse. Neben dem Code steht deshalb, dass er in Quizmo gelesen wird. Manche Kamera-Apps bieten für solchen
   Text eine Websuche an, die sollte niemand antippen.
-* In den Apps genügt der Raum-Code allein, denn er nennt auch den Server.
-* Eine Live-Kamera im Browser gibt es nicht: Die Sicherheitsregeln des Proxys verbieten Webseiten die Kamera. Ein Foto
-  über „Bild auswählen“ ist davon nicht betroffen.
+* In den Apps genügt der Raum-Code allein, denn er nennt auch den Server und, falls der Server einen verlangt, dessen
+  Zugangsschlüssel (`QUIZMO_ACCESS_KEY`, steht ohnehin im Einladungslink).
+* Handys lesen den Code mit der Kamera in Quizmo, in der App und im Browser. Auf dem TV steht er nur, wenn die
+  Spielleitung das für diesen Raum einschaltet.
+* Die Kamera im Browser braucht `Permissions-Policy: camera=(self)` vom Server und von jedem Proxy davor. Ein Foto über
+  „Bild auswählen“ geht auch ohne.
 
 ### TV
 Ein TV kann nichts einfügen und nichts fotografieren. Deshalb geht es dort andersherum:

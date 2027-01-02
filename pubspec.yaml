@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.12.0+245
+version: 1.12.0+246
 
 environment:
   sdk: ^3.13.4
@@ -91,6 +91,10 @@ dependencies:
   pdf: ^3.13.1
   markdown: 7.3.0
   cryptography: ^2.9.0
+  # The camera of the Android app for scanning a room code (#228). Used without
+  # the package `camera`, whose browser part would end up in the web player.
+  camera_android_camerax: ^0.7.6+5
+  camera_platform_interface: ^2.15.1
 
 dev_dependencies:
   flutter_test:

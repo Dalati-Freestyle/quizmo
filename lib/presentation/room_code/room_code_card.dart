@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/crypto/session_code.dart';
 import '../../core/net/room_keys.dart';
+import '../../core/net/session_uri.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'code_picture.dart';
@@ -20,6 +21,7 @@ RoomCode? roomCodeOf(Uri? room) {
           server: Uri.parse(room!.origin),
           room: room.pathSegments[1],
           key: key,
+          access: room.queryParameters[kAccessKeyParameter],
         );
 }
 
@@ -59,7 +61,7 @@ class RoomCodeCard extends StatelessWidget {
         const SizedBox(height: QuizmoSpace.xs),
         Text(
           context.tr(
-            'Dieser Raum ist verschlüsselt. Wer mitspielen will, braucht den Einladungslink und diesen Code. Schick ihn am besten nicht über den Server, auf dem ihr spielt.',
+            'Dieser Raum ist verschlüsselt. In der Quizmo-App genügt dieser Code zum Mitspielen, im Browser braucht man dazu den Einladungslink. Schick den Code am besten nicht über den Server, auf dem ihr spielt.',
           ),
           style: theme.textTheme.bodyMedium,
         ),
@@ -73,7 +75,7 @@ class RoomCodeCard extends StatelessWidget {
         const SizedBox(height: QuizmoSpace.md),
         Text(
           context.tr(
-            'Der Code wird in Quizmo eingelesen, nicht mit der Kamera-App: dort „Raum-Code einfügen“ wählen und das Bild einfügen oder aussuchen.',
+            'Der Code wird in Quizmo eingelesen, nicht mit der Kamera-App: dort „Raum-Code einfügen“ wählen und den Code scannen oder ein Bild davon aussuchen.',
           ),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

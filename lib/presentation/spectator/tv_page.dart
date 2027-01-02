@@ -61,6 +61,7 @@ import '../common/sound_output.dart';
 import '../common/stage_beside.dart';
 import '../common/warmup_view.dart';
 import '../l10n/app_localizations.dart';
+import '../room_code/room_code_card.dart' show roomCodeOf;
 import '../settings/settings_page.dart';
 
 import 'package:flutter/services.dart';
@@ -68,6 +69,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../backend/server_launcher.dart' show defaultServerPort;
+import '../../core/crypto/session_code.dart';
 import '../../core/models/models.dart';
 import '../../core/sync/clock.dart';
 import '../../core/net/session_uri.dart';
@@ -1497,6 +1499,8 @@ class _LobbyStage extends StatelessWidget {
                 )
               else if (joinUri == null)
                 const _NoServerYet()
+              else if (_RoomCodeSteps.codeFor(game, joinUri) case final code?)
+                _RoomCodeSteps(joinUri: joinUri!, code: code)
               else
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -1784,6 +1788,63 @@ class _QrStep extends StatelessWidget {
   }
 }
 
+/// The two codes of an encrypted room (#228), when the host shows the room code
+/// on the TV: the invitation opens Quizmo in a browser, the room code holds
+/// the key and is read in Quizmo only. Never one code: a link would hand the
+/// key to the page of a sign-in.
+class _RoomCodeSteps extends StatelessWidget {
+  const _RoomCodeSteps({
+    required this.joinUri,
+    required this.code,
+    this.stacked = false,
+  });
+
+  final Uri joinUri;
+  final RoomCode code;
+
+  /// Below each other, in the narrow column beside the Jeopardy board.
+  final bool stacked;
+
+  /// The code to show, `null` when the host hides it, the room is not
+  /// encrypted or this screen has no key.
+  static RoomCode? codeFor(GameState game, Uri? joinUri) =>
+      game.tvRoomCode ? roomCodeOf(joinUri) : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = stacked ? 220.0 : 280.0;
+    return Flex(
+      key: const ValueKey('tv-room-code'),
+      direction: stacked ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _QrStep(
+          step: 1,
+          title: context.tr('Mit der Kamera-App scannen'),
+          data: joinUri.toString(),
+          semanticsLabel: context.tr('QR code to join at {0}', [joinUri]),
+          caption: context.tr('Einladung'),
+          detail: context.tr('Öffnet Quizmo im Browser'),
+          qrSize: size,
+        ),
+        // Far enough apart that a phone sees one at a time.
+        SizedBox.square(dimension: stacked ? 36 : 120),
+        _QrStep(
+          step: 2,
+          title: context.tr('Danach in Quizmo scannen'),
+          data: code.text,
+          semanticsLabel: context.tr('QR-Code mit dem Raum-Code'),
+          caption: context.tr('Raum-Code'),
+          detail: context.tr('In der Quizmo-App genügt dieser Code'),
+          qrSize: size,
+          isGoal: true,
+        ),
+      ],
+    );
+  }
+}
+
 /// A player in the lobby roster, marked with the colour of the team.
 class _RosterChip extends StatelessWidget {
   const _RosterChip({required this.label, this.color, this.playerId});
@@ -1886,7 +1947,9 @@ class _JoinColumn extends StatelessWidget {
               ),
               const SizedBox(height: 28),
             ],
-            if (joinUri case final joinUri?)
+            if (_RoomCodeSteps.codeFor(game, joinUri) case final code?)
+              _RoomCodeSteps(joinUri: joinUri!, code: code, stacked: true)
+            else if (joinUri case final joinUri?)
               _QrStep(
                 step: wifi == null ? null : 2,
                 title: context.tr('Scan to join with your phone'),

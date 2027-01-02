@@ -90,6 +90,11 @@ void main() {
         health.headers['referrer-policy'],
         'strict-origin-when-cross-origin',
       );
+      // Otherwise no browser scans a room code (#228).
+      expect(
+        health.headers['permissions-policy'],
+        startsWith('camera=(self),'),
+      );
       final tv = await http.get(base.resolve('/rooms/invitation/tv'));
       expect(tv.body, '<html>quizmo</html>');
       expect(tv.headers['cache-control'], 'no-store');

@@ -53,6 +53,8 @@ class ServerControlPanel extends StatelessWidget {
     required this.onStop,
     required this.connectedPlayers,
     this.onOpenTvPreview,
+    this.tvRoomCode = false,
+    this.onTvRoomCode,
     super.key,
   });
 
@@ -67,6 +69,13 @@ class ServerControlPanel extends StatelessWidget {
 
   /// Number of joined players, rendered next to the endpoint.
   final int connectedPlayers;
+
+  /// Whether the TV shows the room code of an encrypted room
+  /// (`GameState.tvRoomCode`).
+  final bool tvRoomCode;
+
+  /// Shows the room code on the TV or hides it; `null` without a switch.
+  final ValueChanged<bool>? onTvRoomCode;
 
   /// Opens the spectator (TV) screen in a full-screen preview on this device.
   ///
@@ -177,6 +186,20 @@ class ServerControlPanel extends StatelessWidget {
               if (roomCodeOf(endpoint.publicUri) case final code?) ...[
                 const SizedBox(height: QuizmoSpace.md),
                 RoomCodeCard(code),
+                const SizedBox(height: QuizmoSpace.sm),
+                if (onTvRoomCode case final onChanged?)
+                  SwitchListTile(
+                    key: const ValueKey('tv-room-code-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.tr('Raum-Code auf dem TV zeigen')),
+                    subtitle: Text(
+                      context.tr(
+                        'Neben der Einladung, solange keine Frage läuft. Wer den TV sieht, auch in einem Stream oder auf einem Foto, kann dann beitreten und alles mitlesen. Gilt nur für diesen Raum.',
+                      ),
+                    ),
+                    value: tvRoomCode,
+                    onChanged: onChanged,
+                  ),
                 const SizedBox(height: QuizmoSpace.sm),
                 OutlinedButton.icon(
                   key: const ValueKey('host-connect-tv'),

@@ -137,6 +137,7 @@ final class GameState extends Equatable {
     this.warmup,
     this.tvSounds = true,
     this.tvLight = false,
+    this.tvRoomCode = false,
     this.tvColorVision = ColorVision.off,
     this.lookStyle = LookStyle.quizStandard,
     this.lobbyTotals = const LobbyTotals(),
@@ -264,6 +265,7 @@ final class GameState extends Equatable {
     },
     tvSounds: json.readBool('tvSounds', orElse: true),
     tvLight: json.readBool('tvLight'),
+    tvRoomCode: json.readBool('tvRoomCode'),
     tvColorVision: ColorVision.byName(json.readStringOrNull('tvColorVision')),
     lookStyle: LookStyle.byName(
       json['lookStyle'],
@@ -485,6 +487,12 @@ final class GameState extends Equatable {
   /// Whether the TV shows the light variant of the style (#188); host
   /// setting, public. A style or design with one brightness only keeps it.
   final bool tvLight;
+
+  /// Whether the TV of an encrypted room shows the room code beside the
+  /// invitation (#228); host setting for this room only, off again in the next
+  /// one. Says nothing about the key: a TV draws the code from its own
+  /// (`RoomKeys`).
+  final bool tvRoomCode;
 
   /// The colour vision mode of the TV (#163); host setting, public. Player
   /// devices have their own.
@@ -1159,6 +1167,7 @@ final class GameState extends Equatable {
     Map<String, Map<String, bool>>? questionRatings,
     bool? tvSounds,
     bool? tvLight,
+    bool? tvRoomCode,
     ColorVision? tvColorVision,
     LookStyle? lookStyle,
     LobbyTotals? lobbyTotals,
@@ -1181,6 +1190,7 @@ final class GameState extends Equatable {
     questionRatings: questionRatings ?? this.questionRatings,
     tvSounds: tvSounds ?? this.tvSounds,
     tvLight: tvLight ?? this.tvLight,
+    tvRoomCode: tvRoomCode ?? this.tvRoomCode,
     tvColorVision: tvColorVision ?? this.tvColorVision,
     lookStyle: lookStyle ?? this.lookStyle,
     lobbyTotals: lobbyTotals ?? this.lobbyTotals,
@@ -1274,6 +1284,7 @@ final class GameState extends Equatable {
     if (questionRatings.isNotEmpty) 'questionRatings': questionRatings,
     if (!tvSounds) 'tvSounds': false,
     if (tvLight) 'tvLight': true,
+    if (tvRoomCode) 'tvRoomCode': true,
     if (tvColorVision != ColorVision.off) 'tvColorVision': tvColorVision.name,
     if (lookStyle != LookStyle.quizStandard) 'lookStyle': lookStyle.name,
     if (!lobbyTotals.isEmpty) 'lobbyTotals': lobbyTotals.toJson(),
@@ -1332,6 +1343,7 @@ final class GameState extends Equatable {
     questionRatings,
     tvSounds,
     tvLight,
+    tvRoomCode,
     tvColorVision,
     lookStyle,
     lobbyTotals,

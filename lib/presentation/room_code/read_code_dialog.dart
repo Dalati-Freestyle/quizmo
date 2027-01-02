@@ -1,5 +1,5 @@
-/// Reads a room code or TV code (#228) out of a pasted, chosen or dropped
-/// picture, or from its text. Everything happens on this device.
+/// Reads a room code or TV code (#228) with the live camera of a phone, out of
+/// a pasted, chosen or dropped picture, or from its text. Everything happens on this device.
 library;
 
 import 'dart:async';
@@ -16,6 +16,8 @@ import '../common/paste_shortcut.dart';
 import '../common/qr_picture.dart';
 import '../common/quizmo_theme.dart';
 import '../l10n/app_localizations.dart';
+import 'camera/camera_support.dart';
+import 'scan_code_page.dart' deferred as scanner;
 
 /// Lets somebody choose a picture; replaced in tests.
 @visibleForTesting
@@ -25,6 +27,10 @@ Future<Uint8List?> Function() pickCodePicture = () async =>
 /// Reads the picture in the clipboard; replaced in tests.
 @visibleForTesting
 Future<Uint8List?> Function() pasteCodePicture = readClipboardPicture;
+
+/// Whether „Code scannen“ is offered; replaced in tests.
+@visibleForTesting
+bool Function() offersCodeScan = () => offersLiveCamera;
 
 /// What a text turned out to be: the code, or what is wrong with it (a German
 /// key). Neither: it is nothing of Quizmo.
@@ -136,6 +142,11 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
     }
   }
 
+  /// Another code of Quizmo than the one asked for: no reason to search on. The
+  /// link of the invitation is none, the room code stands next to it.
+  bool _isWrongCode(String text) =>
+      !text.startsWith(RegExp('https?://')) && _isCode(text);
+
   void _fail(String problem) => setState(() {
     _busy = false;
     _problem = problem;
@@ -148,9 +159,7 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
     try {
       reading = widget.read(text);
     } on UnsupportedCodeException {
-      _fail(
-        'Dieser Code stammt aus einem neueren Quizmo. Aktualisiere Quizmo und versuch es noch einmal.',
-      );
+      _fail(_tooNew);
       return;
     }
     if (reading.code case final code?) {
@@ -158,6 +167,44 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
     } else {
       _fail(reading.problem ?? 'Darin steht kein Code von Quizmo.');
     }
+  }
+
+  /// What the live camera does with a code it sees.
+  ({bool fits, String? problem}) _judge(String text) {
+    try {
+      final (:code, :problem) = widget.read(text);
+      return (fits: code != null, problem: problem);
+    } on UnsupportedCodeException {
+      return (fits: false, problem: _tooNew);
+    }
+  }
+
+  static const _tooNew =
+      'Dieser Code stammt aus einem neueren Quizmo. Aktualisiere Quizmo und versuch es noch einmal.';
+
+  /// „Code scannen“: the camera, until it sees the code.
+  Future<void> _scan() async {
+    if (_busy) return;
+    setState(() => _problem = null);
+    final String? text;
+    try {
+      await scanner.loadLibrary();
+      if (!mounted) return;
+      text = await scanner.scanCode(
+        context,
+        title: widget.title,
+        judge: _judge,
+      );
+    } on Object {
+      // A browser without a connection cannot load the scanner.
+      if (mounted) {
+        _fail(
+          'Der Scanner konnte nicht geladen werden. Wähle stattdessen ein Bild aus.',
+        );
+      }
+      return;
+    }
+    if (text != null) _take(text);
   }
 
   Future<void> _read(Future<Uint8List?> Function() source) async {
@@ -179,8 +226,8 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
       return;
     }
     var texts = await readQrPictures(picture);
-    if (!texts.any(_fits)) {
-      // A tilted photo of a screen, or another code was easier to read.
+    if (!texts.any(_fits) && !texts.any(_isWrongCode)) {
+      // A tilted photo of a screen, or the invitation was easier to read.
       texts = {
         ...texts,
         ...await readQrPictures(picture, thorough: true),
@@ -249,7 +296,18 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
       label: context.tr('Bild auswählen'),
       action: () => _read(pickCodePicture),
     );
-    final (first, second) = _pasteFirst ? (paste, choose) : (choose, paste);
+    final scan = (
+      key: const ValueKey('read-code-scan'),
+      icon: Icons.qr_code_scanner,
+      label: context.tr('Code scannen'),
+      action: _scan,
+    );
+    final scans = offersCodeScan();
+    final ways = [
+      if (scans) scan,
+      if (_pasteFirst) ...[paste, choose] else ...[choose, paste],
+    ];
+    final first = ways.first;
     final dialog = AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
@@ -263,7 +321,9 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
               const SizedBox(height: QuizmoSpace.sm),
               Text(
                 context.tr(
-                  _pasteFirst
+                  scans
+                      ? 'Halte die Kamera auf den QR-Code. Du kannst auch ein Foto oder einen Screenshot davon auswählen. Alles bleibt auf diesem Gerät.'
+                      : _pasteFirst
                       ? 'Mach einen Screenshot vom QR-Code und füge ihn hier mit Strg+V ein, oder wähle eine Bilddatei. Das Bild bleibt auf diesem Gerät.'
                       : 'Wähle den Screenshot des QR-Codes aus oder nimm dabei ein Foto auf. Das Bild bleibt auf diesem Gerät.',
                 ),
@@ -282,16 +342,18 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
                 icon: Icon(first.icon),
                 label: Text(first.label),
               ),
-              const SizedBox(height: QuizmoSpace.sm),
-              OutlinedButton.icon(
-                key: second.key,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+              for (final way in ways.skip(1)) ...[
+                const SizedBox(height: QuizmoSpace.sm),
+                OutlinedButton.icon(
+                  key: way.key,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _busy ? null : () => unawaited(way.action()),
+                  icon: Icon(way.icon),
+                  label: Text(way.label),
                 ),
-                onPressed: _busy ? null : () => unawaited(second.action()),
-                icon: Icon(second.icon),
-                label: Text(second.label),
-              ),
+              ],
               const SizedBox(height: QuizmoSpace.lg),
               TextField(
                 key: const ValueKey('read-code-text'),

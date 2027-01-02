@@ -684,7 +684,9 @@ class _JoinFormState extends State<_JoinForm> {
     if (typed == null ||
         !isInternetSession(typed) ||
         typed.origin != entered.origin ||
-        typed.pathSegments[1] != entered.pathSegments[1]) {
+        typed.pathSegments[1] != entered.pathSegments[1] ||
+        entered.queryParameters.containsKey(kAccessKeyParameter) &&
+            !typed.queryParameters.containsKey(kAccessKeyParameter)) {
       _hostController.text = entered.toString();
     }
     setState(() => _codeEntered = true);
@@ -696,11 +698,15 @@ class _JoinFormState extends State<_JoinForm> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final uri = parseHostAddress(_hostController.text)!;
+    var uri = parseHostAddress(_hostController.text)!;
     await RoomKeys.load();
     if (!mounted) return;
     // Asked before the server hears the name.
-    if (lacksRoomCode(uri) && await _enterRoomCode() == null) return;
+    if (lacksRoomCode(uri)) {
+      final entered = await _enterRoomCode();
+      if (entered == null) return;
+      uri = entered;
+    }
     if (!mounted) return;
     await context.read<PlayerSessionCubit>().connect(
       baseUri: uri,

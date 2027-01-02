@@ -92,13 +92,13 @@ class _TvCodePanelState extends State<TvCodePanel> {
                   step(
                     1,
                     context.tr(
-                      'Fotografiere diesen Code mit einem Handy, das schon im Raum ist, oder mach einen Screenshot.',
+                      'Tippe auf einem Handy, das schon im Raum ist, in Quizmo auf „TV verbinden“.',
                     ),
                   ),
                   step(
                     2,
                     context.tr(
-                      'Tippe dort in Quizmo auf „TV verbinden“ und wähle das Bild aus.',
+                      'Scanne damit diesen Code oder wähle ein Foto davon aus.',
                     ),
                   ),
                   step(3, context.tr('Vergleiche diese Nummer:')),
