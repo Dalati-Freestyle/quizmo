@@ -67,6 +67,9 @@ class MemeServerAccess {
   /// The server sets loaded for hosting or a preview, by set id.
   final Map<String, MemeServerSet> loadedSets = {};
 
+  /// What [loadedSets] were loaded from ([MemeServerSetInfo.hash]).
+  final _loadedHashes = <String, String>{};
+
   final _playable = <String>{};
 
   /// Notes that this device gets the templates [ids] from the server: those
@@ -133,9 +136,13 @@ class MemeServerAccess {
     final store = await ready();
     if (store == null) return;
     for (final set in serverSetsOf(refs, library)) {
-      if (loadedSets[set.id]?.versionId == set.versionId) continue;
+      if (loadedSets[set.id]?.versionId == set.versionId &&
+          _loadedHashes[set.id] == set.hash) {
+        continue;
+      }
       try {
         final loaded = loadedSets[set.id] = await store.loadSet(set.id);
+        _loadedHashes[set.id] = set.hash;
         remember([for (final image in loaded.images) image.id]);
       } on Object catch (error) {
         throw MemeServerSetFailure(set.name, error);

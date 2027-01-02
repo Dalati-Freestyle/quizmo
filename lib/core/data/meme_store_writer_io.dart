@@ -453,6 +453,12 @@ final class _Import {
           final block = await key.setBlock(set.catalogEntry.hash);
           await _write(block, utf8.encode(set.encode()));
         }
+        // An app or a bot may have written to the same folder meanwhile (#260).
+        if ((await _readCatalog(catalogBlock)).number != before.number) {
+          throw const MemeStoreException(
+            'Somebody else changed the sets meanwhile. Run the import again.',
+          );
+        }
         await _write(catalogBlock, utf8.encode(catalog.encode()));
       }
       unused = await _removeUnused(catalogBlock, catalog, sets);

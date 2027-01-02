@@ -13,17 +13,25 @@ services:
       # Optional: disk space in MiB for the encrypted media of all open rooms
       # (empty = 4096, 0 = off). Deleted with each room.
       QUIZMO_ROOM_MEDIA_MB: ${QUIZMO_ROOM_MEDIA_MB:-}
-    # Self-paced runs (#113) survive restarts and updates.
+      # Optional: who may change the fixed meme sets, one token per device and
+      # bot ("laptop:<token>,bot:<token>", empty = nobody), and the space for
+      # all sets in GB (empty = 10). See README.md.
+      QUIZMO_LIBRARY_TOKENS: ${QUIZMO_LIBRARY_TOKENS:-}
+      QUIZMO_LIBRARY_GB: ${QUIZMO_LIBRARY_GB:-}
+    # Self-paced runs (#113) and uploaded meme sets survive restarts and updates.
     volumes:
       - quizmo_data:/data
-      # Optional: fixed meme sets, encrypted on your own computer with
-      # tool/import_meme_store.dart (see README.md). Never put the key here.
-      # - ./memes:/data/memes:ro
+      # Optional: the fixed meme sets in a folder of their own instead of the
+      # volume (see README.md). Apps and bots can only change them when uid
+      # 10001 may write there; add ":ro" when nobody should. Never put the key
+      # there.
+      # - ./memes:/data/memes
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    tmpfs: [/tmp:size=16m,noexec,nosuid]
+    tmpfs:
+      - "/tmp:size=16m,noexec,nosuid"
     mem_limit: 1g
     cpus: 2
     pids_limit: 128

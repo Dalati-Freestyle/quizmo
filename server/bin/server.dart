@@ -7,6 +7,8 @@ import '../../lib/backend/fixed_blocks.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/internet_server.dart';
 // ignore: avoid_relative_lib_imports
+import '../../lib/backend/library_store.dart';
+// ignore: avoid_relative_lib_imports
 import '../../lib/backend/room_blocks.dart';
 // ignore: avoid_relative_lib_imports
 import '../../lib/backend/web_client_bundle_io.dart';
@@ -48,7 +50,27 @@ Future<void> main() async {
       'version. They are no longer served: delete them and import them again.',
     );
   }
+  // Devices and bots that may change those sets (#260); without tokens nobody.
+  final writers = LibraryWriters.fromSetting(
+    Platform.environment['QUIZMO_LIBRARY_TOKENS'],
+  );
+  final libraryBytes = LibraryStore.bytesFromSetting(
+    Platform.environment['QUIZMO_LIBRARY_GB'],
+  );
+  if (writers != null && (dataDir == null || dataDir.isEmpty)) {
+    throw ArgumentError('QUIZMO_LIBRARY_TOKENS needs QUIZMO_DATA_DIR.');
+  }
+  if (writers != null) {
+    stdout.writeln('Meme sets may be changed by: ${writers.names.join(', ')}');
+  }
   final server = InternetServer(
+    library: writers == null
+        ? null
+        : LibraryStore(
+            Directory('$dataDir/memes'),
+            writers: writers,
+            maxTotalBytes: libraryBytes,
+          ),
     blocks: dataDir == null || dataDir.isEmpty || blockLimits == null
         ? null
         : RoomBlocks(Directory('$dataDir/rooms'), limits: blockLimits),

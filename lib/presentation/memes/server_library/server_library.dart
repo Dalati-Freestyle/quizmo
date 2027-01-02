@@ -7,11 +7,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/crypto/library_key.dart';
+import '../../../core/net/meme_library_writer.dart';
 import '../../../core/net/meme_server_store.dart';
 import '../../../core/net/relay_access.dart';
 import '../../../core/net/sealed_meme_store.dart';
 import '../../settings/internet_host/internet_host_store.dart';
 import 'library_key_store.dart';
+import 'library_write_token.dart';
 
 export 'server_library_dialog.dart' show showServerLibraryDialog;
 
@@ -47,6 +49,26 @@ Future<MemeServerStore?> openServerLibrary() async {
   return _store = SealedMemeStore(
     access: access,
     key: key,
+    newest: keys.newest,
+    onNewer: (number) => unawaited(keys.noteNewest(key, number)),
+  );
+}
+
+/// Changes the sets of that server (#260): with [token], or with the one this
+/// device has. `null` in browsers, without a server, a key or a token. The
+/// caller closes it.
+Future<MemeLibraryWriter?> openLibraryWriter({String? token}) async {
+  final access = kIsWeb ? null : await libraryServer();
+  final keys = LibraryKeyStore.instance;
+  final key = await keys.load();
+  if (access == null || key == null) return null;
+  final known =
+      token ?? await LibraryWriteTokenStore.instance.load(access.origin);
+  if (known == null) return null;
+  return MemeLibraryWriter(
+    access: access,
+    key: key,
+    token: known,
     newest: keys.newest,
     onNewer: (number) => unawaited(keys.noteNewest(key, number)),
   );

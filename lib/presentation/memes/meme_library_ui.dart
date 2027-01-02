@@ -29,6 +29,7 @@ import 'meme_library_access.dart';
 import 'meme_merge_dialog.dart';
 import 'meme_view.dart' show MemeStill;
 import 'meme_look.dart';
+import 'meme_template_grid.dart';
 
 /// Saves quizzes that follow their sets or come with an archive.
 typedef SaveQuizzes = Future<void> Function(List<Quiz> quizzes);
@@ -286,7 +287,7 @@ class MemeSetCard extends StatelessWidget {
   static const double _stripHeight = 56;
 
   Future<void> _rename(BuildContext context) async {
-    final name = await _askName(
+    final name = await askMemeName(
       context,
       title: context.tr('Meme-Set umbenennen'),
       initial: set.name,
@@ -370,7 +371,8 @@ class _Thumb extends StatelessWidget {
   }
 }
 
-Future<String?> _askName(
+/// Asks for the name of a set or a template; `null` without one.
+Future<String?> askMemeName(
   BuildContext context, {
   required String title,
   String initial = '',
@@ -431,7 +433,7 @@ Future<void> createMemeSet(
   List<Quiz> quizzes,
   SaveQuizzes saveQuizzes,
 ) async {
-  final name = await _askName(context, title: context.tr('Neues Meme-Set'));
+  final name = await askMemeName(context, title: context.tr('Neues Meme-Set'));
   if (name == null || !context.mounted) return;
   MemeSet? created;
   await MemeLibraryAccess.instance.update((library) {
@@ -1515,139 +1517,29 @@ class _MemeSetPageState extends State<MemeSetPage> {
             const SizedBox(width: QuizmoSpace.sm),
           ],
         ),
-        // Only the rows on screen are built (a set may hold thousands of
-        // templates; building all of them ran a phone out of memory).
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            const gap = QuizmoSpace.md;
-            final inner = constraints.maxWidth - 2 * QuizmoSpace.lg;
-            // Tiles of one width that fill the line: two on a phone.
-            final columns = ((inner + gap) / (200 + gap)).floor().clamp(2, 12);
-            final width = ((inner - gap * (columns - 1)) / columns)
-                .floorToDouble();
-            final rows = all.isEmpty ? 0 : (images.length / columns).ceil();
-            return CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    QuizmoSpace.lg,
-                    QuizmoSpace.lg,
-                    QuizmoSpace.lg,
-                    0,
-                  ),
-                  sliver: SliverList.list(
-                    children: [
-                      if (all.isEmpty)
-                        _EmptySet(onAdd: _addPictures)
-                      else ...[
-                        TextField(
-                          key: const ValueKey('meme-set-search'),
-                          controller: search,
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search),
-                            hintText: context.tr('Vorlagen durchsuchen'),
-                            suffixIcon: query.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: context.tr('Suche löschen'),
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () {
-                                      search.clear();
-                                      setState(() => query = '');
-                                    },
-                                  ),
-                          ),
-                          onChanged: (value) => setState(() => query = value),
-                        ),
-                        const SizedBox(height: QuizmoSpace.md),
-                        Row(
-                          children: [
-                            FilterChip(
-                              key: const ValueKey('meme-filter-untagged'),
-                              label: Text(context.tr('Ohne Textfelder')),
-                              selected: onlyUntagged,
-                              onSelected: (value) =>
-                                  setState(() => onlyUntagged = value),
-                            ),
-                            const SizedBox(width: QuizmoSpace.md),
-                            Expanded(
-                              child: Text(
-                                images.length == all.length
-                                    ? context.tr('{0} Vorlagen', [
-                                        images.length,
-                                      ])
-                                    : context.tr('{0} von {1} Vorlagen', [
-                                        images.length,
-                                        all.length,
-                                      ]),
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: QuizmoSpace.lg),
-                        if (images.isEmpty)
-                          query.trim().isNotEmpty
-                              ? EmptyHint(
-                                  context.tr('Keine Vorlage passt zu „{0}“.', [
-                                    query.trim(),
-                                  ]),
-                                  icon: Icons.search_off,
-                                )
-                              : EmptyHint(
-                                  context.tr('Alle Vorlagen haben Textfelder.'),
-                                  icon: Icons.label_outline,
-                                ),
-                      ],
-                    ],
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    QuizmoSpace.lg,
-                    0,
-                    QuizmoSpace.lg,
-                    QuizmoSpace.xxl,
-                  ),
-                  sliver: SliverList.builder(
-                    itemCount: rows,
-                    itemBuilder: (context, row) => Padding(
-                      padding: EdgeInsets.only(
-                        bottom: row < rows - 1 ? gap : 0,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var column = 0; column < columns; column++) ...[
-                            if (column > 0) const SizedBox(width: gap),
-                            SizedBox(
-                              width: width,
-                              child: row * columns + column < images.length
-                                  ? _tile(images[row * columns + column])
-                                  : null,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+        body: MemeTemplateGrid(
+          header: [
+            if (all.isEmpty)
+              _EmptySet(onAdd: _addPictures)
+            else
+              MemeTemplateFilter(
+                search: search,
+                query: query,
+                onlyUntagged: onlyUntagged,
+                shown: images.length,
+                total: all.length,
+                onQuery: (value) => setState(() => query = value),
+                onOnlyUntagged: (value) => setState(() => onlyUntagged = value),
+              ),
+          ],
+          itemCount: images.length,
+          itemBuilder: (_, index) => _tile(images[index]),
         ),
       );
     },
   );
 
-  Widget _tile(MemeImage image) => _TemplateTile(
+  Widget _tile(MemeImage image) => MemeTemplateTile(
     key: ValueKey('meme-template-tile-${image.id}'),
     image: image,
     selected: selected.contains(image.id),
@@ -1716,142 +1608,6 @@ class _EmptySet extends StatelessWidget {
 /// One template of a set: the picture with its boxes on an even ground,
 /// below it the name and whether it has text boxes (as words, not only as
 /// an icon).
-class _TemplateTile extends StatelessWidget {
-  const _TemplateTile({
-    required this.image,
-    super.key,
-    required this.selected,
-    required this.onEdit,
-    required this.onSelect,
-  });
-
-  final MemeImage image;
-  final bool selected;
-  final VoidCallback onEdit;
-  final ValueChanged<bool> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final status = image.isTagged
-        ? context.tr('{0} Textfelder', [image.boxes.length])
-        : context.tr('Ohne Textfelder');
-    return Card(
-      key: ValueKey('meme-template-${image.id}'),
-      clipBehavior: Clip.antiAlias,
-      shape: selected
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(QuizmoRadius.md),
-              side: BorderSide(color: scheme.primary, width: 2),
-            )
-          : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Stack(
-            children: [
-              // Every tile the same height, whatever the picture's shape.
-              AspectRatio(
-                aspectRatio: 4 / 3,
-                child: ColoredBox(
-                  color: scheme.surfaceContainerHighest,
-                  child: InkWell(
-                    onTap: onEdit,
-                    child: Center(child: MemeBoxPreview(image: image)),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: QuizmoSpace.sm,
-                top: QuizmoSpace.sm,
-                // On its own ground, so the box shows on any picture.
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.surface.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(QuizmoRadius.sm),
-                  ),
-                  child: SizedBox.square(
-                    dimension: 40,
-                    child: Checkbox(
-                      value: selected,
-                      onChanged: (value) => onSelect(value ?? false),
-                      semanticLabel: context.tr('{0} auswählen', [image.name]),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              QuizmoSpace.sm,
-              QuizmoSpace.sm,
-              QuizmoSpace.xs,
-              QuizmoSpace.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        image.name.isEmpty ? context.tr('Vorlage') : image.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 2),
-                      Tooltip(
-                        message: image.isTagged
-                            ? status
-                            : context.tr('Ohne Textfelder (oben/unten)'),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              image.isTagged
-                                  ? Icons.label_outline
-                                  : Icons.label_off_outlined,
-                              size: 16,
-                              color: image.isTagged
-                                  ? scheme.outline
-                                  : QuizmoColors.of(context).warning,
-                            ),
-                            const SizedBox(width: QuizmoSpace.xs),
-                            Flexible(
-                              child: Text(
-                                status,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.tr('Textfelder bearbeiten'),
-                  // Leaves the words beside it their room in a narrow tile.
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: onEdit,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The duplicate check of one set or (setId `null`) of every picture.
 class MemeDuplicateCheckPage extends StatefulWidget {
   /// Opens the check.

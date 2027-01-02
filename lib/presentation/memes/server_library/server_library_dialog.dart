@@ -24,7 +24,10 @@ import '../../settings/internet_host/internet_host_dialog.dart';
 import '../meme_server_access.dart';
 import 'device_unlock_dialogs.dart';
 import 'library_key_store.dart';
+import 'library_write_token.dart';
 import 'server_library.dart';
+import 'server_sets_page.dart';
+import 'write_token_dialog.dart';
 
 /// Lets somebody choose the key file or a picture; replaced in tests.
 @visibleForTesting
@@ -51,6 +54,9 @@ class _ServerLibraryDialog extends StatefulWidget {
 class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
   LibraryKey? _key;
   RelayAccess? _server;
+
+  /// Whether this device has a write token for [_server] (#260).
+  bool _writes = false;
   bool _busy = true;
   String? _problem;
   List<MemeServerSetInfo> _sets = const [];
@@ -93,11 +99,15 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
     final access = MemeServerAccess.instance;
     final server = await libraryServer();
     final key = await LibraryKeyStore.instance.load();
+    final writes =
+        server != null &&
+        await LibraryWriteTokenStore.instance.load(server.origin) != null;
     final sets = await access.loadCatalog(refresh: true);
     if (!mounted) return;
     setState(() {
       _busy = false;
       _server = server;
+      _writes = writes;
       _key = key;
       _problem = access.problem.value;
       _sets = _problem == null ? sets : const [];
@@ -194,6 +204,8 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
 
   Future<void> _remove() async {
     try {
+      // Without the key the token is of no use here.
+      await LibraryWriteTokenStore.instance.delete();
       await LibraryKeyStore.instance.save(null);
     } on Object {
       if (mounted) {
@@ -225,6 +237,43 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
     if (_chosen case final chosen? when mounted && _problem == null) {
       await unlockOtherDevice(context, server, chosen);
     }
+  }
+
+  /// Opens the sets for changes; asks for the write token when there is none.
+  Future<void> _manage(RelayAccess server) async {
+    if (!_writes) {
+      final allowed = await askForWriteToken(
+        context,
+        check: (token) async {
+          final writer = await openLibraryWriter(token: token);
+          try {
+            await writer!.space();
+          } finally {
+            writer?.close();
+          }
+          await LibraryWriteTokenStore.instance.save(server.origin, token);
+        },
+      );
+      if (!allowed || !mounted) return;
+      setState(() => _writes = true);
+    }
+    final writer = await openLibraryWriter();
+    if (writer == null || !mounted) return;
+    await openServerSets(context, writer);
+    if (mounted) await _check();
+  }
+
+  /// Takes the write token off this device.
+  Future<void> _stopWriting() async {
+    try {
+      await LibraryWriteTokenStore.instance.delete();
+    } on Object {
+      if (mounted) {
+        _fail('Das Token ließ sich auf diesem Gerät nicht entfernen.');
+      }
+      return;
+    }
+    if (mounted) await _check();
   }
 
   Future<void> _setUpServer() async {
@@ -350,6 +399,15 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
                 ),
                 const SizedBox(height: QuizmoSpace.sm),
               ],
+              if (hasServer && hasKey && !kIsWeb) ...[
+                FilledButton.icon(
+                  key: const ValueKey('server-library-manage'),
+                  onPressed: _busy ? null : () => unawaited(_manage(server)),
+                  icon: const Icon(Icons.cloud_upload_outlined),
+                  label: Text(context.tr('Sets verwalten')),
+                ),
+                const SizedBox(height: QuizmoSpace.sm),
+              ],
               if (hasServer && unlocksOthers) ...[
                 FilledButton.tonalIcon(
                   key: const ValueKey('server-library-unlock'),
@@ -382,6 +440,15 @@ class _ServerLibraryDialogState extends State<_ServerLibraryDialog> {
                 icon: const Icon(Icons.content_paste),
                 label: Text(context.tr('Einfügen')),
               ),
+              if (_writes) ...[
+                const SizedBox(height: QuizmoSpace.sm),
+                OutlinedButton.icon(
+                  key: const ValueKey('server-library-stop-writing'),
+                  onPressed: _busy ? null : () => unawaited(_stopWriting()),
+                  icon: const Icon(Icons.edit_off_outlined),
+                  label: Text(context.tr('Schreib-Token entfernen')),
+                ),
+              ],
               if (hasKey && hasServer) ...[
                 const SizedBox(height: QuizmoSpace.sm),
                 OutlinedButton.icon(
