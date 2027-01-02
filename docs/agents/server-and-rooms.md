@@ -114,9 +114,23 @@ The hub, room size, snapshots, the relay, private servers, internet games and en
 * `StreamingAead` is Google Tink's AES-GCM-HKDF streaming format, never change it (`test/fixtures/crypto/tink_streaming.py`
   compares both directions with Tink). `MediaVault` holds a main key that never leaves the host or app; devices get a
   `BlockGrant` per file, only when they may see it, and never through anything the server can read.
-* Keys travel between devices as `SessionCode` (QR code read by Quizmo from a pasted or chosen picture,
+* Keys travel between devices as `SessionCode` (QR code read by Quizmo from the live camera, a pasted or a chosen picture,
   `presentation/room_code/`), never in a link: a browser hands everything behind `#` on to the page of a sign-in. A TV shows
   its own code and gets the key sealed (`screen_handover.dart`). Never log, print or store a key in a game file.
+* **The room code is the one code a guest needs inside of Quizmo:** it names server, room and key, and on a server with a
+  password also its access key (`RoomCode.access`, code version 2; without one it stays version 1, which Quizmo 1.11 reads).
+  A browser needs the invitation first, because only the page of the room can read the code. Behind a personal sign-in
+  (`Caddyfile.google-auth`) app guests need that sign-in as well.
+* **Live scanner:** `scan_code_page.dart` is loaded deferred; `camera/` picks the camera by conditional export
+  (`getUserMedia` in browsers, `camera_android_camerax` in the app; never the package `camera`, its browser part would
+  ship with the player). `offersLiveCamera` says whether "Code scannen" is shown: phones and tablets, HTTPS only. A code
+  that is not the one asked for never ends the scan. No picture is kept or sent. Browsers need
+  `Permissions-Policy: camera=(self)` from the relay (`internet_server.dart`) **and** from every proxy before it
+  (`deploy/Caddyfile*`): `camera=()` bars the scanner without a word.
+* **Room code on the TV:** only when the host switches it on (`GameState.tvRoomCode`, `SetTvRoomCodeEvent`), since everybody
+  who sees the screen or a stream of it can join and read along. `HostServerCubit` switches it off with every new room. The
+  flag says nothing about the key: a TV draws the code from its own `RoomKeys` (`roomCodeOf(joinUri)`), so the host's
+  TV preview matches. Invitation and room code stay two codes, numbered and labelled.
 * Block store: `backend/room_blocks.dart` (limits, one answer for everything that is not there, blocks go with the room),
   filled by the host over `/relay/blocks` (`BlockUploader`). `MemeBlocks` uploads what the party shows next, each picture
   once, and names the grants for a view (`memesInView`, the same rule as `MemeState.mayStream` / `mayShowOnTv`; a test

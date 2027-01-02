@@ -866,6 +866,10 @@ class _HostDashboardView extends StatelessWidget {
                             ? game.connectedPlayers.length
                             : 0,
                         onOpenTvPreview: openTvPreview,
+                        tvRoomCode: game.tvRoomCode,
+                        onTvRoomCode: (shown) => context
+                            .read<QuizEngineBloc>()
+                            .add(SetTvRoomCodeEvent(shown)),
                         onStart: () => context.read<HostServerCubit>().start(),
                         onStop: () => context.read<HostServerCubit>().stop(),
                       ),

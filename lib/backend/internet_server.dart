@@ -422,7 +422,9 @@ final class InternetServer {
             // without a Referer) keep working.
             'referrer-policy': 'strict-origin-when-cross-origin',
             'x-frame-options': 'DENY',
-            'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+            // The camera reads the room code (#228), on this origin only.
+            'permissions-policy':
+                'camera=(self), microphone=(), geolocation=()',
             'cross-origin-resource-policy': 'same-origin',
             if (path == 'index.html' ||
                 path.isEmpty ||

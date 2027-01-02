@@ -37,12 +37,26 @@ Future<Uri?> enterRoomCode(BuildContext context, {Uri? room}) async {
         : 'Dieser Raum-Code gehört zu einem anderen Raum. Lass dir den aktuellen Code geben.',
   );
   if (code == null) return null;
-  final address =
-      room ??
-      code.server.replace(
-        path: '/rooms/${code.room}',
-        queryParameters: {kSealedParameter: '1'},
-      );
+  final address = switch (room) {
+    null => code.server.replace(
+      path: '/rooms/${code.room}',
+      queryParameters: {
+        kAccessKeyParameter: ?code.access,
+        kSealedParameter: '1',
+      },
+    ),
+    // The server asks for the key that the address lacks.
+    _
+        when code.access != null &&
+            !room.queryParameters.containsKey(kAccessKeyParameter) =>
+      room.replace(
+        queryParameters: {
+          ...room.queryParameters,
+          kAccessKeyParameter: code.access!,
+        },
+      ),
+    _ => room,
+  };
   await RoomKeys.keep(address, code.key);
   return address;
 }
@@ -56,7 +70,7 @@ Future<void> connectScreen(BuildContext context, Uri room) async {
     context,
     title: context.tr('TV verbinden'),
     explanation: context.tr(
-      'Öffne den TV-Link auf dem TV. Er zeigt dann einen QR-Code: Mach ein Foto oder einen Screenshot davon.',
+      'Öffne den TV-Link auf dem TV. Er zeigt dann einen QR-Code, den du hier einliest.',
     ),
     check: (code) =>
         code.server.origin == room.origin && code.room == room.pathSegments[1]

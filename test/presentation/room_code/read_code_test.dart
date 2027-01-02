@@ -97,6 +97,45 @@ void main() {
     expect(RoomKeys.of(_address), key);
   });
 
+  testWidgets('the code alone opens a server with a password', (tester) async {
+    final access = 'a' * 40;
+    final code = RoomCode(
+      server: _server,
+      room: _roomId,
+      key: randomBytes(32),
+      access: access,
+    );
+    final result = await open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('read-code-text')),
+      code.text,
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final address = result()!;
+    expect(address.path, '/rooms/$_roomId');
+    expect(address.queryParameters, {'quizmo_key': access, 'sealed': '1'});
+    // The address of the invitation gives the same code again.
+    expect(roomCodeOf(address), code);
+  });
+
+  testWidgets('a typed address without the access key gets it', (tester) async {
+    final access = 'b' * 40;
+    final result = await open(tester, room: _address);
+    await tester.enterText(
+      find.byKey(const ValueKey('read-code-text')),
+      RoomCode(
+        server: _server,
+        room: _roomId,
+        key: randomBytes(32),
+        access: access,
+      ).text,
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(result()!.queryParameters, {'quizmo_key': access, 'sealed': '1'});
+  });
+
   testWidgets('an empty clipboard and a picture without a code are explained', (
     tester,
   ) async {

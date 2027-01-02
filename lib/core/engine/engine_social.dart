@@ -49,6 +49,10 @@ extension _SocialRules on QuizEngineBloc {
       if (state.game.showAwards == event.value) return;
       emit(_publish(state.game.copyWith(showAwards: event.value)));
     });
+    on<SetTvRoomCodeEvent>((event, emit) {
+      if (state.game.tvRoomCode == event.shown) return;
+      emit(_publish(state.game.copyWith(tvRoomCode: event.shown)));
+    });
     on<SetTvLightEvent>((event, emit) {
       if (state.game.tvLight == event.light) return;
       emit(_publish(state.game.copyWith(tvLight: event.light)));

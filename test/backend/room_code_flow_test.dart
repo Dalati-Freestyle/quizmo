@@ -15,11 +15,13 @@ import 'package:quizmo/core/crypto/session_code.dart';
 import 'package:quizmo/core/data/sample_quiz.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
 import 'package:quizmo/core/net/lan_discovery.dart';
+import 'package:quizmo/core/net/quiz_client.dart';
 import 'package:quizmo/core/net/relay_access.dart';
 import 'package:quizmo/core/net/room_keys.dart';
 import 'package:quizmo/core/net/screen_handover.dart';
 import 'package:quizmo/core/net/session_uri.dart';
 import 'package:quizmo/presentation/quizmaster/host_server_cubit.dart';
+import 'package:quizmo/presentation/room_code/room_code_card.dart';
 import 'package:quizmo/presentation/spectator/spectator_session_cubit.dart';
 
 import '../helpers/fake_lan_discovery.dart';
@@ -109,6 +111,42 @@ void main() {
     }
     await until(() => tv.state.isConnected && tv.state.game != null);
     expect(tv.state.needsRoomCode, isFalse);
+  });
+
+  test('the room code alone lets a guest in, without the link', () async {
+    encrypt = true;
+    await host.start();
+    final shown = roomCodeOf(host.state.endpoint!.publicUri)!;
+    final code = SessionCode.tryParse(shown.text)! as RoomCode;
+    // What `enterRoomCode` makes of it on a device that knows nothing else.
+    final address = code.server.replace(
+      path: '/rooms/${code.room}',
+      queryParameters: {kSealedParameter: '1'},
+    );
+    await RoomKeys.keep(address, code.key);
+    final guest = QuizClient(baseUri: address);
+    addTearDown(guest.dispose);
+    await guest.connect(name: 'Ada', handshakeProbes: 1);
+    await until(
+      () => engine.state.game.players.values.any((p) => p.name == 'Ada'),
+    );
+  });
+
+  test('the next room does not show its code on the TV by itself', () async {
+    encrypt = true;
+    await host.start();
+    engine.add(const SetTvRoomCodeEvent(true));
+    await until(() => engine.state.game.tvRoomCode);
+    // TVs hear of it, and nobody hears the key.
+    expect(engine.publishedGame.tvRoomCode, isTrue);
+    final key = RoomKeys.of(host.state.endpoint!.publicUri!)!;
+    expect(
+      jsonEncode(engine.publishedGame.toJson()),
+      isNot(contains(base64UrlEncode(key).replaceAll('=', ''))),
+    );
+    await host.stop();
+    await host.start();
+    await until(() => !engine.state.game.tvRoomCode);
   });
 
   test('the host forgets the key with the room', () async {

@@ -50,9 +50,38 @@ void main() {
 
   test('a newer code asks for an update', () {
     expect(
-      () => SessionCode.tryParse(code.text.replaceFirst('|1|', '|2|')),
+      () => SessionCode.tryParse(code.text.replaceFirst('|1|', '|3|')),
       throwsA(isA<UnsupportedCodeException>()),
     );
+    final screen = ScreenCode.random(server: server, room: room);
+    expect(
+      () => SessionCode.tryParse(screen.text.replaceFirst('|1|', '|2|')),
+      throwsA(isA<UnsupportedCodeException>()),
+    );
+  });
+
+  test('the code of a server with a password carries its access key', () {
+    final access = 'Zugang-_${'x' * 24}';
+    final guarded = RoomCode(
+      server: server,
+      room: room,
+      key: key,
+      access: access,
+    );
+    expect(guarded, isNot(code));
+    expect(guarded.text, startsWith('QUIZMO-ROOM|2|'));
+    expect(SessionCode.tryParse(guarded.text), guarded);
+    expect('$guarded', 'RoomCode(…)');
+    // Without one the code stays what older versions read.
+    expect(code.text, startsWith('QUIZMO-ROOM|1|'));
+    for (final text in [
+      code.text.replaceFirst('|1|', '|2|'),
+      '${code.text}|$access',
+      guarded.text.replaceFirst(access, 'short'),
+      guarded.text.replaceFirst(access, '$access&sealed=0'),
+    ]) {
+      expect(SessionCode.tryParse(text), isNull, reason: text);
+    }
   });
 
   test('the number of a TV depends on its room, address and key', () {

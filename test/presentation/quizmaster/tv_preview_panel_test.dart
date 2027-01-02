@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizmo/core/crypto/streaming_aead.dart' show randomBytes;
+import 'package:quizmo/core/net/room_keys.dart';
 import 'package:quizmo/presentation/common/host_clock.dart';
 import 'package:quizmo/presentation/common/player_avatar.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
@@ -89,6 +91,18 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
   }
+
+  testWidgets('shows the room code as the TV does (#228)', (tester) async {
+    final room = Uri.parse(
+      'https://quiz.example.com/rooms/${'r' * 32}?sealed=1',
+    );
+    RoomKeys.use(room, randomBytes(32));
+    addTearDown(RoomKeys.reset);
+    await show(tester, const GameState(), join: room);
+    expect(find.byKey(const ValueKey('tv-room-code')), findsNothing);
+    await show(tester, const GameState(tvRoomCode: true), join: room);
+    expect(find.byKey(const ValueKey('tv-room-code')), findsOneWidget);
+  });
 
   testWidgets('shows what the TV shows, never more', (tester) async {
     final game = GameState(

@@ -13,6 +13,34 @@ import 'package:quizmo/core/crypto/streaming_aead.dart';
 import 'package:quizmo/presentation/common/qr_picture.dart';
 
 void main() {
+  test('a tilted photo with the invitation beside it gives both', () async {
+    final code = RoomCode(
+      server: Uri.parse('https://quiz.example.com'),
+      room: 'AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+      key: randomBytes(32),
+    );
+    const invitation =
+        'https://quiz.example.com/rooms/AbCdEfGhIjKlMnOpQrStUvWxYz012345?sealed=1';
+    final screen = img.Image(width: 1500, height: 900, numChannels: 4)
+      ..clear(img.ColorRgba8(60, 64, 72, 255));
+    for (final (text, x) in [(invitation, 60), (code.text, 800)]) {
+      final qr = img.decodePng(await drawQrPicture(text, side: 520))!;
+      img.compositeImage(screen, qr, dstX: x, dstY: 190);
+    }
+    final photo = img.encodeJpg(
+      img.copyRotate(
+        screen,
+        angle: 24,
+        interpolation: img.Interpolation.linear,
+      ),
+      quality: 80,
+    );
+    expect(
+      {...decodeQrTexts(photo), ...decodeQrTextsThoroughly(photo)},
+      {invitation, code.text},
+    );
+  });
+
   test('a code is read out of a screenshot and a messenger picture', () async {
     final server = Uri.parse('https://a-rather-long-name.example.com');
     const room = 'AbCdEfGhIjKlMnOpQrStUvWxYz012345';
