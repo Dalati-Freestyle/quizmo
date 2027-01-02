@@ -15,6 +15,7 @@ import '../core/handover/handover_session.dart';
 import 'handover/app_links.dart';
 import 'settings/internet_host/app_sign_in_links.dart';
 import 'handover/handover_receive_page.dart' deferred as handover;
+import 'memes/meme_set_sync.dart' deferred as meme_sync;
 import 'cohost/cohost_launch.dart';
 import 'collab/collab_editor_page.dart' deferred as collab;
 import 'cohost/cohost_page.dart' deferred as cohost;
@@ -79,6 +80,13 @@ class _QuizmoAppState extends State<QuizmoApp> {
     // Games and previews read it when they start (#236).
     unawaited(BuzzerTimingStore.instance.load());
     listenForAppLinks(_openAppLink);
+    if (!kIsWeb) unawaited(_startMemeSync());
+  }
+
+  /// Meme sets that follow the own server do so from the start of the app.
+  Future<void> _startMemeSync() async {
+    await meme_sync.loadLibrary();
+    await meme_sync.MemeSetSync.instance.start();
   }
 
   final _navigator = GlobalKey<NavigatorState>();

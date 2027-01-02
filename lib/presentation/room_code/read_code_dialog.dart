@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/crypto/session_code.dart';
+import '../../core/net/session_uri.dart';
 import '../common/clipboard_picture.dart';
 import '../common/paste_shortcut.dart';
 import '../common/qr_picture.dart';
@@ -54,7 +55,14 @@ Future<T?> showReadCodeDialog<T extends SessionCode>(
       code: null,
       problem: 'Das ist der Code eines TVs. Hier wird der Raum-Code gebraucht, den die Spielleitung zeigt.',
     ),
-    null => (code: null, problem: null),
+    null => (
+      code: null,
+      // Next to the room code stands the invitation, a QR code as well.
+      problem: switch (Uri.tryParse(text.trim())) {
+        final uri? when isInternetSession(uri) => 'Das ist der Einladungslink, nicht der Raum-Code. Nimm nur den QR-Code auf, über dem „Raum-Code“ steht.',
+        _ => null,
+      },
+    ),
   },
 );
 
@@ -111,6 +119,14 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
     super.dispose();
   }
 
+  bool _fits(String text) {
+    try {
+      return widget.read(text).code != null;
+    } on UnsupportedCodeException {
+      return false;
+    }
+  }
+
   bool _isCode(String text) {
     try {
       final (:code, :problem) = widget.read(text);
@@ -162,15 +178,28 @@ class _ReadCodeDialogState<T extends Object> extends State<_ReadCodeDialog<T>> {
       setState(() => _busy = false);
       return;
     }
-    final text = await readQrPicture(picture);
+    var texts = await readQrPictures(picture);
+    if (!texts.any(_fits)) {
+      // A tilted photo of a screen, or another code was easier to read.
+      texts = {
+        ...texts,
+        ...await readQrPictures(picture, thorough: true),
+      }.toList();
+    }
     if (!mounted) return;
-    if (text == null) {
+    if (texts.isEmpty) {
       _fail(
         'In diesem Bild ist kein QR-Code zu erkennen. Nimm einen Ausschnitt, auf dem der ganze Code scharf zu sehen ist.',
       );
       return;
     }
-    _take(text);
+    // The one asked for, whatever else is in the picture; otherwise one
+    // that is at least a code and says what is wrong.
+    _take(
+      texts.where(_fits).firstOrNull ??
+          texts.where(_isCode).firstOrNull ??
+          texts.first,
+    );
   }
 
   /// „Einfügen“: a picture first, otherwise the code as text.

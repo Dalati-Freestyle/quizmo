@@ -405,22 +405,32 @@ final class MemeLibraryWriter {
 
   /// Stores the name, the text boxes and the crop of [edited] in every set
   /// that has this picture. They belong to the picture: no new set version.
-  Future<void> editTemplate(MemeImage edited) => _change((catalog) async {
-    final own = edited.toJson(includeData: false);
+  Future<void> editTemplate(MemeImage edited) => editTemplates([edited]);
+
+  /// [editTemplate] for several at once. Fails when the server has none of
+  /// them any more.
+  Future<void> editTemplates(List<MemeImage> edited) => _change((
+    catalog,
+  ) async {
+    final own = {
+      for (final image in edited)
+        image.id: (name: image.name, json: image.toJson(includeData: false)),
+    };
     final changed = <String, JsonMap>{};
     var found = false;
     for (final entry in catalog.sets) {
       final set = await _raw(entry);
       final images = _imagesOf(set);
-      if (!images.any((image) => _templateId(image) == edited.id)) continue;
+      if (!images.any((image) => own.containsKey(_templateId(image)))) continue;
       found = true;
       final next = <String, Object?>{
         ...set,
         'images': [
           for (final image in images)
-            _templateId(image) == edited.id
-                ? {..._withLayout(image, own), 'name': edited.name}
-                : image,
+            if (own[_templateId(image)] case final mine?)
+              {..._withLayout(image, mine.json), 'name': mine.name}
+            else
+              image,
         ],
       };
       if (jsonEncode(next) != jsonEncode(set)) changed[entry.id] = next;
