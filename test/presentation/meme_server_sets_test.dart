@@ -12,6 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
+import 'package:quizmo/core/data/quiz_repository.dart';
+import 'package:quizmo/core/data/meme_set_sync.dart';
+import 'package:quizmo/presentation/memes/meme_set_sync.dart';
 import 'package:quizmo/core/crypto/media_vault.dart';
 import 'package:quizmo/core/data/meme_library_repository.dart';
 import 'package:quizmo/core/engine/quiz_engine_bloc.dart';
@@ -104,6 +107,13 @@ class _FakeStore implements MemeServerStore {
     if (offline || bytes == null) throw const MemeServerException('offline');
     return _memory[assetId] = bytes;
   }
+}
+
+final class _NoStore implements QuizLibraryStore {
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String value) async {}
 }
 
 Widget _app(Widget home) => MaterialApp(
@@ -206,7 +216,13 @@ void main() {
 
   group('the host', () {
     // Nothing of the server is loaded before the dialog.
-    setUp(() => MemeServerAccess.use(MemeServerAccess(store)));
+    setUp(() {
+      MemeServerAccess.use(MemeServerAccess(store));
+      // No set is kept in step, and no real file is read.
+      final sync = MemeSetSync(MemeSyncRepository(_NoStore()));
+      MemeSetSync.use(sync);
+      addTearDown(sync.close);
+    });
 
     Future<Quiz? Function()> openDialog(WidgetTester tester, Quiz quiz) async {
       Quiz? result;
@@ -247,7 +263,7 @@ void main() {
       expect(
         find.descendant(
           of: tile,
-          matching: find.text(context.tr('Auf dem Server · {0} Vorlagen', [4])),
+          matching: find.text('4 templates · Only on the server'),
         ),
         findsOneWidget,
       );
