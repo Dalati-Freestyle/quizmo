@@ -259,7 +259,6 @@ void main() {
         find.descendant(of: tile, matching: find.byIcon(Icons.cloud_outlined)),
         findsOneWidget,
       );
-      final context = tester.element(tile);
       expect(
         find.descendant(
           of: tile,
